@@ -5,7 +5,15 @@ tyr_holy_alliance.1 = {
     placement = ROOT
 
     title = tyr_holy_alliance.1.t
-    desc = tyr_holy_alliance.1.d
+    desc = {
+        first_valid = {
+            triggered_desc = {
+                trigger = { exists = scope:tyr_holy_italian_offer_lmv }
+                desc = tyr_holy_alliance.1.d
+            }
+            desc = tyr_holy_alliance.1.d_annexed
+        }
+    }
     event_image = { video = "unspecific_signed_contract" }
     on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
     icon = "gfx/interface/icons/event_icons/event_default.dds"
@@ -23,7 +31,7 @@ tyr_holy_alliance.1 = {
                 initiator = scope:tyr_holy_italian_offer_prussia
                 target = scope:tyr_holy_brothers_war_target
             }
-            c:LMV ?= { is_subject_of = scope:tyr_holy_brothers_war_target }
+            tyr_holy_italian_offer_has_war_goals = yes
         }
         if = {
             limit = {
@@ -42,14 +50,61 @@ tyr_holy_alliance.1 = {
                 articles_to_create = { { article = alliance } }
             }
         }
-        custom_tooltip = tyr_holy_alliance.1.accept_tt
+        if = {
+            limit = { c:LMV ?= { is_subject_of = scope:tyr_holy_brothers_war_target } }
+            custom_tooltip = tyr_holy_alliance.1.accept_tt
+        }
+        else = {
+            custom_tooltip = tyr_holy_alliance.1.accept_annexed_tt
+        }
         hidden_effect = {
             scope:tyr_holy_brothers_war_play = {
                 add_initiator_backers = { ROOT }
-                add_war_goal = {
-                    holder = ROOT
-                    target_country = c:LMV
-                    type = transfer_subject
+                if = {
+                    limit = { c:LMV ?= { is_subject_of = scope:tyr_holy_brothers_war_target } }
+                    add_war_goal = {
+                        holder = ROOT
+                        target_country = c:LMV
+                        type = transfer_subject
+                    }
+                }
+                else = {
+                    if = {
+                        limit = { exists = s:STATE_LOMBARDY.region_state:AUS }
+                        if = {
+                            limit = { ROOT = { has_claim = s:STATE_LOMBARDY } }
+                            add_war_goal = {
+                                holder = ROOT
+                                target_state = s:STATE_LOMBARDY.region_state:AUS
+                                type = return_state
+                            }
+                        }
+                        else = {
+                            add_war_goal = {
+                                holder = ROOT
+                                target_state = s:STATE_LOMBARDY.region_state:AUS
+                                type = conquer_state
+                            }
+                        }
+                    }
+                    if = {
+                        limit = { exists = s:STATE_VENETIA.region_state:AUS }
+                        if = {
+                            limit = { ROOT = { has_claim = s:STATE_VENETIA } }
+                            add_war_goal = {
+                                holder = ROOT
+                                target_state = s:STATE_VENETIA.region_state:AUS
+                                type = return_state
+                            }
+                        }
+                        else = {
+                            add_war_goal = {
+                                holder = ROOT
+                                target_state = s:STATE_VENETIA.region_state:AUS
+                                type = conquer_state
+                            }
+                        }
+                    }
                 }
             }
         }
