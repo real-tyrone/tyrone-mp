@@ -122,7 +122,10 @@ types companies_panel
             state = {
                 name = _show
                 on_start = "[GetVariableSystem.Clear('hide_current_companies')]"
+                on_start = "[GetVariableSystem.SetIf('available_companies', 'yes', Not(GetVariableSystem.Exists('tyr_company_available_initialized')))]"
+                on_start = "[GetVariableSystem.Set('tyr_company_available_initialized', 'yes')]"
                 on_start = "[GetVariableSystem.SetIf('building_filter_type', 'None', Not(GetVariableSystem.Exists('building_filter_type')))]"
+                on_start = "[GetVariableSystem.SetIf('tyr_company_availability', 'all', Not(GetVariableSystem.Exists('tyr_company_availability')))]"
                 start_sound = {
                     soundeffect = "event:/SFX/UI/SideBar/companies"
                 }
@@ -447,6 +450,38 @@ types companies_panel
                         margin = { 0 -2 }
                     }
 
+
+                    # Availability is independent of building, flavor and prestige filters.
+                    flowcontainer = {
+                        parentanchor = hcenter
+                        spacing = 2
+                        margin = { 0 5 }
+                        textbox = { size = { 100 30 } text = "TYR_COMPANY_AVAILABILITY" align = left|nobaseline }
+                        sort_button = {
+                            size = { 70 30 }
+                            text = "TYR_COMPANY_FILTER_ALL"
+                            onclick = "[GetVariableSystem.Set('tyr_company_availability', 'all')]"
+                            blockoverride "selected_visibility" { visible = "[EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'all')]" }
+                        }
+                        sort_button = {
+                            size = { 110 30 }
+                            text = "TYR_COMPANY_FILTER_AVAILABLE"
+                            onclick = "[GetVariableSystem.Set('tyr_company_availability', 'available')]"
+                            blockoverride "selected_visibility" { visible = "[EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'available')]" }
+                        }
+                        sort_button = {
+                            size = { 110 30 }
+                            text = "TYR_COMPANY_FILTER_ATTAINABLE"
+                            onclick = "[GetVariableSystem.Set('tyr_company_availability', 'attainable')]"
+                            blockoverride "selected_visibility" { visible = "[EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'attainable')]" }
+                        }
+                        sort_button = {
+                            size = { 110 30 }
+                            text = "TYR_COMPANY_FILTER_POTENTIAL"
+                            onclick = "[GetVariableSystem.Set('tyr_company_availability', 'potential')]"
+                            blockoverride "selected_visibility" { visible = "[EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'potential')]" }
+                        }
+                    }
                     flowcontainer = {
                         direction = vertical
                         parentanchor = hcenter
@@ -1048,7 +1083,8 @@ types companies_panel
                         sort_button = {
                             layoutpolicy_horizontal = expanding
                             size = { 0 30 }
-                            onclick = "[AccessPlayer.SortCompanies('name')]"
+                            onclick = "[CompaniesPanel.SortCompanyTypes('name')]"
+ blockoverride "selected_visibility" { visible = "[CompaniesPanel.IsCompanyTypesSorted('name')]" }
                             tooltip = "NAME"
                             text = "NAME"
                         }
@@ -1056,7 +1092,8 @@ types companies_panel
                         sort_button = {
                             layoutpolicy_horizontal = expanding
                             size = { 0 30 }
-                            onclick = "[AccessPlayer.SortCompanies('building_database_order')]"
+                            onclick = "[CompaniesPanel.SortCompanyTypes('building_database_order')]"
+ blockoverride "selected_visibility" { visible = "[CompaniesPanel.IsCompanyTypesSorted('building_database_order')]" }
                             tooltip = "BUILDING_DATABASE_ORDER"
                             text = "BUILDING_DATABASE_ORDER"
                         }
@@ -1064,7 +1101,8 @@ types companies_panel
                         sort_button = {
                             layoutpolicy_horizontal = expanding
                             size = { 0 30 }
-                            onclick = "[AccessPlayer.SortCompanies('productivity')]"
+                            onclick = "[CompaniesPanel.SortCompanyTypes('productivity')]"
+ blockoverride "selected_visibility" { visible = "[CompaniesPanel.IsCompanyTypesSorted('productivity')]" }
                             tooltip = "SORT_BY_BUILDING_PRODUCTIVITY"
                             text = "concept_productivity"
                         }
@@ -1072,15 +1110,54 @@ types companies_panel
                         sort_button = {
                             layoutpolicy_horizontal = expanding
                             size = { 0 30 }
-                            onclick = "[AccessPlayer.SortCompanies('levels')]"
+                            onclick = "[CompaniesPanel.SortCompanyTypes('levels')]"
+ blockoverride "selected_visibility" { visible = "[CompaniesPanel.IsCompanyTypesSorted('levels')]" }
                             tooltip = "SORT_BY_BUILDING_SIZE"
                             text = "concept_building_levels"
                         }
                     }
                 }
 
+
+
+
+                # The category comes from native country lists, not CreateCompany validity.
+                # Metadata is client-local; sorting never writes game state.
+                flowcontainer = {
+                    size = { 0 0 }
+                    flowcontainer = {
+                        size = { 0 0 }
+                        datamodel_reuse_widgets = no
+                        datamodel = "[AccessPlayer.GetAvailableCompanies]"
+                        item = { widget = {
+                            size = { 0 0 }
+                            state = { name = tyr_company_bucket_create trigger_on_create = yes on_start = "[GetVariableSystem.Set(Concatenate('tyr_company_bucket|', Concatenate(GetPlayer.GetName, Concatenate('|', Concatenate(CompanyType.GetName, Concatenate('|', CompanyType.GetIcon))))), 'available')]" }
+                            state = { name = _show on_start = "[GetVariableSystem.Set(Concatenate('tyr_company_bucket|', Concatenate(GetPlayer.GetName, Concatenate('|', Concatenate(CompanyType.GetName, Concatenate('|', CompanyType.GetIcon))))), 'available')]" }
+                        } }
+                    }
+                    flowcontainer = {
+                        size = { 0 0 }
+                        datamodel_reuse_widgets = no
+                        datamodel = "[AccessPlayer.GetAttainableCompanies]"
+                        item = { widget = {
+                            size = { 0 0 }
+                            state = { name = tyr_company_bucket_create trigger_on_create = yes on_start = "[GetVariableSystem.Set(Concatenate('tyr_company_bucket|', Concatenate(GetPlayer.GetName, Concatenate('|', Concatenate(CompanyType.GetName, Concatenate('|', CompanyType.GetIcon))))), 'attainable')]" }
+                            state = { name = _show on_start = "[GetVariableSystem.Set(Concatenate('tyr_company_bucket|', Concatenate(GetPlayer.GetName, Concatenate('|', Concatenate(CompanyType.GetName, Concatenate('|', CompanyType.GetIcon))))), 'attainable')]" }
+                        } }
+                    }
+                    flowcontainer = {
+                        size = { 0 0 }
+                        datamodel_reuse_widgets = no
+                        datamodel = "[AccessPlayer.GetPotentialCompanies]"
+                        item = { widget = {
+                            size = { 0 0 }
+                            state = { name = tyr_company_bucket_create trigger_on_create = yes on_start = "[GetVariableSystem.Set(Concatenate('tyr_company_bucket|', Concatenate(GetPlayer.GetName, Concatenate('|', Concatenate(CompanyType.GetName, Concatenate('|', CompanyType.GetIcon))))), 'potential')]" }
+                            state = { name = _show on_start = "[GetVariableSystem.Set(Concatenate('tyr_company_bucket|', Concatenate(GetPlayer.GetName, Concatenate('|', Concatenate(CompanyType.GetName, Concatenate('|', CompanyType.GetIcon))))), 'potential')]" }
+                        } }
+                    }
+                }
                 section_header_button = {
-                    visible = "[Not(IsDataModelEmpty(AccessPlayer.GetAvailableCompanies))]"
+                    visible = "[And(Or(EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'all'), EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'available')), Not(IsDataModelEmpty(CompaniesPanel.GetFilteredCompanyTypes)))]"
 
                     blockoverride "left_text" {
                         text = "AVAILABLE_COMPANIES"
@@ -1109,29 +1186,37 @@ types companies_panel
                 flowcontainer = {
                     parentanchor = hcenter
                     direction = vertical
-                    visible = "[GetVariableSystem.Exists('available_companies')]"
+                    visible = "[And(Or(EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'all'), EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'available')), GetVariableSystem.Exists('available_companies'))]"
 
                     flowcontainer = {
                         parentanchor = hcenter
-                        visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetAvailableCompanies)), EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None'))]"
-                        datamodel = "[AccessPlayer.GetAvailableCompanies]"
+                        visible = "[And(Not(IsDataModelEmpty(CompaniesPanel.GetFilteredCompanyTypes)), EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None'))]"
+                        datamodel = "[CompaniesPanel.GetFilteredCompanyTypes]"
                         direction = vertical
 
                         item = {
+ container = {
+ visible = "[IsValid(GetPlayer.CreateCompany(CompanyType.Self))]"
+
                             potential_company_item = {
                                 visible = "[And(
                                 Or( And( CompanyType.IsFlavoredCompany, Not(GetVariableSystem.Exists('hide_flavored_toggle')) ), And( Not(CompanyType.IsFlavoredCompany), Not(GetVariableSystem.Exists('hide_base_toggle') ) ) ),
                                 Or( And( Not(GetVariableSystem.Exists('hide_no_prestige') ),  IsDataModelEmpty(CompanyType.GetPrestigeGoods) ), And(  Not(GetVariableSystem.Exists('hide_prestige') ),  Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods))   ) )  )]"
                             }
-                        }
+
+ }
+}
                     }
                     flowcontainer = {
                         parentanchor = hcenter
-                        visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetAvailableCompanies)), Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')))]"
-                        datamodel = "[AccessPlayer.GetAvailableCompanies]"
+                        visible = "[And(Not(IsDataModelEmpty(CompaniesPanel.GetFilteredCompanyTypes)), Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')))]"
+                        datamodel = "[CompaniesPanel.GetFilteredCompanyTypes]"
                         direction = vertical
 
                         item = {
+ container = {
+ visible = "[IsValid(GetPlayer.CreateCompany(CompanyType.Self))]"
+
                             container = {
                                 datamodel = "[CompanyType.AccessBuildingTypes(GetPlayer.Self)]"
                                 item = {
@@ -1146,15 +1231,20 @@ types companies_panel
                                     }
                                 }
                             }
-                        }
+
+ }
+}
                     }
                     flowcontainer = {
                         parentanchor = hcenter
-                        visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetAvailableCompanies)), Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')))]"
-                        datamodel = "[AccessPlayer.GetAvailableCompanies]"
+                        visible = "[And(Not(IsDataModelEmpty(CompaniesPanel.GetFilteredCompanyTypes)), Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')))]"
+                        datamodel = "[CompaniesPanel.GetFilteredCompanyTypes]"
                         direction = vertical
 
                         item = {
+ container = {
+ visible = "[IsValid(GetPlayer.CreateCompany(CompanyType.Self))]"
+
                             container = {
                                 datamodel = "[CompanyType.GetPotentialBuildingTypes(GetPlayer.Self)]"
                                 item = {
@@ -1170,12 +1260,15 @@ types companies_panel
                                     }
                                 }
                             }
-                        }
+
+ }
+}
                     }
                 }
 
                 #ATTAINABLE COMPANIES
                 section_header_button = {
+ visible = "[Or(EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'all'), EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'attainable'))]"
                     blockoverride "left_text" {
                         text = "ATTAINABLE_COMPANIES"
                     }
@@ -1202,31 +1295,39 @@ types companies_panel
                 flowcontainer = {
                     parentanchor = hcenter
                     direction = vertical
-                    visible = "[GetVariableSystem.Exists('potential_companies')]"
+                    visible = "[And(Or(EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'all'), EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'attainable')), GetVariableSystem.Exists('potential_companies'))]"
 
                     flowcontainer = {
                         parentanchor = hcenter
                         visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetAttainableCompanies)), EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None'))]"
-                        datamodel = "[AccessPlayer.GetAttainableCompanies]"
+                        datamodel = "[CompaniesPanel.GetFilteredCompanyTypes]"
                         direction = vertical
 
                         item = {
+ container = {
+ visible = "[And(Not(IsValid(GetPlayer.CreateCompany(CompanyType.Self))), Or(GetVariableSystem.HasValue(Concatenate('tyr_company_bucket|', Concatenate(GetPlayer.GetName, Concatenate('|', Concatenate(CompanyType.GetName, Concatenate('|', CompanyType.GetIcon))))), 'available'), GetVariableSystem.HasValue(Concatenate('tyr_company_bucket|', Concatenate(GetPlayer.GetName, Concatenate('|', Concatenate(CompanyType.GetName, Concatenate('|', CompanyType.GetIcon))))), 'attainable')))]"
+
                             potential_company_item = {
                                 visible = "[And(
                                 Or( And( CompanyType.IsFlavoredCompany, Not(GetVariableSystem.Exists('hide_flavored_toggle')) ), And( Not(CompanyType.IsFlavoredCompany), Not(GetVariableSystem.Exists('hide_base_toggle') ) ) ),
                                 Or( And( Not(GetVariableSystem.Exists('hide_no_prestige') ),  IsDataModelEmpty(CompanyType.GetPrestigeGoods) ), And(  Not(GetVariableSystem.Exists('hide_prestige') ),  Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods))   ) )  )]"
                             }
-                        }
+
+ }
+}
                     }
 
 
                     flowcontainer = {
                         parentanchor = hcenter
                         visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetAttainableCompanies)), Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')))]"
-                        datamodel = "[AccessPlayer.GetAttainableCompanies]"
+                        datamodel = "[CompaniesPanel.GetFilteredCompanyTypes]"
                         direction = vertical
 
                         item = {
+ container = {
+ visible = "[And(Not(IsValid(GetPlayer.CreateCompany(CompanyType.Self))), Or(GetVariableSystem.HasValue(Concatenate('tyr_company_bucket|', Concatenate(GetPlayer.GetName, Concatenate('|', Concatenate(CompanyType.GetName, Concatenate('|', CompanyType.GetIcon))))), 'available'), GetVariableSystem.HasValue(Concatenate('tyr_company_bucket|', Concatenate(GetPlayer.GetName, Concatenate('|', Concatenate(CompanyType.GetName, Concatenate('|', CompanyType.GetIcon))))), 'attainable')))]"
+
                             container = {
                                 datamodel = "[CompanyType.AccessBuildingTypes(GetPlayer.Self)]"
                                 item = {
@@ -1241,15 +1342,20 @@ types companies_panel
                                     }
                                 }
                             }
-                        }
+
+ }
+}
                     }
                     flowcontainer = {
                         parentanchor = hcenter
                         visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetAttainableCompanies)), Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')))]"
-                        datamodel = "[AccessPlayer.GetAttainableCompanies]"
+                        datamodel = "[CompaniesPanel.GetFilteredCompanyTypes]"
                         direction = vertical
 
                         item = {
+ container = {
+ visible = "[And(Not(IsValid(GetPlayer.CreateCompany(CompanyType.Self))), Or(GetVariableSystem.HasValue(Concatenate('tyr_company_bucket|', Concatenate(GetPlayer.GetName, Concatenate('|', Concatenate(CompanyType.GetName, Concatenate('|', CompanyType.GetIcon))))), 'available'), GetVariableSystem.HasValue(Concatenate('tyr_company_bucket|', Concatenate(GetPlayer.GetName, Concatenate('|', Concatenate(CompanyType.GetName, Concatenate('|', CompanyType.GetIcon))))), 'attainable')))]"
+
                             container = {
                                 datamodel = "[CompanyType.GetPotentialBuildingTypes(GetPlayer.Self)]"
                                 item = {
@@ -1265,12 +1371,15 @@ types companies_panel
                                     }
                                 }
                             }
-                        }
+
+ }
+}
                     }
                 }
 
                 #POTENTIAL COMPANIES
                 section_header_button = {
+ visible = "[Or(EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'all'), EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'potential'))]"
                     blockoverride "left_text" {
                         text = "POTENTIAL_COMPANIES"
                     }
@@ -1297,29 +1406,37 @@ types companies_panel
                 flowcontainer = {
                     parentanchor = hcenter
                     direction = vertical
-                    visible = "[GetVariableSystem.Exists('unavailable_companies')]"
+                    visible = "[And(Or(EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'all'), EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'potential')), GetVariableSystem.Exists('unavailable_companies'))]"
 
                     flowcontainer = {
                         parentanchor = hcenter
                         visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetPotentialCompanies)), EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None'))]"
-                        datamodel = "[AccessPlayer.GetPotentialCompanies]"
+                        datamodel = "[CompaniesPanel.GetFilteredCompanyTypes]"
                         direction = vertical
 
                         item = {
+ container = {
+ visible = "[And(Not(IsValid(GetPlayer.CreateCompany(CompanyType.Self))), GetVariableSystem.HasValue(Concatenate('tyr_company_bucket|', Concatenate(GetPlayer.GetName, Concatenate('|', Concatenate(CompanyType.GetName, Concatenate('|', CompanyType.GetIcon))))), 'potential'))]"
+
                             potential_company_item = {
                                 visible = "[And(
                                 Or( And( CompanyType.IsFlavoredCompany, Not(GetVariableSystem.Exists('hide_flavored_toggle')) ), And( Not(CompanyType.IsFlavoredCompany), Not(GetVariableSystem.Exists('hide_base_toggle') ) ) ),
                                 Or( And( Not(GetVariableSystem.Exists('hide_no_prestige') ),  IsDataModelEmpty(CompanyType.GetPrestigeGoods) ), And(  Not(GetVariableSystem.Exists('hide_prestige') ),  Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods))   ) )  )]"
                             }
-                        }
+
+ }
+}
                     }
                     flowcontainer = {
                         parentanchor = hcenter
                         visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetPotentialCompanies)), Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')))]"
-                        datamodel = "[AccessPlayer.GetPotentialCompanies]"
+                        datamodel = "[CompaniesPanel.GetFilteredCompanyTypes]"
                         direction = vertical
 
                         item = {
+ container = {
+ visible = "[And(Not(IsValid(GetPlayer.CreateCompany(CompanyType.Self))), GetVariableSystem.HasValue(Concatenate('tyr_company_bucket|', Concatenate(GetPlayer.GetName, Concatenate('|', Concatenate(CompanyType.GetName, Concatenate('|', CompanyType.GetIcon))))), 'potential'))]"
+
                             container = {
                                 datamodel = "[CompanyType.AccessBuildingTypes(GetPlayer.Self)]"
                                 item = {
@@ -1332,15 +1449,20 @@ types companies_panel
                                     }
                                 }
                             }
-                        }
+
+ }
+}
                     }
                     flowcontainer = {
                         parentanchor = hcenter
                         visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetPotentialCompanies)), Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')))]"
-                        datamodel = "[AccessPlayer.GetPotentialCompanies]"
+                        datamodel = "[CompaniesPanel.GetFilteredCompanyTypes]"
                         direction = vertical
 
                         item = {
+ container = {
+ visible = "[And(Not(IsValid(GetPlayer.CreateCompany(CompanyType.Self))), GetVariableSystem.HasValue(Concatenate('tyr_company_bucket|', Concatenate(GetPlayer.GetName, Concatenate('|', Concatenate(CompanyType.GetName, Concatenate('|', CompanyType.GetIcon))))), 'potential'))]"
+
                             container = {
                                 datamodel = "[CompanyType.GetPotentialBuildingTypes(GetPlayer.Self)]"
                                 item = {
@@ -1355,9 +1477,13 @@ types companies_panel
                                     }
                                 }
                             }
-                        }
+
+ }
+}
                     }
                 }
+
+
 
                 # padding at the bottom
                 widget = {
@@ -2105,7 +2231,7 @@ types companies_panel
                     }
 
                     blockoverride "arrow_texture_density" {
-                        texture_density = 4 #use to match height of progressbar
+                        texture_density = 13 #use to match height of progressbar
                     }
                 }
 
@@ -2120,7 +2246,7 @@ types companies_panel
                     }
 
                     blockoverride "arrow_texture_density" {
-                        texture_density = 4 #use to match height of progressbar
+                        texture_density = 13 #use to match height of progressbar
                     }
                 }
 
@@ -2150,6 +2276,11 @@ types companies_panel
 
                     blockoverride  "frame" {}
                 }
+            }
+
+            textbox = {
+                using = company_item_text
+                text = "COMPANY_PROSPERITY_MODIFIERS_TITLE"
             }
 
             textbox = {

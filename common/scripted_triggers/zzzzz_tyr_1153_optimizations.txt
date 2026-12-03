@@ -1,0 +1,71 @@
+﻿# Adapted from Playable Late Game v4.4.0; only approved compatible optimizations.
+
+TRY_REPLACE:trade_center_construction_allowed = {
+	trigger_if = {
+		limit = {
+			OR = {
+				owner = { has_law_or_variant = law_type:law_canton_system }
+				scope:investor_country = { has_law_or_variant = law_type:law_canton_system }
+			}
+		}
+		custom_tooltip = {
+			text = canton_system_trade_center_trigger_tt
+			state_region = s:STATE_GUANGDONG
+			any_scope_building = {
+				is_building_type = building_trade_center
+				level_after_queued_constructions <= max_canton_system_level
+			}
+		}
+	}
+	trigger_if = {
+		limit = {
+			OR = {
+				owner = { has_law_or_variant = law_type:law_sakoku }
+				scope:investor_country = { has_law_or_variant = law_type:law_sakoku }
+			}
+		}
+		custom_tooltip = {
+			text = sakoku_trade_center_trigger_tt
+			state_region = s:STATE_KYUSHU
+			any_scope_building = {
+				is_building_type = building_trade_center
+				level_after_queued_constructions <= max_sakoku_trade_center_level
+			}
+		}
+	}
+	trigger_else = {
+		NOT = { owner = { has_law_or_variant = law_type:law_isolationism } }
+		trigger_if = {
+			limit = { owner != scope:investor_country }
+			NOT = { scope:investor_country = { has_law_or_variant = law_type:law_isolationism } }
+		}
+		NOT = {
+			AND = {
+				has_modifier = tyr_lag_ai_no_trade
+				scope:investor_country ?= { is_player = no }
+			}
+		}
+	}
+}
+
+TRY_REPLACE:neighboring_country_has_insurrectionary_movement_trigger = {
+	owner ?= {
+		any_neighbouring_state = {
+			owner ?= {
+				NOT = { THIS = ROOT.owner }
+				any_political_movement = {
+					is_insurrectionary = yes
+					is_political_movement_type = $TYPE$
+				}
+			}
+		}
+	}
+}
+
+TRY_REPLACE:aro_is_befriend_countries_target = {
+	country_rank < root.country_rank
+	NOT = { is_country_type = decentralized }
+	relations:root <= relations_threshold:cordial
+	is_local_country = $REGION$
+	root = { can_reach_target_country_to_protect = { TARGET_COUNTRY = prev } }
+}

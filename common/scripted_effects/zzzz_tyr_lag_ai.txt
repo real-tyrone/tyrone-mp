@@ -1,7 +1,18 @@
 ﻿# State scope. Remove only this module's modifiers; never alter Tyrone modifiers.
+# State scope. Handles both state legacy and country-style orphaned modifiers.
 tyr_lag_clean_state_effect = {
+    if = { limit = { has_modifier = tyr_lag_ai_settings } remove_modifier = tyr_lag_ai_settings }
+    if = { limit = { has_modifier = tyr_lag_guided_development_0 } remove_modifier = tyr_lag_guided_development_0 }
+    if = { limit = { has_modifier = tyr_lag_guided_development_1 } remove_modifier = tyr_lag_guided_development_1 }
+    if = { limit = { has_modifier = tyr_lag_guided_development_2 } remove_modifier = tyr_lag_guided_development_2 }
+    if = { limit = { has_modifier = tyr_lag_guided_development_3 } remove_modifier = tyr_lag_guided_development_3 }
+    if = { limit = { has_modifier = tyr_lag_guided_development_4 } remove_modifier = tyr_lag_guided_development_4 }
+    if = { limit = { has_modifier = tyr_lag_guided_development_5 } remove_modifier = tyr_lag_guided_development_5 }
     if = { limit = { has_modifier = tyr_lag_ai_states } remove_modifier = tyr_lag_ai_states }
     if = { limit = { has_modifier = tyr_lag_ai_sol_boost } remove_modifier = tyr_lag_ai_sol_boost }
+    if = { limit = { has_modifier = tyr_lag_ai_rural } remove_modifier = tyr_lag_ai_rural }
+    if = { limit = { has_modifier = tyr_lag_ai_trade_hub } remove_modifier = tyr_lag_ai_trade_hub }
+    if = { limit = { has_modifier = tyr_lag_ai_no_trade } remove_modifier = tyr_lag_ai_no_trade }
 }
 
 # State scope. The owner check also protects states acquired by a human/market partner.
@@ -16,11 +27,13 @@ tyr_lag_apply_state_effect = {
             limit = { NOT = { has_modifier = tyr_lag_ai_states } }
             add_modifier = { name = tyr_lag_ai_states }
         }
+        tyr_lag_state_urban_effect = yes
     }
     else = { tyr_lag_clean_state_effect = yes }
 }
 
 # Country scope. Construction sectors removed during simplification are not recreated.
+# Country scope. Removed construction and relocated trade jobs are not compensated.
 tyr_lag_cleanup_country_effect = {
     if = { limit = { has_modifier = tyr_lag_ai_settings } remove_modifier = tyr_lag_ai_settings }
     if = { limit = { has_modifier = tyr_lag_guided_development_0 } remove_modifier = tyr_lag_guided_development_0 }
@@ -29,9 +42,14 @@ tyr_lag_cleanup_country_effect = {
     if = { limit = { has_modifier = tyr_lag_guided_development_3 } remove_modifier = tyr_lag_guided_development_3 }
     if = { limit = { has_modifier = tyr_lag_guided_development_4 } remove_modifier = tyr_lag_guided_development_4 }
     if = { limit = { has_modifier = tyr_lag_guided_development_5 } remove_modifier = tyr_lag_guided_development_5 }
-
+    if = { limit = { has_modifier = tyr_lag_ai_states } remove_modifier = tyr_lag_ai_states }
+    if = { limit = { has_modifier = tyr_lag_ai_sol_boost } remove_modifier = tyr_lag_ai_sol_boost }
+    if = { limit = { has_modifier = tyr_lag_ai_rural } remove_modifier = tyr_lag_ai_rural }
+    if = { limit = { has_modifier = tyr_lag_ai_trade_hub } remove_modifier = tyr_lag_ai_trade_hub }
+    if = { limit = { has_modifier = tyr_lag_ai_no_trade } remove_modifier = tyr_lag_ai_no_trade }
     every_scope_state = { tyr_lag_clean_state_effect = yes }
-    if = { limit = { has_variable = tyr_lag_applied_sol } remove_variable = tyr_lag_applied_sol }
+    remove_variable = tyr_lag_applied_sol
+    remove_variable = tyr_lag_sol_scaled
 }
 
 # Country scope. Initialize only eligible AI and retain decadal progress across rank changes.
@@ -53,25 +71,33 @@ tyr_lag_setup_country_effect = {
         every_scope_state = { tyr_lag_apply_state_effect = yes }
     }
     else_if = {
-        limit = { has_modifier = tyr_lag_ai_settings }
+        limit = { tyr_lag_has_country_modifiers = yes }
         tyr_lag_cleanup_country_effect = yes
     }
 }
 
 # Country scope. Monthly eligibility checks do not rescan states of unchanged countries.
+# Country scope. Monthly fallback catches takeover, hotjoin, market and rank changes.
+# The one-time migration also catches orphaned state modifiers in existing saves.
 tyr_lag_refresh_country_effect = {
     if = {
-        limit = {
-            tyr_lag_is_simplified_ai = yes
-            NOT = { has_modifier = tyr_lag_ai_settings }
+        limit = { NOT = { has_variable = tyr_lag_1153_migrated } }
+        every_scope_state = { tyr_lag_clean_state_effect = yes }
+        remove_modifier = tyr_lag_ai_sol_boost
+        remove_modifier = tyr_lag_ai_settings
+        remove_variable = tyr_lag_applied_sol
+        set_variable = tyr_lag_1153_migrated
+    }
+    if = {
+        limit = { tyr_lag_is_simplified_ai = yes }
+        if = {
+            limit = { NOT = { has_modifier = tyr_lag_ai_settings } }
+            tyr_lag_setup_country_effect = yes
         }
-        tyr_lag_setup_country_effect = yes
+        tyr_lag_update_sol_effect = yes
     }
     else_if = {
-        limit = {
-            has_modifier = tyr_lag_ai_settings
-            tyr_lag_is_simplified_ai = no
-        }
+        limit = { tyr_lag_has_country_modifiers = yes }
         tyr_lag_cleanup_country_effect = yes
     }
 }
@@ -278,7 +304,25 @@ tyr_lag_yearly_country_effect = {
     tyr_lag_refresh_country_effect = yes
     if = {
         limit = { tyr_lag_is_simplified_ai = yes }
-        tyr_lag_setup_country_effect = yes
+        tyr_lag_update_sol_effect = yes
+        tyr_lag_country_autobuild_effect = yes
+        tyr_lag_prune_idle_characters_effect = yes
+        change_variable = { name = tyr_lag_dev_years add = 1 }
+        if = {
+            limit = {
+                var:tyr_lag_dev_years >= 10
+                OR = { gdp >= 2500000 total_population >= 1500000 }
+            }
+            set_variable = { name = tyr_lag_dev_years value = 0 }
+            tyr_lag_decadal_development_effect = yes
+        }
+    }
+}
+
+# Country scope. Technology progression is retained; 0.75 scaling now reaches every state.
+tyr_lag_update_sol_effect = {
+    if = {
+        limit = { tyr_lag_is_simplified_ai = yes }
 		set_variable = { name = tyr_lag_sol_value value = 0 }
 		if = { limit = { has_technology_researched = railways } change_variable = { name = tyr_lag_sol_value add = 0.5 } }
 		if = { limit = { has_technology_researched = intensive_agriculture } change_variable = { name = tyr_lag_sol_value add = 0.5 } }
@@ -292,38 +336,204 @@ tyr_lag_yearly_country_effect = {
 		if = { limit = { has_technology_researched = combustion_engine } change_variable = { name = tyr_lag_sol_value add = 1.0 } }
 		if = { limit = { has_technology_researched = mechanized_workshops } change_variable = { name = tyr_lag_sol_value add = 1.0 } }
 		if = { limit = { has_technology_researched = electrical_capacitors } change_variable = { name = tyr_lag_sol_value add = 1.0 } }
-
-
-        every_scope_state = {
-            if = {
-                limit = {
-                    total_urbanization > 35
-                    NOT = { has_modifier = tyr_lag_ai_sol_boost }
-                    owner.var:tyr_lag_sol_value > 0
-                }
-                add_modifier = { name = tyr_lag_ai_sol_boost multiplier = owner.var:tyr_lag_sol_value }
-            }
-            else_if = {
-                limit = {
-                    has_modifier = tyr_lag_ai_sol_boost
-                    NOT = { owner.var:tyr_lag_sol_value = owner.var:tyr_lag_applied_sol }
-                }
-                remove_modifier = tyr_lag_ai_sol_boost
-                if = {
-                    limit = { total_urbanization > 35 owner.var:tyr_lag_sol_value > 0 }
-                    add_modifier = { name = tyr_lag_ai_sol_boost multiplier = owner.var:tyr_lag_sol_value }
-                }
-            }
-        }
-        set_variable = { name = tyr_lag_applied_sol value = var:tyr_lag_sol_value }
-        change_variable = { name = tyr_lag_dev_years add = 1 }
         if = {
             limit = {
-                var:tyr_lag_dev_years >= 10
-                OR = { gdp >= 2500000 total_population >= 1500000 }
+                OR = {
+                    NOT = { has_modifier = tyr_lag_ai_sol_boost }
+                    NOT = { var:tyr_lag_sol_value = var:tyr_lag_applied_sol }
+                }
             }
-            set_variable = { name = tyr_lag_dev_years value = 0 }
-            tyr_lag_decadal_development_effect = yes
+            remove_modifier = tyr_lag_ai_sol_boost
+            set_variable = { name = tyr_lag_sol_scaled value = var:tyr_lag_sol_value }
+            change_variable = { name = tyr_lag_sol_scaled multiply = 0.75 }
+            if = {
+                limit = { var:tyr_lag_sol_scaled > 0 }
+                add_modifier = { name = tyr_lag_ai_sol_boost multiplier = var:tyr_lag_sol_scaled }
+            }
+            set_variable = { name = tyr_lag_applied_sol value = var:tyr_lag_sol_value }
         }
     }
+}
+
+
+tyr_lag_state_urban_effect = {
+	if = {
+		limit = {
+			owner = { tyr_lag_is_simplified_ai = yes }
+			is_capital = no
+			total_urbanization < 300
+		}
+		if = {
+			limit = { NOT = { has_modifier = tyr_lag_ai_rural } }
+			add_modifier = { name = tyr_lag_ai_rural }
+		}
+	}
+	else = {
+		if = {
+			limit = { has_modifier = tyr_lag_ai_rural }
+			remove_modifier = tyr_lag_ai_rural
+		}
+	}
+}
+
+tyr_lag_country_autobuild_effect = {
+	if = {
+		limit = {
+			tyr_lag_is_simplified_ai = yes
+			tyr_lag_is_in_player_market = no
+			is_at_war = no
+		}
+		save_temporary_scope_as = tyr_lag_bldg_owner
+		every_scope_state = {
+			tyr_lag_state_urban_effect = yes
+		}
+		# Pick single Trade Hub state (respecting Canton System / Sakoku)
+		if = {
+			limit = {
+				has_law_or_variant = law_type:law_canton_system
+				any_scope_state = { state_region = s:STATE_GUANGDONG }
+			}
+			random_scope_state = {
+				limit = { state_region = s:STATE_GUANGDONG }
+				save_temporary_scope_as = tyr_lag_trade_hub
+			}
+		}
+		else_if = {
+			limit = {
+				has_law_or_variant = law_type:law_sakoku
+				any_scope_state = { state_region = s:STATE_KYUSHU }
+			}
+			random_scope_state = {
+				limit = { state_region = s:STATE_KYUSHU }
+				save_temporary_scope_as = tyr_lag_trade_hub
+			}
+		}
+		else_if = {
+			limit = { capital ?= { is_coastal = yes } }
+			capital ?= { save_temporary_scope_as = tyr_lag_trade_hub }
+		}
+		else_if = {
+			limit = { any_scope_state = { is_coastal = yes } }
+			ordered_scope_state = {
+				limit = { is_coastal = yes }
+				order_by = state_population
+				max = 1
+				check_range_bounds = no
+				save_temporary_scope_as = tyr_lag_trade_hub
+			}
+		}
+		else = {
+			capital ?= { save_temporary_scope_as = tyr_lag_trade_hub }
+		}
+		if = {
+			limit = {
+                    exists = scope:tyr_lag_trade_hub
+                trigger_if = {
+                    limit = { has_law_or_variant = law_type:law_canton_system }
+                    scope:tyr_lag_trade_hub = { state_region = s:STATE_GUANGDONG }
+                }
+                trigger_if = {
+                    limit = { has_law_or_variant = law_type:law_sakoku }
+                    scope:tyr_lag_trade_hub = { state_region = s:STATE_KYUSHU }
+                }
+                scope:tyr_lag_trade_hub = {
+                    OR = {
+                        NOT = { has_building = building_trade_center }
+                        b:building_trade_center ?= {
+                            is_under_construction = no
+                            is_subsidized = no
+                            fraction_of_levels_owned_by_country = { target = scope:tyr_lag_bldg_owner value >= 1.0 }
+                        }
+                    }
+                }
+            }
+			scope:tyr_lag_trade_hub = {
+				if = {
+					limit = { has_modifier = tyr_lag_ai_no_trade }
+					remove_modifier = tyr_lag_ai_no_trade
+				}
+				if = {
+					limit = { NOT = { has_modifier = tyr_lag_ai_trade_hub } }
+					add_modifier = { name = tyr_lag_ai_trade_hub }
+				}
+			}
+			set_local_variable = { name = tyr_lag_tc_added value = 0 }
+			every_scope_state = {
+				limit = { NOT = { this = scope:tyr_lag_trade_hub } }
+				if = {
+					limit = { has_modifier = tyr_lag_ai_trade_hub }
+					remove_modifier = tyr_lag_ai_trade_hub
+				}
+				if = {
+					limit = { NOT = { has_modifier = tyr_lag_ai_no_trade } }
+					add_modifier = { name = tyr_lag_ai_no_trade }
+				}
+				if = {
+					limit = {
+						has_building = building_trade_center
+						NOT = { has_building = building_company_headquarter }
+						NOT = { has_building = building_company_regional_headquarter }
+						b:building_trade_center ?= {
+							level >= 1
+							is_under_construction = no
+							is_subsidized = no
+							fraction_of_levels_owned_by_country = {
+								target = scope:tyr_lag_bldg_owner
+								value >= 1.0
+							}
+						}
+					}
+					b:building_trade_center ?= {
+						change_local_variable = { name = tyr_lag_tc_added add = this.level }
+					}
+					remove_building = building_trade_center
+				}
+			}
+			if = {
+				limit = { local_var:tyr_lag_tc_added > 0 }
+				scope:tyr_lag_trade_hub = {
+
+                    # Sum before removing the hub. Creation always starts from no existing center.
+                    # This avoids relying on create_building's behavior on an existing building.
+                    set_local_variable = { name = tyr_lag_tc_total value = local_var:tyr_lag_tc_added }
+                    if = {
+                        limit = { has_building = building_trade_center }
+                        b:building_trade_center = { change_local_variable = { name = tyr_lag_tc_total add = this.level } }
+                        remove_building = building_trade_center
+                    }
+                    save_temporary_scope_value_as = { name = tyr_lag_tc_moved value = local_var:tyr_lag_tc_total }
+                    create_building = { building = building_trade_center level = scope:tyr_lag_tc_moved reserves = 1 }
+                    remove_local_variable = tyr_lag_tc_total
+				}
+			}
+			remove_local_variable = tyr_lag_tc_added
+		}
+	}
+}
+
+tyr_lag_prune_idle_characters_effect = {
+	if = {
+		limit = { tyr_lag_is_simplified_ai = yes }
+
+	every_scope_character = {
+		limit = {
+			is_historical = no
+			is_immortal = no
+			is_busy = no
+			is_in_void = no
+			is_in_exile_pool = no
+			is_ruler_of_any_country = no
+			is_heir_of_own_country = no
+			is_interest_group_leader = no
+			has_military_formation = no
+			NOT = { has_role_of_type = general }
+			NOT = { has_role_of_type = admiral }
+			NOT = { has_role_of_type = executive }
+			NOT = { has_role_of_type = agitator }
+			NOT = { has_role = character_role_favorite }
+		}
+		retire_character = { hidden = yes }
+	}
+
+	}
 }

@@ -1026,7 +1026,7 @@ tyr_bt_tick = {
 			add = {
 				value = tyr_bt_aus_share
 				subtract = global_var:tyr_bt_aus_influence
-				divide = 753.277773108
+				divide = tyr_bt_influence_smoothing_divisor
 			}
 		}
 	}
@@ -1041,7 +1041,7 @@ tyr_bt_tick = {
 			add = {
 				value = tyr_bt_rus_share
 				subtract = global_var:tyr_bt_rus_influence
-				divide = 753.277773108
+				divide = tyr_bt_influence_smoothing_divisor
 			}
 		}
 	}
@@ -1056,7 +1056,7 @@ tyr_bt_tick = {
 			add = {
 				value = tyr_bt_tur_share
 				subtract = global_var:tyr_bt_tur_influence
-				divide = 753.277773108
+				divide = tyr_bt_influence_smoothing_divisor
 			}
 		}
 	}
@@ -1671,30 +1671,39 @@ tyr_bt_tick = {
 		}
 	}
 
+	# Native monthly progress is authoritative. Reset on loss of eligibility;
+	# war alone pauses the timer in the progress bar's monthly condition.
 	if = {
 		limit = {
-			tyr_bt_active_aus = yes
-			global_var:tyr_bt_aus_current >= 100
-			global_var:tyr_bt_aus_areas >= 3
+			NOT = {
+				tyr_bt_active_aus = yes
+				global_var:tyr_bt_aus_current >= 100
+				global_var:tyr_bt_aus_areas >= 3
+			}
 		}
-		if = {
-			limit = {
-				global_var:tyr_bt_aus_country ?= {
-					is_at_war = no
-				}
-			}
-			change_global_variable = {
-				name = tyr_bt_aus_hegemony
-				add = 0.229979466119
-			}
+		scope:journal_entry = {
+			set_bar_progress = { name = tyr_bt_aus_hegemony_bar value = 0 }
 		}
 	}
-
-	else = {
-		set_global_variable = {
-			name = tyr_bt_aus_hegemony
-			value = 0
+	# Once per campaign, retain valid legacy progress if it exceeds the saved bar.
+	else_if = {
+		limit = {
+			NOT = { has_global_variable = tyr_bt_hegemony_native_migrated }
+			has_global_variable = tyr_bt_aus_hegemony
+			global_var:tyr_bt_aus_hegemony > 0
+			global_var:tyr_bt_aus_hegemony <= 60
+			scope:journal_entry = {
+				"scripted_bar_progress(tyr_bt_aus_hegemony_bar)" < global_var:tyr_bt_aus_hegemony
+			}
 		}
+		scope:journal_entry = {
+			set_bar_progress = { name = tyr_bt_aus_hegemony_bar value = global_var:tyr_bt_aus_hegemony }
+		}
+	}
+	# Mirror the bar for existing completion checks and observer displays.
+	set_global_variable = {
+		name = tyr_bt_aus_hegemony
+		value = "scope:journal_entry.scripted_bar_progress(tyr_bt_aus_hegemony_bar)"
 	}
 
 	set_global_variable = {
@@ -2262,30 +2271,39 @@ tyr_bt_tick = {
 		}
 	}
 
+	# Native monthly progress is authoritative. Reset on loss of eligibility;
+	# war alone pauses the timer in the progress bar's monthly condition.
 	if = {
 		limit = {
-			tyr_bt_active_rus = yes
-			global_var:tyr_bt_rus_current >= 100
-			global_var:tyr_bt_rus_areas >= 3
+			NOT = {
+				tyr_bt_active_rus = yes
+				global_var:tyr_bt_rus_current >= 100
+				global_var:tyr_bt_rus_areas >= 3
+			}
 		}
-		if = {
-			limit = {
-				global_var:tyr_bt_rus_country ?= {
-					is_at_war = no
-				}
-			}
-			change_global_variable = {
-				name = tyr_bt_rus_hegemony
-				add = 0.229979466119
-			}
+		scope:journal_entry = {
+			set_bar_progress = { name = tyr_bt_rus_hegemony_bar value = 0 }
 		}
 	}
-
-	else = {
-		set_global_variable = {
-			name = tyr_bt_rus_hegemony
-			value = 0
+	# Once per campaign, retain valid legacy progress if it exceeds the saved bar.
+	else_if = {
+		limit = {
+			NOT = { has_global_variable = tyr_bt_hegemony_native_migrated }
+			has_global_variable = tyr_bt_rus_hegemony
+			global_var:tyr_bt_rus_hegemony > 0
+			global_var:tyr_bt_rus_hegemony <= 60
+			scope:journal_entry = {
+				"scripted_bar_progress(tyr_bt_rus_hegemony_bar)" < global_var:tyr_bt_rus_hegemony
+			}
 		}
+		scope:journal_entry = {
+			set_bar_progress = { name = tyr_bt_rus_hegemony_bar value = global_var:tyr_bt_rus_hegemony }
+		}
+	}
+	# Mirror the bar for existing completion checks and observer displays.
+	set_global_variable = {
+		name = tyr_bt_rus_hegemony
+		value = "scope:journal_entry.scripted_bar_progress(tyr_bt_rus_hegemony_bar)"
 	}
 
 	set_global_variable = {
@@ -2853,30 +2871,44 @@ tyr_bt_tick = {
 		}
 	}
 
+	# Native monthly progress is authoritative. Reset on loss of eligibility;
+	# war alone pauses the timer in the progress bar's monthly condition.
 	if = {
 		limit = {
-			tyr_bt_active_tur = yes
-			global_var:tyr_bt_tur_current >= 100
-			global_var:tyr_bt_tur_areas >= 3
+			NOT = {
+				tyr_bt_active_tur = yes
+				global_var:tyr_bt_tur_current >= 100
+				global_var:tyr_bt_tur_areas >= 3
+			}
 		}
-		if = {
-			limit = {
-				global_var:tyr_bt_tur_country ?= {
-					is_at_war = no
-				}
-			}
-			change_global_variable = {
-				name = tyr_bt_tur_hegemony
-				add = 0.229979466119
-			}
+		scope:journal_entry = {
+			set_bar_progress = { name = tyr_bt_tur_hegemony_bar value = 0 }
 		}
 	}
-
-	else = {
-		set_global_variable = {
-			name = tyr_bt_tur_hegemony
-			value = 0
+	# Once per campaign, retain valid legacy progress if it exceeds the saved bar.
+	else_if = {
+		limit = {
+			NOT = { has_global_variable = tyr_bt_hegemony_native_migrated }
+			has_global_variable = tyr_bt_tur_hegemony
+			global_var:tyr_bt_tur_hegemony > 0
+			global_var:tyr_bt_tur_hegemony <= 60
+			scope:journal_entry = {
+				"scripted_bar_progress(tyr_bt_tur_hegemony_bar)" < global_var:tyr_bt_tur_hegemony
+			}
 		}
+		scope:journal_entry = {
+			set_bar_progress = { name = tyr_bt_tur_hegemony_bar value = global_var:tyr_bt_tur_hegemony }
+		}
+	}
+	# Mirror the bar for existing completion checks and observer displays.
+	set_global_variable = {
+		name = tyr_bt_tur_hegemony
+		value = "scope:journal_entry.scripted_bar_progress(tyr_bt_tur_hegemony_bar)"
+	}
+
+	if = {
+		limit = { NOT = { has_global_variable = tyr_bt_hegemony_native_migrated } }
+		set_global_variable = tyr_bt_hegemony_native_migrated
 	}
 
 	set_global_variable = {
@@ -2910,3 +2942,4 @@ tyr_bt_tick = {
 	}
 
 }
+
