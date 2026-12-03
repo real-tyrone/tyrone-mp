@@ -1,4 +1,4 @@
-﻿# State scope. Clear completed self-strengthening improvements.
+# State scope. Clear completed self-strengthening improvements.
 chi_adm_provincial_development_remove_state_upgrades = {
     remove_modifier = chi_adm_provincial_development_military_1
     remove_modifier = chi_adm_provincial_development_military_2
@@ -1832,12 +1832,21 @@ chi_adm_provincial_development_censure = {
 		}
 	}
 }
+# Resolved repudiation cancels the old agreement and permits a fresh proposal after the existing retry period.
+chi_adm_provincial_development_close_repudiated_conversion = {
+ remove_variable = chi_adm_provincial_development_conversion
+ remove_variable = chi_adm_provincial_development_conversion_total
+ remove_variable = chi_adm_provincial_development_conversion_agreed
+ remove_variable = chi_adm_provincial_development_conversion_repudiated
+ set_variable = { name = chi_adm_provincial_development_conversion_retry value = yes months = 12 }
+}
 chi_adm_provincial_development_tolerate = {
 	if = {
 		limit = {
 			chi_adm_target_valid = yes
 			has_variable = chi_adm_provincial_development_dispute
 		}
+        if = { limit = { has_variable = chi_adm_provincial_development_conversion_repudiated } chi_adm_provincial_development_close_repudiated_conversion = yes }
 		remove_variable = chi_adm_provincial_development_dispute
 		remove_modifier = chi_adm_provincial_development_unrestored
 		remove_variable = chi_adm_provincial_development_package
@@ -1901,6 +1910,7 @@ chi_adm_provincial_development_court_victory = {
 	}
 }
 chi_adm_provincial_development_province_victory = {
+ if = { limit = { has_variable = chi_adm_provincial_development_conversion_repudiated } chi_adm_provincial_development_close_repudiated_conversion = yes }
 	chi_adm_adjust_autonomy = {
 		AMOUNT = 5
 	}
@@ -1980,6 +1990,17 @@ chi_adm_provincial_development_state_project_tick = {
 	}
 }
 chi_adm_provincial_development_extension_monthly = {
+ # Repair old saves where the dispute ended but its repudiated agreement remained.
+ if = {
+  limit = {
+   chi_adm_target_valid = yes
+   has_variable = chi_adm_provincial_development_conversion_repudiated
+   NOT = { has_variable = chi_adm_provincial_development_dispute }
+   NOT = { has_variable = chi_adm_provincial_development_enforcement_target }
+  }
+  chi_adm_provincial_development_close_repudiated_conversion = yes
+ }
+
 	if = {
 		limit = {
 			is_subject_type = subject_type_qing_frontier_administration
