@@ -197,6 +197,12 @@ TRY_REPLACE:ai_strategy_default = {
 	# Using a different value in a strategy will override this value
 	max_progressiveness = {
 		value = 25
+
+		# Allow workforce reforms through the agenda ceiling while they can still add workers.
+		if = {
+			limit = { kai_has_workforce_reform_priority = yes }
+			min = 100
+		}
 	}
 
 	# How regressive is the AI willing to be when passing laws
@@ -1572,6 +1578,14 @@ TRY_REPLACE:ai_strategy_default = {
 	institution_scores = {
 		institution_colonial_affairs = {
 			value = 10
+			# Offset active political strategy weights when there is little use for more levels.
+			if = {
+				limit = {
+					has_institution = institution_colonial_affairs
+					tyrone_ai_has_colonial_affairs_use = no
+				}
+				subtract = 75
+			}
 		}
 		institution_social_security = {
 			value = 10
@@ -1580,13 +1594,13 @@ TRY_REPLACE:ai_strategy_default = {
 			value = 10
 		}
 		institution_schools = {
-			value = 10
+			value = 50
 		}
 		institution_police = {
 			value = 10
 		}
 		institution_health_system = {
-			value = 10
+			value = 50
 		}
 		institution_home_affairs = {
 			value = 10
@@ -5556,6 +5570,15 @@ TRY_REPLACE:ai_strategy_default = {
 			multiply = 0.75
 		}
 
+		# Scale back paid expansion when workers and construction demand are both scarce.
+		if = {
+			limit = {
+				has_wasted_construction = yes
+				kai_has_labor_shortage = yes
+			}
+			multiply = 0.6
+		}
+
 		# Accounts for the 2-10 free construction from base modifiers
 		if = {
 			limit = {
@@ -5954,6 +5977,10 @@ TRY_REPLACE:ai_strategy_default = {
 	# Using this value in other strategies will function additively
 	economic_vs_government_spending_balance = {
 		value = 0.0
+		if = {
+			limit = { chi_early_army_ai_needs_infantry_upgrades = yes }
+			add = -0.1
+		}
 		if = {
 			limit = {
 				has_journal_entry = je_grunderzeit
@@ -6401,15 +6428,27 @@ TRY_REPLACE:ai_strategy_default = {
 
 	# Add a multiplier to the score AI assigns to particular building groups (default 1)
 	# Using this value in other strategies will result in several multiplications
-	building_group_weights = {}
+	building_group_weights = {
+		bg_military_industry = {
+			value = 1
+			if = {
+				limit = {
+					chi_early_army_ai_active = yes
+					NOT = { has_variable = chi_early_army_rifling_done }
+					market_capital.market ?= { mg:small_arms ?= { market_goods_pricier > 0 } }
+				}
+				multiply = 2
+			}
+		}
+	}
 
 	# The maximum spending priority that the AI may assign to subsidies for a building type.
 	# The actual priority depends on how much the building's goods and infrastructure are needed. Profitable buildings will not be subsidized.
 	# Using a different value in a strategy will override this value
 	subsidies = {
-		building_power_plant = wants_to_have
-		building_railway = wants_to_have
-		building_port = wants_to_have
+		building_power_plant = must_have
+		building_railway = must_have
+		building_port = must_have
 	}
 
 	# Specifying values here will override subsidy priorities while at war
