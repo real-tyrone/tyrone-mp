@@ -38,11 +38,11 @@ var:chi_adm_imperial_court = { chi_adm_integration_mandate_ready = yes }
 }
 
 chi_adm_memorials_can_pay_full = {
-OR = { AND = { trigger_if = { limit = { has_variable = chi_adm_memorials_memorial } var:chi_adm_memorials_memorial = 1 } trigger_else = { always = no } var:chi_adm_imperial_court = { gold_reserves >= 20000 } } trigger_if = { limit = { has_variable = chi_adm_memorials_memorial } var:chi_adm_memorials_memorial = 2 } trigger_else = { always = no } AND = { trigger_if = { limit = { has_variable = chi_adm_memorials_memorial } var:chi_adm_memorials_memorial = 3 } trigger_else = { always = no } is_at_war = yes var:chi_adm_imperial_court = { gold_reserves >= 10000 } } }
+OR = { AND = { trigger_if = { limit = { has_variable = chi_adm_memorials_memorial } var:chi_adm_memorials_memorial = 1 } trigger_else = { always = no } } trigger_if = { limit = { has_variable = chi_adm_memorials_memorial } var:chi_adm_memorials_memorial = 2 } trigger_else = { always = no } AND = { trigger_if = { limit = { has_variable = chi_adm_memorials_memorial } var:chi_adm_memorials_memorial = 3 } trigger_else = { always = no } is_at_war = yes var:chi_adm_imperial_court = { gold_reserves >= 10000 } } }
 }
 
 chi_adm_memorials_can_pay_reduced = {
-OR = { AND = { trigger_if = { limit = { has_variable = chi_adm_memorials_memorial } var:chi_adm_memorials_memorial = 1 } trigger_else = { always = no } var:chi_adm_imperial_court = { gold_reserves >= 10000 } } trigger_if = { limit = { has_variable = chi_adm_memorials_memorial } var:chi_adm_memorials_memorial = 2 } trigger_else = { always = no } AND = { trigger_if = { limit = { has_variable = chi_adm_memorials_memorial } var:chi_adm_memorials_memorial = 3 } trigger_else = { always = no } is_at_war = yes var:chi_adm_imperial_court = { gold_reserves >= 5000 } } }
+OR = { AND = { trigger_if = { limit = { has_variable = chi_adm_memorials_memorial } var:chi_adm_memorials_memorial = 1 } trigger_else = { always = no } } trigger_if = { limit = { has_variable = chi_adm_memorials_memorial } var:chi_adm_memorials_memorial = 2 } trigger_else = { always = no } AND = { trigger_if = { limit = { has_variable = chi_adm_memorials_memorial } var:chi_adm_memorials_memorial = 3 } trigger_else = { always = no } is_at_war = yes var:chi_adm_imperial_court = { gold_reserves >= 5000 } } }
 }
 
 chi_adm_memorials_edict_payable = {
@@ -103,9 +103,25 @@ chi_adm_memorials_auto_response_matches = {
   limit = { chi_adm_memorials_province_auto_response_is_set = yes }
   var:chi_adm_memorials_province_auto_response ?= $MODE$
  }
- trigger_else = {
-  var:chi_adm_imperial_court ?= { var:chi_adm_memorials_auto_response ?= $MODE$ }
+ trigger_else_if = {
+  limit = { var:chi_adm_memorials_memorial ?= 1 }
+  var:chi_adm_imperial_court ?= {
+   chi_adm_memorials_court_response_matches = { PREFERENCE = chi_adm_memorials_auto_relief MODE = $MODE$ }
+  }
  }
+ trigger_else_if = {
+  limit = { var:chi_adm_memorials_memorial ?= 2 }
+  var:chi_adm_imperial_court ?= {
+   chi_adm_memorials_court_response_matches = { PREFERENCE = chi_adm_memorials_auto_discretion MODE = $MODE$ }
+  }
+ }
+ trigger_else_if = {
+  limit = { var:chi_adm_memorials_memorial ?= 3 }
+  var:chi_adm_imperial_court ?= {
+   chi_adm_memorials_court_response_matches = { PREFERENCE = chi_adm_memorials_auto_military MODE = $MODE$ }
+  }
+ }
+ trigger_else = { always = no }
 }
 
 chi_adm_memorials_province_auto_response_can_manage = {
@@ -116,4 +132,41 @@ chi_adm_memorials_province_auto_response_can_manage = {
   chi_adm_memorials_court = yes
   NOT = { tyr_china_unified_active = yes }
  }
+}
+
+# Court scope. Shared by the controls and automated court actions.
+chi_adm_memorials_player_automation_court = {
+ is_player = yes
+ chi_adm_memorials_court = yes
+ NOT = { tyr_china_unified_active = yes }
+}
+
+# Court scope. Existing saves inherit the old preference until a type is configured.
+chi_adm_memorials_court_response_matches = {
+ trigger_if = {
+  limit = { has_variable = $PREFERENCE$ }
+  var:$PREFERENCE$ ?= $MODE$
+ }
+ trigger_else_if = {
+  limit = { has_variable = chi_adm_memorials_auto_response }
+  var:chi_adm_memorials_auto_response ?= $MODE$
+ }
+ trigger_else = { always = no }
+}
+
+# Province scope; overrides are tied to the court that set them.
+chi_adm_compact_override_is_set = {
+ has_variable = chi_adm_compact_override
+ var:chi_adm_compact_override_court ?= var:chi_adm_imperial_court
+}
+chi_adm_compact_response_matches = {
+ trigger_if = { limit = { chi_adm_compact_override_is_set = yes } var:chi_adm_compact_override ?= $MODE$ }
+ trigger_else = { var:chi_adm_imperial_court ?= { var:chi_adm_compact_default ?= $MODE$ } }
+}
+
+# Province scope. Per-subject setting applies only for the court that set it.
+chi_adm_law_petition_override_is_set = { has_variable = chi_adm_law_petition_override var:chi_adm_law_petition_override_court ?= var:chi_adm_imperial_court }
+chi_adm_law_petition_auto_matches = {
+ trigger_if = { limit = { chi_adm_law_petition_override_is_set = yes } var:chi_adm_law_petition_override ?= $MODE$ }
+ trigger_else = { var:chi_adm_imperial_court ?= { var:chi_adm_law_petition_default ?= $MODE$ } }
 }

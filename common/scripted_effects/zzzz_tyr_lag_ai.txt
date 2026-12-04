@@ -1,6 +1,7 @@
 ﻿# State scope. Remove only this module's modifiers; never alter Tyrone modifiers.
 # State scope. Handles both state legacy and country-style orphaned modifiers.
 tyr_lag_clean_state_effect = {
+    if = { limit = { has_modifier = tyr_lag_ai_construction_penalty } remove_modifier = tyr_lag_ai_construction_penalty }
     if = { limit = { has_modifier = tyr_lag_ai_settings } remove_modifier = tyr_lag_ai_settings }
     if = { limit = { has_modifier = tyr_lag_guided_development_0 } remove_modifier = tyr_lag_guided_development_0 }
     if = { limit = { has_modifier = tyr_lag_guided_development_1 } remove_modifier = tyr_lag_guided_development_1 }
@@ -27,6 +28,7 @@ tyr_lag_apply_state_effect = {
             limit = { NOT = { has_modifier = tyr_lag_ai_states } }
             add_modifier = { name = tyr_lag_ai_states }
         }
+        tyr_lag_update_construction_penalty = yes
         tyr_lag_state_urban_effect = yes
     }
     else = { tyr_lag_clean_state_effect = yes }
@@ -80,6 +82,8 @@ tyr_lag_setup_country_effect = {
 # Country scope. Monthly fallback catches takeover, hotjoin, market and rank changes.
 # The one-time migration also catches orphaned state modifiers in existing saves.
 tyr_lag_refresh_country_effect = {
+    if = { limit = { tyr_lag_is_simplified_ai = yes tyr_lag_player_has_investment_rights = yes } set_variable = tyr_lag_player_investment_access }
+    else = { remove_variable = tyr_lag_player_investment_access }
     if = {
         limit = { NOT = { has_variable = tyr_lag_1153_migrated } }
         every_scope_state = { tyr_lag_clean_state_effect = yes }
@@ -390,7 +394,7 @@ tyr_lag_country_autobuild_effect = {
 		# Pick single Trade Hub state (respecting Canton System / Sakoku)
 		if = {
 			limit = {
-				has_law_or_variant = law_type:law_canton_system
+				has_law = law_type:law_canton_system
 				any_scope_state = { state_region = s:STATE_GUANGDONG }
 			}
 			random_scope_state = {
@@ -400,7 +404,7 @@ tyr_lag_country_autobuild_effect = {
 		}
 		else_if = {
 			limit = {
-				has_law_or_variant = law_type:law_sakoku
+				has_law = law_type:law_sakoku
 				any_scope_state = { state_region = s:STATE_KYUSHU }
 			}
 			random_scope_state = {
@@ -429,11 +433,11 @@ tyr_lag_country_autobuild_effect = {
 			limit = {
                     exists = scope:tyr_lag_trade_hub
                 trigger_if = {
-                    limit = { has_law_or_variant = law_type:law_canton_system }
+                    limit = { has_law = law_type:law_canton_system }
                     scope:tyr_lag_trade_hub = { state_region = s:STATE_GUANGDONG }
                 }
                 trigger_if = {
-                    limit = { has_law_or_variant = law_type:law_sakoku }
+                    limit = { has_law = law_type:law_sakoku }
                     scope:tyr_lag_trade_hub = { state_region = s:STATE_KYUSHU }
                 }
                 scope:tyr_lag_trade_hub = {
@@ -536,4 +540,13 @@ tyr_lag_prune_idle_characters_effect = {
 	}
 
 	}
+}
+
+# State scope. Other simplification modifiers remain unchanged.
+tyr_lag_update_construction_penalty = {
+ if = {
+  limit = { owner = { tyr_lag_is_simplified_ai = yes NOT = { has_variable = tyr_lag_player_investment_access } } }
+  if = { limit = { NOT = { has_modifier = tyr_lag_ai_construction_penalty } } add_modifier = { name = tyr_lag_ai_construction_penalty } }
+ }
+ else = { if = { limit = { has_modifier = tyr_lag_ai_construction_penalty } remove_modifier = tyr_lag_ai_construction_penalty } }
 }

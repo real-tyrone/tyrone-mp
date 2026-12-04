@@ -1,4 +1,4 @@
-# State scope. Clear completed self-strengthening improvements.
+﻿# State scope. Clear completed self-strengthening improvements.
 chi_adm_provincial_development_remove_state_upgrades = {
     remove_modifier = chi_adm_provincial_development_military_1
     remove_modifier = chi_adm_provincial_development_military_2
@@ -875,7 +875,10 @@ chi_adm_provincial_development_compact_1 = {
 				limit = { is_ai = yes }
 				trigger_event = { id = chi_adm_provincial_development_ext.3 popup = yes }
 			}
-			else = { chi_adm_provincial_development_notify_court = yes }
+			else = {
+                scope:chi_adm_provincial_development_province = { chi_adm_compact_automatic_response = yes }
+                if = { limit = { scope:chi_adm_provincial_development_province = { has_variable = chi_adm_provincial_development_compact_case NOT = { has_variable = chi_adm_provincial_development_compact_offer } } } chi_adm_provincial_development_notify_court = yes }
+            }
 		}
 	}
 }
@@ -906,7 +909,10 @@ chi_adm_provincial_development_compact_2 = {
 				limit = { is_ai = yes }
 				trigger_event = { id = chi_adm_provincial_development_ext.3 popup = yes }
 			}
-			else = { chi_adm_provincial_development_notify_court = yes }
+			else = {
+                scope:chi_adm_provincial_development_province = { chi_adm_compact_automatic_response = yes }
+                if = { limit = { scope:chi_adm_provincial_development_province = { has_variable = chi_adm_provincial_development_compact_case NOT = { has_variable = chi_adm_provincial_development_compact_offer } } } chi_adm_provincial_development_notify_court = yes }
+            }
 		}
 	}
 }
@@ -937,7 +943,10 @@ chi_adm_provincial_development_compact_3 = {
 				limit = { is_ai = yes }
 				trigger_event = { id = chi_adm_provincial_development_ext.3 popup = yes }
 			}
-			else = { chi_adm_provincial_development_notify_court = yes }
+			else = {
+                scope:chi_adm_provincial_development_province = { chi_adm_compact_automatic_response = yes }
+                if = { limit = { scope:chi_adm_provincial_development_province = { has_variable = chi_adm_provincial_development_compact_case NOT = { has_variable = chi_adm_provincial_development_compact_offer } } } chi_adm_provincial_development_notify_court = yes }
+            }
 		}
 	}
 }
@@ -968,7 +977,10 @@ chi_adm_provincial_development_compact_4 = {
 				limit = { is_ai = yes }
 				trigger_event = { id = chi_adm_provincial_development_ext.3 popup = yes }
 			}
-			else = { chi_adm_provincial_development_notify_court = yes }
+			else = {
+                scope:chi_adm_provincial_development_province = { chi_adm_compact_automatic_response = yes }
+                if = { limit = { scope:chi_adm_provincial_development_province = { has_variable = chi_adm_provincial_development_compact_case NOT = { has_variable = chi_adm_provincial_development_compact_offer } } } chi_adm_provincial_development_notify_court = yes }
+            }
 		}
 	}
 }
@@ -999,7 +1011,10 @@ chi_adm_provincial_development_compact_5 = {
 				limit = { is_ai = yes }
 				trigger_event = { id = chi_adm_provincial_development_ext.3 popup = yes }
 			}
-			else = { chi_adm_provincial_development_notify_court = yes }
+			else = {
+                scope:chi_adm_provincial_development_province = { chi_adm_compact_automatic_response = yes }
+                if = { limit = { scope:chi_adm_provincial_development_province = { has_variable = chi_adm_provincial_development_compact_case NOT = { has_variable = chi_adm_provincial_development_compact_offer } } } chi_adm_provincial_development_notify_court = yes }
+            }
 		}
 	}
 }
@@ -1708,14 +1723,9 @@ chi_adm_provincial_development_repudiate_conversion = {
 			}
 		}
 		set_variable = chi_adm_provincial_development_conversion_repudiated
+		if = { limit = { NOT = { has_variable = chi_adm_provincial_development_dispute } } remove_variable = chi_adm_auto_defiance_censured }
 		set_variable = chi_adm_provincial_development_dispute
-		save_scope_as = chi_adm_provincial_development_province
-		var:chi_adm_imperial_court = {
-			trigger_event = {
-				id = chi_adm_provincial_development_ext.7
-				popup = yes
-			}
-		}
+		chi_adm_provincial_development_handle_defiance = yes
 	}
 }
 chi_adm_provincial_development_finish_conversion = {
@@ -2735,4 +2745,42 @@ chi_adm_provincial_development_sync_military_reward = {
 		remove_modifier = chi_adm_provincial_development_military_2
 		remove_modifier = chi_adm_provincial_development_military_3
 	}
+}
+
+# Province scope. Only new requests are automated; counterproposals remain manual.
+chi_adm_compact_automatic_response = {
+ if = {
+  limit = { chi_adm_target_valid = yes chi_adm_provincial_development_compact_region_valid = yes has_variable = chi_adm_provincial_development_compact_case NOT = { has_variable = chi_adm_provincial_development_compact_offer } NOT = { has_variable = chi_adm_provincial_development_compact_requested } var:chi_adm_imperial_court ?= { chi_adm_memorials_player_automation_court = yes } }
+  if = { limit = { chi_adm_compact_response_matches = { MODE = 1 } } chi_adm_provincial_development_offer_customs = yes }
+  else_if = { limit = { chi_adm_compact_response_matches = { MODE = 2 } } chi_adm_provincial_development_offer_recruit = yes }
+  else_if = { limit = { chi_adm_compact_response_matches = { MODE = 3 } } chi_adm_provincial_development_offer_fiscal = yes }
+  else_if = { limit = { chi_adm_compact_response_matches = { MODE = 4 } } chi_adm_provincial_development_offer_honor = yes }
+  else_if = { limit = { chi_adm_compact_response_matches = { MODE = 5 } } chi_adm_provincial_development_refuse_compact = yes }
+ }
+}
+
+# Province scope. A successful automatic response replaces the court decision event.
+chi_adm_provincial_development_handle_defiance = {
+ save_scope_as = chi_adm_provincial_development_province
+ if = {
+  limit = {
+   chi_adm_target_valid = yes
+   has_variable = chi_adm_provincial_development_dispute
+   NOT = { has_variable = chi_adm_auto_defiance_censured }
+   NOT = { has_modifier = chi_adm_provincial_development_sanctions }
+   NOT = { has_modifier = chi_adm_provincial_development_guarantee }
+   var:chi_adm_imperial_court ?= { chi_adm_memorials_player_automation_court = yes var:chi_adm_auto_defiance ?= 1 }
+  }
+  chi_adm_provincial_development_censure = yes
+  set_variable = chi_adm_auto_defiance_censured
+ }
+ else_if = {
+  limit = {
+   chi_adm_target_valid = yes
+   has_variable = chi_adm_provincial_development_dispute
+   var:chi_adm_imperial_court ?= { chi_adm_memorials_player_automation_court = yes var:chi_adm_auto_defiance ?= 2 }
+  }
+  chi_adm_provincial_development_tolerate = yes
+ }
+ else = { var:chi_adm_imperial_court = { trigger_event = { id = chi_adm_provincial_development_ext.7 popup = yes } } }
 }

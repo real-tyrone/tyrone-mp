@@ -126,6 +126,7 @@ types companies_panel
                 on_start = "[GetVariableSystem.Set('tyr_company_available_initialized', 'yes')]"
                 on_start = "[GetVariableSystem.SetIf('building_filter_type', 'None', Not(GetVariableSystem.Exists('building_filter_type')))]"
                 on_start = "[GetVariableSystem.SetIf('tyr_company_availability', 'all', Not(GetVariableSystem.Exists('tyr_company_availability')))]"
+                on_start = "[GetVariableSystem.SetIf('tyr_company_flavor_filter', 'all', Not(GetVariableSystem.Exists('tyr_company_flavor_filter')))]"
                 start_sound = {
                     soundeffect = "event:/SFX/UI/SideBar/companies"
                 }
@@ -485,7 +486,7 @@ types companies_panel
                     flowcontainer = {
                         direction = vertical
                         parentanchor = hcenter
-                        ## Flavor Filter buttons MOD
+                        ## Company flavor filter
                         building_browser_filter_line = {
                             blockoverride "filter_line_label"
                             {
@@ -498,7 +499,7 @@ types companies_panel
                             }
                             blockoverride "filter_line_active_visible"
                             {
-                                visible = "[Not(And(Not(GetVariableSystem.Exists('hide_base_toggle')), Not(GetVariableSystem.Exists('hide_flavored_toggle'))))]"
+                                visible = "[Not(EqualTo_string(GetVariableSystem.Get('tyr_company_flavor_filter'), 'all'))]"
                             }
 
                             blockoverride "filter_line_buttons"
@@ -512,8 +513,7 @@ types companies_panel
 
                                     blockoverride "line_button_onclick"
                                     {
-                                        onclick = "[GetVariableSystem.Clear('hide_flavored_toggle')]"
-                                        onclick = "[GetVariableSystem.Clear('hide_base_toggle')]"
+                                        onclick = "[GetVariableSystem.Set('tyr_company_flavor_filter', 'all')]"
                                     }
 
                                     blockoverride "line_button_icon_texture"
@@ -523,7 +523,7 @@ types companies_panel
 
                                     blockoverride "line_button_selected"
                                     {
-                                        visible = "[And(Not(GetVariableSystem.Exists('hide_base_toggle')), Not(GetVariableSystem.Exists('hide_flavored_toggle')))]"
+                                        visible = "[EqualTo_string(GetVariableSystem.Get('tyr_company_flavor_filter'), 'all')]"
                                     }
                                 }
 
@@ -536,8 +536,7 @@ types companies_panel
 
                                     blockoverride "line_button_onclick"
                                     {
-                                        onclick = "[GetVariableSystem.Clear('hide_base_toggle')]"
-                                        onclick = "[GetVariableSystem.Set('hide_flavored_toggle', 'false')]"
+                                        onclick = "[GetVariableSystem.Set('tyr_company_flavor_filter', 'basic')]"
                                     }
 
                                     blockoverride "line_button_icon_texture"
@@ -547,7 +546,7 @@ types companies_panel
 
                                     blockoverride "line_button_selected"
                                     {
-                                        visible = "[And( Not(GetVariableSystem.Exists('hide_base_toggle')), GetVariableSystem.Exists('hide_flavored_toggle') )]"
+                                        visible = "[EqualTo_string(GetVariableSystem.Get('tyr_company_flavor_filter'), 'basic')]"
                                     }
 
                                 }
@@ -561,8 +560,7 @@ types companies_panel
 
                                     blockoverride "line_button_onclick"
                                     {
-                                        onclick = "[GetVariableSystem.Clear('hide_flavored_toggle')]"
-                                        onclick = "[GetVariableSystem.Set('hide_base_toggle', 'false')]"
+                                        onclick = "[GetVariableSystem.Set('tyr_company_flavor_filter', 'flavored')]"
                                     }
 
                                     blockoverride "line_button_icon_texture"
@@ -572,7 +570,7 @@ types companies_panel
 
                                     blockoverride "line_button_selected"
                                     {
-                                        visible = "[And( Not(GetVariableSystem.Exists('hide_flavored_toggle')), GetVariableSystem.Exists('hide_base_toggle') )]"
+                                        visible = "[EqualTo_string(GetVariableSystem.Get('tyr_company_flavor_filter'), 'flavored')]"
                                     }
                                 }
                             }
@@ -1073,56 +1071,8 @@ types companies_panel
                 }
                 widget = { size = {0 7} }
 
-                ### sort buttons
-                widget = {
-                    size = { @panel_width 30 }
-                    parentanchor = hcenter
-
-                    hbox = {
-
-                        sort_button = {
-                            layoutpolicy_horizontal = expanding
-                            size = { 0 30 }
-                            onclick = "[CompaniesPanel.SortCompanyTypes('name')]"
- blockoverride "selected_visibility" { visible = "[CompaniesPanel.IsCompanyTypesSorted('name')]" }
-                            tooltip = "NAME"
-                            text = "NAME"
-                        }
-
-                        sort_button = {
-                            layoutpolicy_horizontal = expanding
-                            size = { 0 30 }
-                            onclick = "[CompaniesPanel.SortCompanyTypes('building_database_order')]"
- blockoverride "selected_visibility" { visible = "[CompaniesPanel.IsCompanyTypesSorted('building_database_order')]" }
-                            tooltip = "BUILDING_DATABASE_ORDER"
-                            text = "BUILDING_DATABASE_ORDER"
-                        }
-
-                        sort_button = {
-                            layoutpolicy_horizontal = expanding
-                            size = { 0 30 }
-                            onclick = "[CompaniesPanel.SortCompanyTypes('productivity')]"
- blockoverride "selected_visibility" { visible = "[CompaniesPanel.IsCompanyTypesSorted('productivity')]" }
-                            tooltip = "SORT_BY_BUILDING_PRODUCTIVITY"
-                            text = "concept_productivity"
-                        }
-
-                        sort_button = {
-                            layoutpolicy_horizontal = expanding
-                            size = { 0 30 }
-                            onclick = "[CompaniesPanel.SortCompanyTypes('levels')]"
- blockoverride "selected_visibility" { visible = "[CompaniesPanel.IsCompanyTypesSorted('levels')]" }
-                            tooltip = "SORT_BY_BUILDING_SIZE"
-                            text = "concept_building_levels"
-                        }
-                    }
-                }
-
-
-
-
                 section_header_button = {
-                    visible = "[And(Or(EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'all'), EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'available')), Not(IsDataModelEmpty(CompaniesPanel.GetFilteredCompanyTypes)))]"
+                    visible = "[And(Or(EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'all'), EqualTo_string(GetVariableSystem.Get('tyr_company_availability'), 'available')), Not(IsDataModelEmpty(AccessPlayer.GetAvailableCompanies)))]"
 
                     blockoverride "left_text" {
                         text = "AVAILABLE_COMPANIES"
@@ -1155,79 +1105,14 @@ types companies_panel
 
                     flowcontainer = {
                         parentanchor = hcenter
-                        visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetAvailableCompanies)), EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None'))]"
-                        datamodel = "[AccessPlayer.GetAvailableCompanies]"
                         direction = vertical
+                        datamodel = "[AccessPlayer.GetAvailableCompanies]"
 
                         item = {
- container = {
-
-
-                            potential_company_item = {
-                                visible = "[And(
-                                Or( And( CompanyType.IsFlavoredCompany, Not(GetVariableSystem.Exists('hide_flavored_toggle')) ), And( Not(CompanyType.IsFlavoredCompany), Not(GetVariableSystem.Exists('hide_base_toggle') ) ) ),
-                                Or( And( Not(GetVariableSystem.Exists('hide_no_prestige') ),  IsDataModelEmpty(CompanyType.GetPrestigeGoods) ), And(  Not(GetVariableSystem.Exists('hide_prestige') ),  Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods))   ) )  )]"
+                            tyr_company_section_card = {
+                                visible = "[And(Or(Or(Not(GetVariableSystem.Exists('tyr_company_flavor_filter')), EqualTo_string(GetVariableSystem.Get('tyr_company_flavor_filter'), 'all')), Or(And(EqualTo_string(GetVariableSystem.Get('tyr_company_flavor_filter'), 'basic'), Not(CompanyType.IsFlavoredCompany)), And(EqualTo_string(GetVariableSystem.Get('tyr_company_flavor_filter'), 'flavored'), CompanyType.IsFlavoredCompany))), And(Or(Not(GetVariableSystem.Exists('hide_prestige')), IsDataModelEmpty(CompanyType.GetPrestigeGoods)), Or(Not(GetVariableSystem.Exists('hide_no_prestige')), Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods)))))]"
                             }
-
- }
-}
-                    }
-                    flowcontainer = {
-                        parentanchor = hcenter
-                        visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetAvailableCompanies)), Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')))]"
-                        datamodel = "[AccessPlayer.GetAvailableCompanies]"
-                        direction = vertical
-
-                        item = {
- container = {
-
-
-                            container = {
-                                datamodel = "[CompanyType.AccessBuildingTypes(GetPlayer.Self)]"
-                                item = {
-                                    potential_company_item = {
-
-                                        visible = "[And3(
-                                        Or( And( CompanyType.IsFlavoredCompany, Not(GetVariableSystem.Exists('hide_flavored_toggle')) ), And( Not(CompanyType.IsFlavoredCompany), Not(GetVariableSystem.Exists('hide_base_toggle') ) ) ),
-                                        Or( And( Not(GetVariableSystem.Exists('hide_no_prestige') ),  IsDataModelEmpty(CompanyType.GetPrestigeGoods) ), And(  Not(GetVariableSystem.Exists('hide_prestige') ),  Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods))   ) ),
-                                        Or(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None'), EqualTo_string(GetVariableSystem.Get('building_filter_type'), BuildingType.GetName))    )]"
-
-                                        # visible = "[Or(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None'), EqualTo_string(GetVariableSystem.Get('building_filter_type'), BuildingType.GetName))]"
-                                    }
-                                }
-                            }
-
- }
-}
-                    }
-                    flowcontainer = {
-                        parentanchor = hcenter
-                        visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetAvailableCompanies)), Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')))]"
-                        datamodel = "[AccessPlayer.GetAvailableCompanies]"
-                        direction = vertical
-
-                        item = {
- container = {
-
-
-                            container = {
-                                datamodel = "[CompanyType.GetPotentialBuildingTypes(GetPlayer.Self)]"
-                                item = {
-                                    potential_company_item = {
-
-                                        visible = "[And4(
-                                        Not(GetVariableSystem.Exists('not_include_charter_buildings')),
-                                        Or( And( CompanyType.IsFlavoredCompany, Not(GetVariableSystem.Exists('hide_flavored_toggle')) ), And( Not(CompanyType.IsFlavoredCompany), Not(GetVariableSystem.Exists('hide_base_toggle') ) ) ),
-                                        Or( And( Not(GetVariableSystem.Exists('hide_no_prestige') ),  IsDataModelEmpty(CompanyType.GetPrestigeGoods) ), And(  Not(GetVariableSystem.Exists('hide_prestige') ),  Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods))   ) ),
-                                        And(Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')), EqualTo_string(GetVariableSystem.Get('building_filter_type'), BuildingType.GetName))    )]"
-
-                                        # visible = "[Or(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None'), EqualTo_string(GetVariableSystem.Get('building_filter_type'), BuildingType.GetName))]"
-                                    }
-                                }
-                            }
-
- }
-}
+                        }
                     }
                 }
 
@@ -1264,81 +1149,14 @@ types companies_panel
 
                     flowcontainer = {
                         parentanchor = hcenter
-                        visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetAttainableCompanies)), EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None'))]"
-                        datamodel = "[AccessPlayer.GetAttainableCompanies]"
                         direction = vertical
+                        datamodel = "[AccessPlayer.GetAttainableCompanies]"
 
                         item = {
- container = {
-
-
-                            potential_company_item = {
-                                visible = "[And(
-                                Or( And( CompanyType.IsFlavoredCompany, Not(GetVariableSystem.Exists('hide_flavored_toggle')) ), And( Not(CompanyType.IsFlavoredCompany), Not(GetVariableSystem.Exists('hide_base_toggle') ) ) ),
-                                Or( And( Not(GetVariableSystem.Exists('hide_no_prestige') ),  IsDataModelEmpty(CompanyType.GetPrestigeGoods) ), And(  Not(GetVariableSystem.Exists('hide_prestige') ),  Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods))   ) )  )]"
+                            tyr_company_section_card = {
+                                visible = "[And(Or(Or(Not(GetVariableSystem.Exists('tyr_company_flavor_filter')), EqualTo_string(GetVariableSystem.Get('tyr_company_flavor_filter'), 'all')), Or(And(EqualTo_string(GetVariableSystem.Get('tyr_company_flavor_filter'), 'basic'), Not(CompanyType.IsFlavoredCompany)), And(EqualTo_string(GetVariableSystem.Get('tyr_company_flavor_filter'), 'flavored'), CompanyType.IsFlavoredCompany))), And(Or(Not(GetVariableSystem.Exists('hide_prestige')), IsDataModelEmpty(CompanyType.GetPrestigeGoods)), Or(Not(GetVariableSystem.Exists('hide_no_prestige')), Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods)))))]"
                             }
-
- }
-}
-                    }
-
-
-                    flowcontainer = {
-                        parentanchor = hcenter
-                        visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetAttainableCompanies)), Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')))]"
-                        datamodel = "[AccessPlayer.GetAttainableCompanies]"
-                        direction = vertical
-
-                        item = {
- container = {
-
-
-                            container = {
-                                datamodel = "[CompanyType.AccessBuildingTypes(GetPlayer.Self)]"
-                                item = {
-                                    potential_company_item = {
-
-                                        visible = "[And3(
-                                        Or( And( CompanyType.IsFlavoredCompany, Not(GetVariableSystem.Exists('hide_flavored_toggle')) ), And( Not(CompanyType.IsFlavoredCompany), Not(GetVariableSystem.Exists('hide_base_toggle') ) ) ),
-                                        Or( And( Not(GetVariableSystem.Exists('hide_no_prestige') ),  IsDataModelEmpty(CompanyType.GetPrestigeGoods) ), And(  Not(GetVariableSystem.Exists('hide_prestige') ),  Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods))   ) ),
-                                        Or(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None'), EqualTo_string(GetVariableSystem.Get('building_filter_type'), BuildingType.GetName))    )]"
-
-                                        # visible = "[Or(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None'), EqualTo_string(GetVariableSystem.Get('building_filter_type'), BuildingType.GetName))]"
-                                    }
-                                }
-                            }
-
- }
-}
-                    }
-                    flowcontainer = {
-                        parentanchor = hcenter
-                        visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetAttainableCompanies)), Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')))]"
-                        datamodel = "[AccessPlayer.GetAttainableCompanies]"
-                        direction = vertical
-
-                        item = {
- container = {
-
-
-                            container = {
-                                datamodel = "[CompanyType.GetPotentialBuildingTypes(GetPlayer.Self)]"
-                                item = {
-                                    potential_company_item = {
-
-                                        visible = "[And4(
-                                        Not(GetVariableSystem.Exists('not_include_charter_buildings')),
-                                        Or( And( CompanyType.IsFlavoredCompany, Not(GetVariableSystem.Exists('hide_flavored_toggle')) ), And( Not(CompanyType.IsFlavoredCompany), Not(GetVariableSystem.Exists('hide_base_toggle') ) ) ),
-                                        Or( And( Not(GetVariableSystem.Exists('hide_no_prestige') ),  IsDataModelEmpty(CompanyType.GetPrestigeGoods) ), And(  Not(GetVariableSystem.Exists('hide_prestige') ),  Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods))   ) ),
-                                        And(Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')), EqualTo_string(GetVariableSystem.Get('building_filter_type'), BuildingType.GetName))    )]"
-
-                                        # visible = "[Or(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None'), EqualTo_string(GetVariableSystem.Get('building_filter_type'), BuildingType.GetName))]"
-                                    }
-                                }
-                            }
-
- }
-}
+                        }
                     }
                 }
 
@@ -1375,76 +1193,14 @@ types companies_panel
 
                     flowcontainer = {
                         parentanchor = hcenter
-                        visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetPotentialCompanies)), EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None'))]"
-                        datamodel = "[AccessPlayer.GetPotentialCompanies]"
                         direction = vertical
+                        datamodel = "[AccessPlayer.GetPotentialCompanies]"
 
                         item = {
- container = {
-
-
-                            potential_company_item = {
-                                visible = "[And(
-                                Or( And( CompanyType.IsFlavoredCompany, Not(GetVariableSystem.Exists('hide_flavored_toggle')) ), And( Not(CompanyType.IsFlavoredCompany), Not(GetVariableSystem.Exists('hide_base_toggle') ) ) ),
-                                Or( And( Not(GetVariableSystem.Exists('hide_no_prestige') ),  IsDataModelEmpty(CompanyType.GetPrestigeGoods) ), And(  Not(GetVariableSystem.Exists('hide_prestige') ),  Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods))   ) )  )]"
+                            tyr_company_section_card = {
+                                visible = "[And(Or(Or(Not(GetVariableSystem.Exists('tyr_company_flavor_filter')), EqualTo_string(GetVariableSystem.Get('tyr_company_flavor_filter'), 'all')), Or(And(EqualTo_string(GetVariableSystem.Get('tyr_company_flavor_filter'), 'basic'), Not(CompanyType.IsFlavoredCompany)), And(EqualTo_string(GetVariableSystem.Get('tyr_company_flavor_filter'), 'flavored'), CompanyType.IsFlavoredCompany))), And(Or(Not(GetVariableSystem.Exists('hide_prestige')), IsDataModelEmpty(CompanyType.GetPrestigeGoods)), Or(Not(GetVariableSystem.Exists('hide_no_prestige')), Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods)))))]"
                             }
-
- }
-}
-                    }
-                    flowcontainer = {
-                        parentanchor = hcenter
-                        visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetPotentialCompanies)), Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')))]"
-                        datamodel = "[AccessPlayer.GetPotentialCompanies]"
-                        direction = vertical
-
-                        item = {
- container = {
-
-
-                            container = {
-                                datamodel = "[CompanyType.AccessBuildingTypes(GetPlayer.Self)]"
-                                item = {
-                                    potential_company_item = {
-
-                                        visible = "[And3(
-                                        Or( And( CompanyType.IsFlavoredCompany, Not(GetVariableSystem.Exists('hide_flavored_toggle')) ), And( Not(CompanyType.IsFlavoredCompany), Not(GetVariableSystem.Exists('hide_base_toggle') ) ) ),
-                                        Or( And( Not(GetVariableSystem.Exists('hide_no_prestige') ),  IsDataModelEmpty(CompanyType.GetPrestigeGoods) ), And(  Not(GetVariableSystem.Exists('hide_prestige') ),  Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods))   ) ),
-                                        Or(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None'), EqualTo_string(GetVariableSystem.Get('building_filter_type'), BuildingType.GetName))    )]"
-                                    }
-                                }
-                            }
-
- }
-}
-                    }
-                    flowcontainer = {
-                        parentanchor = hcenter
-                        visible = "[And(Not(IsDataModelEmpty(AccessPlayer.GetPotentialCompanies)), Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')))]"
-                        datamodel = "[AccessPlayer.GetPotentialCompanies]"
-                        direction = vertical
-
-                        item = {
- container = {
-
-
-                            container = {
-                                datamodel = "[CompanyType.GetPotentialBuildingTypes(GetPlayer.Self)]"
-                                item = {
-                                    potential_company_item = {
-
-                                        visible = "[And4(
-                                        Not(GetVariableSystem.Exists('not_include_charter_buildings')),
-                                        Or( And( CompanyType.IsFlavoredCompany, Not(GetVariableSystem.Exists('hide_flavored_toggle')) ), And( Not(CompanyType.IsFlavoredCompany), Not(GetVariableSystem.Exists('hide_base_toggle') ) ) ),
-                                        Or( And( Not(GetVariableSystem.Exists('hide_no_prestige') ),  IsDataModelEmpty(CompanyType.GetPrestigeGoods) ), And(  Not(GetVariableSystem.Exists('hide_prestige') ),  Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods))   ) ),
-                                        And(Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')), EqualTo_string(GetVariableSystem.Get('building_filter_type'), BuildingType.GetName))    )]"
-
-                                    }
-                                }
-                            }
-
- }
-}
+                        }
                     }
                 }
 
@@ -1930,6 +1686,36 @@ types companies_panel
         }
     }
 
+    type tyr_company_section_card = flowcontainer {
+        direction = vertical
+
+        potential_company_item = {
+            visible = "[EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')]"
+        }
+
+        flowcontainer = {
+            direction = vertical
+            visible = "[Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None'))]"
+            datamodel = "[CompanyType.AccessBuildingTypes(GetPlayer.Self)]"
+            item = {
+                potential_company_item = {
+                    visible = "[EqualTo_string(GetVariableSystem.Get('building_filter_type'), BuildingType.GetName)]"
+                }
+            }
+        }
+
+        flowcontainer = {
+            direction = vertical
+            visible = "[And(Not(EqualTo_string(GetVariableSystem.Get('building_filter_type'), 'None')), Not(GetVariableSystem.Exists('not_include_charter_buildings')))]"
+            datamodel = "[CompanyType.GetPotentialBuildingTypes(GetPlayer.Self)]"
+            item = {
+                potential_company_item = {
+                    visible = "[EqualTo_string(GetVariableSystem.Get('building_filter_type'), BuildingType.GetName)]"
+                }
+            }
+        }
+    }
+
     type potential_company_item = flowcontainer {
         direction = vertical
         minimumsize = { @panel_width -1 }
@@ -1937,9 +1723,6 @@ types companies_panel
         margin = { 10 10 }
         margin_top = 3
         spacing = 5
-        # visible = "[And(
-        # Or( And( CompanyType.IsFlavoredCompany, Not(GetVariableSystem.Exists('hide_flavored_toggle')) ), And( Not(CompanyType.IsFlavoredCompany), Not(GetVariableSystem.Exists('hide_base_toggle') ) ) ),
-        # Or( And( Not(GetVariableSystem.Exists('hide_no_prestige') ),  IsDataModelEmpty(CompanyType.GetPrestigeGoods) ), And(  Not(GetVariableSystem.Exists('hide_prestige') ),  Not(IsDataModelEmpty(CompanyType.GetPrestigeGoods))   ) )         )]"
 
         background = {
             using = simple_frame
