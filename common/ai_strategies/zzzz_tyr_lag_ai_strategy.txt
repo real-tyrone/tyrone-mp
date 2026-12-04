@@ -3378,13 +3378,13 @@ TRY_REPLACE:ai_strategy_default = {
 						}
 					}
 
-					scope:target_country = {
-						every_scope_state = {
-							add = ai_state_value:root
-						}
-					}
+					value = 50
 
-					multiply = ai_subject_value_state_value_fraction
+					add = {
+						value = scope:target_country.gdp
+						divide = 200000
+						max = 50
+					}
 				}
 
 				if = {
@@ -5513,6 +5513,49 @@ TRY_REPLACE:ai_strategy_default = {
 	# How much construction output should the AI aim for
 	# Using this value in other strategies will function additively
 	wanted_construction_output = {
+		value = 0
+
+		add = {
+			value = investment_pool_income
+			subtract = 5000 # So small nations don't overshoot early on
+			divide = 500 # 1 construction output per this much into the investment pool
+			min = 0
+		}
+
+		add = {
+			value = net_fixed_income
+			divide = 500 # 1 construction output per this much income
+
+			min = {
+				value = fixed_income
+				divide = 5000 # 1 construction output per this much income
+			}
+
+			# Multiply final value by diplomatic pact expenses ratio - countries paying a lot to pacts have lower spending ambitions
+			# KAI: But exclude the investment pool
+			multiply = {
+				value = 1
+				subtract = diplomatic_pact_expense_ratio
+			}		
+
+			min = 0
+			max = 600
+		}
+
+		# Improved technology enables cheaper construction
+		# Cost per wood construction 2000/2 = 1000
+		# Cost per iron construction 3600/5 = 720
+		# Cost per steel construction 5400/10 = 540
+		if = {
+			limit = { NOT = { has_technology_researched = urban_planning } }
+			multiply = 0.72
+		}
+
+		if = {
+			limit = { NOT = { has_technology_researched = steel_frame_buildings } }
+			multiply = 0.75
+		}
+
 		# Accounts for the 2-10 free construction from base modifiers
 		if = {
 			limit = {
@@ -5536,108 +5579,6 @@ TRY_REPLACE:ai_strategy_default = {
 				}
 				max = 10
 			}
-		}
-
-		add = {
-			value = investment_pool_income
-			subtract = 7500 # So small nations don't overshoot early on
-			divide = 750 # 1 construction output per this much into the investment pool
-			min = 0
-		}
-
-		add = {
-			value = fixed_income
-
-			divide = 5000 # 1 construction output per this much income
-
-			min = 0
-			max = 200 # Above a certain point more government income isn't going to lead to more AI government construction
-		}
-
-		add = {
-			value = total_population
-
-			divide = 2000000 # 1 construction output per this much population
-			max = 100
-		}
-
-		# Kickstart private investors If above this population value
-		if = {
-			limit = {
-				total_population >= 2000000
-			}
-			add = 10
-		}
-
-		# Add a baseline for high rank
-		if = {
-			limit = { country_rank >= rank_value:great_power }
-			add = 75
-		}
-		else_if = {
-			limit = {
-				country_rank >= rank_value:major_power
-			}
-			add = 50
-		}
-		else_if = {
-			limit = {
-				country_rank >= rank_value:unrecognized_major_power
-			}
-			add = 25
-		}
-
-		# If trying to industrialize
-		if = {
-			limit = {
-				OR = {
-					has_strategy = ai_strategy_resource_expansion
-					has_strategy = ai_strategy_industrial_expansion
-				}
-			}
-			multiply = 1.25
-		}
-
-		# If has Grunderzeit
-		if = {
-			limit = {
-				has_journal_entry = je_grunderzeit
-			}
-			multiply = 1.5
-		}
-
-		# If has a Five-Year Plan
-		if = {
-			limit = {
-				has_journal_entry = je_five_year_plan
-			}
-			multiply = 1.5
-		}
-
-		if = {
-			limit = {
-				OR = {
-					has_journal_entry = je_meiji_restoration
-					has_journal_entry = je_meiji_main
-				}
-			}
-			multiply = 2.0
-		}
-
-		if = {
-			limit = { has_law_or_variant = law_type:law_traditionalism }
-			multiply = 0.5
-		}
-
-		if = {
-			limit = { has_strategy = ai_strategy_maintain_mandate_of_heaven }
-			multiply = 0.1
-		}
-
-		# Multiply final value by diplomatic pact expenses ratio - countries paying a lot to pacts have lower spending ambitions
-		multiply = {
-			value = 1
-			subtract = diplomatic_pact_expense_ratio
 		}
 
 		if = { # Ensure that countries where construction sectors would be extremely volatile do not construct them
@@ -5977,6 +5918,19 @@ TRY_REPLACE:ai_strategy_default = {
 			divide = 2
 		}
 
+		# KAI: Regions with incorporated states are free
+		every_country_strategic_region = {
+			if = {
+				limit = {
+					any_scope_state = {
+						owner = root
+						is_incorporated = yes
+					}
+				}
+				add = 1
+			}
+		}
+
 		add = {
 			value = navy_size
 			divide = 25
@@ -5990,7 +5944,6 @@ TRY_REPLACE:ai_strategy_default = {
 		}
 
 		min = 1
-		max = 10
 	}
 
 	# How much does the AI want to prioritize economic construction vs government spending?
@@ -6448,18 +6401,15 @@ TRY_REPLACE:ai_strategy_default = {
 
 	# Add a multiplier to the score AI assigns to particular building groups (default 1)
 	# Using this value in other strategies will result in several multiplications
-	building_group_weights = {
-		bg_agriculture = 1.25
-	}
+	building_group_weights = {}
 
 	# The maximum spending priority that the AI may assign to subsidies for a building type.
 	# The actual priority depends on how much the building's goods and infrastructure are needed. Profitable buildings will not be subsidized.
 	# Using a different value in a strategy will override this value
 	subsidies = {
-		building_power_plant = must_have
-		building_railway = must_have
-		building_port = must_have
-		building_shipyard = should_have
+		building_power_plant = wants_to_have
+		building_railway = wants_to_have
+		building_port = wants_to_have
 	}
 
 	# Specifying values here will override subsidy priorities while at war
@@ -6501,58 +6451,30 @@ TRY_REPLACE:ai_strategy_default = {
 				country_rank >= rank_value:major_power
 			}
 		}
-		radios = {
-			stance = wants_high_supply
-			trigger = {
-				OR = {
-					has_technology_researched = nco_training
-					has_technology_researched = mobile_armor
-					has_technology_researched = defense_in_depth
-					has_technology_researched = battleship_tech
-					has_technology_researched = carrier_tech
-				}
-			}
-		}
 		clippers = {
 			stance = wants_high_supply
 			trigger = {
 				has_technology_researched = navigation
-				NAND = {
-					has_technology_researched = ironclad_tech
+				NOT = {
 					has_technology_researched = gantry_cranes
 				}
 				has_port_country = yes
-				country_rank >= rank_value:major_power
-			}
-		}
-		manowars = {
-			stance = wants_high_supply
-			trigger = {
-				has_technology_researched = admiralty
-				NAND = {
-					has_technology_researched = ironclad_tech
-					has_technology_researched = gantry_cranes
-				}
-				has_port_country = yes
-				country_rank >= rank_value:major_power
 			}
 		}
 		steamers = {
 			stance = wants_high_supply
 			trigger = {
-				has_technology_researched = ironclad_tech
 				has_technology_researched = gantry_cranes
 				has_port_country = yes
-				country_rank >= rank_value:major_power
 			}
 		}
-		ironclads = {
+		radios = {
 			stance = wants_high_supply
 			trigger = {
-				has_technology_researched = ironclad_tech
-				has_technology_researched = gantry_cranes
-				has_port_country = yes
-				country_rank >= rank_value:major_power
+				OR = {
+					has_technology_researched = defense_in_depth
+					has_technology_researched = dreadnought_tech
+				}
 			}
 		}
 		paper = {
@@ -6562,23 +6484,16 @@ TRY_REPLACE:ai_strategy_default = {
 				has_technology_researched = centralization
 			}
 		}
+		telephones = {
+			stance = wants_high_supply
+			trigger = {
+				has_technology_researched = central_planning
+			}
+		}
 		electricity = {
 			stance = wants_high_supply
 			trigger = {
 				has_technology_researched = electrical_generation
-			}
-		}
-		telephones = {
-			stance = wants_high_supply
-			trigger = {
-				has_building = building_government_administration
-				has_technology_researched = telephone
-			}
-		}
-		oil = {
-			stance = wants_high_supply
-			trigger = {
-				has_technology_researched = combustion_engine
 			}
 		}
 		copper = {
@@ -6590,40 +6505,63 @@ TRY_REPLACE:ai_strategy_default = {
 		coal = {
 			stance = wants_high_supply
 			trigger = {
-				has_technology_researched = railways
+				has_technology_researched = atmospheric_engine
 			}
 		}
 		engines = {
 			stance = wants_high_supply
 			trigger = {
-				has_technology_researched = railways
+				has_technology_researched = atmospheric_engine
 			}
 		}
-		dye = {
+		oil = {
 			stance = wants_high_supply
 			trigger = {
-				has_building = building_textile_mill
-				has_technology_researched = lathe
-			}
-		}
-		silk = {
-			stance = wants_high_supply
-			trigger = {
-				has_building = building_textile_mill
-				total_population >= 1000000
+				has_technology_researched = combustion_engine
 			}
 		}
 		hardwood = {
 			stance = wants_high_supply
-			trigger = {
-				has_building = building_furniture_manufactory
-				total_population >= 1000000
-			}
 		}
-		grain = {
+		# Construction goods
+		wood = {
+			stance = wants_high_supply
+		}
+		iron = {
 			stance = wants_high_supply
 			trigger = {
-				has_famine = yes
+				has_technology_researched = urban_planning
+				NAND = {
+					has_technology_researched = steel_frame_buildings
+					has_technology_researched = monitor_tech
+				}
+			}
+		}
+		tools = {
+			stance = wants_high_supply
+			trigger = {
+				has_technology_researched = urban_planning
+			}
+		}
+		steel = {
+			stance = wants_high_supply
+			trigger = {
+				OR = {
+					has_technology_researched = steel_frame_buildings
+					has_technology_researched = monitor_tech
+				}
+			}
+		}
+		glass = {
+			stance = wants_high_supply
+			trigger = {
+				has_technology_researched = steel_frame_buildings
+			}
+		}
+		explosives = {
+			stance = wants_high_supply
+			trigger = {
+				has_technology_researched = steel_frame_buildings
 			}
 		}
 	}
@@ -6677,16 +6615,17 @@ TRY_REPLACE:ai_strategy_default = {
 		}
 		BUL = {
 			# Russia is inclined to want to release Bulgaria, but not before the Eastern Question or Pan-Nationalism
-			if = {
-				limit = {
-					c:RUS ?= this
-					OR = {
-						has_journal_entry = je_eastern_question_russia
-						has_technology_researched = pan-nationalism
-					}
-				}
-				add = 200
-			}
+			# KAI: The obsession over Bulgaria over the entire game is a little ridiculous
+			# if = {
+			# 	limit = {
+			# 		c:RUS ?= this
+			# 		OR = {
+			# 			has_journal_entry = je_eastern_question_russia
+			# 			has_technology_researched = pan-nationalism
+			# 		}
+			# 	}
+			# 	add = 200
+			# }
 			if = { #especially during Eastern Crisis
 				limit = {
 					has_journal_entry = je_eastern_question_russia
@@ -8466,13 +8405,14 @@ TRY_REPLACE:ai_strategy_default = {
 					}
 				}
 
-				# AI implications for Power Blocs: 'antagonize' secret goal is more likely towards the country from another Bloc
-				if = {
-					limit = {
-						country_is_in_different_power_bloc = { TARGET = scope:target_country }
-					}
-					multiply = 1.5
-				}
+				# KAI: Absent direct conflict of interest, great powers should reconcile rather than remain as eternal enemies
+				# # AI implications for Power Blocs: 'antagonize' secret goal is more likely towards the country from another Bloc
+				# if = {
+				# 	limit = {
+				# 		country_is_in_different_power_bloc = { TARGET = scope:target_country }
+				# 	}
+				# 	multiply = 1.5
+				# }
 				# AI implications for Power Blocs: 'antagonize' secret goal is more likely towards the rival of the power struggle
 				else_if = {
 					limit = {
@@ -9994,10 +9934,11 @@ TRY_REPLACE:ai_strategy_default = {
 				limit = {
 					country_rank >= rank_value:major_power
 					OR = {
-						has_diplomatic_pact = {
-							who = scope:target_country.top_overlord
-							type = rivalry
-						}
+						# KAI: Enforcing regime change on a subject is pointless in my opinion.
+						# has_diplomatic_pact = {
+						# 	who = scope:target_country.top_overlord
+						# 	type = rivalry
+						# }
 						AND = {
 							is_power_bloc_leader = yes
 							is_in_same_power_bloc = scope:target_country
@@ -10044,24 +9985,25 @@ TRY_REPLACE:ai_strategy_default = {
 				}
 			}
 
-			if = {
-				limit = {
-					AND = {
-						has_radical_leftist_economy = no
-						scope:target_country = {
-							has_radical_leftist_economy = yes
-						}
-					}
+			# KAI: Regime change doesn't change the economy law
+			# if = {
+			# 	limit = {
+			# 		AND = {
+			# 			has_radical_leftist_economy = no
+			# 			scope:target_country = {
+			# 				has_radical_leftist_economy = yes
+			# 			}
+			# 		}
 
-				}
-				add = {
-					value = 100
-					multiply = {
-						value = 1
-						add = scope:target_country.modifier:country_other_country_socialist_economy_hostility_impact_mult
-					}
-				}
-			}
+			# 	}
+			# 	add = {
+			# 		value = 100
+			# 		multiply = {
+			# 			value = 1
+			# 			add = scope:target_country.modifier:country_other_country_socialist_economy_hostility_impact_mult
+			# 		}
+			# 	}
+			# }
 
 			if = { # The Gendarme of Europe overturns a regime born of an anti-monarchist civil war
 				limit = {
