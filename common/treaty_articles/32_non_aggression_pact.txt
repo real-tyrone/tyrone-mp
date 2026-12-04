@@ -1,4 +1,4 @@
-non_aggression_pact = {
+﻿non_aggression_pact = {
 	kind = mutual
 	cost = 50
 
@@ -126,6 +126,35 @@ non_aggression_pact = {
 				}
 				add = 1
 			}
+
+			if = {
+				limit = { scope:other_country = { is_ai = yes } }
+				if = {
+					limit = { tyrone_nap_has_de_escalation_reason = { TARGET = scope:other_country } }
+					add = 3
+				}
+				else_if = {
+					limit = {
+						OR = {
+							NOT = { has_strategic_adjacency = scope:other_country }
+							"relations(scope:other_country)" < relations_threshold:cordial
+						}
+					}
+					multiply = 0
+				}
+				if = {
+					limit = { "relations(scope:other_country)" < 0 }
+					multiply = 0
+				}
+				if = {
+					limit = { tyrone_nap_has_territorial_ambition = { TARGET = scope:other_country } }
+					multiply = 0.15
+				}
+				divide = {
+					value = 1
+					add = tyrone_num_non_aggression_pacts
+				}
+			}
 		}
 
 		article_ai_usage = {
@@ -149,6 +178,11 @@ non_aggression_pact = {
 			if = {
 				limit = {
 					"relations(scope:other_country)" < relations_threshold:cordial
+					NAND = {
+						"relations(scope:other_country)" >= 0
+						tyrone_nap_is_new_ai_commitment = { TARGET = scope:other_country }
+						tyrone_nap_has_de_escalation_reason = { TARGET = scope:other_country }
+					}
 				}
 				add = {
 					desc = "DIPLOMATIC_ACCEPTANCE_RELATIONS"
@@ -258,6 +292,40 @@ non_aggression_pact = {
 						}
 					}
 					value = -100
+				}
+			}
+
+			# Score new AI-to-AI commitments, including pacts added to existing treaties.
+			if = {
+				limit = { tyrone_nap_is_new_ai_commitment = { TARGET = scope:other_country } }
+
+				if = {
+					limit = { tyrone_nap_has_de_escalation_reason = { TARGET = scope:other_country } }
+					add = {
+						desc = "TYRONE_NAP_ACCEPTANCE_DE_ESCALATION"
+						value = 30
+					}
+				}
+				else_if = {
+					limit = { NOT = { has_strategic_adjacency = scope:other_country } }
+					add = {
+						desc = "TYRONE_NAP_ACCEPTANCE_NO_STRATEGIC_REASON"
+						value = -90
+					}
+				}
+
+				if = {
+					limit = { tyrone_nap_has_territorial_ambition = { TARGET = scope:other_country } }
+					add = {
+						desc = "TYRONE_NAP_ACCEPTANCE_TERRITORIAL_AMBITION"
+						value = -55
+					}
+				}
+
+				add = {
+					desc = "TYRONE_NAP_ACCEPTANCE_COMMITMENTS"
+					value = tyrone_num_non_aggression_pacts
+					multiply = -18
 				}
 			}
 		}
