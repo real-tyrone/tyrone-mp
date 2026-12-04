@@ -1,0 +1,89 @@
+# Court scope. The default of one applies on existing saves as well.
+chi_adm_annexation_limit = {
+ value = 1
+ if = { limit = { has_variable = chi_adm_annexation_limit } value = var:chi_adm_annexation_limit }
+}
+chi_adm_annexation_occupied = {
+ value = 0
+ if = { limit = { has_variable = chi_adm_negotiated_integration_count } add = var:chi_adm_negotiated_integration_count }
+ if = { limit = { has_variable = chi_adm_annexation_proposals } add = var:chi_adm_annexation_proposals }
+}
+
+# Divide the additional additive production penalty by the current production multiplier
+# to express it in the same units as relative_authority / relative_bureaucracy.
+# Reserve same-day starts as well, in case the journal modifier has not refreshed yet.
+chi_adm_annexation_start_penalty = {
+ value = 1
+ if = { limit = { has_variable = chi_adm_annexation_recent_starts } add = var:chi_adm_annexation_recent_starts }
+ multiply = 0.10
+}
+chi_adm_annexation_proposal_penalty = {
+ value = 0
+ if = { limit = { has_variable = chi_adm_annexation_proposals } value = var:chi_adm_annexation_proposals }
+ multiply = 0.10
+ add = chi_adm_annexation_start_penalty
+}
+chi_adm_annexation_start_authority_share = {
+ value = chi_adm_annexation_start_penalty
+ divide = { value = 1 add = modifier:country_authority_mult min = 0.001 }
+}
+chi_adm_annexation_start_bureaucracy_share = {
+ value = chi_adm_annexation_start_penalty
+ divide = { value = 1 add = modifier:country_bureaucracy_mult min = 0.001 }
+}
+chi_adm_annexation_proposal_authority_share = {
+ value = chi_adm_annexation_proposal_penalty
+ divide = { value = 1 add = modifier:country_authority_mult min = 0.001 }
+}
+chi_adm_annexation_proposal_bureaucracy_share = {
+ value = chi_adm_annexation_proposal_penalty
+ divide = { value = 1 add = modifier:country_bureaucracy_mult min = 0.001 }
+}
+chi_adm_concession_honors_authority = {
+ value = 0
+ if = {
+  limit = { NOT = { has_modifier = chi_adm_negotiated_integration_honors_patronage } }
+  value = 50
+  multiply = { value = 1 add = modifier:country_authority_mult min = 1 }
+ }
+}
+chi_adm_annexation_authority_with_honors = {
+ value = authority
+ divide = { value = relative_authority min = 0.001 }
+ multiply = chi_adm_annexation_start_authority_share
+ add = chi_adm_concession_honors_authority
+}
+
+# Province scope. The pact engine bases these transfers on the recipient's tax
+# income. Use the full new rate even when it replaces a smaller existing pact.
+chi_adm_concession_support_weekly = {
+ value = var:chi_adm_negotiated_integration_subsidy
+ multiply = 0.10
+ multiply = { value = tax_income min = 0 }
+}
+chi_adm_concession_fiscal_weekly = {
+ value = var:chi_adm_negotiated_integration_protection
+ multiply = 0.05
+ multiply = { value = tax_income min = 0 }
+}
+chi_adm_concession_projected_weekly = {
+ value = chi_adm_concession_support_weekly
+ if = { limit = { has_variable = chi_adm_centralization_case } add = chi_adm_concession_fiscal_weekly }
+ if = {
+  limit = { var:chi_adm_negotiated_integration_response ?= 3 }
+  if = {
+   limit = { has_variable = chi_adm_negotiated_integration_requested_subsidy }
+   add = { value = tax_income min = 0 multiply = 0.10 }
+  }
+  if = {
+   limit = { has_variable = chi_adm_centralization_case has_variable = chi_adm_negotiated_integration_requested_protection }
+   add = { value = tax_income min = 0 multiply = 0.05 }
+  }
+ }
+ var:chi_adm_imperial_court = {
+  if = {
+   limit = { has_variable = chi_adm_concession_recent_outlay }
+   add = var:chi_adm_concession_recent_outlay
+  }
+ }
+}

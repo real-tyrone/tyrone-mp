@@ -1,0 +1,127 @@
+# Province scope. Mark and reserve the proposal before the governor can answer it.
+chi_adm_annexation_auto_propose = {
+ if = {
+  limit = { chi_adm_annexation_can_propose = yes }
+  chi_adm_negotiated_integration_open_proposal = yes
+  set_variable = chi_adm_annexation_automated_proposal
+  var:chi_adm_imperial_court = { chi_adm_negotiated_integration_recount = yes }
+  chi_adm_negotiated_integration_reopen = yes
+ }
+}
+
+# A provincial acceptance that lacks court clearance stays in the register.
+chi_adm_annexation_province_accept = {
+ if = {
+  limit = {
+   chi_adm_negotiated_integration_reply = yes
+   NOT = { has_variable = chi_adm_centralization_case }
+  }
+  if = {
+   limit = { has_variable = chi_adm_annexation_automated_proposal }
+   set_variable = { name = chi_adm_negotiated_integration_stage value = 2 }
+   set_variable = { name = chi_adm_negotiated_integration_response value = 6 }
+   change_variable = { name = chi_adm_negotiated_integration_revision add = 1 }
+   chi_adm_annexation_review_reply = yes
+  }
+  else = { chi_adm_negotiated_integration_begin = yes }
+ }
+}
+
+# Called at reply time and by the existing court tick. The stage changes during
+# acceptance so a stale event or a second check cannot settle the same offer.
+chi_adm_annexation_review_reply = {
+ if = {
+  limit = {
+   chi_adm_negotiated_integration_court_reply = yes
+   var:chi_adm_negotiated_integration_response ?= 6
+   chi_adm_annexation_can_auto_begin = yes
+   OR = {
+    var:chi_adm_negotiated_integration_honors ?= 0
+    var:chi_adm_imperial_court = { authority >= chi_adm_annexation_authority_with_honors }
+   }
+   chi_adm_concession_budget_affordable = yes
+  }
+  chi_adm_negotiated_integration_begin = yes
+ }
+ else_if = {
+  limit = { chi_adm_centralization_auto_accept_ready = yes }
+  chi_adm_negotiated_integration_central_settlement = yes
+ }
+ else_if = {
+  limit = { chi_adm_concession_can_auto_accept = yes }
+  chi_adm_concession_accept_request = yes
+ }
+}
+
+# Accept only terms in the governor's current request. Settlement and preparation
+# use the same effects as their manual counterparts.
+chi_adm_concession_accept_request = {
+ if = {
+  limit = { chi_adm_concession_can_auto_accept = yes }
+  if = {
+   limit = { has_variable = chi_adm_negotiated_integration_requested_subsidy }
+   change_variable = { name = chi_adm_negotiated_integration_subsidy add = 1 }
+  }
+  if = {
+   limit = { has_variable = chi_adm_negotiated_integration_requested_protection }
+   change_variable = { name = chi_adm_negotiated_integration_protection add = 1 }
+  }
+  if = {
+   limit = { has_variable = chi_adm_negotiated_integration_requested_honors }
+   change_variable = { name = chi_adm_negotiated_integration_honors add = 1 }
+  }
+  if = {
+   limit = { has_variable = chi_adm_centralization_case }
+   set_variable = { name = chi_adm_negotiated_integration_response value = 2 }
+   chi_adm_negotiated_integration_central_settlement = yes
+  }
+  else = { chi_adm_negotiated_integration_begin = yes }
+ }
+}
+
+# Court scope. Player policy changes revisit pending business immediately.
+chi_adm_annexation_review_court_replies = {
+ chi_adm_negotiated_integration_recount = yes
+ every_direct_subject = {
+  limit = {
+   chi_adm_negotiated_integration_court_reply = yes
+   OR = {
+    var:chi_adm_negotiated_integration_response ?= 2
+    var:chi_adm_negotiated_integration_response ?= 3
+    var:chi_adm_negotiated_integration_response ?= 6
+   }
+  }
+  chi_adm_annexation_review_reply = yes
+ }
+}
+
+# Reserve new same-day outlays until the native balance has had time to refresh.
+chi_adm_concession_track_outlay = {
+ save_temporary_scope_as = chi_adm_concession_payer_target
+ var:chi_adm_imperial_court ?= {
+  set_variable = {
+   name = chi_adm_concession_recent_outlay
+   value = {
+    value = scope:chi_adm_concession_payer_target.chi_adm_concession_support_weekly
+    if = {
+     limit = { scope:chi_adm_concession_payer_target = { has_variable = chi_adm_centralization_case } }
+     add = scope:chi_adm_concession_payer_target.chi_adm_concession_fiscal_weekly
+    }
+    if = {
+     limit = { has_variable = chi_adm_concession_recent_outlay }
+     add = var:chi_adm_concession_recent_outlay
+    }
+   }
+   days = 1
+  }
+ }
+}
+
+# Release the reservation after a rejection or an explicit court counteroffer.
+chi_adm_annexation_release_proposal = {
+ if = {
+  limit = { has_variable = chi_adm_annexation_automated_proposal }
+  remove_variable = chi_adm_annexation_automated_proposal
+  var:chi_adm_imperial_court ?= { chi_adm_negotiated_integration_recount = yes }
+ }
+}
