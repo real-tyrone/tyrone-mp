@@ -316,7 +316,7 @@ types state_panel_types
 				onclick = "[Execute(StateNameChangePopup.Confirm)]"
 				tooltip = "[GetDesc(StateNameChangePopup.Confirm)]"
 				onclick = "[PopupManager.HideStateChangeName]"
-				using = default_content_fade
+				using = pc_state_content_immediate
 
 				flowcontainer = {
 					parentanchor = center
@@ -340,6 +340,36 @@ types state_panel_types
 	type states_panel =  default_block_window_two_lines {
 		name = "states_panel"
 		datacontext = "[StatesPanel.AccessState]"
+  # Keep the native root and all tab descendants in the engine lifecycle.
+  size = { 613 100% }
+  layoutpolicy_vertical = expanding
+  state = { name = _show alpha = 1 duration = 0.01
+   on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(And(IsInGame, And(GetPlayer.IsValid, GetPlayer.MakeScope.Var('pc_conference_active').IsSet)), 'pc_capture_state_request', 'pc_normal_state_request'))]"
+  }
+  state = { name = pc_capture_state_request alpha = 0 duration = 0.01
+   on_start = "[GetScriptedGui('pc_map_state_click_sgui').Execute(GuiScope.SetRoot(State.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+   on_start = "[InformationPanelBar.ClosePanel]"
+   on_start = "[PdxGuiTriggerAllAnimations('pc_open_journal_source')]"
+  }
+  state = { name = pc_normal_state_request alpha = 1 duration = 0.01
+   on_start = "[InformationPanel.SelectTab(Select_CString(InformationPanel.IsTabSelected('buildings'), 'buildings', Select_CString(InformationPanel.IsTabSelected('population'), 'population', Select_CString(InformationPanel.IsTabSelected('local_goods'), 'local_goods', Select_CString(InformationPanel.IsTabSelected('modifiers'), 'modifiers', 'default')))))]"
+   on_start = "[PdxGuiWidget.FindChild('content_container').InterruptThenTriggerAnimation('hide','show')]"
+  }
+  state = { name = _hide alpha = 1 duration = 0.01
+   on_start = "[PdxGuiWidget.FindChild('content_container').InterruptThenTriggerAnimation('show','hide')]"
+  }
+
+  # Local body alpha follows visibility, independent of simulation ticks.
+  blockoverride "scrollarea_content_vbox" {
+   container = {
+    name = "content_container" parentanchor = hcenter alpha = 1
+    state = { name = show alpha = 1 duration = 0 }
+    state = { name = hide alpha = 1 duration = 0 }
+    block "scrollarea_content" {}
+   }
+  }
+  # End conference input routing; native panel contents follow.
+
 
 		blockoverride "window_header_name"
 		{
@@ -503,17 +533,17 @@ types state_panel_types
 
 				state_panel_overview_content = {
 					visible = "[And(Not(GetVariableSystem.Exists('state_panel_condensed')), InformationPanel.IsTabSelected('default'))]"
-					using = default_content_fade
+					using = pc_state_content_immediate
 				}
 
 				state_panel_condensed = {
 					visible = "[And(GetVariableSystem.Exists('state_panel_condensed'), InformationPanel.IsTabSelected('default'))]"
-					using = default_content_fade
+					using = pc_state_content_immediate
 				}
 
 				state_panel_buildings_content = {
 					visible = "[InformationPanel.IsTabSelected('buildings')]"
-					using = default_content_fade
+					using = pc_state_content_immediate
 
 					### To remove the "Right-click to open context menu" on buildings for States not owned by the player
 					onmousehierarchyenter = "[SetCanOpenRightClickContextMenu( ObjectsEqual(StatesPanel.GetState.GetCountry.Self, GetMetaPlayer.GetPlayedOrObservedCountry.Self) )]"
@@ -524,7 +554,7 @@ types state_panel_types
 
 				state_panel_modifiers_content = {
 					visible = "[InformationPanel.IsTabSelected('modifiers')]"
-					using = default_content_fade
+					using = pc_state_content_immediate
 				}
 
 				flowcontainer = {
@@ -1916,7 +1946,6 @@ types state_panel_types
 
 			state_panel_status_item_small = {
 				tooltip = "STATE_WORLD_MARKET_ACCESS_DESC"
-				tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpen)]"
 				alwaystransparent = no
 
 				blockoverride "texture" {
@@ -1985,7 +2014,6 @@ onclick = "[Execute( Building.QueueConstruction )]"
 			state_panel_status_item_small = {
 				visible = "[GreaterThan_int32(State.GetTradeCapacity,'(int32)0')]"
 				alwaystransparent = no
-				tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpen)]"
 				tooltip = "STATE_TRADE_CAPACITY_DESC"
 
 				blockoverride "spacing" {
@@ -2106,7 +2134,6 @@ onclick = "[Execute( Building.QueueConstruction )]"
 			state_panel_status_item_small = {
 				name = "tutorial_highlight_state_infrastructure"
 				tooltip = "STATE_INFRASTRUCTURE_DESC"
-				tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpen)]"
 				alwaystransparent = no
 
 				blockoverride "texture" {
@@ -2156,7 +2183,6 @@ onclick = "[Execute( Building.QueueConstruction )]"
 
 			state_panel_status_item_small = {
 				tooltip = "STATE_TAX_CAPACITY_DESC"
-				tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpen)]"
 				alwaystransparent = no
 
 				blockoverride "texture" {
@@ -2406,7 +2432,7 @@ onclick = "[Execute( Building.QueueConstruction )]"
 
 	type state_panel_population_content = flowcontainer {
 		visible = "[InformationPanel.IsTabSelected('population')]"
-		using = default_content_fade
+		using = pc_state_content_immediate
 		direction = vertical
 		using = default_list_position
 		margin_top = 10
@@ -4014,7 +4040,6 @@ onclick = "[Execute( Building.QueueConstruction )]"
 				building_item_condensed = {
 					datacontext = "[StatesPanel.AccessBuilding('building_urban_center')]"
 
-					tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpenFor( Building.Self ))]"
 					tooltipwidget = {
 						FancyTooltip_Building = {}
 					}
@@ -4028,7 +4053,6 @@ onclick = "[Execute( Building.QueueConstruction )]"
 					visible = "[GreaterThan_int32(Building.GetExpansionLevel, '(int32)0')]"
 					datacontext = "[StatesPanel.AccessBuilding('building_trade_center')]"
 
-					tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpenFor( Building.Self ))]"
 					tooltipwidget = {
 						FancyTooltip_Building = {}
 					}
@@ -4042,7 +4066,6 @@ onclick = "[Execute( Building.QueueConstruction )]"
 					visible = "[GreaterThan_int32(Building.GetExpansionLevel, '(int32)0')]"
 					datacontext = "[StatesPanel.AccessBuilding('building_manor_house')]"
 
-					tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpenFor( Building.Self ))]"
 					tooltipwidget = {
 						FancyTooltip_Building = {}
 					}
@@ -4056,7 +4079,6 @@ onclick = "[Execute( Building.QueueConstruction )]"
 					visible = "[GreaterThan_int32(Building.GetExpansionLevel, '(int32)0')]"
 					datacontext = "[StatesPanel.AccessBuilding('building_financial_district')]"
 
-					tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpenFor( Building.Self ))]"
 					tooltipwidget = {
 						FancyTooltip_Building = {}
 					}
@@ -4087,7 +4109,6 @@ onclick = "[Execute( Building.QueueConstruction )]"
 				building_item_condensed = {
 					datacontext = "[StatesPanel.AccessSubsistenceBuilding]"
 
-					tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpenFor( Building.Self ))]"
 					tooltipwidget = {
 						FancyTooltip_Building = {}
 					}
@@ -4109,7 +4130,6 @@ onclick = "[Execute( Building.QueueConstruction )]"
 				building_item_condensed = {
 					datacontext = "[StatesPanel.AccessBuilding('building_barrack')]"
 
-					tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpenFor( Building.Self ))]"
 					tooltipwidget = {
 						FancyTooltip_Building = {}
 					}
@@ -4122,7 +4142,6 @@ onclick = "[Execute( Building.QueueConstruction )]"
 				building_item_condensed = {
 					datacontext = "[StatesPanel.AccessBuilding('building_conscription_center')]"
 
-					tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpenFor( Building.Self ))]"
 					tooltipwidget = {
 						FancyTooltip_Building = {}
 					}
@@ -4135,7 +4154,6 @@ onclick = "[Execute( Building.QueueConstruction )]"
 				building_item_condensed = {
 					datacontext = "[StatesPanel.AccessBuilding('building_naval_administration')]"
 
-					tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpenFor( Building.Self ))]"
 					tooltipwidget = {
 						FancyTooltip_Building = {}
 					}
@@ -4438,7 +4456,6 @@ types building_item_types
 		distribute_visual_state = no
 		onclick = "[InformationPanelBar.OpenBuildingDetailsPanel(Building.AccessSelf)]"
 		onrightclick = "[RightClickMenuManager.ShowForBuilding(Building.AccessSelf)]"
-		tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpenFor( Building.Self ))]"
 		tooltipwidget = {
 			FancyTooltip_Building = {}
 		}
@@ -4477,7 +4494,6 @@ types building_item_types
 		button  = {
 			onclick = "[InformationPanelBar.OpenBuildingDetailsPanel(Building.AccessSelf)]"
 			onrightclick = "[RightClickMenuManager.ShowForBuilding(Building.AccessSelf)]"
-			tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpenFor( Building.Self ))]"
 			tooltipwidget = {
 				FancyTooltip_Building = {}
 			}
@@ -4912,7 +4928,6 @@ types building_item_types
 				parentanchor = vcenter
 				size = { 45 45 }
 
-				tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpenFor( Building.Self ))]"
 				tooltipwidget = {
 					FancyTooltip_Building = {}
 				}
@@ -4999,7 +5014,6 @@ types building_item_types
 							parentanchor = center
 							visible = "[Building.IsPotentialQueueConstruction]"
 							tooltip = "[Building.GetQueueConstructionTooltip]"
-							tooltip_enabled = "[Not(RightClickMenuManager.IsConstructionAmountMenuOpenFor( Building.Self ))]"
 							size = { 29 29 }
 							pressed_modifiers = {
 onalt = "[GetVariableSystem.Set('vqbs_alt', 'yes')]"
@@ -5081,4 +5095,10 @@ onclick = "[Execute( Building.QueueConstruction )]"
 			texture = "gfx/interface/icons/generic_icons/employment_not_full_hiring.dds"
 		}
 	}
+}
+
+template pc_state_content_immediate {
+ alpha = 1
+ state = { name = _show alpha = 1 duration = 0 }
+ state = { name = _hide alpha = 1 duration = 0 }
 }

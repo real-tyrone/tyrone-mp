@@ -1,0 +1,1057 @@
+﻿
+# Scoped widgets only; vanilla journal_entry.gui is not overridden.
+types tyr_concert_widget_types {
+ type tyr_concert_map_card = button {
+  size = { 234 120 }
+  using = clean_button
+  texture = "gfx/interface/icons/generic_icons/transparent.dds"
+  scissor = yes
+  onclick = "[InformationPanelBar.OpenJournalEntryPanel(JournalEntry.AccessSelf)]"
+  background = { using = entry_bg_fancy_dark }
+  icon = {
+   size = { 100% 100% }
+   alwaystransparent = yes
+   
+   block "illustration" { texture = "gfx/interface/illustrations/top_illus/top_illu_diplomacy.dds" }
+  }
+  icon = { size = { 100% 100% } alwaystransparent = yes texture = "gfx/interface/backgrounds/white.dds" color = { 0.025 0.025 0.020 1 } alpha = 0.40 }
+  icon = {
+   name = "tyr_concert_card_glow"
+   size = { 100% 100% }
+   texture = "gfx/interface/backgrounds/white.dds"
+   color = { 0.90 0.78 0.52 1 }
+   alpha = 0
+   alwaystransparent = yes
+   state = { name = card_enter alpha = 0.09 duration = 0.12 }
+   state = { name = card_leave alpha = 0 duration = 0.18 }
+  }
+  icon = {
+   parentanchor = hcenter|top
+   position = { 0 17 }
+   size = { 46 46 }
+   alwaystransparent = yes
+   block "symbol" { texture = "gfx/interface/icons/diplomatic_action_icons/tyr_concert_alliance.dds" }
+  }
+  textbox = {
+   parentanchor = hcenter|bottom
+   position = { 0 -16 }
+   size = { 218 30 }
+   align = center|nobaseline
+   fontsize = 22
+   default_format = "#title"
+   alwaystransparent = yes
+   block "title" { text = "tyr_concert_alliances_card" }
+  }
+  icon = { size = { 100% 100% } using = frame_decorative_light_bg alwaystransparent = yes }
+  state = { name = _mouse_enter on_start = "[PdxGuiWidget.FindChild('tyr_concert_card_glow').TriggerAnimation('card_enter')]" }
+  state = { name = _mouse_leave on_start = "[PdxGuiWidget.FindChild('tyr_concert_card_glow').TriggerAnimation('card_leave')]" }
+ }
+
+
+
+ # Rendering primitives and animation timings copied from map_list_panel_item.
+type tyr_concert_rank_row = button {
+ size = { 504 40 }
+ using = clean_button
+ using = tooltip_es
+ visible = "[GetScriptedGui('tyr_concert_ledger_member').IsValid(GuiScope.SetRoot(Country.MakeScope).End)]"
+ onclick = "[InformationPanelBar.OpenCountryPanel(Country.Self)]"
+ onrightclick = "[RightClickMenuManager.ShowForCountry(Country.AccessSelf)]"
+ onmousehierarchyenter = "[AccessHighlightManager.HighlightCountry(Country.Self)]"
+ onmousehierarchyleave = "[AccessHighlightManager.RemoveHighlight]"
+ tooltipwidget = { FancyTooltip_Country = {} }
+ color = "[Country.GetDiplomaticStatusColor(GetPlayer.Self)]"
+ icon = {
+  name = "tyr_concert_row_status"
+  texture = "gfx/interface/map_list/map_list_status_bg.dds"
+  framesize = { 600 80 }
+  size = { 514 40 }
+  position = { -5 0 }
+  alpha = 0.4
+  frame = "[Select_int32(ObjectsEqual(Country.Self, GetPlayer.Self), '(int32)1', '(int32)5')]"
+  alwaystransparent = yes
+  state = { name = ledger_mouse_enter alpha = 0.8 duration = 0.08 }
+  state = { name = ledger_mouse_leave alpha = 0.4 duration = 0.12 }
+ }
+ state = { name = _mouse_enter on_start = "[PdxGuiWidget.FindChild('tyr_concert_row_status').TriggerAnimation('ledger_mouse_enter')]" }
+ state = { name = _mouse_leave on_start = "[PdxGuiWidget.FindChild('tyr_concert_row_status').TriggerAnimation('ledger_mouse_leave')]" }
+ state = { name = _mouse_release on_start = "[PdxGuiWidget.FindChild('tyr_concert_row_status').TriggerAnimation('ledger_mouse_enter')]" }
+ rank_badge = {
+  size = { 50 50 } position = { -2 -5 }
+  tooltip = "tyr_concert_ledger_rank_tt"
+  blockoverride "font_size" { using = fontsize_large }
+  blockoverride "rank_text" { raw_text = "#BOLD [Country.MakeScope.Var('tyr_concert_ledger_rank').GetValue|0]" visible = yes }
+  blockoverride "rank_text_2" { visible = no }
+ }
+ textbox = {
+  position = { 52 0 } size = { 174 40 }
+  text = "[Country.GetName]"
+  align = left|nobaseline elide = right
+  alwaystransparent = yes
+ }
+ textbox = {
+  position = { 237 0 } size = { 54 40 }
+  align = right|nobaseline elide = right
+  text = "tyr_concert_ledger_prestige"
+  tooltip = "tyr_concert_ledger_prestige_tt"
+ }
+ textbox = {
+  position = { 301 0 } size = { 62 40 }
+  align = right|nobaseline elide = right
+  fontsize = 14
+  text = "tyr_concert_ledger_gdp"
+  using = GDP_tooltip_with_graph
+ }
+ textbox = {
+  position = { 373 0 } size = { 66 40 }
+  align = right|nobaseline elide = right
+  text = "tyr_concert_ledger_battalions"
+  tooltip = "PANEL_MILITARY_ARMY_CURRENT_BATTALIONS_TOOLTIP"
+ }
+ textbox = {
+  position = { 449 0 } size = { 50 40 }
+  align = right|nobaseline elide = right
+  text = "tyr_concert_ledger_navy"
+  tooltipwidget = { RegularTooltip_CountryShips = {} }
+ }
+}
+ type tyr_concert_member_row = flowcontainer {
+  direction = horizontal
+  spacing = 6
+  tiny_flag = {}
+  textbox = { size = { 216 24 } elide = right text = "tyr_concert_member_row" }
+ }
+}
+# Five heads of state. Paint back-to-front, then flags, inside one clipped room.
+flowcontainer = {
+ name = "tyr_concert_table"
+ parentanchor = hcenter
+ direction = vertical
+ margin_bottom = 6
+ # One continuous gold ornament on the entry background; no panel or emblem.
+ widget = {
+  name = "tyr_concert_ornamental_header"
+  size = { 520 52 }
+  alwaystransparent = yes
+  icon = {
+   position = { 0 24 }
+   size = { 190 3 }
+   texture = "gfx/interface/backgrounds/divider_gold.dds"
+   alwaystransparent = yes
+  }
+  icon = {
+   position = { 330 24 }
+   size = { 190 3 }
+   texture = "gfx/interface/backgrounds/divider_gold.dds"
+   alwaystransparent = yes
+  }
+  icon = {
+   parentanchor = hcenter|top
+   position = { 0 13 }
+   size = { 146 28 }
+   texture = "gfx/interface/backgrounds/divider_gold_center.dds"
+   alwaystransparent = yes
+  }
+ }
+ widget = {
+  name = "tyr_concert_diplomatic_room"
+  size = { 520 284 }
+  scissor = yes
+  background = {
+   texture = "gfx/interface/power_blocs/backgrounds/pb_background_generic.dds"
+   fittype = centercrop
+  }
+  background = {
+   texture = "gfx/interface/backgrounds/white.dds"
+   color = { 0.035 0.030 0.025 1 }
+   alpha = 0.16
+  }
+  container = {
+   name = "tyr_concert_rank_4_portrait"
+   parentanchor = hcenter
+   position = { -188 28 }
+   maximumsize = { 100 246 }
+   visible = "[GetScriptedGui('tyr_concert_has_seat_4').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+   datacontext = "[GetGlobalVariable('tyr_concert_seat_4').GetCountry]"
+   character_portrait_base = {
+    parentanchor = hcenter
+    size = { 230 246 }
+    datacontext = "[Country.GetRuler]"
+    blockoverride "portrait_size" { size = { 248 248 } }
+    blockoverride "portrait_position" { position = { 0 0 } }
+    blockoverride "portrait_texture" {
+     portrait_texture = "[Character.GetAnimatedPortrait('powerblock_member_environment', 'camera_event_right', 'idle', PdxGetWidgetScreenSize(PdxGuiWidget.Self))]"
+    }
+    blockoverride "portrait_mask" { mask = "gfx/interface/portraits/portrait_mask_small_fade_bottom.dds" }
+    blockoverride "portrait_icons" {}
+    blockoverride "show_hat" {}
+    blockoverride "highlight" {}
+    blockoverride "portrait_button" {}
+   }
+  }
+  container = {
+   name = "tyr_concert_rank_5_portrait"
+   parentanchor = hcenter
+   position = { 188 28 }
+   maximumsize = { 100 246 }
+   visible = "[GetScriptedGui('tyr_concert_has_seat_5').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+   datacontext = "[GetGlobalVariable('tyr_concert_seat_5').GetCountry]"
+   character_portrait_base = {
+    parentanchor = hcenter
+    size = { 230 246 }
+    datacontext = "[Country.GetRuler]"
+    blockoverride "portrait_size" { size = { 248 248 } }
+    blockoverride "portrait_position" { position = { 0 0 } }
+    blockoverride "portrait_texture" {
+     portrait_texture = "[Character.GetAnimatedPortrait('powerblock_member_environment', 'camera_event_left', 'idle', PdxGetWidgetScreenSize(PdxGuiWidget.Self))]"
+    }
+    blockoverride "portrait_mask" { mask = "gfx/interface/portraits/portrait_mask_small_fade_bottom.dds" }
+    blockoverride "portrait_icons" {}
+    blockoverride "show_hat" {}
+    blockoverride "highlight" {}
+    blockoverride "portrait_button" {}
+   }
+  }
+  container = {
+   name = "tyr_concert_rank_2_portrait"
+   parentanchor = hcenter
+   position = { -96 14 }
+   maximumsize = { 100 260 }
+   visible = "[GetScriptedGui('tyr_concert_has_seat_2').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+   datacontext = "[GetGlobalVariable('tyr_concert_seat_2').GetCountry]"
+   character_portrait_base = {
+    parentanchor = hcenter
+    size = { 250 260 }
+    datacontext = "[Country.GetRuler]"
+    blockoverride "portrait_size" { size = { 278 278 } }
+    blockoverride "portrait_position" { position = { 0 0 } }
+    blockoverride "portrait_texture" {
+     portrait_texture = "[Character.GetAnimatedPortrait('powerblock_member_environment', 'camera_event_right', 'idle', PdxGetWidgetScreenSize(PdxGuiWidget.Self))]"
+    }
+    blockoverride "portrait_mask" { mask = "gfx/interface/portraits/portrait_mask_small_fade_bottom.dds" }
+    blockoverride "portrait_icons" {}
+    blockoverride "show_hat" {}
+    blockoverride "highlight" {}
+    blockoverride "portrait_button" {}
+   }
+  }
+  container = {
+   name = "tyr_concert_rank_3_portrait"
+   parentanchor = hcenter
+   position = { 96 14 }
+   maximumsize = { 100 260 }
+   visible = "[GetScriptedGui('tyr_concert_has_seat_3').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+   datacontext = "[GetGlobalVariable('tyr_concert_seat_3').GetCountry]"
+   character_portrait_base = {
+    parentanchor = hcenter
+    size = { 250 260 }
+    datacontext = "[Country.GetRuler]"
+    blockoverride "portrait_size" { size = { 278 278 } }
+    blockoverride "portrait_position" { position = { 0 0 } }
+    blockoverride "portrait_texture" {
+     portrait_texture = "[Character.GetAnimatedPortrait('powerblock_member_environment', 'camera_event_left', 'idle', PdxGetWidgetScreenSize(PdxGuiWidget.Self))]"
+    }
+    blockoverride "portrait_mask" { mask = "gfx/interface/portraits/portrait_mask_small_fade_bottom.dds" }
+    blockoverride "portrait_icons" {}
+    blockoverride "show_hat" {}
+    blockoverride "highlight" {}
+    blockoverride "portrait_button" {}
+   }
+  }
+  container = {
+   name = "tyr_concert_rank_1_portrait"
+   parentanchor = hcenter
+   position = { 0 0 }
+   maximumsize = { 100 274 }
+   visible = "[GetScriptedGui('tyr_concert_has_seat_1').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+   datacontext = "[GetGlobalVariable('tyr_concert_seat_1').GetCountry]"
+   character_portrait_base = {
+    parentanchor = hcenter
+    size = { 250 274 }
+    datacontext = "[Country.GetRuler]"
+    blockoverride "portrait_size" { size = { 300 300 } }
+    blockoverride "portrait_position" { position = { 0 12 } }
+    blockoverride "portrait_texture" {
+     portrait_texture = "[Character.GetAnimatedPortrait('powerblock_leader_environment', 'camera_body', 'idle', PdxGetWidgetScreenSize(PdxGuiWidget.Self))]"
+    }
+    blockoverride "portrait_mask" { mask = "gfx/interface/portraits/portrait_mask_small_fade_bottom.dds" }
+    blockoverride "portrait_icons" {}
+    blockoverride "show_hat" {}
+    blockoverride "highlight" {}
+    blockoverride "portrait_button" {}
+   }
+  }
+  tiny_flag = {
+   name = "tyr_concert_rank_4_flag"
+   parentanchor = hcenter|bottom
+   position = { -188 -24 }
+   visible = "[GetScriptedGui('tyr_concert_has_seat_4').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+   datacontext = "[GetGlobalVariable('tyr_concert_seat_4').GetCountry]"
+   blockoverride "tooltip" { tooltip = "tyr_concert_power_tooltip" }
+  }
+  tiny_flag = {
+   name = "tyr_concert_rank_5_flag"
+   parentanchor = hcenter|bottom
+   position = { 188 -24 }
+   visible = "[GetScriptedGui('tyr_concert_has_seat_5').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+   datacontext = "[GetGlobalVariable('tyr_concert_seat_5').GetCountry]"
+   blockoverride "tooltip" { tooltip = "tyr_concert_power_tooltip" }
+  }
+  tiny_flag = {
+   name = "tyr_concert_rank_2_flag"
+   parentanchor = hcenter|bottom
+   position = { -96 -24 }
+   visible = "[GetScriptedGui('tyr_concert_has_seat_2').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+   datacontext = "[GetGlobalVariable('tyr_concert_seat_2').GetCountry]"
+   blockoverride "tooltip" { tooltip = "tyr_concert_power_tooltip" }
+  }
+  tiny_flag = {
+   name = "tyr_concert_rank_3_flag"
+   parentanchor = hcenter|bottom
+   position = { 96 -24 }
+   visible = "[GetScriptedGui('tyr_concert_has_seat_3').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+   datacontext = "[GetGlobalVariable('tyr_concert_seat_3').GetCountry]"
+   blockoverride "tooltip" { tooltip = "tyr_concert_power_tooltip" }
+  }
+  small_flag = {
+   name = "tyr_concert_rank_1_flag"
+   parentanchor = hcenter|bottom
+   position = { 0 -24 }
+   visible = "[GetScriptedGui('tyr_concert_has_seat_1').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+   datacontext = "[GetGlobalVariable('tyr_concert_seat_1').GetCountry]"
+   blockoverride "flag_tooltip" { tooltip = "tyr_concert_power_tooltip" }
+  }
+  icon = {
+   size = { 100% 100% }
+   using = simple_frame
+   alwaystransparent = yes
+  }
+ }
+}
+
+flowcontainer = {
+ name = "tyr_concert_ranking"
+ direction = vertical
+ parentanchor = hcenter
+ spacing = 0
+ section_header_button = {
+  blockoverride "layout" { size = { 520 32 } }
+  blockoverride "left_text" { text = "tyr_concert_ranking_title" }
+  blockoverride "onclick" { onclick = "[GetVariableSystem.Toggle('tyr_concert_ranking_expanded')]"
+   onclick = "[GetScriptedGui('tyr_concert_ledger_refresh').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+  blockoverride "onclick_showmore" { visible = "[Not(GetVariableSystem.Exists('tyr_concert_ranking_expanded'))]" }
+  blockoverride "onclick_showless" { visible = "[GetVariableSystem.Exists('tyr_concert_ranking_expanded')]" }
+  icon = {
+   name = "tyr_concert_map_legend_icon"
+   parentanchor = right|vcenter
+   position = { -6 0 }
+   size = { 18 18 }
+   texture = "gfx/interface/icons/generic_icons/information.dds"
+   using = tooltip_ne
+   tooltip = "tyr_concert_map_legend_tt"
+  }
+ }
+ flowcontainer = {
+  visible = "[GetVariableSystem.Exists('tyr_concert_ranking_expanded')]"
+  direction = vertical
+  spacing = 0
+  flowcontainer = {
+   direction = horizontal spacing = 0
+   button = {
+    using = sort_button_bg
+    using = sort_button_sound
+    using = tooltip_ne
+    size = { 48 38 } minimumsize = { 48 38 } maximumsize = { 48 38 } margin_left = 0 margin_right = 0
+    align = center|nobaseline
+    textbox = {
+     parentanchor = center size = { 44 36 } max_width = 44
+     text = "tyr_concert_header_rank" align = center|nobaseline
+     using = regular_font multiline = yes alwaystransparent = yes
+    }
+    tooltip = "tyr_concert_header_rank_tt"
+    onclick = "[GetScriptedGui('tyr_concert_ledger_sort_1').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    icon = { using = highlighted_square_selection visible = "[GetScriptedGui('tyr_concert_ledger_column_1').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" alwaystransparent = yes }
+   }
+   button = {
+    using = sort_button_bg
+    using = sort_button_sound
+    using = tooltip_ne
+    size = { 184 38 } minimumsize = { 184 38 } maximumsize = { 184 38 } margin_left = 0 margin_right = 0
+    align = center|nobaseline
+    textbox = {
+     parentanchor = center size = { 180 36 } max_width = 180
+     text = "tyr_concert_header_country" align = center|nobaseline
+     using = regular_font multiline = yes alwaystransparent = yes
+    }
+    tooltip = "tyr_concert_header_country_tt"
+    onclick = "[GetScriptedGui('tyr_concert_ledger_sort_2').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    icon = { using = highlighted_square_selection visible = "[GetScriptedGui('tyr_concert_ledger_column_2').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" alwaystransparent = yes }
+   }
+   button = {
+    using = sort_button_bg
+    using = sort_button_sound
+    using = tooltip_ne
+    size = { 64 38 } minimumsize = { 64 38 } maximumsize = { 64 38 } margin_left = 0 margin_right = 0
+    align = center|nobaseline
+    textbox = {
+     position = { 2 1 } size = { 60 18 }
+     text = "tyr_concert_header_concert" align = center|nobaseline
+     using = regular_font alwaystransparent = yes
+    }
+    textbox = {
+     position = { 2 19 } size = { 60 18 }
+     text = "tyr_concert_header_prestige" align = center|nobaseline
+     using = regular_font alwaystransparent = yes
+    }
+    tooltip = "tyr_concert_header_prestige_tt"
+    onclick = "[GetScriptedGui('tyr_concert_ledger_sort_3').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    icon = { using = highlighted_square_selection visible = "[GetScriptedGui('tyr_concert_ledger_column_3').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" alwaystransparent = yes }
+   }
+   button = {
+    using = sort_button_bg
+    using = sort_button_sound
+    using = tooltip_ne
+    size = { 72 38 } minimumsize = { 72 38 } maximumsize = { 72 38 } margin_left = 0 margin_right = 0
+    align = center|nobaseline
+    textbox = {
+     parentanchor = center size = { 68 36 } max_width = 68
+     text = "tyr_concert_header_gdp" align = center|nobaseline
+     using = regular_font multiline = yes alwaystransparent = yes
+    }
+    tooltip = "tyr_concert_header_gdp_tt"
+    onclick = "[GetScriptedGui('tyr_concert_ledger_sort_4').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    icon = { using = highlighted_square_selection visible = "[GetScriptedGui('tyr_concert_ledger_column_4').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" alwaystransparent = yes }
+   }
+   button = {
+    using = sort_button_bg
+    using = sort_button_sound
+    using = tooltip_ne
+    size = { 76 38 } minimumsize = { 76 38 } maximumsize = { 76 38 } margin_left = 0 margin_right = 0
+    align = center|nobaseline
+    textbox = {
+     parentanchor = center size = { 72 36 } max_width = 72
+     text = "tyr_concert_header_battalions" align = center|nobaseline
+     using = regular_font multiline = yes alwaystransparent = yes
+    }
+    tooltip = "tyr_concert_header_battalions_tt"
+    onclick = "[GetScriptedGui('tyr_concert_ledger_sort_5').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    icon = { using = highlighted_square_selection visible = "[GetScriptedGui('tyr_concert_ledger_column_5').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" alwaystransparent = yes }
+   }
+   button = {
+    using = sort_button_bg
+    using = sort_button_sound
+    using = tooltip_ne
+    size = { 60 38 } minimumsize = { 60 38 } maximumsize = { 60 38 } margin_left = 0 margin_right = 0
+    align = center|nobaseline
+    textbox = {
+     parentanchor = center size = { 56 36 } max_width = 56
+     text = "tyr_concert_header_navy" align = center|nobaseline
+     using = regular_font multiline = yes alwaystransparent = yes
+    }
+    tooltip = "tyr_concert_header_navy_tt"
+    onclick = "[GetScriptedGui('tyr_concert_ledger_sort_6').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    icon = { using = highlighted_square_selection visible = "[GetScriptedGui('tyr_concert_ledger_column_6').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" alwaystransparent = yes }
+   }
+  }
+  scrollarea = {
+   size = { 520 320 }
+   maximumsize = { 520 320 }
+   scrollbarpolicy_horizontal = always_off
+   scrollwidget = {
+    flowcontainer = {
+     direction = vertical spacing = 0 ignoreinvisible = yes
+     datamodel = "[GetPlayer.MakeScope.GetList('tyr_concert_ranking')]"
+     item = { tyr_concert_rank_row = { datacontext = "[Scope.GetCountry]" } }
+    }
+   }
+   scrollbar_vertical = { using = vertical_scrollbar }
+  }
+ }
+}
+
+
+flowcontainer = {
+ name = "tyr_concert_coalition_selector"
+ direction = vertical
+ parentanchor = hcenter
+ spacing = 4
+ flowcontainer = {
+  visible = "[GetScriptedGui('tyr_gw_active_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+  direction = vertical
+  widget = {
+   name = "tyr_concert_great_war_heading"
+   size = { 520 42 }
+   alwaystransparent = yes
+   icon = { position = { 0 20 } size = { 142 2 } texture = "gfx/interface/backgrounds/divider_gold.dds" alpha = 0.65 alwaystransparent = yes }
+   icon = { position = { 378 20 } size = { 142 2 } texture = "gfx/interface/backgrounds/divider_gold.dds" alpha = 0.65 alwaystransparent = yes }
+   icon = { position = { 140 15 } size = { 36 12 } texture = "gfx/interface/dividers/divider_decoration.dds" alpha = 0.8 alwaystransparent = yes }
+   icon = { position = { 344 15 } size = { 36 12 } texture = "gfx/interface/dividers/divider_decoration.dds" alpha = 0.8 alwaystransparent = yes }
+   textbox = { parentanchor = hcenter size = { 170 42 } align = center|nobaseline default_format = "#title" text = "tyr_gw_title" fontsize = 24 alwaystransparent = yes }
+  }
+  datamodel = "[AccessPlayer.GetGroupsForActiveJournalEntries]"
+  item = { flowcontainer = {
+   direction = vertical
+   datamodel = "[JournalEntryGroup.GetActiveJournalEntryTypes(GetPlayer.Self)]"
+   item = { button = {
+    name = "tyr_concert_great_war_card"
+    datacontext = "[AccessPlayer.GetJournalEntry(JournalEntryType.Self)]"
+    visible = "[EqualTo_string(JournalEntry.GetName, Localize('je_tyr_great_war'))]"
+    size = { 520 150 }
+    using = clean_button
+    texture = "gfx/interface/icons/generic_icons/transparent.dds"
+    scissor = yes
+    tooltip = "tyr_gw_open"
+    onclick = "[InformationPanelBar.OpenJournalEntryPanel(JournalEntry.AccessSelf)]"
+    background = { using = entry_bg_fancy_dark }
+    icon = { size = { 100% 100% } texture = "gfx/interface/illustrations/war/victory.dds" alwaystransparent = yes }
+    icon = { size = { 100% 100% } texture = "gfx/interface/backgrounds/white.dds" color = { 0.025 0.025 0.020 1 } alpha = 0.55 alwaystransparent = yes }
+    icon = {
+     name = "tyr_concert_great_war_glow"
+     size = { 100% 100% }
+     texture = "gfx/interface/backgrounds/white.dds"
+     color = { 0.90 0.78 0.52 1 }
+     alpha = 0
+     alwaystransparent = yes
+     state = { name = card_enter alpha = 0.09 duration = 0.12 }
+     state = { name = card_leave alpha = 0 duration = 0.18 }
+    }
+    icon = { parentanchor = center size = { 46 46 } texture = "gfx/interface/map_markers/battle_icon.dds" alwaystransparent = yes }
+    icon = { size = { 100% 100% } using = frame_decorative_light_bg alwaystransparent = yes }
+    state = { name = _mouse_enter on_start = "[PdxGuiWidget.FindChild('tyr_concert_great_war_glow').TriggerAnimation('card_enter')]" }
+    state = { name = _mouse_leave on_start = "[PdxGuiWidget.FindChild('tyr_concert_great_war_glow').TriggerAnimation('card_leave')]" }
+   } }
+  } }
+  textbox = { visible = "[GetScriptedGui('tyr_gw_phase_0_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" size = { 520 26 } align = center|nobaseline fontsize = 17 text = "tyr_gw_phase_0" }
+  textbox = { visible = "[GetScriptedGui('tyr_gw_phase_1_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" size = { 520 26 } align = center|nobaseline fontsize = 17 text = "tyr_gw_phase_1" }
+  textbox = { visible = "[GetScriptedGui('tyr_gw_phase_2_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" size = { 520 26 } align = center|nobaseline fontsize = 17 text = "tyr_gw_phase_2" }
+  textbox = { visible = "[GetScriptedGui('tyr_gw_phase_3_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" size = { 520 26 } align = center|nobaseline fontsize = 17 text = "tyr_gw_phase_3" }
+  textbox = { visible = "[GetScriptedGui('tyr_gw_phase_4_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" size = { 520 26 } align = center|nobaseline fontsize = 17 text = "tyr_gw_phase_4" }
+  textbox = { visible = "[GetScriptedGui('tyr_gw_phase_5_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" size = { 520 26 } align = center|nobaseline fontsize = 17 text = "tyr_gw_phase_5" }
+ }
+
+ textbox = { visible = "[Not(GetScriptedGui('tyr_gw_active_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))]" size = { 520 24 } text = "tyr_concert_coalitions_title" fontsize = 20 }
+ textbox = {
+  visible = "[And(Not(GetScriptedGui('tyr_gw_active_gui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)), Not(DataModelHasItems(GetPlayer.MakeScope.GetList('tyr_concert_coalitions'))))]"
+  size = { 520 24 } text = "tyr_concert_no_coalitions"
+ }
+ flowcontainer = {
+  direction = vertical
+  spacing = 3
+  datamodel = "[GetPlayer.MakeScope.GetList('tyr_concert_coalitions')]"
+  item = {
+   flowcontainer = {
+    datacontext = "[Scope.GetCountry]"
+    direction = vertical
+    ignoreinvisible = yes
+    datamodel = "[AccessPlayer.GetGroupsForActiveJournalEntries]"
+    item = {
+     flowcontainer = {
+      visible = "[ObjectsEqual(JournalEntryGroup.Self, GetJournalEntryGroup('je_group_global_international_situations').Self)]"
+      direction = vertical
+      ignoreinvisible = yes
+      datamodel = "[JournalEntryGroup.GetActiveJournalEntryTypes(GetPlayer.Self)]"
+      item = {
+       button = {
+        datacontext = "[AccessPlayer.GetJournalEntry(JournalEntryType.Self)]"
+        visible = "[EqualTo_string(JournalEntry.GetName, Localize('je_tyr_concert_coalition'))]"
+        size = { 520 74 }
+        using = clean_button
+        texture = "gfx/interface/icons/generic_icons/transparent.dds"
+        background = { using = entry_bg_fancy_dark }
+        enabled = "[GetScriptedGui('tyr_concert_select_coalition').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('tyr_concert_choice', Country.MakeScope).End)]"
+        onclick = "[GetScriptedGui('tyr_concert_select_coalition').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('tyr_concert_choice', Country.MakeScope).End)]"
+        onclick = "[InformationPanelBar.OpenJournalEntryPanel(JournalEntry.AccessSelf)]"
+        tooltip = "tyr_concert_select_coalition_tt"
+        textbox = {
+         position = { 72 7 } size = { 376 22 } align = center fontsize = 17
+         visible = "[EqualTo_CFixedPoint(Country.MakeScope.Var('tyr_concert_stage').GetValue, '(CFixedPoint)0')]"
+         text = "tyr_concert_card_stage_0"
+         alwaystransparent = yes
+        }
+        textbox = {
+         position = { 72 7 } size = { 376 22 } align = center fontsize = 17
+         visible = "[EqualTo_CFixedPoint(Country.MakeScope.Var('tyr_concert_stage').GetValue, '(CFixedPoint)1')]"
+         text = "tyr_concert_card_stage_1"
+         alwaystransparent = yes
+        }
+        textbox = {
+         position = { 72 7 } size = { 376 22 } align = center fontsize = 17
+         visible = "[EqualTo_CFixedPoint(Country.MakeScope.Var('tyr_concert_stage').GetValue, '(CFixedPoint)2')]"
+         text = "tyr_concert_card_stage_2"
+         alwaystransparent = yes
+        }
+        textbox = {
+         position = { 72 7 } size = { 376 22 } align = center fontsize = 17
+         visible = "[EqualTo_CFixedPoint(Country.MakeScope.Var('tyr_concert_stage').GetValue, '(CFixedPoint)3')]"
+         text = "tyr_concert_card_stage_3"
+         alwaystransparent = yes
+        }
+        textbox = {
+         position = { 72 7 } size = { 376 22 } align = center fontsize = 17
+         visible = "[EqualTo_CFixedPoint(Country.MakeScope.Var('tyr_concert_stage').GetValue, '(CFixedPoint)4')]"
+         text = "tyr_concert_card_stage_4"
+         alwaystransparent = yes
+        }
+        widget = {
+         position = { 12 19 } size = { 48 36 }
+         small_flag_no_interact = { alwaystransparent = yes }
+        }
+        widget = {
+         position = { 460 19 } size = { 48 36 }
+         # Resolve from the coalition list item, before introducing another Country context.
+         datacontext = "[Scope.GetCountry.MakeScope.Var('tyr_concert_target').GetCountry]"
+         small_flag_no_interact = { alwaystransparent = yes }
+        }
+        icon = {
+         position = { 72 36 } size = { 376 7 }
+         texture = "gfx/interface/backgrounds/white.dds"
+         color = { 0.45 0.22 0.18 1 } alwaystransparent = yes
+        }
+        progressbar = {
+         position = { 72 36 } size = { 376 7 }
+         min = 0 max = 1
+         value = "[FixedPointToFloat(Country.MakeScope.ScriptValue('tyr_concert_attack_share'))]"
+         progresstexture = "gfx/interface/backgrounds/white.dds"
+         noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds"
+         color = { 0.28 0.43 0.50 1 }
+         direction = horizontal skip_initial_animation = yes
+         alwaystransparent = yes
+        }
+        textbox = {
+         position = { 72 47 } size = { 180 20 } fontsize = 16 align = left
+         text = "tyr_concert_card_attack_strength" alwaystransparent = yes
+        }
+        textbox = {
+         position = { 268 47 } size = { 180 20 } fontsize = 16 align = right
+         text = "tyr_concert_card_defense_strength" alwaystransparent = yes
+        }
+        icon = { size = { 100% 100% } using = frame_decorative_light_bg alwaystransparent = yes }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}
+flowcontainer = {
+ name = "tyr_concert_leaders"
+ parentanchor = hcenter direction = vertical spacing = 6
+ visible = "[GetScriptedGui('tyr_concert_has_view').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+ widget = {
+  name = "tyr_concert_coalition_ornamental_header"
+  size = { 520 52 }
+  alwaystransparent = yes
+  icon = {
+   position = { 0 24 }
+   size = { 190 3 }
+   texture = "gfx/interface/backgrounds/divider_gold.dds"
+   alwaystransparent = yes
+  }
+  icon = {
+   position = { 330 24 }
+   size = { 190 3 }
+   texture = "gfx/interface/backgrounds/divider_gold.dds"
+   alwaystransparent = yes
+  }
+  icon = {
+   parentanchor = hcenter|top
+   position = { 0 13 }
+   size = { 146 28 }
+   texture = "gfx/interface/backgrounds/divider_gold_center.dds"
+   alwaystransparent = yes
+  }
+ }
+ # Battle.gui portrait composition: native 270x360 widgets and 350x390 render.
+ # A coalition has no Battle province: use the static land-battle illustration
+ # from the same vanilla panel rather than dereferencing a nonexistent Battle.
+ widget = {
+  size = { 520 385 } scissor = yes
+  icon = {
+   size = { 520 385 } gfxtype = propstretchedicongfx
+   texture = "gfx/interface/illustrations/war/victory.dds"
+   alpha = 0.7 using = illus_top_shadow_bottom_fade
+   alwaystransparent = yes
+  }
+  character_portrait_front_vs_left = {
+   datacontext = "[GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry.GetRuler]"
+   blockoverride "portrait_icons" {}
+  }
+  character_portrait_front_vs_right = {
+   parentanchor = right
+   datacontext = "[GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry.MakeScope.Var('tyr_concert_target').GetCountry.GetRuler]"
+   blockoverride "portrait_icons" {}
+  }
+  small_flag = { datacontext = "[GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry]" }
+  small_flag = {
+   parentanchor = right
+   datacontext = "[GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry.MakeScope.Var('tyr_concert_target').GetCountry]"
+  }
+  widget = {
+   size = { 520 28 } scissor = yes alwaystransparent = yes
+   icon = { size = { 520 385 } using = frame_decorative_light_bg alpha = 0.8 alwaystransparent = yes }
+  }
+  # Fine brass perimeter; the vanilla lower fade remains open.
+  icon = { size = { 520 1 } texture = "gfx/interface/backgrounds/divider_gold.dds" alpha = 0.65 alwaystransparent = yes }
+  icon = { size = { 1 385 } texture = "gfx/interface/backgrounds/white.dds" color = { 0.54 0.44 0.27 1 } alpha = 0.45 alwaystransparent = yes }
+  icon = { parentanchor = right size = { 1 385 } texture = "gfx/interface/backgrounds/white.dds" color = { 0.54 0.44 0.27 1 } alpha = 0.45 alwaystransparent = yes }
+ }
+ flowcontainer = { direction = vertical spacing = 2 ignoreinvisible = yes parentanchor = hcenter
+  widget = { size = { 520 26 } visible = "[EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry.MakeScope.Var('tyr_concert_stage').GetValue, '(CFixedPoint)0')]" tooltip = "tyr_crisis_phase_0_tt"
+   icon = { position = { 102 7 } size = { 70 12 } texture = "gfx/interface/dividers/divider_decoration.dds" alpha = 0.7 alwaystransparent = yes }
+   textbox = { position = { 176 0 } size = { 168 26 } fontsize = 20 align = center text = "tyr_concert_card_stage_0" alwaystransparent = yes }
+   icon = { position = { 348 7 } size = { 70 12 } texture = "gfx/interface/dividers/divider_decoration.dds" alpha = 0.7 alwaystransparent = yes }
+  }
+  widget = { size = { 520 26 } visible = "[EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry.MakeScope.Var('tyr_concert_stage').GetValue, '(CFixedPoint)1')]" tooltip = "tyr_crisis_phase_1_tt"
+   icon = { position = { 102 7 } size = { 70 12 } texture = "gfx/interface/dividers/divider_decoration.dds" alpha = 0.7 alwaystransparent = yes }
+   textbox = { position = { 176 0 } size = { 168 26 } fontsize = 20 align = center text = "tyr_concert_card_stage_1" alwaystransparent = yes }
+   icon = { position = { 348 7 } size = { 70 12 } texture = "gfx/interface/dividers/divider_decoration.dds" alpha = 0.7 alwaystransparent = yes }
+  }
+  widget = { size = { 520 26 } visible = "[EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry.MakeScope.Var('tyr_concert_stage').GetValue, '(CFixedPoint)2')]" tooltip = "tyr_crisis_phase_2_tt"
+   icon = { position = { 102 7 } size = { 70 12 } texture = "gfx/interface/dividers/divider_decoration.dds" alpha = 0.7 alwaystransparent = yes }
+   textbox = { position = { 176 0 } size = { 168 26 } fontsize = 20 align = center text = "tyr_concert_card_stage_2" alwaystransparent = yes }
+   icon = { position = { 348 7 } size = { 70 12 } texture = "gfx/interface/dividers/divider_decoration.dds" alpha = 0.7 alwaystransparent = yes }
+  }
+  widget = { size = { 520 26 } visible = "[EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry.MakeScope.Var('tyr_concert_stage').GetValue, '(CFixedPoint)3')]" tooltip = "tyr_crisis_phase_3_tt"
+   icon = { position = { 102 7 } size = { 70 12 } texture = "gfx/interface/dividers/divider_decoration.dds" alpha = 0.7 alwaystransparent = yes }
+   textbox = { position = { 176 0 } size = { 168 26 } fontsize = 20 align = center text = "tyr_concert_card_stage_3" alwaystransparent = yes }
+   icon = { position = { 348 7 } size = { 70 12 } texture = "gfx/interface/dividers/divider_decoration.dds" alpha = 0.7 alwaystransparent = yes }
+  }
+  widget = { size = { 520 26 } visible = "[EqualTo_CFixedPoint(GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry.MakeScope.Var('tyr_concert_stage').GetValue, '(CFixedPoint)4')]" tooltip = "tyr_crisis_phase_4_tt"
+   icon = { position = { 102 7 } size = { 70 12 } texture = "gfx/interface/dividers/divider_decoration.dds" alpha = 0.7 alwaystransparent = yes }
+   textbox = { position = { 176 0 } size = { 168 26 } fontsize = 20 align = center text = "tyr_concert_card_stage_4" alwaystransparent = yes }
+   icon = { position = { 348 7 } size = { 70 12 } texture = "gfx/interface/dividers/divider_decoration.dds" alpha = 0.7 alwaystransparent = yes }
+  }
+  widget = { size = { 520 28 } visible = "[GetScriptedGui('tyr_concert_crisis_clock_0').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+   datacontext = "[GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry.GetTimedModifier('tyr_concert_clock_0')]"
+   textbox = { size = { 520 20 } align = center fontsize = 16 text = "[TimedModifier.GetRemainingDuration]" }
+   progressbar = { position = { 10 24 } size = { 500 3 } min = 0 max = 1 value = "[TimedModifier.GetPercentageRemainingDays]" progresstexture = "gfx/interface/backgrounds/divider_gold.dds" noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds" direction = horizontal skip_initial_animation = yes }
+  }
+  widget = { size = { 520 28 } visible = "[GetScriptedGui('tyr_concert_crisis_clock_1').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+   datacontext = "[GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry.GetTimedModifier('tyr_concert_clock_1')]"
+   textbox = { size = { 520 20 } align = center fontsize = 16 text = "[TimedModifier.GetRemainingDuration]" }
+   progressbar = { position = { 10 24 } size = { 500 3 } min = 0 max = 1 value = "[TimedModifier.GetPercentageRemainingDays]" progresstexture = "gfx/interface/backgrounds/divider_gold.dds" noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds" direction = horizontal skip_initial_animation = yes }
+  }
+  widget = { size = { 520 28 } visible = "[GetScriptedGui('tyr_concert_crisis_clock_2').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+   datacontext = "[GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry.GetTimedModifier('tyr_concert_clock_2')]"
+   textbox = { size = { 520 20 } align = center fontsize = 16 text = "[TimedModifier.GetRemainingDuration]" }
+   progressbar = { position = { 10 24 } size = { 500 3 } min = 0 max = 1 value = "[TimedModifier.GetPercentageRemainingDays]" progresstexture = "gfx/interface/backgrounds/divider_gold.dds" noprogresstexture = "gfx/interface/icons/generic_icons/transparent.dds" direction = horizontal skip_initial_animation = yes }
+  }
+ }
+ widget = { size = { 520 70 } datacontext = "[GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry]"
+  textbox = { position = { 8 0 } size = { 150 24 } fontsize = 18 default_format = "#bold" text = "tyr_concert_card_attack_strength" align = left }
+  textbox = { position = { 166 0 } size = { 188 24 } fontsize = 16 text = "tyr_concert_crisis_ratio" align = center }
+  textbox = { position = { 362 0 } size = { 150 24 } fontsize = 18 default_format = "#bold" text = "tyr_concert_card_defense_strength" align = right }
+  battle_progressbar = {
+   position = { 8 31 } size = { 504 30 }
+   blockoverride "values" {
+    value = "[FixedPointToFloat(Country.MakeScope.ScriptValue('tyr_concert_attack_share'))]"
+    min = 0 max = 1
+   }
+   blockoverride "progress_icon" { texture = "gfx/interface/map_markers/battle_icon.dds" }
+  }
+ }
+}
+flowcontainer = {
+ name = "tyr_concert_sides" parentanchor = hcenter direction = horizontal spacing = 12
+ visible = "[GetScriptedGui('tyr_concert_has_view').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+ flowcontainer = { direction = vertical spacing = 6
+  background = { using = dark_area alpha = 0.28 }
+  background = { using = frame_decorative_light_bg alpha = 0.45 }
+  widget = { size = { 254 30 }
+   button = { size = { 254 30 } using = clean_button texture = "gfx/interface/icons/generic_icons/transparent.dds"
+    enabled = "[GetScriptedGui('tyr_concert_gui_join_attack').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    onclick = "[GetScriptedGui('tyr_concert_gui_join_attack').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    tooltip = "tyr_concert_gui_attack_requirements"
+    textbox = { size = { 254 30 } fontsize = 18 align = center text = "tyr_concert_crisis_attackers" }
+   }
+   icon = { position = { 228 7 } size = { 16 16 } texture = "gfx/interface/buttons/button_icons/lock.dds" visible = "[GetScriptedGui('tyr_concert_crisis_locked').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "tyr_concert_join_locked" }
+  }
+  dynamicgridbox = {
+   parentanchor = hcenter
+   datamodel = "[GetPlayer.MakeScope.GetList('tyr_concert_attack_members')]"
+   datamodel_wrap = 4 flipdirection = yes
+   item = { widget = { size = { 62 48 } datacontext = "[Scope.GetCountry]"
+    small_flag = { position = { 7 8 } tooltip = "tyr_concert_power_tooltip" }
+    icon = { position = { 2 3 } size = { 58 42 } using = frame_decorative_light_bg alwaystransparent = yes
+     visible = "[Or(ObjectsEqual(Country.Self, GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry.Self), ObjectsEqual(Country.Self, GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry.MakeScope.Var('tyr_concert_target').GetCountry.Self))]"
+    }
+   } }
+  }
+  widget = { size = { 254 32 }
+   button = { size = { 254 32 } using = default_button_action
+    visible = "[Not(GetScriptedGui('tyr_concert_crisis_own_attack').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+    enabled = "[GetScriptedGui('tyr_concert_gui_join_attack').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    onclick = "[GetScriptedGui('tyr_concert_gui_join_attack').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    tooltip = "tyr_concert_gui_attack_requirements"
+    textbox = { size = { 254 32 } fontsize = 18 align = center text = "tyr_concert_crisis_join" }
+   }
+   button = { size = { 254 32 } using = default_button_action
+    visible = "[GetScriptedGui('tyr_concert_crisis_own_attack').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    enabled = "[GetScriptedGui('tyr_concert_crisis_leave').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    onclick = "[GetScriptedGui('tyr_concert_crisis_leave').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    tooltip = "tyr_concert_leave_button_desc"
+    textbox = { size = { 254 32 } fontsize = 18 align = center text = "tyr_concert_leave_button" }
+   }
+  }
+ }
+ flowcontainer = { direction = vertical spacing = 6
+  background = { using = dark_area alpha = 0.28 }
+  background = { using = frame_decorative_light_bg alpha = 0.45 }
+  widget = { size = { 254 30 }
+   button = { size = { 254 30 } using = clean_button texture = "gfx/interface/icons/generic_icons/transparent.dds"
+    enabled = "[GetScriptedGui('tyr_concert_gui_join_defense').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    onclick = "[GetScriptedGui('tyr_concert_gui_join_defense').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    tooltip = "tyr_concert_gui_defense_requirements"
+    textbox = { size = { 254 30 } fontsize = 18 align = center text = "tyr_concert_crisis_defenders" }
+   }
+   icon = { position = { 228 7 } size = { 16 16 } texture = "gfx/interface/buttons/button_icons/lock.dds" visible = "[GetScriptedGui('tyr_concert_crisis_locked').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "tyr_concert_join_locked" }
+  }
+  dynamicgridbox = {
+   parentanchor = hcenter
+   datamodel = "[GetPlayer.MakeScope.GetList('tyr_concert_defense_members')]"
+   datamodel_wrap = 4 flipdirection = yes
+   item = { widget = { size = { 62 48 } datacontext = "[Scope.GetCountry]"
+    small_flag = { position = { 7 8 } tooltip = "tyr_concert_power_tooltip" }
+    icon = { position = { 2 3 } size = { 58 42 } using = frame_decorative_light_bg alwaystransparent = yes
+     visible = "[Or(ObjectsEqual(Country.Self, GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry.Self), ObjectsEqual(Country.Self, GetPlayer.MakeScope.Var('tyr_concert_view').GetCountry.MakeScope.Var('tyr_concert_target').GetCountry.Self))]"
+    }
+   } }
+  }
+  widget = { size = { 254 32 }
+   button = { size = { 254 32 } using = default_button_action
+    visible = "[Not(GetScriptedGui('tyr_concert_crisis_own_defense').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+    enabled = "[GetScriptedGui('tyr_concert_gui_join_defense').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    onclick = "[GetScriptedGui('tyr_concert_gui_join_defense').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    tooltip = "tyr_concert_gui_defense_requirements"
+    textbox = { size = { 254 32 } fontsize = 18 align = center text = "tyr_concert_crisis_join" }
+   }
+   button = { size = { 254 32 } using = default_button_action
+    visible = "[GetScriptedGui('tyr_concert_crisis_own_defense').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    enabled = "[GetScriptedGui('tyr_concert_crisis_leave').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    onclick = "[GetScriptedGui('tyr_concert_crisis_leave').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+    tooltip = "tyr_concert_leave_button_desc"
+    textbox = { size = { 254 32 } fontsize = 18 align = center text = "tyr_concert_leave_button" }
+   }
+  }
+ }
+}
+flowcontainer = {
+ name = "tyr_concert_crisis_actions"
+ parentanchor = hcenter direction = vertical spacing = 6
+ button = {
+  size = { 520 32 }
+  using = clean_button
+  texture = "gfx/interface/icons/generic_icons/transparent.dds"
+  background = { using = entry_bg_fancy_dark }
+  onclick = "[GetVariableSystem.Toggle('tyr_concert_actions_expanded_v2')]"
+  textbox = { position = { 32 0 } size = { 480 32 } fontsize = 18 align = left|nobaseline text = "tyr_concert_crisis_actions" }
+  icon = { position = { 5 4 } size = { 24 24 } texture = "gfx/interface/buttons/expand_arrow.dds" framesize = { 100 100 } frame = 1 alwaystransparent = yes visible = "[Not(GetVariableSystem.Exists('tyr_concert_actions_expanded_v2'))]" }
+  icon = { position = { 5 4 } size = { 24 24 } texture = "gfx/interface/buttons/expand_arrow_expanded.dds" framesize = { 100 100 } frame = 1 alwaystransparent = yes visible = "[GetVariableSystem.Exists('tyr_concert_actions_expanded_v2')]" }
+ }
+ flowcontainer = {
+  visible = "[GetVariableSystem.Exists('tyr_concert_actions_expanded_v2')]"
+  parentanchor = hcenter direction = vertical spacing = 4 ignoreinvisible = yes
+  flowcontainer = {
+   direction = vertical spacing = 4 ignoreinvisible = yes
+   datamodel = "[JournalEntry.GetScriptedButtons]"
+   item = {
+    button = {
+     visible = "[Not(EqualTo_string(ScriptedButton.GetName, Localize('tyr_concert_disband_button')))]"
+     size = { 500 36 }
+     
+     using = default_button_action
+     tooltip = "SCRIPTED_ACTION_TOOLTIP"
+     enabled = "[IsValid(ScriptedButton.ExecuteEffect)]"
+     onclick = "[Execute(ScriptedButton.ExecuteEffect)]"
+     textbox = { parentanchor = center size = { 480 30 } fontsize = 18 align = center|nobaseline elide = right text = "[ScriptedButton.GetName]" alwaystransparent = yes }
+    }
+   }
+  }
+  flowcontainer = {
+   direction = vertical spacing = 4 ignoreinvisible = yes
+   datamodel = "[JournalEntry.GetScriptedButtons]"
+   item = {
+    button = {
+     visible = "[EqualTo_string(ScriptedButton.GetName, Localize('tyr_concert_disband_button'))]"
+     size = { 500 36 }
+     margin_top = 8
+     using = default_button_action
+     tooltip = "SCRIPTED_ACTION_TOOLTIP"
+     enabled = "[IsValid(ScriptedButton.ExecuteEffect)]"
+     onclick = "[Execute(ScriptedButton.ExecuteEffect)]"
+     textbox = { parentanchor = center size = { 480 30 } fontsize = 18 align = center|nobaseline elide = right text = "[ScriptedButton.GetName]" alwaystransparent = yes }
+    }
+   }
+  }
+ }
+}
+
+# Legend now shares the Powers header row.
+flowcontainer = {
+ name = "tyr_concert_map_key"
+}
+
+flowcontainer = {
+ name = "tyr_concert_alliance_map_key"
+ parentanchor = hcenter
+ direction = vertical
+ margin_top = 2
+ margin_bottom = 2
+ widget = {
+  size = { 520 22 }
+  icon = {
+   parentanchor = right|vcenter
+   size = { 18 18 }
+   position = { -4 0 }
+   texture = "gfx/interface/icons/generic_icons/information.dds"
+   using = tooltip_ne
+   tooltip = "tyr_concert_alliance_map_key_tt"
+  }
+ }
+}
+
+flowcontainer = {
+ name = "tyr_concert_defensive_pact_map_key"
+ parentanchor = hcenter
+ direction = vertical
+ margin_top = 2
+ margin_bottom = 2
+ widget = {
+  size = { 520 22 }
+  icon = {
+   parentanchor = right|vcenter
+   size = { 18 18 }
+   position = { -4 0 }
+   texture = "gfx/interface/icons/generic_icons/information.dds"
+   using = tooltip_ne
+   tooltip = "tyr_concert_defensive_pact_map_key_tt"
+  }
+ }
+}
+
+
+flowcontainer = {
+ name = "tyr_concert_relation_cards"
+ parentanchor = hcenter
+ direction = vertical
+ margin_top = 4
+ margin_bottom = 2
+ widget = {
+  size = { 520 120 }
+
+  flowcontainer = {
+   parentanchor = left|top
+   direction = vertical
+   ignoreinvisible = yes
+   datamodel = "[AccessPlayer.GetGroupsForActiveJournalEntries]"
+   item = {
+    flowcontainer = {
+     visible = "[ObjectsEqual(JournalEntryGroup.Self, GetJournalEntryGroup('je_group_global_international_situations').Self)]"
+     direction = vertical
+     ignoreinvisible = yes
+     datamodel = "[JournalEntryGroup.GetActiveJournalEntryTypes(GetPlayer.Self)]"
+     item = {
+      tyr_concert_map_card = {
+       datacontext = "[AccessPlayer.GetJournalEntry(JournalEntryType.Self)]"
+       visible = "[EqualTo_string(JournalEntry.GetName, Localize('je_tyr_concert_relations'))]"
+
+      }
+     }
+    }
+   }
+  }
+
+  flowcontainer = {
+   parentanchor = right|top
+   direction = vertical
+   ignoreinvisible = yes
+   datamodel = "[AccessPlayer.GetGroupsForActiveJournalEntries]"
+   item = {
+    flowcontainer = {
+     visible = "[ObjectsEqual(JournalEntryGroup.Self, GetJournalEntryGroup('je_group_global_international_situations').Self)]"
+     direction = vertical
+     ignoreinvisible = yes
+     datamodel = "[JournalEntryGroup.GetActiveJournalEntryTypes(GetPlayer.Self)]"
+     item = {
+      tyr_concert_map_card = {
+       datacontext = "[AccessPlayer.GetJournalEntry(JournalEntryType.Self)]"
+       visible = "[EqualTo_string(JournalEntry.GetName, Localize('je_tyr_concert_defensive_pacts'))]"
+
+       blockoverride "illustration" { texture = "gfx/interface/illustrations/top_illus/top_illu_army.dds" }
+       blockoverride "symbol" { texture = "gfx/interface/icons/diplomatic_action_icons/tyr_concert_defensive_pact.dds" }
+       blockoverride "title" { text = "tyr_concert_defensive_pacts_card" }
+      }
+     }
+    }
+   }
+  }
+ }
+}
+
+
+flowcontainer = {
+ name = "tyr_intervention_timer"
+ parentanchor = hcenter direction = vertical spacing = 6 ignoreinvisible = yes
+ visible = "[GetScriptedGui('tyr_intervention_notice_active').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+ background = { using = dark_area alpha = 0.16 }
+ background = { using = frame_decorative_light_bg alpha = 0.5 }
+ widget = {
+  size = { 520 42 } alwaystransparent = yes
+  icon = { position = { 12 20 } size = { 178 3 } texture = "gfx/interface/backgrounds/divider_gold.dds" alwaystransparent = yes }
+  icon = { position = { 330 20 } size = { 178 3 } texture = "gfx/interface/backgrounds/divider_gold.dds" alwaystransparent = yes }
+  icon = { parentanchor = hcenter|top position = { 0 9 } size = { 146 28 } texture = "gfx/interface/backgrounds/divider_gold_center.dds" alwaystransparent = yes }
+ }
+ widget = { size = { 520 92 }
+  small_flag = { position = { 76 24 } datacontext = "[GetPlayer.MakeScope.Var('tyr_intervention_partner').GetCountry]" }
+  flag = { position = { 227 14 } datacontext = "[GetPlayer]" }
+  small_flag = { position = { 396 24 } datacontext = "[GetPlayer.MakeScope.Var('tyr_intervention_enemy').GetCountry]" }
+  textbox = { position = { 18 65 } size = { 164 22 } fontsize = 16 align = center text = "tyr_intervention_role_supporting" alwaystransparent = yes }
+  textbox = { position = { 178 65 } size = { 164 22 } fontsize = 16 align = center text = "tyr_intervention_role_intervening" alwaystransparent = yes }
+  textbox = { position = { 338 65 } size = { 164 22 } fontsize = 16 align = center text = "tyr_intervention_role_against" alwaystransparent = yes }
+ }
+ widget = { size = { 520 48 } alwaystransparent = yes
+  icon = { parentanchor = hcenter|top size = { 44 44 } texture = "gfx/interface/backgrounds/round_frame_dec.dds" alwaystransparent = yes }
+  icon = { parentanchor = hcenter|top position = { 0 6 } size = { 30 30 } texture = "gfx/interface/icons/generic_icons/legitimacy.dds" alwaystransparent = yes }
+  icon = { position = { 136 18 } size = { 70 12 } texture = "gfx/interface/dividers/divider_decoration.dds" alpha = 0.75 alwaystransparent = yes }
+  icon = { position = { 314 18 } size = { 70 12 } texture = "gfx/interface/dividers/divider_decoration.dds" alpha = 0.75 alwaystransparent = yes }
+ }
+ widget = {
+  size = { 520 94 }
+  visible = "[GetScriptedGui('tyr_intervention_clock_active').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+  datacontext = "[GetPlayer.GetTimedModifier('tyr_intervention_clock')]"
+  tooltip = "tyr_intervention_timer_tt"
+  textbox = { parentanchor = hcenter|top size = { 500 42 } fontsize = 32 align = center text = "tyr_intervention_days_number" alwaystransparent = yes }
+  textbox = { parentanchor = hcenter|top position = { 0 42 } size = { 500 20 } fontsize = 16 align = center text = "tyr_intervention_days_label" alwaystransparent = yes }
+  default_progressbar_horizontal = {
+   position = { 12 72 } size = { 496 12 }
+   blockoverride "values" { value = "[TimedModifier.GetPercentageRemainingDays]" min = 0 max = 1 }
+   alwaystransparent = yes
+  }
+ }
+ widget = {
+  size = { 520 112 }
+  visible = "[GetScriptedGui('tyr_intervention_waiting').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+  tooltip = "tyr_intervention_waiting_tt"
+  textbox = { parentanchor = hcenter|top size = { 500 34 } fontsize = 24 align = center text = "tyr_intervention_waiting_title" alwaystransparent = yes }
+  textbox = { position = { 16 38 } size = { 488 42 } fontsize = 16 multiline = yes align = center text = "tyr_intervention_waiting_reason" alwaystransparent = yes }
+  default_progressbar_horizontal = {
+   position = { 12 94 } size = { 496 12 }
+   blockoverride "values" { value = 1 min = 0 max = 1 }
+   alwaystransparent = yes
+  }
+ }
+ flowcontainer = {
+  parentanchor = hcenter direction = vertical spacing = 4
+  visible = "[DataModelHasItems(GetPlayer.MakeScope.GetList('tyr_intervention_rivals'))]"
+  textbox = { size = { 496 24 } fontsize = 16 align = center text = "tyr_intervention_rivals_label" tooltip = "tyr_intervention_rivals_tt" }
+  dynamicgridbox = {
+   parentanchor = hcenter
+   datamodel = "[GetPlayer.MakeScope.GetList('tyr_intervention_rivals')]"
+   datamodel_wrap = 8 flipdirection = yes
+   item = { widget = { size = { 62 46 } datacontext = "[Scope.GetCountry]"
+    small_flag = { position = { 7 7 } blockoverride "flag_tooltip" { tooltip = "tyr_intervention_rival_preview_tt" } }
+   } }
+  }
+ }
+}

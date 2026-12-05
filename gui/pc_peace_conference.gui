@@ -1,0 +1,1296 @@
+types pc_peace_conference_types {
+	type pc_treaty_law_choice_button = button {
+		size = { 474 38 }
+		using = default_button
+		enabled = "[GetScriptedGui('pc_treaty_law_item_sgui').IsValid(GuiScope.SetRoot(Law.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+		tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_law_item_sgui').ExecuteTooltip(GuiScope.SetRoot(Law.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+		onclick = "[GetScriptedGui('pc_treaty_law_item_sgui').Execute(GuiScope.SetRoot(Law.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+
+		hbox = {
+			layoutpolicy_horizontal = expanding
+			spacing = 4
+			alwaystransparent = yes
+
+			widget = {
+				layoutpolicy_horizontal = expanding
+				alwaystransparent = yes
+			}
+
+			icon = {
+				datacontext = "[Law.GetLawType]"
+				size = { 28 28 }
+				
+				texture = "[LawType.GetTexture]"
+				alwaystransparent = yes
+			}
+
+			textbox = {
+				
+				layoutpolicy_horizontal = preferred
+				text = "PC_TREATY_LAW_ITEM"
+				autoresize = yes
+				align = nobaseline
+				using = fontsize_large
+				alwaystransparent = yes
+			}
+
+			widget = {
+				layoutpolicy_horizontal = expanding
+				alwaystransparent = yes
+			}
+		}
+	}
+
+	type pc_peace_conference_window = widget {
+		size = { 100% 100% }
+		parentanchor = center
+		visible = "[And(IsInGame, And(GetPlayer.IsValid, GetPlayer.MakeScope.Var('pc_conference_active').IsSet))]"
+ # Creation is unconditional in Jomini. All side effects are behind the
+ # in-game, valid-player and active-conference dispatch states below.
+ state = { name = _show trigger_on_create = yes alpha = 1 duration = 0.01 on_start = "[PdxGuiWidget.TriggerAnimation('pc_check_world')]" }
+ state = { name = _hide alpha = 1 duration = 0.01 on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(GetVariableSystem.Exists('pc_owns_conference_map'), 'pc_exit', 'pc_idle'))]" }
+
+ state = { name = pc_check_world alpha = 1 duration = 0.02 on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(IsInGame, 'pc_check_player', 'pc_cleanup'))]"  }
+ state = { name = pc_check_player alpha = 1 duration = 0.02 on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(GetPlayer.IsValid, 'pc_check_active', 'pc_cleanup'))]"  }
+ state = { name = pc_check_active alpha = 1 duration = 0.02 on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(And(IsInGame, And(GetPlayer.IsValid, GetPlayer.MakeScope.Var('pc_conference_active').IsSet)), 'pc_choose_entry', 'pc_cleanup'))]"  }
+ state = { name = pc_choose_entry alpha = 1 duration = 0.02 on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(GetVariableSystem.Exists('pc_owns_conference_map'), 'pc_tick', 'pc_enter'))]"  }
+ state = { name = pc_enter alpha = 1 duration = 0.02 on_start = "[GetVariableSystem.Set('pc_owns_conference_map', 'yes')]"
+on_start = "[GetScriptedGui('pc_migrate_release_selection_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+
+on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(IsMapModeLocked, 'pc_entry_unlock', 'pc_entry_map'))]"  }
+ state = { name = pc_entry_unlock alpha = 1 duration = 0.05 on_start = "[GetVariableSystem.Set('pc_previous_map_lock', 'yes')]"
+on_start = "[ToggleMapModeLock]" next = pc_entry_map }
+ state = { name = pc_entry_map alpha = 1 duration = 0.05 on_start = "[SetTempMapModeByKey('mm_pc_conference')]"
+on_start = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+on_start = "[ToggleMapModeLock]" next = pc_check_world }
+ state = { name = pc_tick alpha = 1 duration = 0.02 on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(GetVariableSystem.Exists('pc_conference_map_preview'), 'pc_map_ready', 'pc_check_map_source'))]"  }
+ state = { name = pc_restore_map_source alpha = 1 duration = 0.02
+  on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(GetPlayer.MakeScope.Var('pc_map_journal').IsSet, 'pc_open_map_source', 'pc_wait'))]" }
+ state = { name = pc_open_map_source alpha = 1 duration = 0.02 on_start = "[PdxGuiWidget.FindChild('pc_map_journal_opener').TriggerAnimation('pc_open_journal_source')]" next = pc_check_map_revision }
+ state = { name = pc_check_lock alpha = 1 duration = 0.02 on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(IsMapModeLocked, 'pc_map_ready', 'pc_relock'))]" }
+ state = { name = pc_relock alpha = 1 duration = 0.02 on_start = "[SetTempMapModeByKey('mm_pc_conference')]"
+on_start = "[ToggleMapModeLock]" next = pc_map_ready }
+ state = { name = pc_map_ready alpha = 1 duration = 0.02 
+
+on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(And(Not(TimeKeeper.IsPaused), Not(GetPlayer.MakeScope.Var('pc_conference_read_only').IsSet)), 'pc_pause', 'pc_wait'))]"  }
+ state = { name = pc_pause alpha = 1 duration = 0.02 on_start = "[TimeKeeper.TogglePause]" next = pc_wait }
+ state = { name = pc_wait alpha = 1 duration = 0.05  next = pc_check_world }
+ state = { name = pc_cleanup alpha = 1 duration = 0.02 on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(GetVariableSystem.Exists('pc_owns_conference_map'), 'pc_exit', 'pc_idle'))]"  }
+ state = { name = pc_exit alpha = 1 duration = 0.02 on_start = "[InformationPanelBar.ClosePanel]" on_start = "[AccessHighlightManager.RemoveHighlight]"
+on_start = "[RemoveTempMapMode]"
+on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(IsMapModeLocked, 'pc_exit_unlock', 'pc_exit_restore'))]"  }
+ state = { name = pc_exit_unlock alpha = 1 duration = 0.02 on_start = "[ToggleMapModeLock]" next = pc_exit_restore }
+ state = { name = pc_exit_restore alpha = 1 duration = 0.02 on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(GetVariableSystem.Exists('pc_previous_map_lock'), 'pc_restore_previous_lock', 'pc_clear_local_map'))]"  }
+ state = { name = pc_restore_previous_lock alpha = 1 duration = 0.02 on_start = "[ToggleMapModeLock]" next = pc_clear_local_map }
+ state = { name = pc_clear_local_map alpha = 1 duration = 0.02 on_start = "[GetVariableSystem.Clear('pc_conference_painted_revision')]" on_start = "[GetVariableSystem.Clear('pc_conference_map_preview')]" on_start = "[GetVariableSystem.Clear('pc_previous_map_lock')]"
+on_start = "[GetVariableSystem.Clear('pc_owns_conference_map')]"  }
+ state = { name = pc_idle alpha = 1 duration = 0.02   }
+ widget = { size = { 1 1 } alwaystransparent = yes visible = "[GetPlayer.MakeScope.Var('pc_conference_submit_pending').IsSet]"
+  state = { name = _show alpha = 1 duration = 0.01 on_start = "[GetScriptedGui('pc_submit_demands_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+ }
+
+ widget = { size = { 1 1 } alwaystransparent = yes visible = "[GetPlayer.MakeScope.Var('pc_conference_target_changed').IsSet]"
+  state = { name = _show alpha = 1 duration = 0.01 on_start = "[GetScriptedGui('pc_conference_target_changed_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+on_start = "[GetVariableSystem.Clear('pc_conference_map_preview')]"
+on_start = "[SetTempMapModeByKey('mm_pc_conference')]"
+on_start = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]" }
+ }
+
+ state = { name = pc_check_map_source alpha = 1 duration = 0.02
+  on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(InformationPanelBar.IsPanelOpen('journal_entry'), 'pc_check_map_revision', 'pc_restore_map_source'))]"
+ }
+ widget = {
+  name = pc_map_journal_opener size = { 1 1 } alwaystransparent = yes
+  visible = "[And(And(IsInGame, And(GetPlayer.IsValid, GetPlayer.MakeScope.Var('pc_conference_active').IsSet)), GetPlayer.MakeScope.Var('pc_map_journal').IsSet)]"
+  datacontext = "[GetPlayer.MakeScope.Var('pc_map_journal').GetJournalEntry]"
+  state = { name = pc_open_journal_source alpha = 1 duration = 0.01
+   on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(JournalEntry.IsValid, 'pc_open_journal_instance', 'pc_journal_wait'))]"
+  }
+  state = { name = pc_open_journal_instance alpha = 1 duration = 0.01
+   on_start = "[InformationPanelBar.OpenJournalEntryPanel(JournalEntry.AccessSelf)]"
+   on_start = "[SetTempMapModeByKey('mm_pc_conference')]"
+   on_start = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+  }
+  state = { name = pc_journal_wait alpha = 1 duration = 0.01 }
+ }
+
+ state = { name = pc_check_map_revision alpha = 1 duration = 0.01
+  on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(GetVariableSystem.HasValue('pc_conference_painted_revision', Localize('PC_MAP_REVISION_KEY')), 'pc_check_lock', 'pc_refresh_unlock_check'))]"
+ }
+ state = { name = pc_refresh_unlock_check alpha = 1 duration = 0.01
+  on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(IsMapModeLocked, 'pc_refresh_unlock', 'pc_refresh_begin'))]"
+ }
+ state = { name = pc_refresh_unlock alpha = 1 duration = 0.01
+  on_start = "[ToggleMapModeLock]"
+  next = pc_refresh_begin_check
+ }
+ state = { name = pc_refresh_begin_check alpha = 1 duration = 0.01
+  on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(And(IsInGame, And(GetPlayer.IsValid, GetPlayer.MakeScope.Var('pc_conference_active').IsSet)), 'pc_refresh_begin_preview', 'pc_cleanup'))]"
+ }
+ state = { name = pc_refresh_begin_preview alpha = 1 duration = 0.01
+  on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(GetVariableSystem.Exists('pc_conference_map_preview'), 'pc_wait', 'pc_refresh_begin'))]"
+ }
+ state = { name = pc_refresh_begin alpha = 1 duration = 0.01
+  on_start = "[GetVariableSystem.Set('pc_conference_painted_revision', Localize('PC_MAP_REVISION_KEY'))]"
+  on_start = "[SetTempMapModeByKey('mm_pc_conference_repaint')]"
+  on_start = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+  next = pc_refresh_restore_check
+ }
+ state = { name = pc_refresh_restore_check alpha = 1 duration = 0.01
+  on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(And(IsInGame, And(GetPlayer.IsValid, GetPlayer.MakeScope.Var('pc_conference_active').IsSet)), 'pc_refresh_restore', 'pc_cleanup'))]"
+ }
+ state = { name = pc_refresh_restore alpha = 1 duration = 0.01
+  on_start = "[PdxGuiWidget.TriggerAnimation(Select_CString(GetVariableSystem.Exists('pc_conference_map_preview'), 'pc_wait', 'pc_refresh_finish'))]"
+ }
+ state = { name = pc_refresh_finish alpha = 1 duration = 0.01
+  on_start = "[SetTempMapModeByKey('mm_pc_conference')]"
+  on_start = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+  next = pc_check_world
+ }
+
+		# Peace-conference presentation masks. They cover the normal top bar,
+		# sidebars, outliner and bottom HUD without disabling map input.
+		widget = {
+			size = { 100% 82 }
+			background = { using = default_background alpha = 1 }
+		}
+		widget = {
+			size = { 390 100% }
+			background = { using = default_background alpha = 0.98 }
+		}
+		widget = {
+			parentanchor = right|top
+			size = { 410 100% }
+			background = { using = default_background alpha = 0.98 }
+		}
+		widget = {
+			parentanchor = bottom|hcenter
+			size = { 100% 72 }
+			background = { using = default_background alpha = 0.98 }
+		}
+
+		widget = {
+			size = { 100% 78 }
+			position = { 0 4 }
+			background = {
+				using = default_background
+				alpha = 0.97
+			}
+			textbox = {
+				parentanchor = center
+				text = "PC_CONFERENCE_TITLE"
+				autoresize = yes
+				align = center|nobaseline
+				using = header_font_fancy
+				fontsize = 34
+			}
+			textbox = {
+				parentanchor = right|vcenter
+				position = { -28 0 }
+				size = { 250 42 }
+				text = CLOCK_TEXT
+				align = right|nobaseline
+				using = fontsize_large
+				fontsize = 22
+			}
+		}
+
+		widget = {
+			position = { 18 95 }
+			size = { 360 88% }
+			alwaystransparent = no
+			background = {
+				using = default_background
+				alpha = 0.96
+			}
+				flowcontainer = {
+					direction = vertical
+					
+					layoutpolicy_vertical = expanding
+					layoutpolicy_horizontal = expanding
+					spacing = 12
+				margin = { 22 22 }
+
+			widget = {
+				size = { 316 66 }
+				hbox = {
+					minimumsize = { 316 66 }
+					layoutpolicy_horizontal = expanding
+
+					vbox = {
+						minimumsize = { 150 66 }
+						icon = { size = { 150 3 } texture = "gfx/interface/backgrounds/white.dds" color = "[GetPlayer.MakeScope.Var('pc_conference_controller').GetCountry.GetMapColor]" alwaystransparent = yes }
+						textbox = { text = "PC_VICTOR_COUNTRY_HEADER" autoresize = yes using = fontsize_large align = nobaseline }
+						textbox = { text = "PC_VICTOR_COUNTRY_VALUE" autoresize = yes maximumsize = { 150 34 } using = fontsize_large align = nobaseline }
+					}
+					widget = { layoutpolicy_horizontal = expanding alwaystransparent = yes }
+					vbox = {
+						minimumsize = { 150 66 }
+						icon = { size = { 150 3 } texture = "gfx/interface/backgrounds/white.dds" color = "[GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.GetMapColor]" alwaystransparent = yes }
+						textbox = { text = "PC_DEFEATED_COUNTRY_HEADER" autoresize = yes using = fontsize_large align = right|nobaseline }
+						textbox = { text = "PC_DEFEATED_COUNTRY_VALUE" autoresize = yes maximumsize = { 150 34 } using = fontsize_large align = right|nobaseline }
+					}
+				}
+			}
+			divider_clean = {}
+			textbox = { text = "PC_DEFEATED_COUNTRIES_HEADER" autoresize = yes using = fontsize_large align = nobaseline }
+			scrollarea = {
+				size = { 316 92 }
+				scrollbarpolicy_horizontal = always_off
+				scrollbar_vertical = { using = vertical_scrollbar }
+				scrollwidget = {
+					textbox = {
+						text = "PC_SHARED_QUEUE_LIST"
+						autoresize = yes
+						multiline = yes
+						minimumsize = { 290 -1 }
+						maximumsize = { 290 -1 }
+						align = nobaseline
+						using = fontsize_large
+					}
+				}
+			}
+			divider_clean = {}
+			textbox = {
+				text = "PC_AVAILABLE_POINTS"
+				autoresize = yes
+				multiline = yes
+				maximumsize = { 316 80 }
+				using = fontsize_large
+				align = nobaseline
+			}
+			textbox = {
+				text = "PC_CURRENT_INFAMY"
+				autoresize = yes
+				multiline = yes
+				maximumsize = { 316 72 }
+				using = fontsize_large
+				align = nobaseline
+			}
+			divider_clean = {}
+			textbox = {
+				text = "PC_SELECTED_DEMANDS_HEADER"
+				autoresize = yes
+				using = fontsize_large
+				align = nobaseline
+			}
+				scrollarea = {
+					size = { 316 510 }
+					scrollbarpolicy_horizontal = always_off
+					scrollbar_vertical = {
+						using = vertical_scrollbar
+					}
+					scrollwidget = {
+						textbox = {
+							text = "PC_SELECTED_DEMANDS_LIST"
+							autoresize = yes
+							multiline = yes
+							minimumsize = { 290 -1 }
+							maximumsize = { 290 -1 }
+							align = nobaseline
+							using = fontsize_large
+						}
+					}
+				}
+			}
+		}
+
+		widget = {
+			parentanchor = right|top
+			position = { -18 95 }
+			size = { 390 88% }
+			alwaystransparent = no
+			background = {
+				using = default_background
+				alpha = 0.96
+			}
+			scrollarea = { name = pc_actions_scroll size = { 100% 100% } scrollbarpolicy_horizontal = always_off scrollbar_vertical = { using = vertical_scrollbar } scrollwidget = {
+flowcontainer = {
+				direction = vertical
+				spacing = 9
+				margin = { 20 18 }
+				onmousehierarchyenter = "[SetTempMapModeByKey('mm_pc_conference')]"
+				onmousehierarchyenter = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+
+			textbox = {
+				text = "PC_ACTIONS_HEADER"
+				autoresize = yes
+				
+				align = center|nobaseline
+				using = header_font_fancy
+				fontsize = 25
+			}
+
+			button = {
+				size = { 340 54 }
+				alwaystransparent = no
+				using = default_button_action
+				onclick = "[GetScriptedGui('pc_mode_annex_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[SetTempMapModeByKey('mm_pc_conference')]"
+				onclick = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+				enabled = "[GetScriptedGui('pc_mode_annex_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				tooltip = "[GetScriptedGui('pc_diagnostic_pc_mode_annex_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				textbox = {
+					parentanchor = center
+					text = "[SelectLocalization(GetScriptedGui('pc_mode_annex_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_MODE_ANNEX_SELECTED', 'PC_MODE_ANNEX')]"
+					autoresize = yes
+					align = center|nobaseline
+					using = fontsize_large
+				}
+			}
+
+			scrollarea = {
+				name = pc_conquer_state_list
+				size = { 340 170 }
+				visible = "[GetScriptedGui('pc_mode_annex_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				datacontext = "[GetPlayer.MakeScope.Var('pc_conference_target').GetCountry]"
+				scrollbarpolicy_horizontal = always_off
+				scrollbar_vertical = { using = vertical_scrollbar }
+				scrollwidget = { flowcontainer = {
+					direction = vertical spacing = 4
+					datamodel = "[Country.AccessStates]"
+					item = { button = {
+						size = { 318 38 } using = default_button
+						text = "[SelectLocalization(GetScriptedGui('pc_state_selected_sgui').IsShown(GuiScope.SetRoot(State.MakeScope).AddScope('actor', GetPlayer.MakeScope).End), 'PC_115_STATE_SELECTED', 'PC_115_STATE')]"
+						enabled = "[GetScriptedGui('pc_map_state_click_sgui').IsValid(GuiScope.SetRoot(State.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+						onclick = "[GetScriptedGui('pc_map_state_click_sgui').Execute(GuiScope.SetRoot(State.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+					 tooltip = "[GetScriptedGui('pc_diagnostic_pc_map_state_click_sgui').ExecuteTooltip(GuiScope.SetRoot(State.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]" } }
+				} }
+			}
+
+			button = {
+				size = { 340 50 }
+				alwaystransparent = no
+				using = default_button_action
+				onclick = "[GetScriptedGui('pc_transfer_subject_menu_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[SetTempMapModeByKey('mm_pc_conference')]"
+				onclick = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+				enabled = "[GetScriptedGui('pc_transfer_subject_menu_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				tooltip = "[GetScriptedGui('pc_diagnostic_pc_transfer_subject_menu_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				textbox = {
+					parentanchor = center
+					text = "PC_TRANSFER_SUBJECT"
+					autoresize = yes
+					align = center|nobaseline
+					using = fontsize_large
+				}
+				icon = {
+					parentanchor = right|vcenter
+					position = { -16 0 }
+					size = { 22 22 }
+					texture = "gfx/interface/buttons/expand_arrow.dds"
+				}
+			}
+
+			scrollarea = {
+				size = { 340 120 }
+				datacontext = "[GetPlayer.MakeScope.Var('pc_conference_target').GetCountry]"
+				visible = "[GetScriptedGui('pc_transfer_subject_menu_open_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				scrollbarpolicy_horizontal = always_off
+				scrollbar_vertical = { using = vertical_scrollbar }
+				scrollwidget = {
+					flowcontainer = {
+							direction = vertical
+							spacing = 5
+							datamodel = "[Country.GetSubjects]"
+							textbox = {
+								size = { 318 42 }
+								visible = "[IsDataModelEmpty(Country.GetSubjects)]"
+								text = "PC_TRANSFER_SUBJECT_NONE"
+								align = center|nobaseline
+								multiline = yes
+							}
+							item = {
+							button = {
+								size = { 318 42 }
+								alwaystransparent = no
+								using = default_button
+								enabled = "[GetScriptedGui('pc_toggle_transfer_subject_sgui').IsValid(GuiScope.SetRoot(Country.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('pc_diagnostic_pc_toggle_transfer_subject_sgui').ExecuteTooltip(GuiScope.SetRoot(Country.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+								onclick = "[GetScriptedGui('pc_toggle_transfer_subject_sgui').Execute(GuiScope.SetRoot(Country.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+								textbox = {
+									parentanchor = center
+									text = "[SelectLocalization(GetScriptedGui('pc_transfer_subject_selected_sgui').IsShown(GuiScope.SetRoot(Country.MakeScope).AddScope('actor', GetPlayer.MakeScope).End), 'PC_TRANSFER_SUBJECT_ITEM_SELECTED', 'PC_TRANSFER_SUBJECT_ITEM')]"
+									autoresize = yes
+									align = center|nobaseline
+								}
+							}
+						}
+					}
+				}
+			}
+
+			button = {
+				size = { 340 50 }
+				alwaystransparent = no
+				using = default_button_action
+				onclick = "[GetScriptedGui('pc_liberate_subject_menu_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[SetTempMapModeByKey('mm_pc_conference')]"
+				onclick = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+				enabled = "[GetScriptedGui('pc_liberate_subject_menu_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				tooltip = "[GetScriptedGui('pc_diagnostic_pc_liberate_subject_menu_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				textbox = {
+					parentanchor = center
+					text = "PC_LIBERATE_SUBJECT"
+					autoresize = yes
+					align = center|nobaseline
+					using = fontsize_large
+				}
+				icon = {
+					parentanchor = right|vcenter
+					position = { -16 0 }
+					size = { 22 22 }
+					texture = "gfx/interface/buttons/expand_arrow.dds"
+				}
+			}
+
+			scrollarea = {
+				size = { 340 120 }
+				datacontext = "[GetPlayer.MakeScope.Var('pc_conference_target').GetCountry]"
+				visible = "[GetScriptedGui('pc_liberate_subject_menu_open_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				scrollbarpolicy_horizontal = always_off
+				scrollbar_vertical = { using = vertical_scrollbar }
+				scrollwidget = {
+					flowcontainer = {
+						direction = vertical
+						spacing = 5
+						datamodel = "[Country.GetSubjects]"
+						textbox = {
+							size = { 318 42 }
+							visible = "[IsDataModelEmpty(Country.GetSubjects)]"
+							text = "PC_LIBERATE_SUBJECT_NONE"
+							align = center|nobaseline
+							multiline = yes
+						}
+						item = {
+							button = {
+								size = { 318 42 }
+								alwaystransparent = no
+								using = default_button
+								enabled = "[GetScriptedGui('pc_toggle_liberate_subject_sgui').IsValid(GuiScope.SetRoot(Country.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('pc_diagnostic_pc_toggle_liberate_subject_sgui').ExecuteTooltip(GuiScope.SetRoot(Country.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+								onclick = "[GetScriptedGui('pc_toggle_liberate_subject_sgui').Execute(GuiScope.SetRoot(Country.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+								textbox = {
+									parentanchor = center
+									text = "[SelectLocalization(GetScriptedGui('pc_liberate_subject_selected_sgui').IsShown(GuiScope.SetRoot(Country.MakeScope).AddScope('actor', GetPlayer.MakeScope).End), 'PC_LIBERATE_SUBJECT_ITEM_SELECTED', 'PC_LIBERATE_SUBJECT_ITEM')]"
+									autoresize = yes
+									align = center|nobaseline
+								}
+							}
+						}
+					}
+				}
+			}
+
+			button = {
+				size = { 340 50 }
+				alwaystransparent = no
+				using = default_button_action
+				onclick = "[GetScriptedGui('pc_liberate_country_menu_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+				enabled = "[GetScriptedGui('pc_liberate_country_menu_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				tooltip = "[GetScriptedGui('pc_diagnostic_pc_liberate_country_menu_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				textbox = {
+					parentanchor = center
+					text = "PC_LIBERATE_COUNTRY"
+					autoresize = yes
+					align = center|nobaseline
+					using = fontsize_large
+				}
+				icon = {
+					parentanchor = right|vcenter
+					position = { -16 0 }
+					size = { 22 22 }
+					texture = "gfx/interface/buttons/expand_arrow.dds"
+				}
+			}
+
+
+			scrollarea = {
+				size = { 340 150 }
+				datacontext = "[GetPlayer.MakeScope.Var('pc_conference_target').GetCountry]"
+				visible = "[GetScriptedGui('pc_liberate_country_menu_open_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				scrollbarpolicy_horizontal = always_off
+				scrollbar_vertical = { using = vertical_scrollbar }
+				scrollwidget = {
+					flowcontainer = {
+						direction = vertical
+						spacing = 5
+						datamodel = "[Country.AccessReleasableCountries]"
+						textbox = {
+							size = { 318 42 }
+							visible = "[IsDataModelEmpty(Country.AccessReleasableCountries)]"
+							text = "PC_LIBERATE_COUNTRY_NONE"
+							align = center|nobaseline
+							multiline = yes
+						}
+						item = {
+							button = {
+								size = { 318 42 }
+								alwaystransparent = no
+								using = default_button
+								onmousehierarchyenter = "[GetVariableSystem.Set('pc_conference_map_preview', 'yes')]"
+onmousehierarchyenter = "[AccessHighlightManager.HighlightCountryCreation(CountryCreation.Self)]"
+								onmousehierarchyleave = "[GetVariableSystem.Clear('pc_conference_map_preview')]"
+onmousehierarchyleave = "[SetTempMapModeByKey('mm_pc_conference')]"
+onmousehierarchyleave = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+								enabled = "[GetScriptedGui('pc_toggle_liberate_country_sgui').IsValid(GuiScope.SetRoot(CountryCreation.GetDefinition.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('pc_diagnostic_pc_toggle_liberate_country_sgui').ExecuteTooltip(GuiScope.SetRoot(CountryCreation.GetDefinition.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+								onclick = "[GetScriptedGui('pc_toggle_liberate_country_sgui').Execute(GuiScope.SetRoot(CountryCreation.GetDefinition.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 7
+									alwaystransparent = yes
+									widget = { layoutpolicy_horizontal = expanding alwaystransparent = yes }
+									flag_icon = {
+										datacontext = "[CountryCreation.GetDefinition]"
+										size = { 42 28 }
+										
+										texture = "[CountryDefinition.GetFlag('release').GetSmallFlagTexture]"
+										frame = "[CountryDefinition.GetFlag('release').GetSmallFlagFrame]"
+										framesize = "[GetSmallFlagFrameSize]"
+									}
+									textbox = {
+										
+										layoutpolicy_horizontal = preferred
+										text = "[SelectLocalization(GetScriptedGui('pc_liberate_country_selected_sgui').IsShown(GuiScope.SetRoot(CountryCreation.GetDefinition.MakeScope).AddScope('actor', GetPlayer.MakeScope).End), 'PC_LIBERATE_COUNTRY_ITEM_SELECTED', 'PC_LIBERATE_COUNTRY_ITEM')]"
+										autoresize = yes
+										align = nobaseline
+										using = fontsize_large
+									}
+									widget = { layoutpolicy_horizontal = expanding alwaystransparent = yes }
+								}
+							}
+							
+						}
+					}
+				}
+			}
+button = {
+				size = { 340 50 }
+				alwaystransparent = no
+				using = default_button_action
+				onclick = "[GetScriptedGui('pc_release_subject_menu_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+				enabled = "[GetScriptedGui('pc_release_subject_menu_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				tooltip = "[GetScriptedGui('pc_diagnostic_pc_release_subject_menu_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				textbox = {
+					parentanchor = center
+					text = "PC_115_RELEASE_CATEGORY"
+					autoresize = yes
+					align = center|nobaseline
+					using = fontsize_large
+				}
+				icon = {
+					parentanchor = right|vcenter
+					position = { -16 0 }
+					size = { 22 22 }
+					texture = "gfx/interface/buttons/expand_arrow.dds"
+				}
+			}
+scrollarea = {
+				size = { 340 150 }
+				datacontext = "[GetPlayer.MakeScope.Var('pc_conference_target').GetCountry]"
+				visible = "[GetScriptedGui('pc_release_subject_menu_open_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				scrollbarpolicy_horizontal = always_off
+				scrollbar_vertical = { using = vertical_scrollbar }
+				scrollwidget = {
+					flowcontainer = {
+						direction = vertical
+						spacing = 5
+						datamodel = "[Country.AccessReleasableCountries]"
+						textbox = {
+							size = { 318 42 }
+							visible = "[IsDataModelEmpty(Country.AccessReleasableCountries)]"
+							text = "PC_LIBERATE_COUNTRY_NONE"
+							align = center|nobaseline
+							multiline = yes
+						}
+						item = {
+							button = {
+								size = { 318 42 }
+								alwaystransparent = no
+								using = default_button
+								onmousehierarchyenter = "[GetVariableSystem.Set('pc_conference_map_preview', 'yes')]"
+onmousehierarchyenter = "[AccessHighlightManager.HighlightCountryCreation(CountryCreation.Self)]"
+								onmousehierarchyleave = "[GetVariableSystem.Clear('pc_conference_map_preview')]"
+onmousehierarchyleave = "[SetTempMapModeByKey('mm_pc_conference')]"
+onmousehierarchyleave = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+								enabled = "[GetScriptedGui('pc_release_subject_sgui').IsValid(GuiScope.SetRoot(CountryCreation.GetDefinition.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+								tooltip = "[GetScriptedGui('pc_diagnostic_pc_release_subject_sgui').ExecuteTooltip(GuiScope.SetRoot(CountryCreation.GetDefinition.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+								onclick = "[GetScriptedGui('pc_release_subject_sgui').Execute(GuiScope.SetRoot(CountryCreation.GetDefinition.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+
+								hbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 7
+									alwaystransparent = yes
+									widget = { layoutpolicy_horizontal = expanding alwaystransparent = yes }
+									flag_icon = {
+										datacontext = "[CountryCreation.GetDefinition]"
+										size = { 42 28 }
+										
+										texture = "[CountryDefinition.GetFlag('release').GetSmallFlagTexture]"
+										frame = "[CountryDefinition.GetFlag('release').GetSmallFlagFrame]"
+										framesize = "[GetSmallFlagFrameSize]"
+									}
+									textbox = {
+										
+										layoutpolicy_horizontal = preferred
+										text = "[SelectLocalization(GetScriptedGui('pc_release_subject_selected_sgui').IsShown(GuiScope.SetRoot(CountryCreation.GetDefinition.MakeScope).AddScope('actor', GetPlayer.MakeScope).End), 'PC_115_RELEASE_ROW_SELECTED', 'PC_115_RELEASE_ROW')]"
+										autoresize = yes
+										align = nobaseline
+										using = fontsize_large
+									}
+									widget = { layoutpolicy_horizontal = expanding alwaystransparent = yes }
+								}
+							}
+							
+						}
+					}
+				}
+			}
+
+			button = {
+				size = { 340 50 }
+				using = default_button_action
+				onclick = "[GetScriptedGui('pc_treaty_articles_menu_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[SetTempMapModeByKey('mm_pc_conference')]"
+				onclick = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+				text = "PC_TREATY_ARTICLES"
+				icon = { parentanchor = right|vcenter position = { -16 0 } size = { 22 22 } texture = "gfx/interface/buttons/expand_arrow.dds" }
+			}
+			scrollarea = {
+				size = { 340 250 }
+				visible = "[GetScriptedGui('pc_treaty_articles_menu_open_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				scrollbarpolicy_horizontal = always_off
+				scrollbar_vertical = { using = vertical_scrollbar }
+				scrollwidget = {
+					flowcontainer = {
+						direction = vertical
+						spacing = 4
+						button = { size = { 318 40 } using = default_button
+ enabled = "[GetScriptedGui('pc_break_enforced_treaties_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+ onclick = "[GetScriptedGui('pc_break_enforced_treaties_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+ tooltip = "[GetScriptedGui('pc_diagnostic_pc_break_enforced_treaties_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+ text = "[SelectLocalization(GetScriptedGui('pc_break_enforced_treaties_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_115_BREAK_SELECTED', 'PC_115_BREAK')]"
+}
+button = { size = { 318 40 } using = default_button enabled = "[GetScriptedGui('pc_treaty_money_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_money_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_money_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_MONEY_SELECTED', 'PC_TREATY_MONEY')]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_money_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						button = { size = { 318 40 } using = default_button enabled = "[GetScriptedGui('pc_treaty_port_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_port_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_port_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_PORT_SELECTED', 'PC_TREATY_PORT')]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_port_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						button = { size = { 318 40 } using = default_button enabled = "[GetScriptedGui('pc_treaty_ship_menu_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_ship_menu_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "PC_TREATY_SHIP_TRANSFER"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_ship_menu_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						button = { size = { 318 40 } using = default_button onclick = "[GetScriptedGui('pc_treaty_prohibit_goods_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_prohibit_goods_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_PROHIBIT_GOODS_SELECTED', 'PC_TREATY_PROHIBIT_GOODS')]" }
+						button = { size = { 318 40 } using = default_button onclick = "[GetScriptedGui('pc_treaty_goods_transfer_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_goods_transfer_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_GOODS_TRANSFER_SELECTED', 'PC_TREATY_GOODS_TRANSFER')]" }
+						button = { size = { 318 40 } using = default_button onclick = "[GetScriptedGui('pc_treaty_no_tariffs_goods_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_no_tariffs_goods_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_NO_TARIFFS_GOODS_SELECTED', 'PC_TREATY_NO_TARIFFS_GOODS')]" }
+						button = { size = { 318 40 } using = default_button onclick = "[GetScriptedGui('pc_treaty_no_subventions_goods_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_no_subventions_goods_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_NO_SUBVENTIONS_GOODS_SELECTED', 'PC_TREATY_NO_SUBVENTIONS_GOODS')]" }
+						button = { size = { 318 40 } using = default_button onclick = "[GetScriptedGui('pc_treaty_law_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_law_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_LAW_SELECTED', 'PC_TREATY_LAW')]" }
+						button = { size = { 318 40 } using = default_button onclick = "[GetScriptedGui('pc_treaty_monopoly_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_monopoly_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_MONOPOLY_SELECTED', 'PC_TREATY_MONOPOLY')]" }
+						button = { size = { 318 40 } using = default_button onclick = "[GetScriptedGui('pc_treaty_noncolonization_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_noncolonization_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_NONCOLONIZATION_SELECTED', 'PC_TREATY_NONCOLONIZATION')]" }
+						button = { size = { 318 40 } using = default_button enabled = "[GetScriptedGui('pc_treaty_foreign_investment_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_foreign_investment_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_foreign_investment_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_foreign_investment_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_FOREIGN_INVESTMENT_SELECTED', 'PC_TREATY_FOREIGN_INVESTMENT')]" }
+						button = { size = { 318 40 } using = default_button enabled = "[GetScriptedGui('pc_treaty_military_access_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_military_access_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_military_access_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_military_access_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_MILITARY_ACCESS_SELECTED', 'PC_TREATY_MILITARY_ACCESS')]" }
+						button = { size = { 318 40 } using = default_button enabled = "[GetScriptedGui('pc_treaty_trade_privilege_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_trade_privilege_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_trade_privilege_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_trade_privilege_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_TRADE_PRIVILEGE_SELECTED', 'PC_TREATY_TRADE_PRIVILEGE')]" }
+						button = { size = { 318 40 } using = default_button enabled = "[GetScriptedGui('pc_treaty_transit_rights_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_transit_rights_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_transit_rights_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_transit_rights_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_TRANSIT_RIGHTS_SELECTED', 'PC_TREATY_TRANSIT_RIGHTS')]" }
+						button = { size = { 318 40 } using = default_button enabled = "[GetScriptedGui('pc_treaty_toll_exemption_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_toll_exemption_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_toll_exemption_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_toll_exemption_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_TOLL_EXEMPTION_SELECTED', 'PC_TREATY_TOLL_EXEMPTION')]" }
+						button = { size = { 318 40 } using = default_button enabled = "[GetScriptedGui('pc_treaty_strait_access_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_strait_access_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_strait_access_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_strait_access_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_STRAIT_ACCESS_SELECTED', 'PC_TREATY_STRAIT_ACCESS')]" }
+						button = { size = { 318 40 } using = default_button enabled = "[GetScriptedGui('pc_treaty_amend_succession_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_amend_succession_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_amend_succession_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_amend_succession_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_AMEND_SUCCESSION_SELECTED', 'PC_TREATY_AMEND_SUCCESSION')]" }
+						button = { size = { 318 40 } using = default_button enabled = "[GetScriptedGui('pc_treaty_no_tolls_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_no_tolls_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_no_tolls_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_no_tolls_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_NO_TOLLS_SELECTED', 'PC_TREATY_NO_TOLLS')]" }
+						button = { size = { 318 40 } using = default_button enabled = "[GetScriptedGui('pc_treaty_no_strait_closure_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_no_strait_closure_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_no_strait_closure_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_no_strait_closure_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_NO_STRAIT_CLOSURE_SELECTED', 'PC_TREATY_NO_STRAIT_CLOSURE')]" }
+						button = { size = { 318 40 } using = default_button enabled = "[GetScriptedGui('pc_treaty_non_piracy_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_non_piracy_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_non_piracy_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_non_piracy_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_NON_PIRACY_SELECTED', 'PC_TREATY_NON_PIRACY')]" }
+						button = { size = { 318 40 } using = default_button enabled = "[GetScriptedGui('pc_treaty_abandon_piracy_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_abandon_piracy_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_abandon_piracy_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_treaty_abandon_piracy_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_TREATY_ABANDON_PIRACY_SELECTED', 'PC_TREATY_ABANDON_PIRACY')]" }
+					}
+				}
+			}
+
+			button = {
+				size = { 340 50 }
+				using = default_button_action
+				onclick = "[GetScriptedGui('pc_subject_tiers_menu_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[SetTempMapModeByKey('mm_pc_conference')]"
+				onclick = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+				text = "PC_SUBJECT_TIERS"
+				icon = { parentanchor = right|vcenter position = { -16 0 } size = { 22 22 } texture = "gfx/interface/buttons/expand_arrow.dds" }
+			}
+scrollarea = { size = { 340 240 } visible = "[GetScriptedGui('pc_subject_tiers_menu_open_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" scrollbarpolicy_horizontal = always_off scrollbar_vertical = { using = vertical_scrollbar } scrollwidget = { 			flowcontainer = {
+				direction = vertical
+				spacing = 5
+				visible = "[GetScriptedGui('pc_subject_tiers_menu_open_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				button = { size = { 318 42 } using = default_button visible = "[GetScriptedGui('pc_mode_light_subject_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" enabled = "[GetScriptedGui('pc_mode_light_subject_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_mode_light_subject_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_mode_light_subject_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_mode_light_subject_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_MODE_LIGHT_SUBJECT_SELECTED', 'PC_MODE_LIGHT_SUBJECT')]" }
+				button = { size = { 318 42 } using = default_button visible = "[GetScriptedGui('pc_mode_heavy_subject_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" enabled = "[GetScriptedGui('pc_mode_heavy_subject_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_mode_heavy_subject_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_mode_heavy_subject_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_mode_heavy_subject_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_MODE_HEAVY_SUBJECT_SELECTED', 'PC_MODE_HEAVY_SUBJECT')]" }
+				button = { size = { 318 42 } using = default_button visible = "[GetScriptedGui('pc_mode_colonial_subject_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" enabled = "[GetScriptedGui('pc_mode_colonial_subject_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_mode_colonial_subject_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_mode_colonial_subject_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_mode_colonial_subject_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_MODE_COLONIAL_SUBJECT_SELECTED', 'PC_MODE_COLONIAL_SUBJECT')]" }
+				button = { size = { 318 42 } using = default_button visible = "[GetScriptedGui('pc_mode_colony_subject_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" enabled = "[GetScriptedGui('pc_mode_colony_subject_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_mode_colony_subject_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_mode_colony_subject_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "[SelectLocalization(GetScriptedGui('pc_mode_colony_subject_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_MODE_COLONY_SUBJECT_SELECTED', 'PC_MODE_COLONY_SUBJECT')]" }
+			button = { size = { 318 42 } using = default_button
+ enabled = "[GetScriptedGui('pc_make_personal_union_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+ onclick = "[GetScriptedGui('pc_make_personal_union_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+ tooltip = "[GetScriptedGui('pc_diagnostic_pc_make_personal_union_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+ text = "[SelectLocalization(GetScriptedGui('pc_make_personal_union_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_115_PERSONAL_UNION_SELECTED', 'PC_115_PERSONAL_UNION')]"
+}
+button = { size = { 318 42 } using = default_button
+ enabled = "[GetScriptedGui('pc_make_chartered_company_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+ onclick = "[GetScriptedGui('pc_make_chartered_company_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+ tooltip = "[GetScriptedGui('pc_diagnostic_pc_make_chartered_company_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+ text = "[SelectLocalization(GetScriptedGui('pc_make_chartered_company_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_115_CHARTERED_COMPANY_SELECTED', 'PC_115_CHARTERED_COMPANY')]"
+}
+button = { size = { 318 42 } using = default_button
+ enabled = "[GetScriptedGui('pc_make_crown_land_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+ onclick = "[GetScriptedGui('pc_make_crown_land_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+ tooltip = "[GetScriptedGui('pc_diagnostic_pc_make_crown_land_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+ text = "[SelectLocalization(GetScriptedGui('pc_make_crown_land_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_115_CROWN_LAND_SELECTED', 'PC_115_CROWN_LAND')]"
+}
+} } }
+
+			button = {
+				size = { 340 54 }
+				alwaystransparent = no
+				using = default_button_action
+				onclick = "[GetScriptedGui('pc_regime_change_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[SetTempMapModeByKey('mm_pc_conference')]"
+				onclick = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+				enabled = "[GetScriptedGui('pc_regime_change_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				tooltip = "[GetScriptedGui('pc_diagnostic_pc_regime_change_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				textbox = {
+					parentanchor = center
+					text = "[SelectLocalization(GetScriptedGui('pc_regime_change_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_REGIME_CHANGE_SELECTED', 'PC_REGIME_CHANGE')]"
+					autoresize = yes
+					align = center|nobaseline
+					using = fontsize_large
+				}
+			}
+
+			button = {
+				size = { 340 54 }
+				using = default_button_action
+				onclick = "[GetScriptedGui('pc_humiliation_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[SetTempMapModeByKey('mm_pc_conference')]"
+				onclick = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+				enabled = "[GetScriptedGui('pc_humiliation_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				tooltip = "[GetScriptedGui('pc_diagnostic_pc_humiliation_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				text = "[SelectLocalization(GetScriptedGui('pc_humiliation_selected_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_HUMILIATION_SELECTED', 'PC_HUMILIATION')]"
+			}
+
+			widget = { size = { 1 8 } }
+			divider_clean = {}
+
+			button = {
+				size = { 340 50 }
+				alwaystransparent = no
+				using = default_button
+				onclick = "[GetScriptedGui('pc_reset_demands_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[SetTempMapModeByKey('mm_pc_conference')]"
+				onclick = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+				enabled = "[GetScriptedGui('pc_reset_demands_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				tooltip = "[GetScriptedGui('pc_diagnostic_pc_reset_demands_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				textbox = {
+					parentanchor = center
+					text = "PC_RESET"
+					autoresize = yes
+					align = center|nobaseline
+					using = fontsize_large
+				}
+			}
+
+			button = {
+				size = { 340 50 }
+				alwaystransparent = no
+				using = default_button
+				onclick = "[GetScriptedGui('pc_add_points_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[SetTempMapModeByKey('mm_pc_conference')]"
+				onclick = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+				enabled = "[GetScriptedGui('pc_add_points_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				tooltip = "[GetScriptedGui('pc_diagnostic_pc_add_points_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				textbox = {
+					parentanchor = center
+					text = "PC_ADD_POINTS"
+					autoresize = yes
+					align = center|nobaseline
+					using = fontsize_large
+				}
+			}
+
+			button = {
+				size = { 340 58 }
+				alwaystransparent = no
+				using = default_button_action
+				visible = "[GetScriptedGui('pc_has_demands_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[GetScriptedGui('pc_begin_submit_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[SetTempMapModeByKey('mm_pc_conference')]"
+				onclick = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+				enabled = "[GetScriptedGui('pc_begin_submit_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				tooltip = "[GetScriptedGui('pc_diagnostic_pc_begin_submit_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				textbox = {
+					parentanchor = center
+					text = "PC_SUBMIT"
+					autoresize = yes
+					align = center|nobaseline
+					using = fontsize_large
+				}
+			}
+			button = {
+				size = { 340 58 }
+				alwaystransparent = no
+				using = default_button_action
+				visible = "[GetScriptedGui('pc_no_demands_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[GetScriptedGui('pc_no_demands_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				onclick = "[SetTempMapModeByKey('mm_pc_conference')]"
+				onclick = "[AccessHighlightManager.HighlightCountry(GetPlayer.MakeScope.Var('pc_conference_target').GetCountry.Self)]"
+				enabled = "[GetScriptedGui('pc_no_demands_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				tooltip = "[GetScriptedGui('pc_diagnostic_pc_no_demands_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				textbox = {
+					parentanchor = center
+					text = "PC_SUBMIT"
+					autoresize = yes
+					align = center|nobaseline
+					using = fontsize_large
+				}
+			}
+			textbox = {
+				visible = "[GetScriptedGui('pc_submit_failed_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				text = "PC_SUBMIT_FAILED"
+				maximumsize = { 340 60 }
+				multiline = yes
+				autoresize = yes
+				align = center|nobaseline
+				default_format = "#negative_value"
+			}
+			}
+} }
+		}
+
+		widget = {
+			parentanchor = center
+			size = { 620 360 }
+			alwaystransparent = no
+			visible = "[GetScriptedGui('pc_treaty_money_dialog_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			background = { using = default_background alpha = 1 }
+			vbox = {
+				parentanchor = center
+				spacing = 22
+				textbox = { text = "PC_TREATY_MONEY_DIALOG_TITLE" size = { 560 40 } align = center|nobaseline using = header_font_fancy fontsize = 25 }
+				textbox = { text = "PC_TREATY_MONEY_DIALOG_TEXT" size = { 560 70 } multiline = yes align = center|nobaseline using = fontsize_large }
+					hbox = {
+					spacing = 16
+					widget = { size = { 89 1 } }
+					button = { size = { 54 46 } using = default_button text = "-" enabled = "[GetScriptedGui('pc_treaty_money_less_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_money_less_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_money_less_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+					textbox = { size = { 210 46 } text = "PC_TREATY_MONEY_AMOUNT" align = center|nobaseline using = fontsize_large }
+					button = { size = { 54 46 } using = default_button raw_text = "+" enabled = "[GetScriptedGui('pc_treaty_money_more_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_money_more_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_money_more_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+					widget = { size = { 89 1 } }
+				}
+				hbox = {
+					spacing = 18
+					button = { size = { 210 50 } using = default_button text = "PC_EMPTY_CANCEL" onclick = "[GetScriptedGui('pc_treaty_money_cancel_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+					button = { size = { 210 50 } using = default_button_action text = "PC_TREATY_MONEY_CONFIRM" enabled = "[GetScriptedGui('pc_treaty_money_confirm_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_money_confirm_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_money_confirm_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+				}
+			}
+		}
+
+		widget = {
+			parentanchor = center
+			size = { 680 520 }
+			alwaystransparent = no
+			visible = "[GetScriptedGui('pc_treaty_port_dialog_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			background = { using = default_background alpha = 1 }
+			vbox = {
+				parentanchor = center
+				spacing = 14
+				textbox = { text = "PC_TREATY_PORT_DIALOG_TITLE" size = { 620 40 } align = center|nobaseline using = header_font_fancy fontsize = 25 }
+				textbox = { text = "PC_TREATY_PORT_DIALOG_TEXT" size = { 620 55 } multiline = yes align = center|nobaseline using = fontsize_large }
+				scrollarea = {
+					size = { 620 330 }
+					datacontext = "[GetPlayer.MakeScope.Var('pc_conference_target').GetCountry]"
+					scrollbarpolicy_horizontal = always_off
+					scrollbar_vertical = { using = vertical_scrollbar }
+					scrollwidget = {
+						flowcontainer = {
+							direction = vertical
+							spacing = 4
+							margin = { 73 0 }
+							datamodel = "[Country.AccessStates]"
+							item = { button = { size = { 474 38 } using = default_button text = "PC_TREATY_PORT_STATE" enabled = "[GetScriptedGui('pc_treaty_port_state_sgui').IsValid(GuiScope.SetRoot(State.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_port_state_sgui').Execute(GuiScope.SetRoot(State.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_port_state_sgui').ExecuteTooltip(GuiScope.SetRoot(State.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]" } }
+						}
+					}
+				}
+				hbox = { spacing = 0 widget = { size = { 205 1 } } button = { size = { 210 46 } using = default_button text = "PC_EMPTY_CANCEL" onclick = "[GetScriptedGui('pc_treaty_port_cancel_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" } widget = { size = { 205 1 } } }
+			}
+		}
+
+		widget = {
+			parentanchor = center
+			size = { 680 520 }
+			alwaystransparent = no
+			visible = "[GetScriptedGui('pc_treaty_ship_dialog_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			background = { using = default_background alpha = 1 }
+			vbox = {
+				parentanchor = center
+				spacing = 14
+				textbox = { text = "PC_TREATY_SHIP_DIALOG_TITLE" size = { 620 40 } align = center|nobaseline using = header_font_fancy fontsize = 25 }
+				textbox = { text = "PC_TREATY_SHIP_DIALOG_TEXT" size = { 620 55 } multiline = yes align = center|nobaseline using = fontsize_large }
+				scrollarea = {
+					size = { 620 330 }
+					datacontext = "[GetPlayer.MakeScope.Var('pc_conference_target').GetCountry]"
+					scrollbarpolicy_horizontal = always_off
+					scrollbar_vertical = { using = vertical_scrollbar }
+					scrollwidget = {
+						flowcontainer = {
+							direction = vertical
+							spacing = 4
+							margin = { 73 0 }
+								datamodel = "[GetPlayer.MakeScope.GetList('pc_conference_available_ships')]"
+								item = {
+									widget = {
+										size = { 474 38 }
+										button = {
+											size = { 100% 100% }
+											using = default_button
+											enabled = "[GetScriptedGui('pc_treaty_ship_toggle_sgui').IsValid(GuiScope.SetRoot(Scope.GetShip.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+											tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_ship_toggle_sgui').ExecuteTooltip(GuiScope.SetRoot(Scope.GetShip.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+											onclick = "[GetScriptedGui('pc_treaty_ship_toggle_sgui').Execute(GuiScope.SetRoot(Scope.GetShip.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+										}
+										textbox = {
+											size = { 100% 100% }
+											datacontext = "[Scope.GetShip]"
+											text = "PC_TREATY_SHIP_ITEM"
+											align = center|nobaseline
+											using = fontsize_large
+											alwaystransparent = yes
+										}
+										textbox = {
+											position = { 12 0 }
+											size = { 32 38 }
+											text = "PC_TREATY_SHIP_SELECTED_MARK"
+											visible = "[GetScriptedGui('pc_treaty_ship_selected_sgui').IsShown(GuiScope.SetRoot(Scope.GetShip.MakeScope).AddScope('actor', GetPlayer.MakeScope).End)]"
+											align = center|nobaseline
+											using = fontsize_large
+											alwaystransparent = yes
+										}
+									}
+								}
+						}
+					}
+				}
+				hbox = { spacing = 0 widget = { size = { 205 1 } } button = { size = { 210 46 } using = default_button_action text = "PC_TREATY_SHIP_DONE" onclick = "[GetScriptedGui('pc_treaty_ship_done_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" } widget = { size = { 205 1 } } }
+			}
+		}
+
+		widget = {
+			parentanchor = center
+			size = { 680 520 }
+			alwaystransparent = no
+			visible = "[GetScriptedGui('pc_treaty_goods_dialog_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			background = { using = default_background alpha = 1 }
+			vbox = {
+				parentanchor = center
+				spacing = 12
+				textbox = { text = "PC_TREATY_GOODS_DIALOG_TITLE" size = { 620 40 } align = center|nobaseline using = header_font_fancy fontsize = 25 }
+				widget = {
+					size = { 620 390 }
+					scrollarea = {
+						size = { 620 390 }
+					scrollbarpolicy_horizontal = always_off
+					scrollbar_vertical = { using = vertical_scrollbar }
+					scrollwidget = {
+						flowcontainer = {
+							direction = vertical
+							spacing = 4
+							margin = { 15 0 }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('ammunition').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_ammunition_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_ammunition_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_ammunition_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('small_arms').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_small_arms_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_small_arms_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_small_arms_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('artillery').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_artillery_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_artillery_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_artillery_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('tanks').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_tanks_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_tanks_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_tanks_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('aeroplanes').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_aeroplanes_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_aeroplanes_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_aeroplanes_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('manowars').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_manowars_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_manowars_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_manowars_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('ironclads').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_ironclads_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_ironclads_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_ironclads_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('grain').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_grain_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_grain_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_grain_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('fish').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_fish_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_fish_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_fish_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('fabric').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_fabric_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_fabric_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_fabric_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('wood').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_wood_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_wood_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_wood_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('groceries').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_groceries_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_groceries_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_groceries_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('clothes').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_clothes_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_clothes_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_clothes_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('furniture').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_furniture_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_furniture_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_furniture_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('paper').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_paper_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_paper_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_paper_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('services').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_services_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_services_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_services_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('transportation').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_transportation_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_transportation_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_transportation_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('electricity').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_electricity_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_electricity_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_electricity_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('merchant_marine').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_merchant_marine_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_merchant_marine_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_merchant_marine_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('clippers').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_clippers_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_clippers_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_clippers_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('steamers').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_steamers_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_steamers_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_steamers_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('silk').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_silk_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_silk_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_silk_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('dye').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_dye_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_dye_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_dye_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('sulfur').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_sulfur_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_sulfur_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_sulfur_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('coal').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_coal_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_coal_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_coal_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('iron').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_iron_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_iron_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_iron_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('lead').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_lead_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_lead_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_lead_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('hardwood').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_hardwood_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_hardwood_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_hardwood_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('rubber').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_rubber_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_rubber_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_rubber_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('oil').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_oil_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_oil_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_oil_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('engines').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_engines_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_engines_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_engines_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('steel').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_steel_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_steel_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_steel_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('glass').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_glass_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_glass_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_glass_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('fertilizer').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_fertilizer_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_fertilizer_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_fertilizer_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('tools').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_tools_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_tools_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_tools_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('explosives').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_explosives_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_explosives_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_explosives_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('porcelain').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_porcelain_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_porcelain_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_porcelain_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('meat').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_meat_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_meat_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_meat_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('fruit').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_fruit_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_fruit_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_fruit_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('liquor').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_liquor_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_liquor_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_liquor_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('wine').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_wine_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_wine_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_wine_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('tea').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_tea_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_tea_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_tea_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('coffee').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_coffee_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_coffee_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_coffee_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('sugar').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_sugar_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_sugar_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_sugar_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('tobacco').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_tobacco_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_tobacco_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_tobacco_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('opium').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_opium_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_opium_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_opium_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('automobiles').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_automobiles_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_automobiles_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_automobiles_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('telephones').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_telephones_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_telephones_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_telephones_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('radios').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_radios_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_radios_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_radios_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('luxury_clothes').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_luxury_clothes_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_luxury_clothes_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_luxury_clothes_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('luxury_furniture').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_luxury_furniture_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_luxury_furniture_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_luxury_furniture_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('gold').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_gold_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_gold_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_gold_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetGoods('fine_art').GetName]" enabled = "[GetScriptedGui('pc_treaty_goods_fine_art_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_fine_art_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_fine_art_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						}
+					}
+					}
+					button = {
+						size = { 620 390 }
+						alwaystransparent = no
+						visible = "[Not(GetScriptedGui('pc_treaty_goods_selection_can_afford_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+						tooltip = "PC_INSUFFICIENT_POINTS_TOOLTIP"
+					}
+				}
+				hbox = { spacing = 0 widget = { size = { 205 1 } } button = { size = { 210 46 } using = default_button text = "PC_EMPTY_CANCEL" onclick = "[GetScriptedGui('pc_treaty_goods_cancel_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" } widget = { size = { 205 1 } } }
+			}
+		}
+
+		widget = {
+			parentanchor = center
+			size = { 680 520 }
+			alwaystransparent = no
+			visible = "[GetScriptedGui('pc_treaty_law_dialog_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			background = { using = default_background alpha = 1 }
+			vbox = {
+				parentanchor = center spacing = 12
+				textbox = { text = "PC_TREATY_LAW_DIALOG_TITLE" size = { 620 40 } align = center|nobaseline using = header_font_fancy fontsize = 25 }
+				scrollarea = {
+					size = { 620 390 }
+					datacontext = "[GetPlayer.MakeScope.Var('pc_conference_target').GetCountry]"
+					scrollbarpolicy_horizontal = always_off scrollbar_vertical = { using = vertical_scrollbar }
+					scrollwidget = {
+						flowcontainer = {
+							direction = vertical spacing = 4 margin = { 73 0 }
+							flowcontainer = { direction = vertical datamodel = "[Country.AccessActivePowerStructureLaws]" item = { flowcontainer = { direction = vertical datamodel = "[Law.GetLawAlternatives]" item = { pc_treaty_law_choice_button = {} } } } }
+							flowcontainer = { direction = vertical datamodel = "[Country.AccessActiveEconomyLaws]" item = { flowcontainer = { direction = vertical datamodel = "[Law.GetLawAlternatives]" item = { pc_treaty_law_choice_button = {} } } } }
+							flowcontainer = { direction = vertical datamodel = "[Country.AccessActiveHumanRightsLaws]" item = { flowcontainer = { direction = vertical datamodel = "[Law.GetLawAlternatives]" item = { pc_treaty_law_choice_button = {} } } } }
+							flowcontainer = { direction = vertical datamodel = "[Country.AccessActiveOtherLaws]" item = { flowcontainer = { direction = vertical datamodel = "[Law.GetLawAlternatives]" item = { pc_treaty_law_choice_button = {} } } } }
+						}
+					}
+				}
+				hbox = { spacing = 0 widget = { size = { 205 1 } } button = { size = { 210 46 } using = default_button text = "PC_EMPTY_CANCEL" onclick = "[GetScriptedGui('pc_treaty_law_cancel_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" } widget = { size = { 205 1 } } }
+			}
+		}
+
+		widget = {
+			parentanchor = center
+			size = { 680 520 }
+			alwaystransparent = no
+			visible = "[GetScriptedGui('pc_treaty_monopoly_dialog_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			background = { using = default_background alpha = 1 }
+			vbox = {
+				parentanchor = center spacing = 12
+				textbox = { text = "PC_TREATY_MONOPOLY_DIALOG_TITLE" size = { 620 40 } align = center|nobaseline using = header_font_fancy fontsize = 25 }
+				scrollarea = {
+					size = { 620 390 }
+					enabled = "[GetScriptedGui('pc_treaty_monopoly_can_afford_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_monopoly_can_afford_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					datacontext = "[GetPlayer]"
+					scrollbarpolicy_horizontal = always_off scrollbar_vertical = { using = vertical_scrollbar }
+					scrollwidget = {
+						flowcontainer = {
+							direction = vertical spacing = 6 margin = { 80 0 } datamodel = "[Country.GetCompanies]"
+							item = {
+								flowcontainer = {
+									direction = vertical
+									textbox = { text = "[Company.GetNameNoFormatting]" autoresize = yes using = fontsize_large }
+									flowcontainer = { direction = vertical spacing = 3 datamodel = "[Company.GetBuildingTypes]" item = { button = { size = { 460 34 } using = default_button text = "PC_TREATY_MONOPOLY_BUILDING" enabled = "[GetScriptedGui('pc_treaty_monopoly_item_sgui').IsValid(GuiScope.SetRoot(BuildingType.MakeScope).AddScope('actor', GetPlayer.MakeScope).AddScope('company', Company.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_monopoly_item_sgui').ExecuteTooltip(GuiScope.SetRoot(BuildingType.MakeScope).AddScope('actor', GetPlayer.MakeScope).AddScope('company', Company.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_monopoly_item_sgui').Execute(GuiScope.SetRoot(BuildingType.MakeScope).AddScope('actor', GetPlayer.MakeScope).AddScope('company', Company.MakeScope).End)]" } } }
+								}
+							}
+						}
+					}
+				}
+				hbox = { spacing = 0 widget = { size = { 205 1 } } button = { size = { 210 46 } using = default_button text = "PC_EMPTY_CANCEL" onclick = "[GetScriptedGui('pc_treaty_monopoly_cancel_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" } widget = { size = { 205 1 } } }
+			}
+		}
+
+		widget = {
+			parentanchor = center
+			size = { 680 520 }
+			alwaystransparent = no
+			visible = "[GetScriptedGui('pc_treaty_noncolonization_dialog_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			background = { using = default_background alpha = 1 }
+			vbox = {
+				parentanchor = center spacing = 12
+				textbox = { text = "PC_TREATY_NONCOLONIZATION_DIALOG_TITLE" size = { 620 40 } align = center|nobaseline using = header_font_fancy fontsize = 25 }
+				scrollarea = {
+					size = { 620 390 }
+					enabled = "[GetScriptedGui('pc_treaty_noncolonization_can_afford_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_noncolonization_can_afford_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					scrollbarpolicy_horizontal = always_off scrollbar_vertical = { using = vertical_scrollbar }
+					scrollwidget = {
+						flowcontainer = {
+							direction = vertical spacing = 4 margin = { 15 0 }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_nile_basin').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_nile_basin_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_north_africa').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_north_africa_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_west_africa').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_west_africa_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_equatorial_africa').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_equatorial_africa_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_southern_africa').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_southern_africa_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_east_africa').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_east_africa_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_indochina').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_indochina_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_indonesia').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_indonesia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_south_china').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_south_china_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_north_china').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_north_china_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_northeast_asia').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_northeast_asia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_siberia').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_siberia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_oceania').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_oceania_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_western_europe').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_western_europe_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_southern_europe').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_southern_europe_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_balkans').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_balkans_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_central_europe').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_central_europe_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_northern_europe').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_northern_europe_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_russia').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_russia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_eastern_europe').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_eastern_europe_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_canada').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_canada_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_pacific_coast').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_pacific_coast_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_great_plains').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_great_plains_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_atlantic_coast').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_atlantic_coast_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_central_america').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_central_america_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_brazil').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_brazil_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_andes').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_andes_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_la_plata').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_la_plata_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_gran_colombia').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_gran_colombia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_near_east').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_near_east_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_arabia').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_arabia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_greater_persia').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_greater_persia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_central_asia').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_central_asia_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_south_india').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_south_india_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_himalayas').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_himalayas_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+							button = { size = { 590 36 } using = default_button text = "[GetStrategicRegion('region_north_india').GetName]" onclick = "[GetScriptedGui('pc_treaty_nc_region_north_india_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						}
+					}
+				}
+				hbox = { spacing = 0 widget = { size = { 205 1 } } button = { size = { 210 46 } using = default_button text = "PC_EMPTY_CANCEL" onclick = "[GetScriptedGui('pc_treaty_noncolonization_cancel_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" } widget = { size = { 205 1 } } }
+			}
+		}
+
+		widget = {
+			parentanchor = center
+			size = { 620 360 }
+			alwaystransparent = no
+			visible = "[GetScriptedGui('pc_treaty_goods_transfer_amount_dialog_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			background = { using = default_background alpha = 1 }
+			vbox = {
+				parentanchor = center spacing = 18
+				textbox = { text = "PC_TREATY_GOODS_TRANSFER_DIALOG_TITLE" size = { 560 40 } align = center|nobaseline using = header_font_fancy fontsize = 25 }
+				textbox = { text = "PC_TREATY_GOODS_TRANSFER_AMOUNT" size = { 460 60 } multiline = yes align = center|nobaseline using = fontsize_large }
+					hbox = {
+					spacing = 16
+					widget = { size = { 202 1 } }
+					button = { size = { 54 46 } using = default_button text = "-" enabled = "[GetScriptedGui('pc_treaty_goods_transfer_less_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_transfer_less_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_transfer_less_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+					button = { size = { 54 46 } using = default_button raw_text = "+" enabled = "[GetScriptedGui('pc_treaty_goods_transfer_more_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_transfer_more_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"  tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_transfer_more_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+					widget = { size = { 202 1 } }
+				}
+				hbox = {
+					spacing = 18
+					button = { size = { 210 50 } using = default_button text = "PC_EMPTY_CANCEL" onclick = "[GetScriptedGui('pc_treaty_goods_transfer_cancel_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+					button = { size = { 210 50 } using = default_button_action text = "PC_TREATY_MONEY_CONFIRM" enabled = "[GetScriptedGui('pc_treaty_goods_transfer_confirm_sgui').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" tooltip = "[GetScriptedGui('pc_diagnostic_pc_treaty_goods_transfer_confirm_sgui').ExecuteTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" onclick = "[GetScriptedGui('pc_treaty_goods_transfer_confirm_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+				}
+			}
+		}
+
+		widget = {
+			parentanchor = center
+			size = { 560 250 }
+			alwaystransparent = no
+				visible = "[GetScriptedGui('pc_empty_confirmation_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+				background = { using = default_background alpha = 1 }
+				textbox = {
+					position = { 20 20 }
+					size = { 520 42 }
+					text = "PC_EMPTY_CONFIRM_TITLE"
+					align = center|nobaseline
+					using = header_font_fancy
+					fontsize = 25
+				}
+				textbox = {
+					position = { 30 82 }
+					size = { 500 70 }
+					text = "PC_EMPTY_CONFIRM_TEXT"
+					multiline = yes
+					align = center|nobaseline
+					using = fontsize_large
+				}
+				button = {
+					position = { 51 178 }
+					size = { 220 52 }
+					using = default_button
+					onclick = "[GetScriptedGui('pc_cancel_empty_submit_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					text = "PC_EMPTY_CANCEL"
+				}
+				button = {
+					position = { 289 178 }
+					size = { 220 52 }
+					using = default_button_action
+					onclick = "[GetScriptedGui('pc_confirm_empty_submit_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					text = "PC_EMPTY_CONFIRM"
+				}
+			}
+
+		widget = {
+			parentanchor = center
+			size = { 680 340 }
+			alwaystransparent = no
+			visible = "[GetScriptedGui('pc_high_infamy_confirmation_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			background = { using = default_background alpha = 1 }
+			textbox = { position = { 20 20 } size = { 640 42 } text = "PC_HIGH_INFAMY_CONFIRM_TITLE" align = center|nobaseline using = header_font_fancy fontsize = 25 }
+			textbox = { position = { 30 78 } size = { 620 150 } text = "PC_HIGH_INFAMY_CONFIRM_TEXT" multiline = yes align = center|nobaseline using = fontsize_large }
+			button = { position = { 50 266 } size = { 280 52 } using = default_button onclick = "[GetScriptedGui('pc_cancel_high_infamy_submit_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "PC_EMPTY_CANCEL" }
+			button = { position = { 350 266 } size = { 280 52 } using = default_button_action onclick = "[GetScriptedGui('pc_confirm_high_infamy_submit_sgui').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text = "PC_EMPTY_CONFIRM" }
+		}
+
+		widget = {
+			parentanchor = bottom|hcenter
+			position = { 0 -24 }
+			size = { 640 58 }
+			background = {
+				using = default_header_bg
+				alpha = 0.94
+			}
+			textbox = {
+				parentanchor = center
+				text = "[SelectLocalization(GetScriptedGui('pc_map_points_warning_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_MAP_INSUFFICIENT_STATUS', 'PC_MAP_LEGEND')]"
+				tooltip = "[SelectLocalization(GetScriptedGui('pc_map_points_warning_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), 'PC_INSUFFICIENT_POINTS_TOOLTIP', 'PC_EMPTY_TOOLTIP')]"
+				autoresize = yes
+				align = center|nobaseline
+				using = fontsize_large
+			}
+		}
+
+		# Other victors see the shared conference and queue, but only the current
+		# victor may operate the peace-term controls.
+		widget = {
+			parentanchor = right|top
+			position = { -18 95 }
+			size = { 390 88% }
+			alwaystransparent = no
+			visible = "[GetScriptedGui('pc_conference_read_only_sgui').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+			background = { using = default_background alpha = 0.72 }
+			textbox = {
+				parentanchor = center
+				widgetanchor = center
+				text = "PC_SHARED_WAITING"
+				autoresize = yes
+				minimumsize = { 350 -1 }
+				maximumsize = { 350 -1 }
+				multiline = yes
+				align = center|nobaseline
+				using = fontsize_large
+				fontsize = 22
+				fontsize_min = 15
+			}
+		}
+	}
+}

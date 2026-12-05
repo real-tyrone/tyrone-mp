@@ -1,8 +1,9 @@
 ﻿intervene_in_war = {
 	groups = { general }
-	should_notify_third_parties = yes
+	should_notify_third_parties = no
 
 	potential = {
+  is_player = yes
 		
 		#Parties are not decentralized
 		NOT = { is_country_type = decentralized }
@@ -72,6 +73,8 @@
 	}
 
 	possible = {
+  custom_tooltip = { text = tyr_intervention_one_notice_tt NOT = { has_variable = tyr_intervention_pending } }
+  custom_tooltip = { text = tyr_intervention_selecting_tt NOT = { has_variable = tyr_intervention_selecting } }
 		#THIS is interested in the TARGET
 		OR = {
 			has_diplomatic_relevance = scope:target_country
@@ -93,85 +96,12 @@
 	}
 	
 	accept_effect = {
-		
-		#Lobby
-		add_lobby_appeasement_from_diplomacy_bidirectional = { 
-			FIRST = root
-			SECOND = scope:target_country 
-			PRO_AMOUNT = 5
-			ANTI_AMOUNT = -5
-			FACTOR = appeasement_defensive_pact_formed
-		}
-		
-		
-		#THIS gains infamy from joining an Aggressive War
-		if = {
-			limit = {
-				any_diplomatic_play = { 
-					is_war = yes
-					initiator_is = scope:target_country
-				}
-			}
-			change_infamy = 10
-		}
-		
-		#THIS joins TARGET's wars
-		custom_tooltip = {
-			text = intervene_in_war.tt
-		
-			#THIS joins the TARGET's war
-			every_diplomatic_play = {
-				limit = {
-					is_war = yes
-				}
-				if = {
-					limit = {
-						initiator_is = scope:target_country
-					}
-					add_initiator_backers = {
-						scope:actor
-					}
-				}
-				else_if = {
-					limit = {
-						target_is = scope:target_country
-					}
-					add_target_backers = {
-						scope:actor
-					}
-				}
-			}
-		
-		}
-	}
+  scope:target_country = { save_scope_as = tyr_intervention_requested_partner }
+  hidden_effect = { trigger_event = { id = tyr_concert.14 popup = no } }
+ }
 	
 	ai = {
-	
-		evaluation_chance = {
-			value = 0.0
-
-			if = {
-				limit = { 
-					scope:target_country ?= {
-						is_subject_of = scope:actor
-					}
-				 }
-				add = 1.0
-			}
-		}
-	
-		propose_score = {
-			value = 1000
-		}
-
-		will_propose = {
-			scope:target_country ?= {
-				any_scope_war = {
-					any_war_participant = {
-						NOT = { this = root }
-					}
-				}
-			}
-		}
-	}
+  evaluation_chance = { value = 0 }
+  will_propose = { always = no }
+ }
 }
