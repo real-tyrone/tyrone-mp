@@ -1,0 +1,123 @@
+﻿# Runs once per AI turn. Only the current loser's unfinished victors get reservations.
+pc_ai_cache_territorial_reservations = {
+    clear_variable_list = pc_ai_later_victors
+    clear_variable_list = pc_ai_reserved_states
+    scope:target_country = {
+        every_in_list = {
+            variable = tyr_gw_conference_victors
+            limit = {
+                NOT = { this = scope:actor }
+                num_states > 0
+                trigger_if = {
+                    limit = { has_variable = pc_conference_remaining }
+                    var:pc_conference_remaining > 0
+                }
+                trigger_else = { always = no }
+                is_target_in_variable_list = { name = pc_conference_targets target = scope:target_country }
+                save_temporary_scope_as = pc_ai_pending_victor
+                scope:target_country = {
+                    NOT = {
+                        is_target_in_variable_list = { name = pc_shared_conference_finished_winners target = scope:pc_ai_pending_victor }
+                    }
+                }
+            }
+            scope:actor = { add_to_variable_list = { name = pc_ai_later_victors target = prev } }
+        }
+    }
+    if = {
+        limit = { has_variable_list = pc_ai_later_victors }
+        scope:target_country = {
+            every_scope_state = {
+                limit = { is_treaty_port = no has_variable = pc_conference_state_cost }
+                save_scope_value_as = { name = pc_ai_reservation_price value = var:pc_conference_state_cost }
+                pc_ai_reserve_state = yes
+            }
+            every_subject_or_below = {
+                limit = { overlord = scope:target_country has_variable = pc_conference_transfer_cost }
+                save_scope_value_as = { name = pc_ai_reservation_price value = var:pc_conference_transfer_cost }
+                every_scope_state = {
+                    limit = { is_treaty_port = no }
+                    pc_ai_reserve_state = yes
+                }
+            }
+        }
+    }
+    clear_variable_list = pc_ai_later_victors
+}
+
+# State scope; the caller supplies the price of acquiring the state or its subject.
+pc_ai_reserve_state = {
+    if = {
+        limit = { pc_ai_reserve_for_later_victor = yes }
+        scope:actor = { add_to_variable_list = { name = pc_ai_reserved_states target = prev } }
+    }
+}
+
+# Actor scope; pc_ai_item is the releasable country definition.
+pc_ai_score_release_subject = {
+    set_variable = { name = pc_ai_candidate_cost value = scope:pc_ai_item.pc_release_definition_cost }
+    if = {
+        limit = {
+            var:pc_ai_candidate_cost <= var:pc_conference_remaining
+            pc_ai_release_subject_has_detached_portion = no
+        }
+        scope:pc_ai_item = { save_scope_as = pc_demand_definition }
+        pc_clear_release_conflicts = yes
+        pc_collect_release_state_conflicts = yes
+        pc_collect_release_conflicts = yes
+        if = {
+            limit = {
+                NOR = {
+                    has_variable_list = pc_conflicting_states
+                    has_variable_list = pc_conflicting_subject_releases
+                    has_variable_list = pc_conflicting_liberations
+                    has_variable = pc_conflicting_port
+                }
+            }
+            set_variable = { name = pc_ai_candidate_kind value = $KIND$ }
+            set_variable = { name = pc_ai_candidate_infamy value = scope:pc_ai_item.pc_release_definition_infamy }
+            set_variable = {
+                name = pc_ai_candidate_score
+                value = {
+                    value = 12
+                    multiply = pc_ai_economic_bias
+                    multiply = pc_ai_weight_make_subject
+                    multiply = pc_ai_weight_release_as_subject
+                }
+            }
+            pc_ai_consider_candidate = yes
+        }
+    }
+}
+
+# Native subject value depends on the current pair, whose ownership stays fixed
+# while the AI queues demands. Reuse it across subject types and rescans.
+pc_ai_score_whole_subject = {
+    if = {
+        limit = { NOT = { has_variable = pc_ai_whole_subject_desire } }
+        set_variable = { name = pc_ai_whole_subject_desire value = pc_ai_subject_desire }
+    }
+    set_variable = { name = pc_ai_candidate_score value = var:pc_ai_whole_subject_desire }
+    if = {
+        limit = { var:pc_ai_candidate_score > 0 }
+        change_variable = { name = pc_ai_candidate_score add = $BONUS$ }
+    }
+}
+
+# Only the native score is stable. Connectivity, budget, infamy and conflicts
+# are still checked on every scan after the next demand is queued.
+pc_ai_cache_land_desire = {
+    if = {
+        limit = {
+            NOT = { is_target_in_variable_list = { name = pc_ai_valued_states target = scope:pc_ai_item } }
+        }
+        save_scope_value_as = { name = pc_ai_stable_land_score value = pc_ai_land_desire }
+        scope:pc_ai_item = { set_variable = { name = pc_ai_cached_land_desire value = scope:pc_ai_stable_land_score } }
+        add_to_variable_list = { name = pc_ai_valued_states target = scope:pc_ai_item }
+    }
+}
+
+pc_ai_clear_land_desire_cache = {
+    every_in_list = { variable = pc_ai_valued_states remove_variable = pc_ai_cached_land_desire }
+    clear_variable_list = pc_ai_valued_states
+}

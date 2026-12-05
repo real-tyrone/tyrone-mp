@@ -1,0 +1,135 @@
+﻿# State scope. Actor is the current AI winner, even inside a subject or release footprint.
+pc_ai_state_reachable = {
+    save_temporary_scope_as = pc_ai_territorial_state
+    OR = {
+        scope:actor = { tyr_ai_subject_transfer_land_border = { STATE = scope:pc_ai_territorial_state } }
+        any_neighbouring_state = {
+            save_temporary_scope_as = pc_ai_border_state
+            scope:actor = {
+                OR = {
+                    is_target_in_variable_list = { name = pc_conference_selected_states target = scope:pc_ai_border_state }
+                    is_target_in_variable_list = { name = pc_conference_transfer_subjects target = scope:pc_ai_border_state.owner }
+                    AND = {
+                        scope:pc_ai_border_state = { owner = scope:target_country }
+                        any_in_list = {
+                            variable = pc_conference_subject_releases
+                            pc_release_contains_state = { STATE = scope:pc_ai_border_state }
+                        }
+                    }
+                }
+            }
+        }
+        AND = {
+            is_coastal = yes
+            is_incorporated = no
+            OR = {
+                region = {
+                    scope:actor = { has_region_stance = { region = prev stance = stance_colonize_region } }
+                }
+                scope:actor = {
+                    is_regional_objective_target_state = {
+                        type = aro:ai_regional_objective_acquire_states
+                        target = scope:pc_ai_territorial_state
+                    }
+                }
+            }
+            scope:actor = {
+                is_coastal = yes
+                can_reach_target_state_to_conquer = { TARGET_STATE = scope:pc_ai_territorial_state }
+            }
+        }
+    }
+}
+
+# Recipient scope; TARGET can be the defeated country or one of its existing subjects.
+pc_ai_existing_subject_reachable = {
+    $TARGET$ = {
+        any_scope_state = { is_treaty_port = no pc_ai_state_reachable = yes }
+        NOT = {
+            any_scope_state = {
+                save_temporary_scope_as = pc_ai_subject_portion
+                scope:actor = {
+                    is_target_in_variable_list = { name = pc_ai_reserved_states target = scope:pc_ai_subject_portion }
+                }
+            }
+        }
+    }
+}
+
+# Actor scope; pc_ai_item is a country definition, even when the releasable has no country scope.
+pc_ai_release_subject_reachable = {
+    NOT = {
+        any_in_list = {
+            variable = pc_ai_reserved_states
+            owner = scope:target_country
+            save_temporary_scope_as = pc_ai_release_portion
+            scope:pc_ai_item = { pc_release_contains_state = { STATE = scope:pc_ai_release_portion } }
+        }
+    }
+    scope:target_country = {
+        any_scope_state = {
+            is_treaty_port = no
+            save_temporary_scope_as = pc_ai_release_portion
+            scope:pc_ai_item = { pc_release_contains_state = { STATE = scope:pc_ai_release_portion } }
+            pc_ai_state_reachable = yes
+        }
+    }
+}
+
+# A missing bridge can leave individual provinces detached from the released country.
+# Check the actual loser-owned footprint, so adjacent land held by a third party
+# cannot make the package look continuous.
+pc_ai_release_subject_has_detached_portion = {
+    scope:target_country = {
+        any_scope_state = {
+            is_treaty_port = no
+            save_temporary_scope_as = pc_ai_detached_portion
+            scope:pc_ai_item = { pc_release_contains_state = { STATE = scope:pc_ai_detached_portion } }
+            NOR = {
+                any_neighbouring_state = {
+                    owner = scope:target_country
+                    save_temporary_scope_as = pc_ai_release_neighbour
+                    scope:pc_ai_item = { pc_release_contains_state = { STATE = scope:pc_ai_release_neighbour } }
+                }
+                pc_ai_state_reachable = yes
+            }
+        }
+    }
+}
+
+# State scope. A later victor's formal claim beats an unclaimed demand; a homeland
+# breaks ties between claimants. Unclaimed homelands require a land connection.
+pc_ai_reserve_for_later_victor = {
+    save_temporary_scope_as = pc_ai_reservation_state
+    scope:actor = {
+        any_in_list = {
+            variable = pc_ai_later_victors
+            var:pc_conference_remaining >= scope:pc_ai_reservation_price
+            save_temporary_scope_as = pc_ai_claimant
+            scope:pc_ai_reservation_state = {
+                OR = {
+                    AND = {
+                        has_claim_by = scope:pc_ai_claimant
+                        OR = {
+                            NOT = { has_claim_by = scope:actor }
+                            AND = {
+                                is_homeland_of_country_cultures = scope:pc_ai_claimant
+                                NOT = { is_homeland_of_country_cultures = scope:actor }
+                            }
+                        }
+                    }
+                    AND = {
+                        NOR = {
+                            has_claim_by = scope:actor
+                            is_homeland_of_country_cultures = scope:actor
+                        }
+                        is_homeland_of_country_cultures = scope:pc_ai_claimant
+                        scope:pc_ai_claimant = {
+                            tyr_ai_subject_transfer_land_border = { STATE = scope:pc_ai_reservation_state }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
