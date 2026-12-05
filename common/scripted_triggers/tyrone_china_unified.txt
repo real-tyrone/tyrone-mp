@@ -1,16 +1,49 @@
-# Any scope; the decision's permanent flag invalidates provincial administration content.
+# Any scope. The permanent flag invalidates special imperial administration content.
 tyr_china_unified_active = {
- exists = c:CHI
- c:CHI ?= { has_variable = tyr_china_unified_applied }
+	exists = c:CHI
+	c:CHI ?= { has_variable = tyr_china_unified_applied }
 }
 
-# Country scope. Chinese primary cultures of the provincial administrations.
-# Frontier peoples and overseas Hakka states do not qualify by themselves.
+# Country scope. These five frontier administrations survive unification.
+tyr_china_unification_retained_frontier = {
+	chi_qing_administrative_subject = yes
+	OR = {
+		c:MCH ?= this
+		c:MGL ?= this
+		c:XIN ?= this
+		c:XBI ?= this
+		c:IMG ?= this
+	}
+}
+
+# Only the civilian imperial administrations are annexed.
 tyr_china_unification_target = {
- OR = {
-  country_has_primary_culture = cu:han
-  country_has_primary_culture = cu:manchu
-  country_has_primary_culture = cu:yue
-  country_has_primary_culture = cu:min
- }
+	chi_qing_administration_tag = yes
+	chi_qing_administrative_subject = yes
+	NOT = { tyr_china_unification_retained_frontier = yes }
+}
+
+# All parties affected by the immediate structural change must be at peace.
+tyr_china_unification_affected = {
+	OR = {
+		tyr_china_unification_target = yes
+		tyr_china_unification_retained_frontier = yes
+		AND = {
+			OR = { c:TUV ?= this c:ALI ?= this }
+			is_direct_subject_of = c:MGL
+			c:MGL ?= { tyr_china_unification_retained_frontier = yes is_direct_subject_of = c:CHI }
+		}
+	}
+}
+
+# Personal Chinese reform access is separate from imperial administrative status.
+# Do not qualify a country merely because it belongs to the Qing realm.
+tyr_china_unified_chinese_subject = {
+	tyr_china_unified_active = yes
+	is_direct_subject_of = c:CHI
+	is_subject_type = subject_type_vassal
+	OR = {
+		country_has_primary_culture = cu:han
+		country_has_primary_culture = cu:manchu
+	}
 }

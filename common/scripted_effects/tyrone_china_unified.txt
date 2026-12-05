@@ -4,7 +4,7 @@ tyr_china_unify_administration_effect = {
  set_variable = tyr_china_unified_applied
  set_variable = tyr_china_unification_consumed
  clear_variable_list = tyr_china_unified_regions
- every_subject_or_below = {
+ every_direct_subject = {
   limit = { tyr_china_unification_target = yes }
   every_scope_state = {
    state_region = { save_temporary_scope_as = tyr_china_unified_region }
@@ -13,8 +13,45 @@ tyr_china_unify_administration_effect = {
    }
   }
  }
+ # Transfer Mongolia's native vassals before changing its subject type.
+ c:MGL ?= {
+  if = {
+   limit = { tyr_china_unification_retained_frontier = yes is_direct_subject_of = c:CHI }
+   chi_adm_bind_imperial_court = yes
+   chi_adm_mongolia_transfer_native_vassals = yes
+  }
+ }
+ # Keep the five frontiers on the map, but retire their special pacts.
+ every_direct_subject = {
+  limit = { tyr_china_unification_retained_frontier = yes }
+  save_temporary_scope_as = tyr_china_retained_frontier
+  chi_adm_bind_imperial_court = yes
+  chi_adm_cleanup = yes
+  chi_adm_memorials_cleanup = yes
+  chi_adm_negotiated_integration_clear = yes
+  chi_adm_imperial_law_clear = yes
+  if = {
+   limit = { has_journal_entry = chi_adm_provincial_scholars }
+   chi_adm_provincial_scholars_cleanup = yes
+  }
+  remove_modifier = chi_adm_reform_work
+  if = {
+   limit = { is_subject_type = subject_type_qing_frontier_administration }
+   scope:tyr_china_unifier = { remove_diplomatic_pact = { country = scope:tyr_china_retained_frontier type = qing_frontier_administration } }
+  }
+  else_if = {
+   limit = { is_subject_type = subject_type_qing_civil_administration }
+   scope:tyr_china_unifier = { remove_diplomatic_pact = { country = scope:tyr_china_retained_frontier type = qing_civil_administration } }
+  }
+  else_if = {
+   limit = { is_subject_type = subject_type_qing_viceroyalty_administration }
+   scope:tyr_china_unifier = { remove_diplomatic_pact = { country = scope:tyr_china_retained_frontier type = qing_viceroyalty_administration } }
+  }
+  scope:tyr_china_unifier = { create_diplomatic_pact = { country = scope:tyr_china_retained_frontier type = vassal } }
+  chi_adm_bind_imperial_court = yes
+ }
  # Vanilla's crown-land integration pattern preserves human players before annexation.
- every_subject_or_below = {
+ every_direct_subject = {
   limit = { tyr_china_unification_target = yes }
   if = { limit = { chi_qing_administrative_subject = yes } chi_adm_cleanup = yes }
   if = { limit = { is_player = yes } play_as = scope:tyr_china_unifier }
@@ -29,6 +66,41 @@ tyr_china_unify_administration_effect = {
   set_state_type = incorporated
  }
  clear_variable_list = tyr_china_unified_regions
+ # Restore the Canton System only when Qing retains its compatible isolationist policy.
+ if = {
+  limit = {
+   has_law = law_type:law_isolationism
+   has_law_or_variant = law_type:law_traditionalism
+   any_primary_culture = { has_discrimination_trait = heritage_han }
+   any_scope_state = {
+    state_region = s:STATE_GUANGDONG
+    is_largest_state_in_region = yes
+   }
+  }
+  activate_law = law_type:law_canton_system
+ }
+ # Eligible ordinary vassals pursue their own reforms instead of court directives.
+ every_direct_subject = {
+  limit = { tyr_china_unified_chinese_subject = yes }
+  if = {
+   limit = { NOT = { has_variable = chi_adm_economic_direction_completed } }
+   chi_adm_add_starting_entry = { ENTRY = je_economic_direction }
+  }
+  if = {
+   limit = {
+    has_law_or_variant = law_type:law_no_schools
+    NOR = { has_variable = tyr_national_scholars_completed has_variable = chi_adm_provincial_scholars_completed }
+   }
+   chi_adm_add_starting_entry = { ENTRY = je_confront_confucian_scholars }
+  }
+  if = {
+   limit = {
+    NOT = { has_variable = chi_army_modernization_completed }
+    NOT = { var:chi_adm_reform_army_done ?= 4 }
+   }
+   chi_adm_add_starting_entry = { ENTRY = je_early_army_modernization }
+  }
+ }
  # Retire court-side work and prevent its monthly handlers from advancing old disputes.
  chi_adm_memorials_cleanup = yes
  chi_adm_qing_security_clear_office = yes
