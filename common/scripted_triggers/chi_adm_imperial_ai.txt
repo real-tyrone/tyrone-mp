@@ -74,12 +74,8 @@ chi_adm_ai_can_start_preparation = {
 		chi_adm_ai_integration_liquid = yes
 		# This case already owns its reservation. Charge only the new start
 		# and any starts that the native modifiers have not applied yet.
-		relative_authority > { value = chi_adm_annexation_start_authority_share add = 0.08 }
-		relative_bureaucracy > {
-			value = chi_adm_annexation_start_bureaucracy_share
-			add = 0.12
-			add = { value = chi_adm_annexation_occupied multiply = 0.03 }
-		}
+		relative_authority >= { value = chi_adm_annexation_start_authority_share add = 0.02 }
+relative_bureaucracy >= { value = chi_adm_annexation_start_bureaucracy_share add = 0.02 }
 	}
 	OR = {
 		AND = {
@@ -99,38 +95,6 @@ chi_adm_ai_press_claim = {
 	OR = {
 		AND = { has_variable = chi_adm_centralization_case var:chi_adm_autonomy > 25 }
 		is_adjacent_to_country = var:chi_adm_imperial_court
-	}
-}
-
-chi_adm_ai_forced_integration_worthwhile = {
-	var:chi_adm_imperial_court ?= { c:CHI ?= this }
-	chi_adm_negotiated_integration_can_start_forced_play = yes
-	OR = {
-		AND = {
-			chi_adm_negotiated_integration_coercible = yes
-			OR = {
-				var:chi_adm_negotiated_integration_stage ?= 6
-				AND = {
-					has_variable = chi_adm_negotiated_integration_pressure
-					var:chi_adm_negotiated_integration_stage ?= 2
-					var:chi_adm_negotiated_integration_response ?= 4
-				}
-			}
-		}
-		AND = {
-			chi_adm_negotiated_integration_national_unification_available = yes
-			var:chi_adm_negotiated_integration_stage ?= 2
-			var:chi_adm_negotiated_integration_response ?= 4
-			var:chi_adm_autonomy >= 55
-			var:chi_adm_loyalty < 30
-		}
-	}
-	is_adjacent_to_country = var:chi_adm_imperial_court
-	var:chi_adm_imperial_court ?= {
-		chi_adm_ai_court_stable = yes
-		relative_bureaucracy >= 0.10
-		net_fixed_income > 0
-		army_power_projection > { value = prev.army_power_projection multiply = 3 add = 250 }
 	}
 }
 
@@ -157,14 +121,12 @@ chi_adm_ai_law_candidate = {
 		}
 		AND = {
 			always = $TAX$
-			has_law_or_variant = law_type:law_land_based_taxation
-			NOT = { has_law_or_variant = law_type:law_traditionalism }
-			relative_bureaucracy >= 0.05
+			tyr_qing_ai_per_capita_case = yes
 			has_technology_researched = currency_standards
 		}
 		AND = {
 			always = $TRADE$
-			has_law_or_variant = law_type:law_isolationism
+			tyr_qing_ai_protectionism_case = yes
 			has_technology_researched = stock_exchange
 		}
 		AND = {
@@ -172,7 +134,13 @@ chi_adm_ai_law_candidate = {
 			has_law_or_variant = law_type:law_local_police
 			has_technology_researched = law_enforcement
 			tyr_qing_ai_institution_headroom = yes
-			radical_fraction = { value > 0.15 }
+			OR = {
+				tyr_qing_ai_domestic_emergency = yes
+				AND = {
+					tyr_qing_ai_education_funded = yes
+					radical_fraction = { value > 0.15 }
+				}
+			}
 		}
 	}
 }

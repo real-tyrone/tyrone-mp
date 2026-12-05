@@ -154,6 +154,11 @@ TRY_REPLACE:ai_strategy_default = {
 	# Using a different value in a strategy will override this value
 	min_law_chance_to_pass = {
 		value = 50
+		# A newly admitted reformer may have only 10-18% clout.
+		if = {
+			limit = { tyr_qing_ai_trade_cabinet_ready = yes }
+			max = 10
+		}
 		if = {
 			limit = { tyr_qing_modernization_ai = yes }
 			max = 30
@@ -1613,6 +1618,13 @@ TRY_REPLACE:ai_strategy_default = {
 				}
 				add = -150
 			}
+			if = {
+				limit = {
+					tyr_qing_industrial_ai = yes
+					OR = { NOT = { tyr_qing_ai_large_institution_headroom = yes } NOT = { tyr_qing_ai_education_funded = yes } }
+				}
+				add = -700
+			}
 		}
 		institution_social_security = {
 			value = 10
@@ -1631,6 +1643,13 @@ TRY_REPLACE:ai_strategy_default = {
 				}
 				add = -150
 			}
+			if = {
+				limit = {
+					tyr_qing_industrial_ai = yes
+					OR = { NOT = { tyr_qing_ai_large_institution_headroom = yes } NOT = { tyr_qing_ai_education_funded = yes } }
+				}
+				add = -700
+			}
 		}
 		institution_workplace_safety = {
 			value = 10
@@ -1648,6 +1667,13 @@ TRY_REPLACE:ai_strategy_default = {
 					tyr_qing_ai_large_institution_headroom = no
 				}
 				add = -150
+			}
+			if = {
+				limit = {
+					tyr_qing_industrial_ai = yes
+					OR = { NOT = { tyr_qing_ai_large_institution_headroom = yes } NOT = { tyr_qing_ai_education_funded = yes } }
+				}
+				add = -700
 			}
 		}
 		institution_schools = {
@@ -1684,6 +1710,21 @@ TRY_REPLACE:ai_strategy_default = {
 				}
 				add = -225
 			}
+			if = {
+				limit = {
+					tyr_qing_industrial_ai = yes
+					tyr_qing_ai_institution_headroom = yes
+					institution_investment_level = { institution = institution_schools value < 3 }
+				}
+				add = 400
+			}
+			if = {
+				limit = {
+					tyr_qing_industrial_ai = yes
+					NOT = { tyr_qing_ai_institution_headroom = yes }
+				}
+				add = -500
+			}
 		}
 		institution_police = {
 			value = 10
@@ -1702,6 +1743,22 @@ TRY_REPLACE:ai_strategy_default = {
 				}
 				add = -250
 			}
+			if = {
+				limit = {
+					tyr_qing_industrial_ai = yes
+					tyr_qing_ai_domestic_emergency = no
+					OR = { NOT = { tyr_qing_ai_large_institution_headroom = yes } NOT = { tyr_qing_ai_education_funded = yes } }
+				}
+				add = -700
+			}
+			if = {
+				limit = {
+					tyr_qing_industrial_ai = yes
+					tyr_qing_ai_domestic_emergency = yes
+					tyr_qing_ai_institution_headroom = yes
+				}
+				add = 500
+			}
 		}
 		institution_health_system = {
 			value = 50
@@ -1718,6 +1775,13 @@ TRY_REPLACE:ai_strategy_default = {
 					tyr_qing_ai_institution_headroom = no
 				}
 				add = -225
+			}
+			if = {
+				limit = {
+					tyr_qing_industrial_ai = yes
+					OR = { NOT = { tyr_qing_ai_institution_headroom = yes } NOT = { tyr_qing_ai_education_funded = yes } }
+				}
+				add = -700
 			}
 		}
 		institution_home_affairs = {
@@ -1736,6 +1800,13 @@ TRY_REPLACE:ai_strategy_default = {
 					tyr_qing_ai_institution_headroom = no
 				}
 				add = -250
+			}
+			if = {
+				limit = {
+					tyr_qing_industrial_ai = yes
+					OR = { NOT = { tyr_qing_ai_large_institution_headroom = yes } NOT = { tyr_qing_ai_education_funded = yes } }
+				}
+				add = -700
 			}
 		}
 	}
@@ -1893,6 +1964,31 @@ TRY_REPLACE:ai_strategy_default = {
 	# scope:interest_group = IG
 	interest_group_government_weight = {
 		value = 0
+		# Qing: prefer a government that can support opening the economy.
+		# No change to law support, legitimacy, or human government formation.
+		if = {
+			limit = {
+				tyr_qing_modernization_ai = yes
+				has_law_or_variant = law_type:law_isolationism
+				has_technology_researched = international_trade
+				scope:interest_group ?= { is_interest_group_type = ig_industrialists }
+			}
+			add = 4
+		}
+		if = {
+			limit = {
+				tyr_qing_modernization_ai = yes
+				has_law_or_variant = law_type:law_isolationism
+				has_technology_researched = international_trade
+				scope:interest_group ?= {
+					OR = {
+						is_interest_group_type = ig_petite_bourgeoisie
+						is_interest_group_type = ig_intelligentsia
+					}
+				}
+			}
+			add = 3
+		}
 	}
 
 	# How much does the AI desire a state owned by another country
@@ -4057,7 +4153,7 @@ TRY_REPLACE:ai_strategy_default = {
 
 		if = {
 			limit = {
-				scope:target_country = {
+				scope:target_country ?= {
 					is_country_type = unrecognized
 					any_scope_state = {
 						region = {
@@ -4084,7 +4180,7 @@ TRY_REPLACE:ai_strategy_default = {
 		# Braver against pariah countries
 		if = {
 			limit = {
-				scope:target_country.infamy >= infamy_threshold:pariah
+				scope:target_country ?= { infamy >= infamy_threshold:pariah }
 			}
 			add = 1
 		}
@@ -4092,7 +4188,7 @@ TRY_REPLACE:ai_strategy_default = {
 		# Braver against own overlord in general
 		if = {
 			limit = {
-				is_subject_of = scope:target_country
+				scope:target_country ?= { root = { is_subject_of = prev } }
 			}
 			add = 1
 		}
@@ -4486,7 +4582,7 @@ TRY_REPLACE:ai_strategy_default = {
 		if = {
 			limit = {
 				country_fervor_primary_culture > 10
-				scope:target_country = {
+				scope:target_country ?= {
 					OR = {
 						has_diplomatic_pact = {
 							who = root
@@ -5712,39 +5808,28 @@ TRY_REPLACE:ai_strategy_default = {
 			multiply = 0.6
 		}
 
-		if = {
-			limit = {
-				tyr_qing_industrial_ai = yes
-			}
-			add = { value = investment_pool_income divide = 2000 min = 0 max = 160 }
-		}
+		# Leave the legacy baseline intact. The additional Qing expansion
+		# allowance uses the observed fixed balance after expenses.
 		if = {
 			limit = {
 				tyr_qing_industrial_ai = yes
 				tyr_qing_ai_can_expand = yes
 			}
-			add = { value = fixed_income multiply = { value = 1 subtract = diplomatic_pact_expense_ratio min = 0 } divide = 8500 min = 0 max = 120 }
+			add = { value = investment_pool_income divide = 1800 min = 0 max = 180 }
+			add = {
+				value = net_fixed_income
+				divide = 1000
+				min = 0
+				max = 150
+			}
 		}
 		if = {
-			limit = {
-				tyr_qing_industrial_ai = yes
-				tyr_qing_ai_reform_financial_stress = yes
-			}
-			multiply = 0.45
+			limit = { tyr_qing_industrial_ai = yes in_default = yes }
+			multiply = 0.50
 		}
-		if = {
-			limit = {
-				tyr_qing_industrial_ai = yes
-				tyr_qing_ai_construction_inputs_expensive = yes
-			}
-			multiply = 0.75
-		}
-		if = {
-			limit = {
-				tyr_qing_industrial_ai = yes
-				OR = { kai_has_labor_shortage = yes tyr_has_infrastructure_shortage = yes }
-			}
-			multiply = 0.70
+		else_if = {
+			limit = { tyr_qing_industrial_ai = yes tyr_qing_ai_reform_financial_stress = yes }
+			multiply = 0.80
 		}
 
 		# Accounts for the 2-10 free construction from base modifiers
@@ -6175,7 +6260,7 @@ TRY_REPLACE:ai_strategy_default = {
 			limit = {
 				tyr_qing_industrial_ai = yes
 				tyr_qing_ai_can_expand = yes
-				NOT = { tyr_qing_ai_construction_inputs_expensive = yes }
+				net_fixed_income >= 0
 			}
 			add = 0.10
 		}
@@ -6604,28 +6689,7 @@ TRY_REPLACE:ai_strategy_default = {
 
 	# Add a multiplier to the score AI assigns to particular building groups (default 1)
 	# Using this value in other strategies will result in several multiplications
-	building_group_weights = {
-		bg_military_industry = {
-			value = 1
-			if = {
-				limit = {
-					chi_early_army_ai_active = yes
-					tyr_qing_ai_reform_financial_stress = no
-					OR = {
-						AND = {
-							NOT = { has_variable = chi_early_army_rifling_done }
-							market_capital.market ?= { mg:small_arms ?= { market_goods_pricier > 0 } }
-						}
-						AND = {
-							NOT = { has_variable = chi_early_army_napoleonic_done }
-							market_capital.market ?= { mg:artillery ?= { market_goods_pricier > 0.25 } }
-						}
-					}
-				}
-				multiply = 2
-			}
-		}
-	}
+	building_group_weights = {}
 
 	# The maximum spending priority that the AI may assign to subsidies for a building type.
 	# The actual priority depends on how much the building's goods and infrastructure are needed. Profitable buildings will not be subsidized.
@@ -9807,6 +9871,31 @@ TRY_REPLACE:ai_strategy_default = {
 			else = {
 				multiply = 0.75
 			}
+
+			# Qing: recover unclaimed historical territory only when locally accessible.
+			if = {
+			    limit = {
+			        tyr_qing_ai_restoration_enemy = yes
+			        infamy < infamy_threshold:notorious
+			        scope:target_state ?= {
+			            tyr_qing_ai_restoration_state = yes
+			            NOT = { has_claim_by = root }
+			            save_temporary_scope_as = tyr_qing_restoration_state
+			        }
+			        OR = {
+			            is_land_adjacent_to_state = scope:tyr_qing_restoration_state
+			            any_subject_or_below = { is_land_adjacent_to_state = scope:tyr_qing_restoration_state }
+			            AND = { is_coastal = yes scope:target_state ?= { is_coastal = yes } }
+			        }
+			    }
+			    min = 160
+			}
+
+			# Apply after regional bonuses. This score is additive across strategies.
+			if = {
+				limit = { tyrone_ai_should_spare_loyal_subject_territory = yes }
+				subtract = 1000
+			}
 		}
 
 		return_state = {
@@ -9885,6 +9974,22 @@ TRY_REPLACE:ai_strategy_default = {
 			else = {
 				multiply = 0.75
 			}
+
+			# Qing: claimed land takes precedence over unclaimed conquest.
+			if = {
+			    limit = {
+			        tyr_qing_ai_restoration_enemy = yes
+			        infamy < infamy_threshold:infamous
+			        scope:target_state ?= { has_claim_by = root }
+			    }
+			    min = 350
+			}
+
+			# Keep ordinary claims on subject-held states below the AI demand threshold.
+			if = {
+				limit = { tyrone_ai_should_spare_loyal_subject_territory = yes }
+				subtract = 1000
+			}
 		}
 
 		transfer_subject = {
@@ -9938,6 +10043,40 @@ TRY_REPLACE:ai_strategy_default = {
 
 			min = 0
 			max = 100
+			# Do not seek disconnected subjects, regardless of regional ambition.
+			if = {
+				limit = { is_ai = yes tyr_ai_subject_transfer_connected = no }
+				multiply = 0
+			}
+
+			# Qing: recover lost administrations first, then tributaries.
+			# Keep the AI geography restriction and all native validity checks.
+			if = {
+			    limit = {
+			        tyr_qing_ai_restoration_enemy = yes
+			        infamy < infamy_threshold:notorious
+			        tyr_ai_subject_transfer_connected = yes
+			        scope:target_country ?= { is_subject = yes tyr_qing_ai_restoration_frontier = yes }
+			    }
+			    min = 300
+			}
+			else_if = {
+			    limit = {
+			        tyr_qing_ai_restoration_enemy = yes
+			        infamy < infamy_threshold:notorious
+			        tyr_ai_subject_transfer_connected = yes
+			        scope:target_country ?= { is_subject = yes tyr_qing_ai_restoration_tributary = yes }
+			    }
+			    min = 200
+			}
+			else_if = {
+			    limit = {
+			        tyr_qing_ai_restoration_vietnam = yes
+			        tyr_ai_subject_transfer_connected = yes
+			        scope:target_country ?= { is_subject = yes }
+			    }
+			    min = 90
+			}
 		}
 
 		make_subject = {
@@ -10036,6 +10175,34 @@ TRY_REPLACE:ai_strategy_default = {
 
 			min = 0
 			max = 100
+
+			# Qing: restore lost independent dependencies and pursue a limited regional sphere.
+			if = {
+			    limit = {
+			        tyr_qing_ai_restoration_enemy = yes
+			        infamy < infamy_threshold:notorious
+			        scope:target_country ?= { is_subject = no tyr_qing_ai_restoration_frontier = yes }
+			        tyr_ai_subject_transfer_connected = yes
+			    }
+			    min = 260
+			}
+			else_if = {
+			    limit = {
+			        tyr_qing_ai_restoration_enemy = yes
+			        infamy < infamy_threshold:notorious
+			        scope:target_country ?= { is_subject = no tyr_qing_ai_restoration_tributary = yes }
+			        tyr_ai_subject_transfer_connected = yes
+			    }
+			    min = 180
+			}
+			else_if = {
+			    limit = {
+			        tyr_qing_ai_restoration_vietnam = yes
+			        scope:target_country ?= { is_subject = no }
+			        tyr_ai_subject_transfer_connected = yes
+			    }
+			    min = 80
+			}
 		}
 
 		increase_autonomy = {
@@ -10401,7 +10568,24 @@ TRY_REPLACE:ai_strategy_default = {
 		}
 
 		annex_country = {
-			value = 0
+    value = 0
+# Native annexation demand; retain all normal diplomacy and validation gates.
+if = {
+    limit = {
+        c:CHI ?= this
+        is_ai = yes
+        has_technology_researched = nationalism
+        is_at_war = no
+        tyr_qing_ai_reform_financial_stress = no
+        scope:target_country ?= {
+            c:KML ?= this
+            is_direct_subject_of = root
+            OR = { is_subject_type = subject_type_vassal is_subject_type = subject_type_puppet }
+            is_adjacent_to_country = root
+        }
+    }
+    add = 200
+}
 
 			if = {
 				limit = {
@@ -10644,6 +10828,17 @@ TRY_REPLACE:ai_strategy_default = {
 			}
 			else = {
 				multiply = 0.75
+			}
+			# Apply after regional stance scaling, while retaining ordinary play eligibility.
+			if = {
+				limit = {
+					tyr_qing_ai_minor_dependency_connected = yes
+					is_at_war = no
+					is_diplomatic_play_committed_participant = no
+					tyr_qing_ai_reform_financial_stress = no
+					lenient_ai_behavior_trigger = no
+				}
+				min = 500
 			}
 		}
 

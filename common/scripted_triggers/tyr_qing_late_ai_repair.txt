@@ -1,0 +1,56 @@
+﻿# Country scope; IG stances remain native and no law is activated by this patch.
+tyr_qing_ai_trade_cabinet_ready = {
+    tyr_qing_modernization_ai = yes
+    has_law_or_variant = law_type:law_isolationism
+    has_technology_researched = international_trade
+    has_technology_researched = nationalism
+    OR = {
+        has_variable = chi_mandate_completed
+        has_modifier = chi_mandate_consolidated_authority
+    }
+    tyr_qing_ai_reform_financial_stress = no
+    tyr_qing_ai_external_threat = no
+    NOT = { any_civil_war = { is_civil_war_type = revolution } }
+}
+
+# Interest group scope; ROOT is the country on_action scope.
+tyr_qing_ai_trade_ig_supports_opening = {
+    OR = {
+        AND = {
+            root = { has_technology_researched = stock_exchange }
+            law_enactment_stance = { law = law_type:law_protectionism value > neutral }
+        }
+        law_enactment_stance = { law = law_type:law_mercantilism value > neutral }
+        AND = {
+            root = { NOT = { has_law_or_variant = law_type:law_command_economy } }
+            law_enactment_stance = { law = law_type:law_free_trade value > neutral }
+        }
+    }
+}
+
+# Country root is the beneficiary; only the named ordinary dependencies qualify.
+# Keep the Qing/Mongolia relationship and Nationalism gate for nested native vassals.
+tyr_qing_ai_minor_dependency_connected = {
+    is_ai = yes
+    c:CHI ?= { has_technology_researched = nationalism }
+    OR = {
+        c:CHI ?= this
+        AND = { c:MGL ?= this is_direct_subject_of = c:CHI }
+    }
+    scope:target_country ?= {
+        is_direct_subject_of = root
+        OR = { is_subject_type = subject_type_vassal is_subject_type = subject_type_puppet }
+        OR = {
+            AND = { c:KML ?= this root = { c:CHI ?= this } }
+            c:TUV ?= this
+            c:ALI ?= this
+        }
+    }
+    OR = {
+        scope:target_country ?= { is_adjacent_to_country = root }
+        any_subject_or_below = {
+            NOT = { this = scope:target_country }
+            is_adjacent_to_country = scope:target_country
+        }
+    }
+}

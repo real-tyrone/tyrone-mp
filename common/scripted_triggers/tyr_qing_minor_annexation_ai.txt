@@ -1,0 +1,77 @@
+﻿# Explicit scopes: only the three named ordinary AI vassals or puppets in the Qing realm.
+# This does not qualify administrative subjects or independent countries.
+tyr_qing_minor_annex_pair = {
+    c:CHI ?= { is_ai = yes has_technology_researched = nationalism }
+    $OVERLORD$ ?= {
+        is_ai = yes
+        OR = {
+            c:CHI ?= this
+            AND = { c:MGL ?= this is_direct_subject_of = c:CHI }
+        }
+    }
+    $SUBJECT$ ?= {
+        is_ai = yes
+        is_direct_subject_of = $OVERLORD$
+        OR = { is_subject_type = subject_type_vassal is_subject_type = subject_type_puppet }
+        OR = {
+            AND = { c:KML ?= this $OVERLORD$ ?= { c:CHI ?= this } }
+            c:TUV ?= this
+            c:ALI ?= this
+        }
+    }
+}
+
+# Decision country scope; TARGET is a specific native dependency tag.
+# Use the same native dp_annex_subject play as the Ottoman Hejaz decision.
+# Qing Nationalism suffices; annex_country.valid exempts internal Chinese annexation.
+tyr_qing_minor_annex_ready = {
+    tyr_qing_minor_annex_pair = { OVERLORD = root SUBJECT = $TARGET$ }
+    tyrone_ai_attack_country_allowed = yes
+    is_at_war = no
+    is_diplomatic_play_committed_participant = no
+    tyr_qing_ai_reform_financial_stress = no
+    lenient_ai_behavior_trigger = no
+    infamy < infamy_threshold:notorious
+    army_power_projection > 0
+    NOT = { has_variable = tyr_qing_minor_annex_attempt_cooldown }
+    NOT = { any_civil_war = { civil_war_progress > 0 } }
+    c:CHI ?= { is_at_war = no is_diplomatic_play_committed_participant = no }
+    OR = {
+        aggressive_diplomatic_plays_permitted = yes
+        AND = {
+            c:MGL ?= this
+            is_direct_subject_of = c:CHI
+            is_subject_type = subject_type_qing_frontier_administration
+            $TARGET$ ?= { OR = { c:TUV ?= this c:ALI ?= this } }
+        }
+    }
+    $TARGET$ ?= {
+        tyrone_ai_attack_country_allowed = yes
+        is_at_war = no
+        is_diplomatic_play_committed_participant = no
+        NOT = { is_diplomatic_play_participant_with = root }
+        NOT = { has_truce_with = root }
+        NOT = { any_civil_war = { civil_war_progress > 0 } }
+        liberty_desire < 25
+        army_power_projection <= { value = root.army_power_projection multiply = 0.5 }
+    }
+    NOT = { has_truce_with = $TARGET$ }
+    NOT = { has_treaty_alliance_with = { TARGET = $TARGET$ } }
+    NOT = { has_treaty_defensive_pact_with = { TARGET = $TARGET$ } }
+    NOT = { tyrone_has_non_aggression_pact_with_country_family = { TARGET = $TARGET$ } }
+    NOT = {
+        any_scope_treaty = {
+            binds = $TARGET$
+            any_scope_article = {
+                OR = { has_type = v3g_garrison_rights has_type = v3g_forced_garrison_rights }
+            }
+        }
+    }
+    OR = {
+        $TARGET$ ?= { is_adjacent_to_country = root }
+        any_subject_or_below = {
+            NOT = { this = $TARGET$ }
+            is_adjacent_to_country = $TARGET$
+        }
+    }
+}
