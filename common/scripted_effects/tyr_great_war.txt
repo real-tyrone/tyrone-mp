@@ -90997,7 +90997,6 @@ tyr_gw_discover = {
   set_global_variable = { name = tyr_gw_phase value = 0 }
   set_global_variable = { name = tyr_gw_epoch value = 1 }
   add_contextless_journal_entry = je_tyr_great_war
-  tyr_gw_recover_dispatcher = yes
  }
  tyr_gw_ensure_viewers = yes
 }
@@ -91161,6 +91160,7 @@ tyr_gw_war_started = {
   }
  }
  set_global_variable = { name = tyr_gw_phase value = 4 }
+ initiator = { trigger_event = { id = tyr_great_war.9 days = 1 popup = no } }
  set_global_variable = tyr_gw_has_fought
  tyr_gw_note_actual_members = yes
  tyr_gw_sync_conference_goals = yes
@@ -91186,30 +91186,43 @@ tyr_gw_announce_intervention = {
  tyr_intervention_clear_selection = yes
  trigger_event = { id = tyr_great_war.4 months = 3 popup = no }
 }
+# Country ROOT. Called at the exact notice deadline, after native joins, or monthly if blocked.
 tyr_gw_retry_intervention = {
  if = { limit = { has_variable = tyr_gw_pending }
   if = { limit = { NOT = { global_var:tyr_gw_phase ?= 4 } NOT = { global_var:tyr_gw_phase ?= 3 } }
-   remove_variable = tyr_gw_pending remove_variable = tyr_gw_intervention_clock
-   remove_modifier = tyr_gw_intervention_clock
+   remove_variable = tyr_gw_pending remove_variable = tyr_gw_intervention_clock remove_modifier = tyr_gw_intervention_clock
   }
   else = {
    save_scope_as = tyr_gw_actor_country
    if = { limit = { global_var:tyr_gw_play = { tyr_gw_play_member = yes } }
-    set_variable = tyr_gw_entered remove_variable = tyr_gw_pending remove_modifier = tyr_gw_intervention_clock
-    tyr_gw_sync_conference_goals = yes
+    tyr_gw_finish_intervention = yes
    }
    else_if = { limit = { NOT = { has_variable = tyr_gw_intervention_clock } }
     global_var:tyr_gw_play = { save_scope_as = tyr_intervention_play }
     if = { limit = { var:tyr_gw_side = 1 } global_var:tyr_gw_leader_1 = { save_scope_as = target_country } }
     else = { global_var:tyr_gw_leader_2 = { save_scope_as = target_country } }
-    if = { limit = { tyr_gw_intervention_side_access = yes } tyr_gw_join_bound_play = yes }
-    trigger_event = { id = tyr_great_war.4 days = 1 popup = no }
+    if = { limit = { tyr_gw_intervention_side_access = yes }
+     tyr_gw_join_bound_play = yes
+     if = { limit = { global_var:tyr_gw_play = { tyr_gw_play_member = yes } } tyr_gw_finish_intervention = yes }
+    }
    }
-   else = { trigger_event = { id = tyr_great_war.4 days = 1 popup = no } }
   }
  }
 }
+# Global totals and rosters are computed once per refresh, shared by every player.
+# Player-specific action checks retain the country event that restores ROOT.
 tyr_gw_refresh_ui = {
+ set_global_variable = { name = tyr_gw_cached_count_1 value = tyr_gw_count_1 }
+ set_global_variable = { name = tyr_gw_cached_count_2 value = tyr_gw_count_2 }
+ clear_global_variable_list = tyr_gw_refresh_members_1
+ clear_global_variable_list = tyr_gw_refresh_members_2
+ every_country = {
+  limit = { has_variable = tyr_gw_side NOT = { has_variable = tyr_gw_capitulated } }
+  if = { limit = { var:tyr_gw_side = 1 }
+   add_to_global_variable_list = { name = tyr_gw_refresh_members_1 target = this }
+  }
+  else = { add_to_global_variable_list = { name = tyr_gw_refresh_members_2 target = this } }
+ }
  set_global_variable = { name = tyr_gw_display_gp_1 value = tyr_gw_display_gp_1 }
  set_global_variable = { name = tyr_gw_display_power_1 value = tyr_gw_display_power_1 }
  set_global_variable = { name = tyr_gw_display_gp_2 value = tyr_gw_display_gp_2 }
@@ -91220,8 +91233,8 @@ tyr_gw_refresh_ui = {
   set_variable = { name = tyr_gw_display_power_1 value = global_var:tyr_gw_display_power_1 }
   set_variable = { name = tyr_gw_display_gp_2 value = global_var:tyr_gw_display_gp_2 }
   set_variable = { name = tyr_gw_display_power_2 value = global_var:tyr_gw_display_power_2 }
-  set_variable = { name = tyr_gw_ui_count_1 value = tyr_gw_count_1 }
-  set_variable = { name = tyr_gw_ui_count_2 value = tyr_gw_count_2 }
+  set_variable = { name = tyr_gw_ui_count_1 value = global_var:tyr_gw_cached_count_1 }
+  set_variable = { name = tyr_gw_ui_count_2 value = global_var:tyr_gw_cached_count_2 }
   trigger_event = { id = tyr_great_war.12 popup = no }
   set_variable = { name = tyr_gw_ui_phase value = global_var:tyr_gw_phase }
   if = { limit = { exists = global_var:tyr_gw_leader_1 } set_variable = { name = tyr_gw_ui_leader_1 value = global_var:tyr_gw_leader_1 } }
@@ -91229,12 +91242,21 @@ tyr_gw_refresh_ui = {
   if = { limit = { exists = global_var:tyr_gw_leader_2 } set_variable = { name = tyr_gw_ui_leader_2 value = global_var:tyr_gw_leader_2 } }
   else = { remove_variable = tyr_gw_ui_leader_2 }
   clear_variable_list = tyr_gw_ui_members_1 clear_variable_list = tyr_gw_ui_members_2
-  every_country = { limit = { has_variable = tyr_gw_side NOT = { has_variable = tyr_gw_capitulated } }
+  every_in_global_list = {
+   variable = tyr_gw_refresh_members_1
    save_scope_as = tyr_gw_ui_member
-   if = { limit = { var:tyr_gw_side = 1 } scope:tyr_gw_ui_viewer = { add_to_variable_list = { name = tyr_gw_ui_members_1 target = scope:tyr_gw_ui_member } } }
-   else = { scope:tyr_gw_ui_viewer = { add_to_variable_list = { name = tyr_gw_ui_members_2 target = scope:tyr_gw_ui_member } } }
+   scope:tyr_gw_ui_viewer = { add_to_variable_list = { name = tyr_gw_ui_members_1 target = scope:tyr_gw_ui_member } }
+  }
+  every_in_global_list = {
+   variable = tyr_gw_refresh_members_2
+   save_scope_as = tyr_gw_ui_member
+   scope:tyr_gw_ui_viewer = { add_to_variable_list = { name = tyr_gw_ui_members_2 target = scope:tyr_gw_ui_member } }
   }
  }
+ clear_global_variable_list = tyr_gw_refresh_members_1
+ clear_global_variable_list = tyr_gw_refresh_members_2
+ remove_global_variable = tyr_gw_cached_count_1
+ remove_global_variable = tyr_gw_cached_count_2
 }
 tyr_gw_ai_turn = {
  if = { limit = { is_player = no tyr_gw_actor = yes NOT = { has_variable = tyr_gw_capitulated } }
@@ -91260,8 +91282,7 @@ tyr_gw_ai_turn = {
   if = { limit = { tyr_gw_can_open_play = yes } tyr_gw_open_play = yes }
  }
 }
-# Only one dispatcher is queued globally. Detailed checks run on eligible countries,
-# with each event restoring ROOT to the actual AI country (never the dispatcher).
+# Monthly maintenance; AI and intervention events restore ROOT to the actual country.
 tyr_gw_controller_tick = {
  remove_global_variable = tyr_gw_tick_queued
  if = { limit = { has_global_variable = tyr_gw_phase NOT = { global_var:tyr_gw_phase ?= 6 } }
@@ -91269,6 +91290,7 @@ tyr_gw_controller_tick = {
    every_country = { limit = { is_player = no country_rank >= rank_value:major_power } trigger_event = { id = tyr_great_war.6 popup = no } }
   }
   if = { limit = { global_var:tyr_gw_phase ?= 4 NOT = { exists = global_var:tyr_gw_war } } tyr_gw_resolve_war = yes }
+  every_country = { limit = { has_variable = tyr_gw_pending } trigger_event = { id = tyr_great_war.4 popup = no } }
   tyr_gw_note_actual_members = yes
   # Backers may not be visible until after their native join hook has returned.
   if = { limit = { global_var:tyr_gw_phase ?= 3 } tyr_gw_sync_conference_goals = yes }
@@ -91277,10 +91299,7 @@ tyr_gw_controller_tick = {
   if = { limit = { global_var:tyr_gw_phase ?= 5 has_global_variable = tyr_gw_settlements_ready NOT = { tyr_gw_any_conference_active = yes } } if = { limit = { has_global_variable = tyr_gw_backdown_reset }
    remove_global_variable = tyr_gw_backdown_reset set_global_variable = { name = tyr_gw_phase value = 0 }
   } else = { tyr_gw_finish = yes } }
-  if = { limit = { NOT = { global_var:tyr_gw_phase ?= 6 } }
-   set_global_variable = { name = tyr_gw_controller value = this }
-   set_global_variable = tyr_gw_tick_queued trigger_event = { id = tyr_great_war.5 days = 1 popup = no }
-  }
+
  }
 }
 tyr_gw_finish = {
@@ -91297,12 +91316,10 @@ tyr_gw_finish = {
  remove_global_variable = tyr_gw_leader_1 remove_global_variable = tyr_gw_leader_2
  tyr_gw_refresh_ui = yes
 }
+# One pass on monthly recovery, startup/research and fixed timer deadlines. No recurring event queue.
 tyr_gw_recover_dispatcher = {
- if = { limit = { has_global_variable = tyr_gw_phase NOT = { global_var:tyr_gw_phase ?= 6 } OR = { NOT = { has_global_variable = tyr_gw_tick_queued } NOT = { exists = global_var:tyr_gw_controller } global_var:tyr_gw_controller ?= { is_country_alive = no } } }
-  random_country = { limit = { is_country_alive = yes }
-   set_global_variable = { name = tyr_gw_controller value = this }
-   set_global_variable = tyr_gw_tick_queued trigger_event = { id = tyr_great_war.5 days = 1 popup = no }
-  }
+ if = { limit = { has_global_variable = tyr_gw_phase NOT = { global_var:tyr_gw_phase ?= 6 } }
+  random_country = { limit = { is_country_alive = yes } trigger_event = { id = tyr_great_war.5 popup = no } }
  }
 }
 
@@ -91671,4 +91688,13 @@ tyr_gw_sync_war_modifier = {
   }
  }
  else = { every_country = { limit = { has_modifier = tyr_gw_total_war } remove_modifier = tyr_gw_total_war } }
+}
+
+# Complete once actual membership is visible; no one-day retry chain.
+tyr_gw_finish_intervention = {
+ set_variable = tyr_gw_entered remove_variable = tyr_gw_pending remove_variable = tyr_gw_intervention_clock
+ remove_modifier = tyr_gw_intervention_clock
+ tyr_gw_sync_conference_goals = yes
+ tyr_gw_note_actual_members = yes
+ tyr_gw_refresh_ui = yes
 }
