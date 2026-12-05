@@ -2398,15 +2398,32 @@ chi_adm_provincial_development_ai_monthly = {
 			is_ai = yes
 		}
 		every_subject_or_below = {
-			limit = {
-				chi_adm_target_valid = yes
-			}
-			if = {
-				limit = {
-					var:chi_adm_provincial_development_case ?= 1
-				}
-				chi_adm_provincial_development_approve = yes
-			}
+    limit = {
+        chi_adm_target_valid = yes
+    }
+    if = {
+        limit = {
+            var:chi_adm_provincial_development_case ?= 1
+        }
+        chi_adm_provincial_development_approve = yes
+    }
+# AI court must revisit unresolved repudiations, even in old saves.
+if = {
+    limit = {
+        is_subject_type = subject_type_qing_frontier_administration
+        has_variable = chi_adm_provincial_development_conversion_repudiated
+        has_variable = chi_adm_provincial_development_dispute
+        NOT = { has_variable = chi_adm_provincial_development_enforcement_target }
+        is_at_war = no
+        is_diplomatic_play_committed_participant = no
+        var:chi_adm_imperial_court ?= {
+            chi_adm_ai_court_stable = yes
+            NOT = { has_variable = chi_adm_provincial_development_enforcement }
+        }
+    }
+    # Existing concession action cancels the old agreement and starts its 12-month retry.
+    chi_adm_provincial_development_tolerate = yes
+}
 			if = {
 				limit = {
 					has_variable = chi_adm_provincial_development_sponsor_case
@@ -2429,7 +2446,9 @@ chi_adm_provincial_development_ai_monthly = {
 			if = {
 				limit = {
 					chi_adm_provincial_development_conversion_ready = yes
-					var:chi_adm_loyalty >= 75
+var:chi_adm_loyalty >= 60
+NOT = { has_variable = chi_adm_provincial_development_dispute }
+var:chi_adm_imperial_court ?= { chi_adm_ai_court_stable = yes }
 				}
 				chi_adm_provincial_development_propose_conversion = yes
 			}
