@@ -154,6 +154,11 @@ TRY_REPLACE:ai_strategy_default = {
 	# Using a different value in a strategy will override this value
 	min_law_chance_to_pass = {
 		value = 50
+		# A newly admitted reformer may have only 10-18% clout.
+		if = {
+			limit = { tyr_qing_ai_trade_cabinet_ready = yes }
+			max = 10
+		}
 		if = {
 			limit = { tyr_qing_modernization_ai = yes }
 			max = 30
@@ -9866,6 +9871,31 @@ TRY_REPLACE:ai_strategy_default = {
 			else = {
 				multiply = 0.75
 			}
+
+			# Qing: recover unclaimed historical territory only when locally accessible.
+			if = {
+			    limit = {
+			        tyr_qing_ai_restoration_enemy = yes
+			        infamy < infamy_threshold:notorious
+			        scope:target_state ?= {
+			            tyr_qing_ai_restoration_state = yes
+			            NOT = { has_claim_by = root }
+			            save_temporary_scope_as = tyr_qing_restoration_state
+			        }
+			        OR = {
+			            is_land_adjacent_to_state = scope:tyr_qing_restoration_state
+			            any_subject_or_below = { is_land_adjacent_to_state = scope:tyr_qing_restoration_state }
+			            AND = { is_coastal = yes scope:target_state ?= { is_coastal = yes } }
+			        }
+			    }
+			    min = 160
+			}
+
+			# Apply after regional bonuses. This score is additive across strategies.
+			if = {
+				limit = { tyrone_ai_should_spare_loyal_subject_territory = yes }
+				subtract = 1000
+			}
 		}
 
 		return_state = {
@@ -9944,6 +9974,22 @@ TRY_REPLACE:ai_strategy_default = {
 			else = {
 				multiply = 0.75
 			}
+
+			# Qing: claimed land takes precedence over unclaimed conquest.
+			if = {
+			    limit = {
+			        tyr_qing_ai_restoration_enemy = yes
+			        infamy < infamy_threshold:infamous
+			        scope:target_state ?= { has_claim_by = root }
+			    }
+			    min = 350
+			}
+
+			# Keep ordinary claims on subject-held states below the AI demand threshold.
+			if = {
+				limit = { tyrone_ai_should_spare_loyal_subject_territory = yes }
+				subtract = 1000
+			}
 		}
 
 		transfer_subject = {
@@ -10001,6 +10047,35 @@ TRY_REPLACE:ai_strategy_default = {
 			if = {
 				limit = { is_ai = yes tyr_ai_subject_transfer_connected = no }
 				multiply = 0
+			}
+
+			# Qing: recover lost administrations first, then tributaries.
+			# Keep the AI geography restriction and all native validity checks.
+			if = {
+			    limit = {
+			        tyr_qing_ai_restoration_enemy = yes
+			        infamy < infamy_threshold:notorious
+			        tyr_ai_subject_transfer_connected = yes
+			        scope:target_country ?= { is_subject = yes tyr_qing_ai_restoration_frontier = yes }
+			    }
+			    min = 300
+			}
+			else_if = {
+			    limit = {
+			        tyr_qing_ai_restoration_enemy = yes
+			        infamy < infamy_threshold:notorious
+			        tyr_ai_subject_transfer_connected = yes
+			        scope:target_country ?= { is_subject = yes tyr_qing_ai_restoration_tributary = yes }
+			    }
+			    min = 200
+			}
+			else_if = {
+			    limit = {
+			        tyr_qing_ai_restoration_vietnam = yes
+			        tyr_ai_subject_transfer_connected = yes
+			        scope:target_country ?= { is_subject = yes }
+			    }
+			    min = 90
 			}
 		}
 
@@ -10100,6 +10175,34 @@ TRY_REPLACE:ai_strategy_default = {
 
 			min = 0
 			max = 100
+
+			# Qing: restore lost independent dependencies and pursue a limited regional sphere.
+			if = {
+			    limit = {
+			        tyr_qing_ai_restoration_enemy = yes
+			        infamy < infamy_threshold:notorious
+			        scope:target_country ?= { is_subject = no tyr_qing_ai_restoration_frontier = yes }
+			        tyr_ai_subject_transfer_connected = yes
+			    }
+			    min = 260
+			}
+			else_if = {
+			    limit = {
+			        tyr_qing_ai_restoration_enemy = yes
+			        infamy < infamy_threshold:notorious
+			        scope:target_country ?= { is_subject = no tyr_qing_ai_restoration_tributary = yes }
+			        tyr_ai_subject_transfer_connected = yes
+			    }
+			    min = 180
+			}
+			else_if = {
+			    limit = {
+			        tyr_qing_ai_restoration_vietnam = yes
+			        scope:target_country ?= { is_subject = no }
+			        tyr_ai_subject_transfer_connected = yes
+			    }
+			    min = 80
+			}
 		}
 
 		increase_autonomy = {
@@ -10725,6 +10828,17 @@ if = {
 			}
 			else = {
 				multiply = 0.75
+			}
+			# Apply after regional stance scaling, while retaining ordinary play eligibility.
+			if = {
+				limit = {
+					tyr_qing_ai_minor_dependency_connected = yes
+					is_at_war = no
+					is_diplomatic_play_committed_participant = no
+					tyr_qing_ai_reform_financial_stress = no
+					lenient_ai_behavior_trigger = no
+				}
+				min = 500
 			}
 		}
 

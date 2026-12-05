@@ -1,0 +1,71 @@
+﻿# Root: war-goal evaluator/beneficiary; target_country: proposed target.
+# Only awake for an existing diplomatic play, never create or escalate a play.
+tyr_qing_ai_restoration_enemy = {
+    tyr_qing_modernization_ai = yes
+    is_subject = no
+    has_technology_researched = nationalism
+    exists = scope:diplomatic_play
+    lenient_ai_behavior_trigger = no
+    scope:target_country ?= {
+        NOT = { this = root }
+        NOT = { is_subject_of = root }
+        OR = {
+            is_diplomatic_play_enemy_of = root
+            top_overlord ?= { is_diplomatic_play_enemy_of = root }
+        }
+    }
+}
+
+# Country scope. Former Qing administrative and minor dependencies.
+tyr_qing_ai_restoration_frontier = {
+    OR = {
+        c:MGL ?= this
+        c:IMG ?= this
+        c:MCH ?= this
+        c:XIN ?= this
+        c:XBI ?= this
+        c:TUV ?= this
+        c:ALI ?= this
+        c:KML ?= this
+        chi_qing_administration_tag = yes
+    }
+}
+
+# Country scope. Former tributary/dependency ambitions, below territorial recovery.
+tyr_qing_ai_restoration_tributary = {
+    OR = { c:KOR ?= this c:TIB ?= this }
+}
+
+# State scope. Fixed historical territory, not all culturally related territory.
+tyr_qing_ai_restoration_state = {
+    state_region = {
+        OR = {
+            chi_legation_region = yes
+            this = s:STATE_ULIASTAI
+            this = s:STATE_URGA
+            this = s:STATE_HINGGAN
+            this = s:STATE_ALXA
+            this = s:STATE_TUVA
+            this = s:STATE_TIANSHAN
+            this = s:STATE_DZUNGARIA
+            this = s:STATE_QINGHAI
+        }
+    }
+}
+
+# Optional Vietnamese sphere objective: Qing must already be fighting the target,
+# have completed Pan-nationalism, and be stronger than the target and its overlord.
+tyr_qing_ai_restoration_vietnam = {
+    tyr_qing_ai_restoration_enemy = yes
+    has_technology_researched = pan-nationalism
+    infamy < infamy_threshold:notorious
+    tyr_qing_ai_reform_financial_stress = no
+    scope:target_country ?= {
+        OR = { c:DAI ?= this c:VIE ?= this }
+        army_power_projection < root.army_power_projection
+        trigger_if = {
+            limit = { is_subject = yes }
+            top_overlord ?= { army_power_projection < root.army_power_projection }
+        }
+    }
+}
