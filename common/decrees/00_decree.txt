@@ -11,77 +11,134 @@ decree_road_maintenance = {
 	texture = "gfx/interface/icons/decree/efficient_admin.dds"
 	modifier = {
 		state_tax_capacity_mult = 0.25
-		building_government_administration_throughput_add = 0.2 
+		building_government_administration_throughput_add = 0.2
 		state_tax_waste_add = -0.1
 		state_radicals_from_sol_change_mult = 0.1
 		state_bureaucracy_population_base_cost_factor_mult = -0.1
 		state_infrastructure_from_population_add = 1
 		state_infrastructure_from_population_max_add = 20
 	}
-
-	unlocking_technologies = { 
-		centralization
-	}
+	unlocking_technologies = { centralization }
 	cost = 75
 
 	ai_weight = {
-		value = 25		
-		
+		value = 25
+
+		# Preserve the existing infrastructure evaluation.
 		if = {
-			limit = { 
+			limit = {
 				OR = {
-					relative_infrastructure < 1 
-					AND = {
-						has_decree = decree_road_maintenance
-						relative_infrastructure < 1.25
-					}
+					relative_infrastructure < 1
+					AND = { has_decree = decree_road_maintenance relative_infrastructure < 1.25 }
 				}
-			
 			}
 			add = 100
 		}
-
 		if = {
-			limit = { 
+			limit = {
 				OR = {
 					relative_infrastructure < 0.5
-					AND = {
-						has_decree = decree_road_maintenance
-						relative_infrastructure < 0.75
-					}
+					AND = { has_decree = decree_road_maintenance relative_infrastructure < 0.75 }
 				}
-			
 			}
 			add = 100
 		}
-
 		if = {
-			limit = { 
+			limit = {
 				OR = {
-					relative_infrastructure < 0.25 
-					AND = {
-						has_decree = decree_road_maintenance
-						relative_infrastructure < 0.5
-					}
+					relative_infrastructure < 0.25
+					AND = { has_decree = decree_road_maintenance relative_infrastructure < 0.5 }
 				}
-			
 			}
 			add = 100
-		}		
-		
+		}
 		if = {
-			limit = { 
+			limit = {
 				OR = {
 					relative_infrastructure >= 1.25
-					AND = {
-						has_decree = decree_road_maintenance
-						relative_infrastructure >= 1.5
-					}
+					AND = { has_decree = decree_road_maintenance relative_infrastructure >= 1.5 }
 				}
-			
 			}
 			multiply = 0
 		}
+
+		# Independent national bureaucracy need, evaluated after the infrastructure cutoff.
+		# Retention buffer prevents immediately dropping a decree that cures the shortage.
+		if = {
+			limit = {
+				any_scope_building = {
+					is_building_type = building_government_administration
+					level >= 1
+					occupancy >= 0.70
+				}
+				scope:country ?= {
+					is_ai = yes
+					OR = {
+						approaching_bureaucracy_shortage = yes
+						relative_bureaucracy < 0.10
+						AND = { tyr_qing_industrial_reform_ai = yes OR = { tyr_qing_ai_scholars_need_bureaucracy = yes tyr_qing_ai_commission_needs_bureaucracy = yes } }
+					}
+				}
+			}
+			add = 150
+			if = {
+				limit = { scope:country ?= { bureaucracy < 0 } }
+				add = 150
+			}
+			# Prefer states where the throughput bonus affects more staffed buildings.
+			if = {
+				limit = { any_scope_building = { is_building_type = building_government_administration level >= 5 occupancy >= 0.70 } }
+				add = 100
+			}
+			if = {
+				limit = { any_scope_building = { is_building_type = building_government_administration level >= 15 occupancy >= 0.70 } }
+				add = 100
+			}
+			if = {
+				limit = { any_scope_building = { is_building_type = building_government_administration level >= 30 occupancy >= 0.70 } }
+				add = 100
+			}
+		}
+		else_if = {
+			limit = {
+				has_decree = decree_road_maintenance
+				scope:country ?= { is_ai = yes relative_bureaucracy < 0.25 }
+				any_scope_building = { is_building_type = building_government_administration level >= 1 occupancy >= 0.70 }
+			}
+			add = 100
+		}
+
+		# Independent local taxation need. Scale with the absolute shortfall,
+		# with a bonus for severe relative shortfalls and a bounded retention buffer.
+		if = {
+			limit = {
+				is_incorporated = yes
+				tax_capacity > 0
+				tax_capacity_usage > tax_capacity
+			}
+			add = {
+				value = tax_capacity_usage
+				subtract = tax_capacity
+				multiply = 5
+				min = 0
+				max = 250
+			}
+			if = {
+				limit = { tax_capacity_usage > { value = tax_capacity multiply = 1.50 } }
+				add = 100
+			}
+		}
+		else_if = {
+			limit = {
+				is_incorporated = yes
+				has_decree = decree_road_maintenance
+				tax_capacity > 0
+				tax_capacity_usage > { value = tax_capacity multiply = 0.80 }
+			}
+			add = 100
+		}
+
+		# Preserve Qing's existing authority reserve for NEW decrees.
 		if = {
 			limit = {
 				scope:country ?= {
@@ -94,6 +151,7 @@ decree_road_maintenance = {
 		}
 	}
 }
+
 decree_encourage_construction = {
 	texture = "gfx/interface/icons/decree/enc_con.dds"
 	modifier = {
