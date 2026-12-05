@@ -1,5 +1,5 @@
 on_monthly_pulse_country = {
-	on_actions = { tyr_qing_ai_review_authority }
+	on_actions = { tyr_qing_ai_review_authority tyr_qing_ai_review_reform_movements }
 }
 
 tyr_qing_ai_review_authority = {
@@ -47,6 +47,73 @@ tyr_qing_ai_review_authority = {
 				set_variable = { name = tyr_qing_ai_release_decree_promote_social_mobility value = yes months = 2 }
 			}
 			set_variable = { name = tyr_qing_ai_release_discretionary_decree value = yes months = 2 }
+		}
+	}
+}
+
+# Country scope. Only awake while Qing has a live land reform or domestic crisis.
+tyr_qing_ai_review_reform_movements = {
+	trigger = {
+		tyr_qing_industrial_reform_ai = yes
+		OR = {
+			has_law_or_variant = law_type:law_serfdom
+			tyr_qing_ai_domestic_emergency = yes
+		}
+		NOT = { has_law_or_variant = law_type:law_protected_speech }
+	}
+	effect = {
+		if = {
+			limit = { has_law_or_variant = law_type:law_serfdom }
+			every_political_movement = {
+				limit = {
+					is_being_suppressed = yes
+					is_insurrectionary = no
+					law_enactment_stance = { law = law_type:law_tenant_farmers value > neutral }
+				}
+				set_suppression = no
+			}
+		}
+		if = {
+			limit = {
+				has_law_or_variant = law_type:law_serfdom
+				authority >= {
+					value = 100
+					if = { limit = { tyr_qing_modernization_ai = yes } add = tyr_qing_ai_authority_reserve }
+				}
+				NOT = { has_variable = tyr_qing_ai_movements_review_cooldown }
+				NOT = { any_political_movement = { is_being_bolstered = yes } }
+			}
+			random_political_movement = {
+				limit = {
+					is_insurrectionary = no
+					is_being_suppressed = no
+					political_movement_support >= 0.05
+					law_enactment_stance = { law = law_type:law_tenant_farmers value > neutral }
+				}
+				set_bolstering = yes
+				root = { set_variable = { name = tyr_qing_ai_movements_review_cooldown value = yes months = 6 } }
+			}
+		}
+		else_if = {
+			limit = {
+				tyr_qing_ai_domestic_emergency = yes
+				authority >= {
+					value = 150
+					if = { limit = { tyr_qing_modernization_ai = yes } add = tyr_qing_ai_authority_reserve }
+				}
+				NOT = { has_variable = tyr_qing_ai_movements_review_cooldown }
+			}
+			random_political_movement = {
+				limit = {
+					is_insurrectionary = yes
+					is_being_suppressed = no
+					is_being_bolstered = no
+					political_movement_support >= 0.15
+					NOT = { law_enactment_stance = { law = law_type:law_tenant_farmers value > neutral } }
+				}
+				set_suppression = yes
+				root = { set_variable = { name = tyr_qing_ai_movements_review_cooldown value = yes months = 6 } }
+			}
 		}
 	}
 }
