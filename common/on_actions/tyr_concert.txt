@@ -1,0 +1,157 @@
+# The shared Concert entry and its map exist before players leave the lobby.
+on_game_started = {
+ 
+ on_actions = { tyr_concert_bootstrap_action  tyr_concert_startup_repair }
+}
+
+# Run directly in the lobby hand-off, before the first simulation tick.
+on_game_started_after_lobby = {
+ 
+ on_actions = { tyr_gw_startup_bridge  tyr_concert_startup_action }
+}
+on_monthly_pulse = {
+ on_actions = { tyr_concert_monthly_update  tyr_gw_recovery_check }
+}
+tyr_concert_monthly_update = {
+ effect = { tyr_concert_update = yes tyr_concert_ensure_entries = yes tyr_concert_sync_declarations = yes tyr_concert_coalition_monthly = yes tyr_concert_sync_all_wars = yes tyr_concert_refresh_ui = yes tyr_concert_introduce_great_powers = yes }
+}
+
+
+on_diplomatic_play_started = { on_actions = { tyr_concert_recognize_play  tyr_gw_play_created } }
+tyr_concert_recognize_play = {
+ trigger = {
+  scope:initiator = {
+   has_variable = tyr_concert_stage
+   var:tyr_concert_stage = 2
+   var:tyr_concert_target = scope:target
+  }
+ }
+ effect = {
+  save_scope_as = tyr_concert_new_play
+  save_scope_as = tyr_awg_grant_play
+  scope:initiator = { tyr_awg_setup_leaders = yes }
+  every_country = {
+   limit = { is_player = yes var:tyr_concert_coalition ?= scope:initiator NOT = { this = scope:initiator } NOT = { this = scope:target } }
+   tyr_awg_grant = yes
+  }
+  scope:initiator = {
+   set_variable = { name = tyr_concert_play value = scope:tyr_concert_new_play }
+   set_variable = { name = tyr_concert_stage value = 3 }
+   tyr_concert_notify = yes
+  }
+ }
+}
+
+on_diplo_play_war_start = { on_actions = { tyr_concert_war_changed tyr_awg_capture_initial_goals  tyr_gw_war_start_hook } }
+on_diplo_play_back_down = { on_actions = { tyr_concert_play_backed_down  tyr_gw_backdown_hook } }
+on_war_end = { on_actions = { tyr_concert_play_backed_down tyr_intervention_war_ended tyr_awg_cleanup  tyr_gw_war_end_hook } }
+on_peace_agreement_signed_war_leader = { on_actions = { tyr_concert_peace_cleanup  tyr_gw_capitulation_hook } }
+on_peace_agreement_signed_war_participant = { on_actions = { tyr_concert_peace_cleanup  tyr_gw_capitulation_hook } }
+tyr_concert_war_changed = { effect = { tyr_concert_sync_all_wars = yes } }
+tyr_concert_play_backed_down = {
+ effect = {
+  save_scope_as = tyr_concert_finished_play
+  every_country = {
+   limit = { var:tyr_concert_play ?= scope:tyr_concert_finished_play }
+   tyr_concert_disband = yes
+  }
+ }
+}
+tyr_concert_peace_cleanup = {
+ effect = {
+  if = {
+   limit = { has_variable = tyr_concert_coalition }
+   if = {
+    limit = {
+     trigger_if = {
+      limit = { exists = var:tyr_concert_coalition.var:tyr_concert_play }
+      NOT = { var:tyr_concert_coalition.var:tyr_concert_play = { tyr_concert_play_has_war_participant = { COUNTRY = root } } }
+     }
+     trigger_else = { always = yes }
+    }
+    remove_modifier = tyr_concert_coalition_war
+   }
+  }
+ }
+}
+
+on_yearly_pulse = { on_actions = { tyr_concert_guarantee_yearly_action } }
+tyr_concert_guarantee_yearly_action = { effect = { tyr_concert_guarantee_yearly = yes } }
+
+on_treaty_dissolved = { on_actions = { tyr_concert_treaty_changed } }
+on_treaty_article_removed = { on_actions = { tyr_concert_treaty_changed } }
+tyr_concert_treaty_changed = {
+ effect = { tyr_concert_sync_declarations = yes tyr_concert_coalition_monthly = yes }
+}
+
+tyr_intervention_war_ended = {
+ effect = {
+  save_scope_as = tyr_intervention_ended_play
+  every_country = {
+   limit = { var:tyr_intervention_play ?= scope:tyr_intervention_ended_play }
+   tyr_intervention_clear_notice = yes
+  }
+ }
+}
+
+
+# Remember initial/sway goals before they can be enforced or removed.
+tyr_awg_capture_initial_goals = {
+ effect = { save_scope_as = tyr_awg_grant_play every_country = { limit = { is_player = yes any_in_list = { variable = tyr_awg_eligible this = scope:tyr_awg_grant_play } } trigger_event = { id = tyr_concert.24 days = 1 popup = no } } }
+}
+on_wargoal_enforced = { on_actions = { tyr_awg_goal_enforced } }
+on_wargoal_enforced_by_timer = { on_actions = { tyr_awg_goal_enforced } }
+tyr_awg_goal_enforced = {
+ effect = {
+  scope:diplomatic_play ?= { save_scope_as = tyr_awg_grant_play }
+  if = {
+   limit = {
+    exists = scope:tyr_awg_grant_play
+    NOT = { scope:tyr_awg_grant_play = { var:tyr_awg_attack_leader ?= root } }
+    NOT = { scope:tyr_awg_grant_play = { var:tyr_awg_defense_leader ?= root } }
+   }
+   add_to_variable_list = { name = tyr_awg_used target = scope:tyr_awg_grant_play }
+  }
+ }
+}
+tyr_awg_cleanup = {
+ effect = {
+  save_scope_as = tyr_awg_finished
+  every_country = {
+   limit = { is_player = yes }
+   remove_from_variable_list = { name = tyr_awg_eligible target = scope:tyr_awg_finished }
+   remove_from_variable_list = { name = tyr_awg_used target = scope:tyr_awg_finished }
+   if = { limit = { var:tyr_awg_play ?= scope:tyr_awg_finished } remove_variable = tyr_awg_play remove_variable = tyr_awg_war remove_variable = awg_panel_open remove_variable = awg_selected_enemy remove_variable = awg_state_mode
+  remove_variable = tyr_awg_subject_mode
+  clear_variable_list = tyr_awg_subjects remove_variable = awg_confirm_pending remove_variable = awg_pending_type clear_variable_list = tyr_awg_states }
+  }
+ }
+}
+
+# Native hook: ROOT play, actor is the holder. Capture history before removal/enforcement.
+on_wargoal_added = { on_actions = { tyr_awg_goal_added } }
+tyr_awg_goal_added = { effect = { tyr_awg_record_goal_history = yes } }
+
+on_capitulation = { on_actions = { tyr_gw_capitulation_hook } }
+
+on_diplo_play_join_side = { on_actions = { tyr_gw_member_joined_hook } }
+
+on_acquired_technology = { on_actions = { tyr_gw_research_check } }
+
+on_monthly_pulse_country = { on_actions = { pc_conference_ai_monthly } }
+
+tyr_concert_bootstrap_action = { effect = { tyr_concert_ensure_entries = yes tyr_concert_bootstrap_map_entries = yes } }
+
+tyr_concert_startup_action = { effect = {
+  tyr_concert_update = yes
+  tyr_concert_ensure_entries = yes
+  tyr_concert_sync_declarations = yes
+  tyr_concert_coalition_monthly = yes
+  tyr_concert_sync_all_wars = yes
+  tyr_concert_refresh_ui = yes
+  tyr_concert_introduce_great_powers = yes
+ } }
+
+tyr_concert_startup_repair = {
+ effect = { random_country = { limit = { is_country_alive = yes } trigger_event = { id = tyr_concert.30 days = 1 popup = no } } }
+}

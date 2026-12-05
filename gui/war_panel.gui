@@ -1,0 +1,3120 @@
+# COPY-PASTED FOR NOW
+@panel_width_minus_20 = 520			# used to be 440
+@panel_width_minus_20_half = 260	# used to be 220
+@panel_width_minus_10 = 530			# used to be 450
+@panel_width = 540  				# used to be 460
+@panel_width_half = 270				# used to be 230
+@panel_width_half_minus_20 = 250
+@panel_width_plus_10 = 550  		# used to be 470
+@panel_width_plus_14 = 554			# used to be 474
+@panel_width_plus_14_half = 277		# used to be 237
+@panel_width_plus_20 = 560			# used to be 480
+@panel_width_plus_30 = 570			# used to be 490
+@panel_width_plus_70 = 610			# used to be 530
+
+types awg_types
+{
+	type awg_wargoal_button = widget {
+		size = { @panel_width 52 }
+		margin_top = 4
+ 
+		background = { using = entry_bg }
+ 
+		icon = {
+			size = { 40 40 }
+			parentanchor = left|vcenter
+			margin_left = 10
+			block "wargoal_icon" {
+				texture = "gfx/interface/icons/war_goals/humiliation.dds"
+			}
+		}
+ 
+		textbox = {
+			using = fontsize_large
+			autoresize = yes
+			max_width = 300
+			align = left|nobaseline
+			parentanchor = vcenter
+			margin_left = 60
+			block "wargoal_name" {
+				text = "AWG_UNNAMED"
+			}
+		}
+ 
+		button_standard = {
+			size = { 100 38 }
+			parentanchor = right|vcenter
+			margin_right = 10
+			block "wargoal_button_text" {
+				text = "AWG_ADD"
+			}
+			block "wargoal_click" {
+				onclick = ""
+				enabled = no
+			}
+			block "wargoal_tooltip" {
+				tooltip = ""
+			}
+		}
+	}
+ 
+	type awg_state_row = widget {
+		size = { @panel_width 44 }
+		margin_top = 3
+ 
+		background = { using = entry_bg }
+ 
+		textbox = {
+			using = fontsize_large
+			autoresize = yes
+			text = "tyr_awg_state_name"
+			alwaystransparent = no
+			align = left|nobaseline
+			parentanchor = vcenter
+			margin_left = 12
+			max_width = 340
+		}
+ 
+		button_standard = {
+			size = { 120 34 }
+			parentanchor = right|vcenter
+			margin_right = 10
+ 
+			# Button text changes based on mode
+			text = "AWG_CONFIRM_STATE"
+ 
+			onclick = "[GetScriptedGui('awg_confirm_state_wargoal').Execute( GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('target_state', State.MakeScope).End)]"
+			enabled = "[GetScriptedGui('awg_is_state_valid').IsValid( GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('target_state', State.MakeScope).End)]"
+			tooltip = "[GetScriptedGui('awg_confirm_state_wargoal').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('target_state', State.MakeScope).End)]"
+		}
+	}
+}
+
+types war_panel
+{
+	type war_panel = default_block_window_two_lines {
+		name = "war_panel"
+		
+		blockoverride "window_header_name"
+		{
+			raw_text = "#BOLD [WarPanel.GetWar.GetName]#!"
+		}
+		
+		blockoverride "window_header_name_line_two"
+		{
+			text = "WAR_PANEL_START_DATE_HEADER"
+		}
+
+		blockoverride "fixed_top" {
+			#TABS
+			tab_buttons = {
+				blockoverride "first_button"
+				{
+					text = "WAR_PANEL_OVERVIEW"
+				}
+				blockoverride "first_button_tooltip" {
+					tooltip = "WAR_PANEL_OVERVIEW"
+				}
+				blockoverride "first_button_click"
+				{
+					onclick = "[InformationPanel.SelectTab('default')]"
+					onclick = "[WarPanel.ToggleShowPeaceDeal]"
+				}
+				blockoverride "first_button_visibility"
+				{
+					visible = "[InformationPanel.IsTabSelected('default')]"
+				}
+				blockoverride "first_button_visibility_checked"
+				{
+					visible = "[Not( InformationPanel.IsTabSelected('default') )]"
+				}
+				blockoverride "first_button_selected"
+				{
+					text = "WAR_PANEL_OVERVIEW"
+				}
+				blockoverride "first_button_name" {
+					name = "tutorial_highlight_war_overview_tab"
+				}
+
+				blockoverride "second_button"
+				{
+					text = "WAR_PANEL_PEACE"
+				}
+				blockoverride "second_button_tooltip" {
+					tooltip = "WAR_PANEL_PEACE"
+				}
+				blockoverride "second_button_click"
+				{
+					onclick = "[InformationPanel.SelectTab('peace')]"
+					onclick = "[WarPanel.ToggleShowPeaceDeal]"
+				}
+				blockoverride "second_button_visibility"
+				{
+					visible = "[InformationPanel.IsTabSelected('peace')]"
+				}
+				blockoverride "second_button_visibility_checked"
+				{
+					visible = "[Not( InformationPanel.IsTabSelected('peace') )]"
+				}
+				blockoverride "second_button_selected"
+				{
+					text = "WAR_PANEL_PEACE"
+				}
+				blockoverride "second_button_name" {
+					name = "tutorial_highlight_peace_tab"
+				}
+			}
+		}
+		
+		
+		blockoverride "scrollarea_content"
+		{
+			flowcontainer = {
+				visible = "[And(InformationPanel.IsTabSelected('default'), GetScriptedGui('awg_is_panel_open').IsShown( GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('tyr_awg_view_war',WarPanel.GetWar.MakeScope).End))]"
+				using = default_content_fade
+				parentanchor = hcenter
+				direction = vertical
+				using = default_list_position
+			 
+				### HEADER with close button
+				widget = {
+					size = { @panel_width 48 }
+					parentanchor = hcenter
+			 
+					background = { using = entry_bg }
+			 
+					textbox = {
+						using = fontsize_xl
+						autoresize = yes
+						text = "ADD_WARGOAL_HEADER"
+						align = left|nobaseline
+						parentanchor = vcenter
+						margin_left = 20
+					}
+			 
+					button_standard = {
+						parentanchor = center|vcenter
+						margin_right = 10
+						size = { 125 30 }
+						text = "AWG_CLOSE"
+						tooltip = "AWG_CANCEL_TOOLTIP"
+						onclick = "[GetScriptedGui('awg_close_panel').Execute( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					}
+				}
+			 
+				### ═══════════════════════════════════════════════════════════════════
+				### STEP 1: SELECT ENEMY
+				### ═══════════════════════════════════════════════════════════════════
+				flowcontainer = {
+					visible = "[Not(GetScriptedGui('awg_has_selected_enemy').IsShown( GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+					direction = vertical
+					parentanchor = hcenter
+					margin_top = 10
+			 
+					default_header = {
+						blockoverride "text" {
+							text = "AWG_SELECT_ENEMY_HEADER"
+						}
+					}
+			 
+					# Attackers
+					dynamicgridbox = {
+						datacontext = "[WarPanel.AccessWar]"
+						datamodel = "[War.AccessAttackers]"
+			 
+						item = {
+							container = {
+								datacontext = "[WarParticipant.AccessCountry]"
+			 
+								button_standard = {
+									size = { @panel_width 50 }
+									parentanchor = hcenter
+									margin_top = 4
+									visible = "[Not(Country.IsLocalPlayer)]"
+									onclick = "[GetScriptedGui('awg_select_enemy').Execute( GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('target_country', Country.MakeScope).End)]"
+									enabled = "[GetScriptedGui('awg_select_enemy').IsValid( GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('target_country', Country.MakeScope).End)]"
+									tooltip = "[GetScriptedGui('awg_select_enemy').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('target_country', Country.MakeScope).End)]"
+									tooltipwidget = { FancyTooltip_Country = {} }
+			 
+									flowcontainer = {
+										parentanchor = vcenter
+										margin_left = 10
+										small_flag = {}
+										textbox = {
+											autoresize = yes
+											text = "[Country.GetNameNoFormatting]"
+											using = fontsize_large
+											parentanchor = vcenter
+											margin_left = 10
+										}
+									}
+								}
+							}
+						}
+					}
+			 
+					# Defenders
+					dynamicgridbox = {
+						datacontext = "[WarPanel.AccessWar]"
+						datamodel = "[War.AccessDefenders]"
+			 
+						item = {
+							container = {
+								datacontext = "[WarParticipant.AccessCountry]"
+			 
+								button_standard = {
+									size = { @panel_width 50 }
+									parentanchor = hcenter
+									margin_top = 4
+									visible = "[Not(Country.IsLocalPlayer)]"
+									onclick = "[GetScriptedGui('awg_select_enemy').Execute( GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('target_country', Country.MakeScope).End)]"
+									enabled = "[GetScriptedGui('awg_select_enemy').IsValid( GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('target_country', Country.MakeScope).End)]"
+									tooltip = "[GetScriptedGui('awg_select_enemy').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('target_country', Country.MakeScope).End)]"
+									tooltipwidget = { FancyTooltip_Country = {} }
+			 
+									flowcontainer = {
+										parentanchor = vcenter
+										margin_left = 10
+										small_flag = {}
+										textbox = {
+											autoresize = yes
+											text = "[Country.GetNameNoFormatting]"
+											using = fontsize_large
+											parentanchor = vcenter
+											margin_left = 10
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			 
+				### ═══════════════════════════════════════════════════════════════════
+				### STEP 2: SELECT WARGOAL TYPE (enemy selected, no state mode yet)
+				### ═══════════════════════════════════════════════════════════════════
+				flowcontainer = {
+					visible = "[And(And(GetScriptedGui('awg_has_selected_enemy').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End), Not(GetScriptedGui('awg_has_state_mode').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End))), Not(GetScriptedGui('awg_has_subject_mode').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)))]"
+					direction = vertical
+					parentanchor = hcenter
+					margin_top = 10
+			 
+					### Back button
+					widget = {
+						size = { @panel_width 40 }
+						parentanchor = hcenter
+						background = { using = entry_bg }
+			 
+						button_standard = {
+							parentanchor = left|vcenter
+							margin_left = 10
+							size = { 60 30 }
+							text = "AWG_BACK"
+							onclick = "[GetScriptedGui('awg_clear_selected_enemy').Execute( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						}
+			 
+						textbox = {
+							using = fontsize_large
+							autoresize = yes
+							text = "AWG_SELECT_TYPE"
+							align = center|nobaseline
+							parentanchor = center
+						}
+					}
+			 
+					### ── COUNTRY WARGOALS ────────────────────────────────────────────
+					default_header = {
+						blockoverride "text" { text = "AWG_COUNTRY_WARGOALS_HEADER" }
+					}
+			 
+					awg_wargoal_button = {
+					 blockoverride "wargoal_name" { text = "demand_war_reps" }
+					 blockoverride "wargoal_icon" { texture = "gfx/interface/icons/war_goals/war_reparations.dds" }
+					 blockoverride "wargoal_click" {
+					  onclick = "[GetScriptedGui('awg_add_war_reps').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					  enabled = "[GetScriptedGui('awg_add_war_reps').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					 }
+					 blockoverride "wargoal_tooltip" { tooltip = "[GetScriptedGui('awg_add_war_reps').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+					}
+			 
+					awg_wargoal_button = {
+						blockoverride "wargoal_name" { text = "demand_open_market" }
+						blockoverride "wargoal_icon" { texture = "gfx/interface/icons/war_goals/open_market.dds" }
+						blockoverride "wargoal_click" {
+							onclick = "[GetScriptedGui('awg_add_open_market').Execute( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							enabled = "[GetScriptedGui('awg_add_open_market').IsValid( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						}
+						blockoverride "wargoal_tooltip" { tooltip = "[GetScriptedGui('awg_add_open_market').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+					}
+			 
+					awg_wargoal_button = {
+						blockoverride "wargoal_name" { text = "demand_ban_slavery" }
+						blockoverride "wargoal_icon" { texture = "gfx/interface/icons/war_goals/ban_slavery.dds" }
+						blockoverride "wargoal_click" {
+							onclick = "[GetScriptedGui('awg_add_ban_slavery').Execute( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							enabled = "[GetScriptedGui('awg_add_ban_slavery').IsValid( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						}
+						blockoverride "wargoal_tooltip" { tooltip = "[GetScriptedGui('awg_add_ban_slavery').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+					}
+			 
+					awg_wargoal_button = {
+						blockoverride "wargoal_name" { text = "demand_iraqi_freedom" }
+						blockoverride "wargoal_icon" { texture = "gfx/interface/icons/war_goals/regime_change.dds" }
+						blockoverride "wargoal_click" {
+							onclick = "[GetScriptedGui('awg_add_regime_change').Execute( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							enabled = "[GetScriptedGui('awg_add_regime_change').IsValid( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						}
+						blockoverride "wargoal_tooltip" { tooltip = "[GetScriptedGui('awg_add_regime_change').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+					}
+			 
+					
+			 
+					awg_wargoal_button = {
+						blockoverride "wargoal_name" { text = "demand_standard_oil" }
+						blockoverride "wargoal_icon" { texture = "gfx/interface/icons/war_goals/foreign_investment_rights.dds" }
+						blockoverride "wargoal_click" {
+							onclick = "[GetScriptedGui('awg_add_investment_rights').Execute( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							enabled = "[GetScriptedGui('awg_add_investment_rights').IsValid( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						}
+						blockoverride "wargoal_tooltip" { tooltip = "[GetScriptedGui('awg_add_investment_rights').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+					}
+			 
+					awg_wargoal_button = {
+						blockoverride "wargoal_name" { text = "demand_humiliation" }
+						blockoverride "wargoal_icon" { texture = "gfx/interface/icons/war_goals/humiliation.dds" }
+						blockoverride "wargoal_click" {
+							onclick = "[GetScriptedGui('awg_add_humiliation').Execute( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							enabled = "[GetScriptedGui('awg_add_humiliation').IsValid( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						}
+						blockoverride "wargoal_tooltip" { tooltip = "[GetScriptedGui('awg_add_humiliation').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+					}
+			 
+					#awg_wargoal_button = {
+					#	blockoverride "wargoal_name" { text = "demand_dominion" }
+					#	blockoverride "wargoal_icon" { texture = "gfx/interface/icons/war_goals/make_dominion.dds" }
+					#	blockoverride "wargoal_click" {
+					#		onclick = "[GetScriptedGui('awg_add_dominion').Execute( GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('target_state', State.MakeScope).End)]"
+					#		enabled = "[GetScriptedGui('awg_add_dominion').IsValid( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					#	}
+					#	blockoverride "wargoal_tooltip" { tooltip = "[GetScriptedGui('awg_add_dominion').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+					#}
+			 
+					awg_wargoal_button = {
+					 blockoverride "wargoal_name" { text = "demand_protectorate2" }
+					 blockoverride "wargoal_icon" { texture = "gfx/interface/icons/war_goals/make_protectorate.dds" }
+					 blockoverride "wargoal_click" {
+					  onclick = "[GetScriptedGui('awg_add_protectorate').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					  enabled = "[GetScriptedGui('awg_add_protectorate').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					 }
+					 blockoverride "wargoal_tooltip" { tooltip = "[GetScriptedGui('awg_add_protectorate').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+					}
+			 
+
+                    awg_wargoal_button = {
+                        blockoverride "wargoal_name" { text = "tyr_awg_transfer_subject" }
+                        blockoverride "wargoal_icon" { texture = "gfx/interface/icons/war_goals/transfer_subject.dds" }
+                        blockoverride "wargoal_click" {
+                            onclick = "[GetScriptedGui('awg_set_mode_transfer_subject').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                            enabled = "[GetScriptedGui('awg_set_mode_transfer_subject').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                        }
+                        blockoverride "wargoal_tooltip" { tooltip = "[GetScriptedGui('awg_set_mode_transfer_subject').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+                        blockoverride "wargoal_button_text" { text = "AWG_SELECT" }
+                    }
+
+					### ── STATE WARGOALS (click to enter state selection) ─────────────
+					default_header = {
+						blockoverride "text" { text = "AWG_STATE_WARGOALS_HEADER" }
+					}
+			 
+					# Conquer — sets state mode 1
+					awg_wargoal_button = {
+						blockoverride "wargoal_name" { text = "demand_conquest" }
+						blockoverride "wargoal_icon" { texture = "gfx/interface/icons/diplomatic_action_icons/take_state.dds" }
+						blockoverride "wargoal_click" {
+							onclick = "[GetScriptedGui('awg_set_mode_conquest').Execute( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							enabled = "[GetScriptedGui('awg_can_add').IsValid( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						}
+						blockoverride "wargoal_tooltip" { tooltip = "[GetScriptedGui('awg_set_mode_conquest').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						blockoverride "wargoal_button_text" { text = "AWG_SELECT" }
+					}
+			 
+					# Return — sets state mode 2
+					awg_wargoal_button = {
+						blockoverride "wargoal_name" { text = "demand_return_claim" }
+						blockoverride "wargoal_icon" { texture = "gfx/interface/icons/war_goals/return_state.dds" }
+						blockoverride "wargoal_click" {
+							onclick = "[GetScriptedGui('awg_set_mode_return').Execute( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							enabled = "[GetScriptedGui('awg_can_add').IsValid( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						}
+						blockoverride "wargoal_tooltip" { tooltip = "[GetScriptedGui('awg_set_mode_return').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						blockoverride "wargoal_button_text" { text = "AWG_SELECT" }
+					}
+			 
+					# Treaty Port — sets state mode 3
+					awg_wargoal_button = {
+						blockoverride "wargoal_name" { text = "demand_treaty_port" }
+						blockoverride "wargoal_icon" { texture = "gfx/interface/icons/war_goals/take_treaty_port.dds" }
+						blockoverride "wargoal_click" {
+							onclick = "[GetScriptedGui('awg_set_mode_treaty_port').Execute( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+							enabled = "[GetScriptedGui('awg_can_add').IsValid( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						}
+						blockoverride "wargoal_tooltip" { tooltip = "[GetScriptedGui('awg_set_mode_treaty_port').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" }
+						blockoverride "wargoal_button_text" { text = "AWG_SELECT" }
+					}
+				}
+			 
+
+                # Actual hostile subjects in the selected enemy's complete hierarchy.
+                flowcontainer = {
+                    visible = "[GetScriptedGui('awg_has_subject_mode').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                    direction = vertical
+                    parentanchor = hcenter
+                    margin_top = 10
+                    button_standard = {
+                        size = { @panel_width 36 }
+                        text = "AWG_BACK"
+                        onclick = "[GetScriptedGui('awg_clear_subject_mode').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+                    }
+                    default_header = { blockoverride "text" { text = "tyr_awg_select_subject" } }
+                    dynamicgridbox = {
+                        datamodel = "[GetPlayer.MakeScope.GetList('tyr_awg_subjects')]"
+                        item = {
+                            button_standard = {
+                                datacontext = "[Scope.GetCountry]"
+                                size = { @panel_width 46 }
+                                margin_top = 4
+                                onclick = "[GetScriptedGui('awg_add_transfer_subject').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('target_country', Country.MakeScope).End)]"
+                                enabled = "[GetScriptedGui('awg_add_transfer_subject').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('target_country', Country.MakeScope).End)]"
+                                tooltip = "[GetScriptedGui('awg_add_transfer_subject').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('target_country', Country.MakeScope).End)]"
+                                flowcontainer = {
+                                    parentanchor = left|vcenter
+                                    margin_left = 10
+                                    small_flag = {}
+                                    textbox = { autoresize = yes max_width = 430 using = fontsize_large margin_left = 10 text = "[Country.GetNameNoFormatting]" }
+                                }
+                            }
+                        }
+                    }
+                }
+				### ═══════════════════════════════════════════════════════════════════
+				### STEP 3: SELECT STATE (state mode is set)
+				### ═══════════════════════════════════════════════════════════════════
+				flowcontainer = {
+					visible = "[GetScriptedGui('awg_has_state_mode').IsShown( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+					direction = vertical
+					parentanchor = hcenter
+					margin_top = 10
+			 
+					### Back button (returns to wargoal type selection)
+					widget = {
+						size = { @panel_width 40 }
+						parentanchor = hcenter
+						background = { using = entry_bg }
+			 
+						button_standard = {
+							parentanchor = left|vcenter
+							margin_left = 10
+							size = { 60 30 }
+							text = "AWG_BACK"
+							onclick = "[GetScriptedGui('awg_clear_state_mode').Execute( GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+						}
+			 
+						textbox = {
+							using = fontsize_large
+							autoresize = yes
+							text = "AWG_SELECT_STATE_HEADER"
+							align = center|nobaseline
+							parentanchor = center
+						}
+					}
+			 
+                    # A unique current-state representative for each selected family region.
+                    dynamicgridbox = {
+                        datamodel = "[GetPlayer.MakeScope.GetList('tyr_awg_states')]"
+                        item = { awg_state_row = { datacontext = "[Scope.GetState]" } }
+                    }
+                }
+                
+				widget = { size = { 1 20 } }
+			}
+			
+			flowcontainer = {
+				visible = "[And(InformationPanel.IsTabSelected('default'), Not(GetScriptedGui('awg_is_panel_open').IsShown( GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('tyr_awg_view_war',WarPanel.GetWar.MakeScope).End)))]"
+				using = default_content_fade
+				parentanchor = hcenter
+				direction = vertical
+
+				### THE 2 SIDES TOP INFO
+				flowcontainer = {
+					direction = vertical
+					parentanchor = hcenter
+					minimumsize = { @panel_width_plus_20 -1 }
+					maximumsize = { @panel_width_plus_20 -1 }
+					margin = { 10 0 }
+					margin_top = 10
+
+					background = {
+						fittype = start
+						texture = "gfx/interface/illustrations/diplomatic_plays/phase_countdown_to_war_big.dds"
+					}
+					
+					background = {	
+						using = light_bg
+						margin_right = -280
+						
+						modify_texture = {
+							texture = "gfx/interface/masks/fade_horizontal_left.dds"
+							spriteType = Corneredstretched
+							spriteborder = { 0 0 }
+							blend_mode = alphamultiply
+						}
+						modify_texture = {
+							texture = "gfx/interface/masks/fade_vertical_center.dds"
+							spriteType = Corneredstretched
+							spriteborder = { 0 0 }
+							blend_mode = alphamultiply
+						}
+					}
+					
+					background = {	
+						using = dark_area
+						margin_left = -280
+						
+						modify_texture = {
+							texture = "gfx/interface/masks/fade_horizontal_right.dds"
+							spriteType = Corneredstretched
+							spriteborder = { 0 0 }
+							blend_mode = alphamultiply
+						}
+						modify_texture = {
+							texture = "gfx/interface/masks/fade_vertical_center.dds"
+							spriteType = Corneredstretched
+							spriteborder = { 0 0 }
+							blend_mode = alphamultiply
+						}
+					}
+					
+					# divider
+					vertical_divider_stronger_full = { 
+						parentanchor = hcenter
+					}
+
+					# top info
+					container = {
+						minimumsize = { @panel_width -1 }
+						maximumsize = { @panel_width -1 }
+
+						# War icon + support
+						widget = {
+							size = { @panel_width 60 }
+							parentanchor = hcenter
+							datacontext = "[WarPanel.GetWar]"
+							
+							widget = {
+								parentanchor = hcenter
+								size = { 130 30 }
+								position = { -65 17 }
+
+								background = {
+									margin = { 5 3 }
+									using = fade_left_simple
+								}
+
+								textbox= {
+									datacontext = "[WarPanel.AccessWar]"
+									parentanchor = center
+									align = center|nobaseline
+									text = "WAR_SUPPORT_LEFT_SIDE"
+									tooltip = "WAR_PANEL_LEFT_LEADER_TOOLTIP"
+									autoresize = yes
+									using = fontsize_large
+								}
+							}
+
+							widget = {
+								parentanchor = hcenter
+								size = { 130 30 }
+								position = { 65 17 }
+
+								background = {
+									margin = { 5 3 }
+									using = fade_right_simple
+								}
+
+								textbox= {
+									datacontext = "[WarPanel.AccessWar]"
+									parentanchor = center
+									align = center|nobaseline
+									autoresize = yes
+									text = "WAR_SUPPORT_RIGHT_SIDE"
+									tooltip = "WAR_PANEL_RIGHT_LEADER_TOOLTIP"
+									using = fontsize_large
+								}
+							}
+							
+							icon = {
+								texture = "gfx/interface/outliner/war_button_icon.dds"
+								size = { 70 60 }
+								parentanchor = hcenter
+							}
+						}
+
+						### Left Side
+						war_participant_side = {
+							position = { 0 5 }
+							blockoverride "parentanchor" {
+								parentanchor = left
+							}
+
+							blockoverride "side_datacontext"
+							{
+								datacontext = "[WarPanel.GetWar]"
+							}
+
+							blockoverride "side_name" {
+								textbox = {
+									visible = "[WarPanel.GetLeftLeader.IsLocalPlayer]"
+									align = left|nobaseline
+									autoresize = yes
+									maximumsize = { 160 60 }
+									elide = right
+									multiline = yes
+									fontsize_min = 12
+									using = fontsize_xl
+									parentanchor = left
+									text = "FRONT_YOUR_SIDE"
+								}
+								textbox = {
+									visible = "[And(Not(WarPanel.GetLeftLeader.IsLocalPlayer), WarPanel.GetRightLeader.IsLocalPlayer)]"
+									align = left|nobaseline
+									autoresize = yes
+									maximumsize = { 160 60 }
+									elide = right
+									multiline = yes
+									fontsize_min = 12
+									using = fontsize_xl
+									parentanchor = left
+									text = "FRONT_ENEMY_SIDE"
+								}
+								textbox = {
+									visible = "[And(Not(WarPanel.GetLeftLeader.IsLocalPlayer), Not(WarPanel.GetRightLeader.IsLocalPlayer))]"
+									align = left|nobaseline
+									autoresize = yes
+									maximumsize = { 160 60 }
+									elide = right
+									multiline = yes
+									fontsize_min = 12
+									using = fontsize_xl
+									parentanchor = left
+									text = "FRONT_LEFT_ADJECTIVE_SIDE"
+								}
+							}
+
+							# Battalions
+							blockoverride "side_num_battalions" {
+
+								blockoverride "parentanchor" {
+									parentanchor = left|vcenter
+								}
+
+								textbox = {
+									text = "WAR_LEFT_SIDE_NUM_BATTALIONS"
+
+									tooltip = "WAR_LEFT_SIDE_NUM_BATTALIONS_TOOLTIP"
+									using = tooltip_ws
+
+									align = center|nobaseline
+									autoresize = yes
+								}
+							}
+
+							# Ships
+							blockoverride "side_num_ships" {
+
+								blockoverride "parentanchor" {
+									parentanchor = left|vcenter
+								}
+
+								textbox = {
+									text = "WAR_LEFT_SIDE_NUM_SHIPS"
+
+									tooltip = "WAR_LEFT_SIDE_NUM_SHIPS_TOOLTIP"
+									using = tooltip_ws
+
+									align = center|nobaseline
+									autoresize = yes
+								}
+							}
+
+							blockoverride "wounded" {
+								# Dead label + value
+								widget = {
+									size = { 250 20 }
+									parentanchor = left
+
+									background = {
+										margin = { 5 3 }
+										using = fade_right_simple
+									}
+
+									hbox = {
+										spacing = 5
+
+										textbox = {
+											align = left|nobaseline
+											autoresize = yes
+											raw_text = "[concept_wounded]:"
+										}
+
+										widget = {
+											layoutpolicy_horizontal = expanding
+											layoutpolicy_vertical = expanding
+										}
+
+										textbox = {
+											align = right|nobaseline
+											autoresize = yes
+											text = "WAR_LEFT_SIDE_WOUNDED_NUMBER"
+											tooltip = "[WarPanel.GetLeftWoundedBreakdown]"
+										}
+									}
+								}
+							}
+
+							blockoverride "dead" {
+								# Dead label + value
+								widget = {
+									size = { 250 20 }
+									parentanchor = left
+
+									background = {
+										margin = { 5 3 }
+										using = fade_right_simple
+									}
+
+									hbox = {
+										spacing = 5
+
+										textbox = {
+											align = left|nobaseline
+											autoresize = yes
+											raw_text = "[concept_dead]:"
+										}
+
+										widget = {
+											layoutpolicy_horizontal = expanding
+											layoutpolicy_vertical = expanding
+										}
+
+										textbox = {
+											align = right|nobaseline
+											autoresize = yes
+											text = "WAR_LEFT_SIDE_DEAD_NUMBER"
+											tooltip = "[WarPanel.GetLeftDeadBreakdown]"
+										}
+									}
+								}
+							}
+
+							blockoverride "cost_of_war" {
+								# Dead label + value
+								widget = {
+									size = { 250 20 }
+									parentanchor = left
+
+									background = {
+										margin = { 5 3 }
+										using = fade_right_simple
+									}
+
+									hbox = {
+										spacing = 5
+
+										textbox = {
+											align = left|nobaseline
+											autoresize = yes
+											text = "COST_OF_WAR"
+										}
+
+										widget = {
+											layoutpolicy_horizontal = expanding
+											layoutpolicy_vertical = expanding
+										}
+
+										textbox = {
+											align = right|nobaseline
+											autoresize = yes
+											text = "COST_OF_WAR_LEFT_SIDE_NUMBER"
+											tooltip = [WarPanel.GetLeftCostOfWarDesc]
+										}
+									}
+								}
+							}
+						}
+
+						### Right side
+						war_participant_side = {
+							position = { 0 5 }
+							blockoverride "parentanchor" {
+								parentanchor = right
+							}
+
+							blockoverride "side_datacontext" {
+								datacontext = "[WarPanel.GetWar]"
+							}
+
+							blockoverride "side_name" {
+								textbox = {
+									visible = "[WarPanel.GetRightLeader.IsLocalPlayer]"
+									align = left|nobaseline
+									autoresize = yes
+									maximumsize = { 160 60 }
+									elide = right
+									multiline = yes
+									fontsize_min = 12
+									using = fontsize_xl
+									parentanchor = right
+									text = "FRONT_YOUR_SIDE"
+								}
+								textbox = {
+									visible = "[And(Not(WarPanel.GetRightLeader.IsLocalPlayer), WarPanel.GetLeftLeader.IsLocalPlayer)]"
+									align = left|nobaseline
+									autoresize = yes
+									maximumsize = { 160 60 }
+									elide = right
+									multiline = yes
+									fontsize_min = 12
+									using = fontsize_xl
+									parentanchor = right
+									text = "FRONT_ENEMY_SIDE"
+								}
+								textbox = {
+									visible = "[And(Not(WarPanel.GetRightLeader.IsLocalPlayer), Not(WarPanel.GetLeftLeader.IsLocalPlayer))]"
+									align = left|nobaseline
+									autoresize = yes
+									maximumsize = { 160 60 }
+									elide = right
+									multiline = yes
+									fontsize_min = 12
+									using = fontsize_xl
+									parentanchor = right
+									text = "FRONT_RIGHT_ADJECTIVE_SIDE"
+								}
+							}
+
+							# Battalions
+							blockoverride "side_num_battalions" {
+
+								blockoverride "parentanchor" {
+									parentanchor = right|vcenter
+								}
+
+								textbox = {
+									datacontext = "[WarPanel.GetWar]"
+									text = "WAR_RIGHT_SIDE_NUM_BATTALIONS"
+
+									tooltip = "WAR_RIGHT_SIDE_NUM_BATTALIONS_TOOLTIP"
+									using = tooltip_ws
+
+									align = center|nobaseline
+									autoresize = yes
+								}
+							}
+
+							# Ships
+							blockoverride "side_num_ships" {
+
+								blockoverride "parentanchor" {
+									parentanchor = right|vcenter
+								}
+
+								textbox = {
+									datacontext = "[WarPanel.GetWar]"
+									text = "WAR_RIGHT_SIDE_NUM_SHIPS"
+
+									tooltip = "WAR_RIGHT_SIDE_NUM_SHIPS_TOOLTIP"
+									using = tooltip_ws
+
+									align = center|nobaseline
+									autoresize = yes
+								}
+							}
+
+							blockoverride "wounded" {
+								# Dead label + value
+								widget = {
+									size = { 250 20 }
+									parentanchor = right
+
+									background = {
+										margin = { 5 3 }
+										using = fade_right_simple
+									}
+
+									hbox = {
+										spacing = 5
+
+										textbox = {
+											align = left|nobaseline
+											autoresize = yes
+											raw_text = "[concept_wounded]:"
+										}
+
+										widget = {
+											layoutpolicy_horizontal = expanding
+											layoutpolicy_vertical = expanding
+										}
+
+										textbox = {
+											align = right|nobaseline
+											autoresize = yes
+											text = "WAR_RIGHT_SIDE_WOUNDED_NUMBER"
+											tooltip = "[WarPanel.GetRightWoundedBreakdown]"
+										}
+									}
+								}
+							}
+
+							blockoverride "dead" {
+								# Dead label + value
+								widget = {
+									size = { 250 20 }
+									parentanchor = right
+
+									background = {
+										margin = { 5 3 }
+										using = fade_right_simple
+									}
+
+									hbox = {
+										spacing = 5
+
+										textbox = {
+											align = left|nobaseline
+											autoresize = yes
+											raw_text = "[concept_dead]:"
+										}
+
+										widget = {
+											layoutpolicy_horizontal = expanding
+											layoutpolicy_vertical = expanding
+										}
+
+										textbox = {
+											align = right|nobaseline
+											autoresize = yes
+											text = "WAR_RIGHT_SIDE_DEAD_NUMBER"
+											tooltip = "[WarPanel.GetRightDeadBreakdown]"
+										}
+									}
+								}
+							}
+
+							blockoverride "cost_of_war" {
+								# Dead label + value
+								widget = {
+									size = { 250 20 }
+									parentanchor = right
+
+									background = {
+										margin = { 5 3 }
+										using = fade_right_simple
+									}
+
+									hbox = {
+										spacing = 5
+
+										textbox = {
+											align = left|nobaseline
+											autoresize = yes
+											text = "COST_OF_WAR"
+										}
+
+										widget = {
+											layoutpolicy_horizontal = expanding
+											layoutpolicy_vertical = expanding
+										}
+
+										textbox = {
+											align = right|nobaseline
+											autoresize = yes
+											text = "COST_OF_WAR_RIGHT_SIDE_NUMBER"
+											tooltip = [WarPanel.GetRightCostOfWarDesc]
+										}
+									}
+								}
+							}
+						}
+						
+					}
+					
+					# Present countries
+					container = {
+						minimumsize = { @panel_width -1 }
+						maximumsize = { @panel_width -1 }
+						
+						# Left
+						war_present_countries_side = {
+							parentanchor = left
+							
+							blockoverride "parentanchor_flag_and_text" {
+								parentanchor = left
+							}
+
+							blockoverride "datacontext" {
+								datacontext = "[WarPanel.GetLeftLeader]"
+							}
+
+							blockoverride "right_info" {
+								widget = {
+									size = { 140 65 }
+
+									background = {
+										visible = "[Not(WarPanel.GetLeftLeader.IsLocalPlayer)]"
+										using = entry_bg
+									}
+
+									flowcontainer = {
+										parentanchor = left|vcenter
+										direction = vertical
+
+										button = {
+											tooltip = "PANEL_MILITARY_ARMY_OVERVIEW_TOOLTIP"
+											using = default_button
+											parentanchor = left
+											visible = "[WarPanel.GetLeftLeader.IsLocalPlayer]"
+											size = { 140 25 }
+											onclick = "[InformationPanelBar.OpenMilitaryPanelTab('army')]"
+											using = fontsize_large
+
+											textbox = {
+												margin_left = 10
+												text = "WAR_LEADER_LEFT_NUM_BATTALIONS"
+												align = center|nobaseline
+												autoresize = yes
+												parentanchor = left
+												alpha = "[TransparentIfFalse(WarPanel.GetLeftLeader.IsMobilized)]"
+											}
+										}
+
+										button = {
+											using = default_button
+											parentanchor = left
+											visible = "[WarPanel.GetLeftLeader.IsLocalPlayer]"
+											size = { 140 25 }
+											onclick = "[InformationPanelBar.OpenMilitaryPanelTab('navy')]"
+											using = fontsize_large
+
+											tooltipwidget = {
+												RegularTooltip_CountryShips = {}
+											}
+
+											textbox = {
+												margin_left = 10
+												text = "WAR_LEADER_LEFT_NUM_SHIPS"
+												align = center|nobaseline
+												autoresize = yes
+												parentanchor = left
+											}
+										}
+
+										textbox = {
+											visible = "[Not(WarPanel.GetLeftLeader.IsLocalPlayer)]"
+											tooltip = "PANEL_MILITARY_ARMY_OVERVIEW_TOOLTIP"
+											datacontext = "[WarPanel.GetWar]"
+											margin_left = 10
+											parentanchor = left
+											text = "WAR_LEADER_LEFT_NUM_BATTALIONS"
+											align = center|nobaseline
+											autoresize = yes
+											alpha = "[TransparentIfFalse(WarPanel.GetLeftLeader.IsMobilized)]"
+										}
+
+										textbox = {
+											visible = "[Not(WarPanel.GetLeftLeader.IsLocalPlayer)]"
+											datacontext = "[WarPanel.GetWar]"
+											margin_left = 10
+											parentanchor = left
+											text = "WAR_LEADER_LEFT_NUM_SHIPS"
+											align = center|nobaseline
+											autoresize = yes
+
+											tooltipwidget = {
+												RegularTooltip_CountryShips = {}
+											}
+										}
+									}
+								}
+							}
+
+							blockoverride "header" {
+								textbox = {
+									visible = "[WarPanel.GetLeftLeader.IsLocalPlayer]"
+									text = "WAR_ALLIES"
+									align = left|nobaseline
+									autoresize = yes
+									maximumsize = { 240 60 }
+									elide = right
+									multiline = yes
+									fontsize_min = 12
+									using = fontsize_large
+								}
+								textbox = {
+									visible = "[And(Not(WarPanel.GetLeftLeader.IsLocalPlayer), WarPanel.GetRightLeader.IsLocalPlayer)]"
+									text = "WAR_ENEMIES"
+									align = left|nobaseline
+									autoresize = yes
+									maximumsize = { 240 60 }
+									elide = right
+									multiline = yes
+									fontsize_min = 12
+									using = fontsize_large
+								}
+								textbox = {
+									visible = "[And(Not(WarPanel.GetLeftLeader.IsLocalPlayer), Not(WarPanel.GetRightLeader.IsLocalPlayer))]"
+									datacontext = "[WarPanel.GetLeftLeader]"
+									text = "WAR_INITIATOR_ALLIES"
+									align = left|nobaseline
+									autoresize = yes
+									maximumsize = { 240 60 }
+									elide = right
+									multiline = yes
+									fontsize_min = 12
+									using = fontsize_large
+								}
+							}
+
+							blockoverride "parentanchor_allies" {
+								parentanchor = left
+							}
+
+							blockoverride "datamodel" {
+								datamodel = "[WarPanel.GetLeftWarParticipantsExcludingLeader]"
+							}
+
+							blockoverride "visibility_allies_empty_state" {
+								visible = "[LessThan_int32(GetDataModelSize(WarPanel.GetLeftWarParticipantsExcludingLeader), '(int32)1')]"
+							}
+						}
+
+						# Right
+						war_present_countries_side = {
+							parentanchor = right
+							
+							blockoverride "parentanchor" {
+								parentanchor = right
+							}
+
+							blockoverride "parentanchor_flag_and_text" {
+								parentanchor = right
+							}
+
+							blockoverride "datacontext" {
+								datacontext = "[WarPanel.GetRightLeader]"
+							}
+
+							blockoverride "left_info" {
+								widget = {
+									size = { 140 65 }
+
+									background = {
+										using = entry_bg
+									}
+
+									flowcontainer = {
+										parentanchor = vcenter
+										direction = vertical
+
+										textbox = {
+											tooltip = "PANEL_MILITARY_ARMY_OVERVIEW_TOOLTIP"
+											margin_left = 10
+											text = "WAR_LEADER_RIGHT_NUM_BATTALIONS"
+											align = center|nobaseline
+											autoresize = yes
+											alpha = "[TransparentIfFalse(WarPanel.GetRightLeader.IsMobilized)]"
+										}
+
+										textbox = {
+											margin_left = 10
+											text = "WAR_LEADER_RIGHT_NUM_SHIPS"
+											align = center|nobaseline
+											autoresize = yes
+
+											tooltipwidget = {
+												RegularTooltip_CountryShips = {}
+											}
+										}
+									}
+								}
+							}
+
+							blockoverride "header" {
+								textbox = {
+									visible = "[WarPanel.GetRightLeader.IsLocalPlayer]"
+									text = "WAR_ALLIES"
+									align = left|nobaseline
+									parentanchor = right
+									autoresize = yes
+									maximumsize = { 240 60 }
+									elide = right
+									multiline = yes
+									fontsize_min = 12
+									using = fontsize_large
+								}
+								textbox = {
+									visible = "[And(Not(WarPanel.GetRightLeader.IsLocalPlayer), WarPanel.GetLeftLeader.IsLocalPlayer)]"
+									text = "WAR_ENEMIES"
+									align = left|nobaseline
+									parentanchor = right
+									autoresize = yes
+									maximumsize = { 240 60 }
+									elide = right
+									multiline = yes
+									fontsize_min = 12
+									using = fontsize_large
+								}
+								textbox = {
+									visible = "[And(Not(WarPanel.GetRightLeader.IsLocalPlayer), Not(WarPanel.GetLeftLeader.IsLocalPlayer))]"
+									datacontext = "[WarPanel.GetRightLeader]"
+									text = "WAR_TARGET_ALLIES"
+									align = left|nobaseline
+									parentanchor = right
+									autoresize = yes
+									maximumsize = { 240 60 }
+									elide = right
+									multiline = yes
+									fontsize_min = 12
+									using = fontsize_large
+								}
+							}
+
+							blockoverride "parentanchor_war_leader_header" {
+								parentanchor = right
+							}
+
+							blockoverride "visibility_you_tag" {
+								visible = "[WarPanel.GetRightLeader.IsLocalPlayer]"
+							}
+
+							blockoverride "datamodel" {
+								datamodel = "[WarPanel.GetRightWarParticipantsExcludingLeader]"
+							}
+
+							blockoverride "parentanchor_allies" {
+								layoutanchor = topright
+								parentanchor = right
+							}
+
+							blockoverride "parentanchor_allies_empty_state" {
+								parentanchor = right
+							}
+
+							blockoverride "visibility_allies_empty_state" {
+								visible = "[LessThan_int32(GetDataModelSize(WarPanel.GetRightWarParticipantsExcludingLeader), '(int32)1')]"
+							}
+						}
+					}
+				}
+				
+
+				### STALEMATE COUNTDOWN
+				textbox = {
+					visible = "[WarPanel.GetWar.IsInStalemate]"
+					text = "WAR_PANEL_STALEMATE_COUNTDOWN"
+					tooltip = "WAR_PANEL_STALEMATE_COUNTDOWN_TOOLTIP"
+					autoresize = yes
+					multiline = yes
+					maximumsize = { @panel_width_minus_20 -1 }
+					align = center|nobaseline
+					parentanchor = hcenter
+					margin = { 0 10 }
+				}
+
+				### INVASIONS
+				flowcontainer = {
+					visible = "[Not(IsDataModelEmpty(WarPanel.AccessWar.GetInvasions))]"
+					spacing = 10
+					direction = vertical
+					parentanchor = hcenter
+					margin = { 0 10 }
+
+					datamodel = "[WarPanel.AccessWar.GetInvasions]"
+
+					item = {
+						invasion_list_item = {}
+					}
+				}
+
+				### BATTLES
+				default_header = {
+					blockoverride "text" {
+						text = "ACTIVE_BATTLES"
+					}
+					parentanchor = hcenter
+					visible = "[Not(IsDataModelEmpty(WarPanel.AccessWar.GetActiveBattles))]"
+				}
+
+				flowcontainer = {
+					spacing = 10
+					direction = vertical
+					parentanchor = hcenter
+					margin = { 0 10 }
+
+					datamodel = "[WarPanel.AccessWar.GetActiveBattles]"
+
+					item = {
+						battle_item = {}
+					}
+				}
+
+				section_header_button = {
+					blockoverride "left_text" {
+						text = "ACTIVE_FRONTS"
+					}
+
+					blockoverride "right_text" {
+						expand = {}
+						textbox = {
+							margin_right = 10
+							align = right|nobaseline
+							autoresize = yes
+							text = "[GetDataModelSize(WarPanel.AccessFronts)]"
+							using = fontsize_large
+						}
+					}
+
+					blockoverride "onclick" {
+						onclick = "[GetVariableSystem.Toggle('war_fronts_list')]"
+					}
+					
+					blockoverride "onclick_showmore" {
+						visible = "[GetVariableSystem.Exists('war_fronts_list')]"
+					}
+
+					blockoverride "onclick_showless" {
+						visible = "[Not(GetVariableSystem.Exists('war_fronts_list'))]"
+					}
+				}
+
+				flowcontainer = {
+					visible = "[Not(GetVariableSystem.Exists('war_fronts_list'))]"
+					parentanchor = hcenter
+					sort_button = {
+						size = { @panel_width_half 30 }
+						text = "concept_battalions"
+						onclick = "[WarPanel.SortFronts('total_number_of_units')]"
+					}
+					sort_button = {
+						size = { @panel_width_half 30 }
+						text = "MILITARY_FORMATION_LIST_PANEL_ADVANTAGE_HEADER"
+						onclick = "[WarPanel.SortFronts('advantage')]"
+					}
+				}
+
+				flowcontainer = {
+					visible = "[Not(GetVariableSystem.Exists('war_fronts_list'))]"
+					spacing = 10
+					direction = vertical
+					parentanchor = hcenter
+					margin_bottom = 10
+
+					datamodel = "[WarPanel.AccessFronts]"
+
+					item = {
+						front_list_item = {}
+					}
+
+					empty_state = {
+						blockoverride "visible" {
+							visible = "[IsDataModelEmpty(WarPanel.AccessFronts)]"
+						}
+						blockoverride "text" {
+							text = "NO_ACTIVE_FRONTS"
+						}
+					}
+				}
+
+				section_header_button = {
+					visible = "[Not(IsDataModelEmpty(WarPanel.AccessWar.GetEndedBattles))]"
+					blockoverride "left_text" {
+						text = "ENDED_BATTLES"
+					}
+
+					blockoverride "right_text" {
+						expand = {}
+						textbox = {
+							margin_right = 10
+							align = right|nobaseline
+							autoresize = yes
+							text = "[GetDataModelSize(WarPanel.AccessWar.GetEndedBattles)]"
+							using = fontsize_large
+						}
+					}
+
+					blockoverride "onclick" {
+						onclick = "[GetVariableSystem.Toggle('war_ended_battles_list')]"
+					}
+					
+					blockoverride "onclick_showmore" {
+						visible = "[GetVariableSystem.Exists('war_ended_battles_list')]"
+					}
+
+					blockoverride "onclick_showless" {
+						visible = "[Not(GetVariableSystem.Exists('war_ended_battles_list'))]"
+					}
+				}
+
+				flowcontainer = {
+					visible = "[Not(GetVariableSystem.Exists('war_ended_battles_list'))]"
+					direction = vertical
+					parentanchor = hcenter
+					margin_bottom = 10
+					spacing = 10
+
+					datamodel = "[WarPanel.AccessWar.GetEndedBattles]"
+
+					item = {
+						ended_battle_item = {}
+					}
+				}
+			}
+			
+			flowcontainer = {
+				visible = "[InformationPanel.IsTabSelected('peace')]"
+				using = default_content_fade
+				using = default_list_position
+				direction = vertical
+				spacing = 10
+				minimumsize = { @panel_width_plus_20 -1 }
+
+				widget = { size = { 0 0 } }
+
+				### CURRENT PEACE DEAL HEADER
+				default_header = {
+					parentanchor = hcenter
+					blockoverride "text" {
+						text = "WAR_PANEL_CURRENT_PEACE_DEAL"
+					}
+				}			
+
+				textbox = {
+					visible = "[Not(WarPanel.GetWar.HasActivePeaceDeal)]"
+					autoresize = yes
+					parentanchor = hcenter
+					using = fontsize_xxl
+					using = empty_state_text_properties
+					text = "WAR_PANEL_NO_CURRENT_PEACE_DEAL"
+				}	
+				
+				widget = { 
+					visible = "[Not(WarPanel.GetWar.HasActivePeaceDeal)]"
+					size = { 10 10 } 
+				}	
+
+				### PROPOSE PEACE DEAL HEADER
+				default_header = {
+					visible = "[Not(WarPanel.GetWar.HasActivePeaceDeal)]"
+					parentanchor = hcenter
+					blockoverride "text" {
+						text = "WAR_PANEL_PROPOSE_PEACE_DEAL"
+					}
+				}
+
+				flowcontainer = {
+					direction = vertical
+					parentanchor = hcenter
+					minimumsize = { @panel_width_minus_20 -1 }
+
+					using = entry_bg_fancy
+
+					flowcontainer = {
+						parentanchor = hcenter
+						direction = vertical
+						spacing = 5
+						margin = { 10 0 }
+						margin_bottom = 10
+
+						background = {
+							visible = "[WarPanel.GetWar.HasActivePeaceDeal]"
+							using = dark_area
+							using = frame_small_mask_top
+							alpha = 0.3
+						}
+
+						widget = {
+							visible = "[WarPanel.GetWar.HasActivePeaceDeal]"
+							size = { 100% 45 }
+							parentanchor = hcenter
+
+							background = {
+								using = fade_top_entry_header_colored
+								color = "[WarPanel.GetWar.GetCountryProposingPeace.GetMapColor]"
+							}
+
+							textbox = {
+								autoresize = yes
+								parentanchor = center
+								align = nobaseline
+								using = fontsize_large
+								text = "WAR_PANEL_CURRENT_PEACE_DEAL_PROPOSER"
+							}
+						}
+
+						textbox = {
+							visible = "[Or(WarPanel.GetWar.HasActiveWhitePeaceDeal, WarPanel.GetWar.HasProposedWhitePeaceDeal(GetPlayer))]"
+							autoresize = yes
+							parentanchor = hcenter
+							using = fontsize_large
+							text = "WAR_PANEL_WHITE_PEACE"
+							default_format = "#b"
+						}
+
+						widget = {
+							visible = "[Not(WarPanel.GetWar.HasActiveWhitePeaceDeal)]"
+							size = { 5 5 }
+						}
+
+						### PRESSED WARGOALS
+						textbox = {
+							autoresize = yes
+							parentanchor = hcenter
+							align = nobaseline
+							text = "PRESSED_WAR_GOALS"
+						}
+						
+						### PRESSED WARGOALS - No active peace deal
+						container = {
+							visible = "[Not(WarPanel.GetWar.HasActivePeaceDeal)]"
+							parentanchor = hcenter
+							minimumsize = { @panel_width_minus_20 -1 }
+							
+							### CENTER DIVIDER
+							vertical_divider = {
+								parentanchor = hcenter
+							}
+							
+							flowcontainer = {
+								parentanchor = hcenter
+								direction = vertical
+								spacing = 20
+								
+								### PRESSED WARGOALS
+								container = {
+									minimumsize = { @panel_width_minus_20 -1 }
+								
+									### ATTACKERS
+									flowcontainer = {
+										position = { 0 5 }
+										parentanchor = left
+										direction = vertical
+										datacontext = "[WarPanel.AccessWar]"
+										minimumsize = { @panel_width_half_minus_20 -1 }
+
+										empty_state = {
+											blockoverride "visible" {
+												visible = no
+												#does not work as we need to check for only pressed war goals - PRCAL-21770
+												#visible "[IsDataModelEmpty(WarPanel.AccessAttackersPotentialPressedWarGoals)]"
+											}
+											blockoverride "text" {
+												text = "NO_UNPRESSED_WAR_GOALS"
+											}
+											blockoverride "size" {
+												minimumsize = { @panel_width_half_minus_20 -1 }
+												maximumsize = { @panel_width_half_minus_20 -1 }
+											}
+											blockoverride "fontsize" {
+												using = fontsize_large
+											}
+										}
+
+										### PRESSED ATTACKER WAR GOALS - INACTIVE PEACE DEAL
+										peace_deal_war_goals_list = {
+											name = "attacker_wargoal_list"
+										}
+									}
+
+									### DEFENDERS
+									flowcontainer = {
+										position = { 0 5 }
+										parentanchor = right
+										direction = vertical
+										datacontext = "[WarPanel.AccessWar]"
+										minimumsize = { @panel_width_half_minus_20 -1 }
+
+										empty_state = {
+											blockoverride "visible" {
+												visible = no
+												#does not work as we need to check for only pressed war goals - PRCAL-21770
+												#visible "[IsDataModelEmpty(WarPanel.AccessDefendersPotentialPressedWarGoals)]"
+											}
+											blockoverride "text" {
+												text = "NO_PRESSED_WAR_GOALS"
+											}
+											blockoverride "size" {
+												minimumsize = { @panel_width_half_minus_20 -1 }
+												maximumsize = { @panel_width_half_minus_20 -1 }
+											}
+											blockoverride "fontsize" {
+												using = fontsize_large
+											}
+										}
+
+										### PRESSED DEFENDER WAR GOALS - INACTIVE PEACE DEAL
+										peace_deal_war_goals_list = {
+											name = "defender_wargoal_list"
+
+											blockoverride "war_goals_datamodel" {
+												datamodel = "[WarPanel.AccessDefendersWarGoals]"
+											}
+										}
+									}
+								}
+							}
+						}
+
+				
+						### PRESSED WARGOALS - Active peace deal
+						container = {
+							visible = "[WarPanel.GetWar.HasActivePeaceDeal]"
+							parentanchor = hcenter
+							minimumsize = { @panel_width_minus_20 -1 }
+							
+							### CENTER DIVIDER
+							vertical_divider = {
+								parentanchor = hcenter
+							}
+							
+							flowcontainer = {
+								parentanchor = hcenter
+								direction = vertical
+								spacing = 20
+								
+								### PRESSED WARGOALS
+								container = {
+									minimumsize = { @panel_width_minus_20 -1 }
+								
+									### ATTACKERS
+									flowcontainer = {
+										position = { 0 5 }
+										parentanchor = left
+										direction = vertical
+										datacontext = "[WarPanel.AccessWar]"
+										minimumsize = { @panel_width_half_minus_20 -1 }
+
+										empty_state = {
+											blockoverride "visible" {
+												visible = no
+												#does not work as we need to check for only pressed war goals - PRCAL-21770
+												#visible "[IsDataModelEmpty(WarPanel.AccessAttackersCurrentPressedWarGoals)]"
+											}
+											blockoverride "text" {
+												text = "NO_UNPRESSED_WAR_GOALS"
+											}
+											blockoverride "size" {
+												minimumsize = { @panel_width_half_minus_20 -1 }
+												maximumsize = { @panel_width_half_minus_20 -1 }
+											}
+											blockoverride "fontsize" {
+												using = fontsize_large
+											}
+										}
+
+										### PRESSED ATTACKER WAR GOALS - Active peace deal
+										peace_deal_war_goals_list = {
+											name = "attacker_wargoal_list"
+										}
+									}
+
+									### DEFENDERS
+									flowcontainer = {
+										position = { 0 5 }
+										parentanchor = right
+										direction = vertical
+										datacontext = "[WarPanel.AccessWar]"
+										minimumsize = { @panel_width_half_minus_20 -1 }
+
+										empty_state = {
+											blockoverride "visible" {
+												visible = no
+												#does not work as we need to check for only pressed war goals - PRCAL-21770
+												#visible "[IsDataModelEmpty(WarPanel.AccessDefendersCurrentPressedWarGoals)]"
+											}
+											blockoverride "text" {
+												text = "NO_PRESSED_WAR_GOALS"
+											}
+											blockoverride "size" {
+												minimumsize = { @panel_width_half_minus_20 -1 }
+												maximumsize = { @panel_width_half_minus_20 -1 }
+											}
+											blockoverride "fontsize" {
+												using = fontsize_large
+											}
+										}
+
+										### PRESSED DEFENDER WAR GOALS - Active peace deal
+										peace_deal_war_goals_list = {
+											name = "defender_wargoal_list"
+
+											blockoverride "war_goals_datamodel" {
+												datamodel = "[WarPanel.AccessDefendersWarGoals]"
+											}
+										}
+									}
+								}
+							}
+						}
+
+						### UNPRESSED WARGOALS
+						textbox = {
+							autoresize = yes
+							parentanchor = hcenter
+							align = nobaseline
+							text = "UNPRESSED_WAR_GOALS"
+						}
+						
+						### UNPRESSED WARGOALS - No active peace deal
+						container = {
+							visible = "[Not(WarPanel.GetWar.HasActivePeaceDeal)]"
+							parentanchor = hcenter
+							minimumsize = { @panel_width_minus_20 -1 }
+							
+							### CENTER DIVIDER
+							vertical_divider = {
+								parentanchor = hcenter
+							}
+							
+							flowcontainer = {
+								parentanchor = hcenter
+								direction = vertical
+								spacing = 20
+
+								container = {
+									minimumsize = { @panel_width_minus_20 -1 }
+								
+									### ATTACKERS
+									flowcontainer = {
+										position = { 0 5 }
+										parentanchor = left
+										direction = vertical
+										datacontext = "[WarPanel.AccessWar]"
+										minimumsize = { @panel_width_half_minus_20 -1 }
+										maximumsize = { @panel_width_half_minus_20 -1 }
+
+										empty_state = {
+											blockoverride "visible" {
+												visible = no
+												#does not work as we need to check for only unpressed war goals - PRCAL-21770
+												#visible "[IsDataModelEmpty(WarPanel.AccessAttackersPotentialUnpressedWarGoals)]"
+											}
+											blockoverride "text" {
+												text = "NO_UNPRESSED_WAR_GOALS"
+											}
+											blockoverride "size" {
+												minimumsize = { @panel_width_half_minus_20 -1 }
+												maximumsize = { @panel_width_half_minus_20 -1 }
+											}
+											blockoverride "fontsize" {
+												using = fontsize_large
+											}
+										}
+
+										### UNPRESSED ATTACKER WAR GOALS - Inactive peace deal
+										peace_deal_war_goals_list = {
+											name = "attacker_wargoal_list"
+
+											blockoverride "war_goals_datamodel" {
+												datamodel = "[WarPanel.AccessAttackersWarGoals]"
+												#datamodel = "[WarPanel.AccessAttackersCurrentUnpressedWarGoals]" - # todo PRCAL-21770
+											}
+
+											blockoverride "item_visibility" {
+												visible = "[Not(WarGoal.IsPressedInShownPeaceDeal(GetPlayer))]" # todo PRCAL-21770 - Remove this visible state
+											}
+										}
+									}
+
+									### DEFENDERS
+									flowcontainer = {
+										position = { 0 5 }
+										parentanchor = right
+										direction = vertical
+										datacontext = "[WarPanel.AccessWar]"
+										minimumsize = { @panel_width_half -1 }
+
+										empty_state = {
+											blockoverride "visible" {
+												visible = no
+												#does not work as we need to check for only unpressed war goals - PRCAL-21770
+												#visible "[IsDataModelEmpty(WarPanel.AccessDefendersPotentialUnpressedWarGoals)]"
+											}
+											blockoverride "text" {
+												text = "NO_UNPRESSED_WAR_GOALS"
+											}
+											blockoverride "size" {
+												minimumsize = { @panel_width_half -1 }
+												maximumsize = { @panel_width_half -1 }
+											}
+											blockoverride "fontsize" {
+												using = fontsize_large
+											}
+										}
+
+										### UNPRESSED DEFENDER WAR GOALS - Inactive peace deal
+										peace_deal_war_goals_list = {
+											name = "defender_wargoal_list"
+
+											blockoverride "war_goals_datamodel" {
+												datamodel = "[WarPanel.AccessDefendersWarGoals]"
+												#datamodel = "[WarPanel.AccessDefendersPotentialUnpressedWarGoals]" - # todo PRCAL-21770
+											}
+
+											blockoverride "item_visibility" {
+												visible = "[Not(WarGoal.IsPressedInShownPeaceDeal(GetPlayer))]" # todo PRCAL-21770 - Remove this visible state
+											}
+										}
+									}
+								}
+							}
+						}
+
+						### UNPRESSED WARGOALS - Active peace deal
+						container = {
+							visible = "[WarPanel.GetWar.HasActivePeaceDeal]"
+							parentanchor = hcenter
+							minimumsize = { @panel_width_minus_20 -1 }
+							
+							### CENTER DIVIDER
+							vertical_divider = {
+								parentanchor = hcenter
+							}
+							
+							flowcontainer = {
+								parentanchor = hcenter
+								direction = vertical
+								spacing = 20
+
+								container = {
+									minimumsize = { @panel_width_minus_20 -1 }
+								
+									### ATTACKERS
+									flowcontainer = {
+										position = { 0 5 }
+										parentanchor = left
+										direction = vertical
+										datacontext = "[WarPanel.AccessWar]"
+										minimumsize = { @panel_width_half_minus_20 -1 }
+										maximumsize = { @panel_width_half_minus_20 -1 }
+
+										empty_state = {
+											blockoverride "visible" {
+												visible = no
+												#does not work as we need to check for only unpressed war goals - PRCAL-21770
+												#visible "[IsDataModelEmpty(WarPanel.AccessAttackersCurrentUnpressedWarGoals)]"
+											}
+											blockoverride "text" {
+												text = "NO_UNPRESSED_WAR_GOALS"
+											}
+											blockoverride "size" {
+												minimumsize = { @panel_width_half_minus_20 -1 }
+												maximumsize = { @panel_width_half_minus_20 -1 }
+											}
+											blockoverride "fontsize" {
+												using = fontsize_large
+											}
+										}
+
+										### UNPRESSED ATTACKER WAR GOALS - Active peace deal
+										peace_deal_war_goals_list = {
+											name = "attacker_wargoal_list"
+
+											blockoverride "war_goals_datamodel" {
+												datamodel = "[WarPanel.AccessAttackersWarGoals]"
+												#datamodel = "[WarPanel.AccessAttackersCurrentUnpressedWarGoals]" - # todo PRCAL-21770
+											}
+
+											blockoverride "item_visibility" {
+												visible = "[Not(WarGoal.IsPressedInShownPeaceDeal(GetPlayer))]" # todo PRCAL-21770 - Remove this visible state
+											}
+										}
+									}
+
+									### DEFENDERS
+									flowcontainer = {
+										position = { 0 5 }
+										parentanchor = right
+										direction = vertical
+										datacontext = "[WarPanel.AccessWar]"
+										minimumsize = { @panel_width_half -1 }
+
+										empty_state = {
+											blockoverride "visible" {
+												visible = no
+												#does not work as we need to check for only unpressed war goals - PRCAL-21770
+												#visible "[IsDataModelEmpty(WarPanel.AccessDefendersCurrentUnpressedWarGoals)]"
+											}
+											blockoverride "text" {
+												text = "NO_UNPRESSED_WAR_GOALS"
+											}
+											blockoverride "size" {
+												minimumsize = { @panel_width_half -1 }
+												maximumsize = { @panel_width_half -1 }
+											}
+											blockoverride "fontsize" {
+												using = fontsize_large
+											}
+										}
+
+										### UNPRESSED DEFENDER WAR GOALS - Active peace deal
+										peace_deal_war_goals_list = {
+											name = "defender_wargoal_list"
+
+											blockoverride "war_goals_datamodel" {
+												datamodel = "[WarPanel.AccessDefendersWarGoals]"
+												#datamodel = "[WarPanel.AccessDefendersCurrentUnpressedWarGoals]" - # todo PRCAL-21770
+											}
+
+											blockoverride "item_visibility" {
+												visible = "[Not(WarGoal.IsPressedInShownPeaceDeal(GetPlayer))]" # todo PRCAL-21770 - Remove this visible state
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+
+					flowcontainer = {
+						visible = "[And(WarPanel.GetWar.HasActivePeaceDeal, WarPanel.GetWar.MustRatifyPeaceDeal( GetPlayer.Self ))]"
+						parentanchor = hcenter
+						direction = vertical
+						minimumsize = { @panel_width_minus_10 -1 }
+						margin = { 10 10 }
+						spacing = 10
+						datacontext = "[WarPanel.GetWar]"
+
+						background = {
+							using = dark_area
+							alpha = 0.5
+						}
+
+						textbox = {
+							parentanchor = hcenter
+							autoresize = yes
+							align = nobaseline
+							text = "DO_COUNTRY_ACCEPT_THIS_PEACE_DEAL"
+						}
+
+						flowcontainer = {
+							parentanchor = hcenter
+							spacing = 10
+
+							flowcontainer = {
+								direction = vertical
+
+								button = {
+									visible = "[War.WouldAcceptActivePeaceDeal( GetPlayer.Self )]"
+									size = { 250 50 }
+									using = default_button_action
+									onclick = "[Execute( War.ToggleAcceptPeace( GetPlayer.Self ) )]"
+									using = tooltip_above
+									tooltip = "REJECTING_PEACE_DEAL_TOOLTIP"
+
+									flowcontainer = {
+										parentanchor = vcenter
+										spacing = 7
+										position = { 15 0 }
+
+										icon = {
+											size = { 30 30 }
+											texture = "gfx/interface/icons/generic_icons/disapproval_icon.dds"
+										}
+
+									}
+
+									textbox = {
+										parentanchor = center
+										using = fontsize_large
+										autoresize = yes
+										align = nobaseline
+										text = "REJECT"
+									}
+								}
+
+								widget = {
+									visible = "[Not(War.WouldAcceptActivePeaceDeal( GetPlayer.Self ))]"
+									size = { 250 50 }
+									using = tooltip_above
+									tooltip = "CURRENTLY_REJECTING_PEACE_DEAL_TOOLTIP"
+
+									background = {
+										using = paper_bg
+									}
+
+									flowcontainer = {
+										parentanchor = vcenter
+										spacing = 7
+										position = { 15 0 }
+
+										icon = {
+											size = { 30 30 }
+											texture = "gfx/interface/icons/generic_icons/disapproval_icon.dds"
+										}
+									}
+
+									textbox = {
+										parentanchor = center
+										using = fontsize_large
+										autoresize = yes
+										align = nobaseline
+										text = "REJECT"
+									}
+
+									icon = {
+										using = highlighted_square_selection
+									}
+								}
+							}
+
+							flowcontainer = {
+								direction = vertical
+
+								button = {
+									visible = "[Not(War.WouldAcceptActivePeaceDeal( GetPlayer.Self ))]"
+									size = { 250 50 }
+									using = default_button_action
+									onclick = "[Execute( War.ToggleAcceptPeace( GetPlayer.Self ) )]"
+									tooltip = "ACCEPTING_PEACE_DEAL_TOOLTIP"
+
+									flowcontainer = {
+										parentanchor = vcenter
+										spacing = 7
+										position = { 15 0 }
+
+										icon = {
+											size = { 30 30 }
+											texture = "gfx/interface/icons/generic_icons/approval_icon.dds"
+										}
+									}
+
+									textbox = {
+										parentanchor = center
+										using = fontsize_large
+										autoresize = yes
+										align = nobaseline
+										text = "ACCEPT"
+									}
+								}
+
+								widget = {
+									visible = "[War.WouldAcceptActivePeaceDeal( GetPlayer.Self )]"
+									size = { 250 50 }
+									tooltip = "CURRENTLY_ACCEPTING_PEACE_DEAL_TOOLTIP"
+
+									background = {
+										using = paper_bg
+									}
+
+									flowcontainer = {
+										parentanchor = vcenter
+										spacing = 7
+										position = { 15 0 }
+
+										icon = {
+											size = { 30 30 }
+											texture = "gfx/interface/icons/generic_icons/approval_icon.dds"
+										}
+									}
+
+									textbox = {
+										parentanchor = center
+										using = fontsize_large
+										autoresize = yes
+										align = nobaseline
+										text = "ACCEPT"
+									}
+
+									icon = {
+										using = highlighted_square_selection
+									}
+								}
+							}
+						}
+
+						textbox = {
+							parentanchor = hcenter
+							autoresize = yes
+							align = nobaseline
+							text = "DAYS_UNTIL_PEACE_DEAL_FAILS"
+						}
+					}	
+				}
+				
+				### NEGOTIATORS
+				container = {
+					parentanchor = hcenter
+					datacontext = "[WarPanel.AccessWar]"
+					minimumsize = { @panel_width -1 }
+					
+					flowcontainer = {
+						name = "attacker_list"
+						position = { 5 0 }
+						parentanchor = left
+						datamodel = "[War.AccessAttackers]"
+						direction = vertical
+						spacing = 5
+						margin_bottom = 10
+
+						item = {
+							war_participant_item = {
+								visible = "[WarParticipant.IsPeaceNegotiator]"
+							}
+						}
+					}
+
+					vertical_divider = {
+						parentanchor = center
+					}
+
+					flowcontainer = {
+						name = "defender_list"
+						position = { -5 0 }
+						parentanchor = right
+						datamodel = "[War.AccessDefenders]"
+						direction = vertical
+						spacing = 5
+						margin_bottom = 10
+
+						item = {
+							war_participant_item = {
+								visible = "[WarParticipant.IsPeaceNegotiator]"
+							}
+						}
+					}
+				}				
+
+				section_header_button = {
+					#visible = "[And(Not(IsDataModelEmpty( War.AccessAttackers )), Not(IsDataModelEmpty( War.AccessDefenders )))]"
+					
+					blockoverride "left_text" {
+						text = "NON_NEGOTIATORS"
+					}
+					
+					blockoverride "onclick" {
+						onclick = "[GetVariableSystem.Toggle('non-negotiators')]"
+					}
+					
+					blockoverride "onclick_showmore" {
+						visible = "[Not(GetVariableSystem.Exists('non-negotiators'))]"
+					}
+
+					blockoverride "onclick_showless" {
+						visible = "[GetVariableSystem.Exists('non-negotiators')]"
+					}
+				}
+
+				### NON-NEGOTIATORS
+				container = {
+					visible = "[GetVariableSystem.Exists('non-negotiators')]"
+					datacontext = "[WarPanel.AccessWar]"
+					minimumsize = { @panel_width_plus_20 -1 }
+					
+					flowcontainer = {
+						name = "attacker_list"
+						position = { 10 0 }
+						parentanchor = left
+						datamodel = "[War.AccessAttackers]"
+						direction = vertical
+						spacing = 5
+						margin_bottom = 10
+
+						item = {
+							war_participant_item = {
+								visible = "[Not(WarParticipant.IsPeaceNegotiator)]"
+							}
+						}
+					}
+					flowcontainer = {
+						name = "defender_list"
+						position = { -10 0 }
+						parentanchor = right
+						datamodel = "[War.AccessDefenders]"
+						direction = vertical
+						spacing = 5
+						margin_bottom = 10
+
+						item = {
+							war_participant_item = {
+								visible = "[Not(WarParticipant.IsPeaceNegotiator)]"
+							}
+						}
+					}
+				}				
+			}
+		}
+		
+		### FIXED BOTTOM AREA
+		blockoverride "fixed_bottom"
+		{
+			divider_decorative = {
+				blockoverride "size" {
+					size =  { @panel_width_plus_20 6 }
+				}
+			}
+
+			fixed_bottom_spacer = {}
+			
+			flowcontainer = {
+				direction = vertical
+				visible = "[InformationPanel.IsTabSelected('peace')]"										
+				
+				### PROPOSE PEACE
+				widget = {
+					size = { 535 60 }
+					visible = "[WarPanel.GetWar.IsWarLeader( GetPlayer.Self )]"
+					tooltip = "WAR_PANEL_PROPOSE_PEACE_TOOLTIP"
+					
+					button = {
+						using = default_button
+						text = "WAR_PANEL_PROPOSE_PEACE"
+						size = { 520 50 }
+						parentanchor = center
+						using = fontsize_large
+						onclick = "[Execute( WarPanel.GetWar.ProposePeaceDeal( GetPlayer.Self ) )]"
+						enabled = "[IsValid( WarPanel.GetWar.ProposePeaceDeal( GetPlayer ))]"
+					}
+					checkbutton = {
+						size = { 60 60 }
+						alwaystransparent = yes
+						parentanchor = vcenter
+						texture = "gfx/interface/buttons/button_icons/thumbsupdown.dds"
+						framesize = { 116 116 }
+						checked = "[WarPanel.GetWar.WouldProposedPeaceDealBeAccepted( GetPlayer.Self ) ]"
+					}					
+				}	
+
+				### WHITE PEACE
+				widget = {
+					size = { 535 60 }
+					visible = "[WarPanel.GetWar.IsWarLeader( GetPlayer.Self )]"
+					tooltip = "WAR_PANEL_SET_WHITE_PEACE_TOOLTIP"
+					
+					button = {
+						using = default_button
+						text = "WAR_PANEL_SET_WHITE_PEACE"
+						size = { 520 50 }
+						parentanchor = center
+						using = fontsize_large
+						onclick = "[Execute( WarPanel.GetWar.SetWhitePeace( GetPlayer.Self ) )]"
+						enabled = "[IsValid( WarPanel.GetWar.SetWhitePeace( GetPlayer.Self ) )]"
+					}
+					checkbutton = {
+						size = { 60 60 }
+						alwaystransparent = yes
+						parentanchor = vcenter
+						texture = "gfx/interface/buttons/button_icons/thumbsupdown.dds"
+						framesize = { 116 116 }
+						checked = "[WarPanel.GetWar.WouldWhitePeaceDealBeAccepted]"
+					}					
+				}					
+				
+				### CAPITULATE
+				widget = {
+					size = { 535 60 }
+					visible = "[WarPanel.GetWar.IsParticipant( GetPlayer.Self )]"
+					tooltip = "WAR_PANEL_CAPITULATE_TOOLTIP"
+					
+					button = {
+						using = default_button
+						text = "WAR_PANEL_CAPITULATE"
+						size = { 520 50 }
+						parentanchor = center
+						using = fontsize_large
+						onclick = "[PopupManager.AskConfirmation( WarPanel.GetWar.Capitulate( GetPlayer.Self ) )]"
+						enabled = "[IsValid( WarPanel.GetWar.Capitulate( GetPlayer.Self ) )]"
+					}
+					icon = {
+						size = { 60 60 }
+						texture = "gfx/interface/backgrounds/round_button_bg.dds"
+						alwaystransparent = yes
+						parentanchor = vcenter
+						
+						icon = {
+							texture = "gfx/interface/icons/generic_icons/capitulate.dds"
+							size = { 45 45 }
+							alwaystransparent = yes
+							parentanchor = center
+						}
+					}
+				}
+							
+			}
+				widget = {
+					size = { 535 60 }
+					visible = "[And(InformationPanel.IsTabSelected('default'), Not(GetScriptedGui('awg_is_panel_open').IsShown( GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('tyr_awg_view_war',WarPanel.GetWar.MakeScope).End)))]"
+					
+					button = {
+						using = default_button
+						datacontext = "[WarPanel.AccessWar]"
+						name = "tyr_awg_open_button"
+						text = "AWG_OPEN_BUTTON"
+						size = { 520 50 }
+						parentanchor = center
+						using = fontsize_large
+						onclick = "[GetScriptedGui('awg_open_panel').Execute( GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('tyr_awg_war',War.MakeScope).End)]"
+						enabled = "[GetScriptedGui('awg_open_panel').IsValid( GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('tyr_awg_war',War.MakeScope).End)]"
+						tooltip = "[GetScriptedGui('awg_open_panel').BuildTooltip(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('tyr_awg_war',War.MakeScope).End)]"
+					}
+				 
+					icon = {
+						size = { 60 60 }
+						texture = "gfx/interface/backgrounds/round_button_bg.dds"
+						alwaystransparent = yes
+						parentanchor = vcenter
+				 
+						icon = {
+							texture = "gfx/interface/icons/generic_icons/add_wargoal.dds"
+							size = { 45 45 }
+							alwaystransparent = yes
+							parentanchor = center
+						}
+					}
+				}
+			widget = { size = { 1 10 }}
+		}
+	}
+
+	type peace_deal_war_goals_list = dynamicgridbox {
+		using = default_list_position
+		name = "attacker_wargoal_list"
+
+		block "war_goals_datamodel" {
+			datamodel = "[WarPanel.AccessAttackersWarGoals]"
+		}
+
+		item = {
+			container = {
+				block "item_visibility" {
+					visible = "[WarGoal.IsPressedInShownPeaceDeal(GetPlayer)]" # todo PRCAL-21770 - Remove this visible state
+				}
+
+				datacontext = "[WarGoalPanelPair.AccessWarGoal]"
+
+				wargoal_item = {
+					visible = "[Not(WarGoal.HoldsArticle)]"
+				}
+
+				wargoal_item = {
+					visible = "[WarGoal.HoldsArticle]"
+
+					blockoverride "war_goal_tooltip" {
+						tooltipwidget = {
+							FancyTooltip_WarGoalArticle = {
+								datacontext = "[WarGoal.GetArticleDraft]"
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	### WAR PARTICIPANT ITEM
+	type war_participant_item = container {
+		datacontext = "[WarParticipant.AccessCountry]"
+		minimumsize = { @panel_width_minus_20_half 115 }
+		
+		background = {
+			using = entry_bg_simple
+		}
+
+		flowcontainer = {
+			direction = vertical
+			position = { 10 10 }
+			
+			flowcontainer = {
+				margin_left = 4
+				small_flag = {
+					mobilization_icon_flag = {}
+				}
+			}
+			
+			widget = { size = { 5 5 }}
+
+			textbox = {
+				margin_top = 5
+				autoresize = yes
+				raw_text = "#variable @battalions![Country.GetBattalions|0]#! "
+				align = center|nobaseline
+				alpha = "[TransparentIfZero_int32(Country.GetBattalions)]"
+				tooltip = "PANEL_MILITARY_ARMY_CURRENT_BATTALIONS_TOOLTIP"
+			}
+			textbox = {
+				autoresize = yes
+				raw_text = "#variable @ships![Country.GetNumShips|0]#!"
+				align = center|nobaseline
+				alpha = "[TransparentIfZero_int32(Country.GetNumShips)]"
+
+				tooltipwidget = {
+					RegularTooltip_CountryShips = {}
+				}
+			}
+		}
+
+		flowcontainer = {
+			direction = vertical
+			parentanchor = vcenter|right
+			margin = { 0 5 }
+			spacing = 2
+
+			### peace acceptance - active peace deal
+			flowcontainer = {
+				visible = "[And(War.HasActivePeaceDeal,WarParticipant.MustRatifyPeaceDeal)]"
+				tooltip = "[War.GetActivePeaceDealAcceptanceTooltip(WarParticipant.GetCountry)]"
+				parentanchor = right
+				margin_right = 10
+				minimumsize = { -1 32 }
+
+				icon = {
+					visible = "[WarParticipant.WouldAcceptActivePeaceDeal]"									
+					size = { 25 25 }
+					texture = "gfx/interface/icons/generic_icons/approval_icon.dds"
+					parentanchor = vcenter
+				}
+
+				icon = {
+					visible = "[Not(WarParticipant.WouldAcceptActivePeaceDeal)]"
+					parentanchor = vcenter
+					size = { 25 25 }
+					texture = "gfx/interface/icons/generic_icons/disapproval_icon.dds"
+				}
+
+				textbox = {
+					visible = "[Not(Country.IsPlayer)]"
+					parentanchor = vcenter
+					autoresize = yes
+					align = nobaseline
+					margin_left = 7
+					using = fontsize_large
+					raw_text = "#variable [War.GetActivePeaceDealAcceptanceScore(WarParticipant.GetCountry)|+=0]#!"
+				}
+				
+				### hooman players (can be swayed by chocolate)
+				textbox = {
+					visible = "[And(Country.IsPlayer, GameHasMultiplePlayers)]"
+					parentanchor = vcenter
+					align = nobaseline
+					autoresize = yes
+					default_format = "#title"
+					margin_left = 7
+					text = "[Country.GetPlayer.GetName]"
+				}
+
+				### hooman players (can be swayed by chocolate)
+				textbox = {
+					visible = "[And(Country.IsPlayer, Not(GameHasMultiplePlayers))]"
+					parentanchor = vcenter
+					align = nobaseline
+					autoresize = yes
+					default_format = "#title"
+					margin_left = 7
+					text = "FE_PLAYER"
+				}
+			}
+			
+			### peace acceptance - proposed peace deal
+			flowcontainer = {
+				visible = "[And(Not(WarParticipant.GetCountry.IsLocalPlayer),And(Not(War.HasActivePeaceDeal),WarParticipant.IsPeaceNegotiator))]"
+				tooltip = "[War.GetProposedPeaceDealAcceptanceTooltip(WarParticipant.GetCountry,GetPlayer)]"
+				parentanchor = right
+				margin_right = 10
+				minimumsize = { -1 32 }
+			
+				icon = {
+					visible = "[WarParticipant.WouldAcceptProposedPeaceDeal(GetPlayer)]"									
+					size = { 25 25 }
+					texture = "gfx/interface/icons/generic_icons/approval_icon.dds"
+					parentanchor = vcenter
+				}
+
+				icon = {
+					visible = "[Not(WarParticipant.WouldAcceptProposedPeaceDeal(GetPlayer))]"
+					size = { 25 25 }
+					texture = "gfx/interface/icons/generic_icons/disapproval_icon.dds"
+					parentanchor = vcenter
+				}
+
+				textbox = {
+					raw_text = "#variable [War.GetProposedPeaceDealAcceptanceScore(WarParticipant.GetCountry, GetPlayer)|+=0]#!"
+					visible = "[Not(Country.IsPlayer)]"
+					autoresize = yes
+					align = left|nobaseline
+					parentanchor = vcenter
+					margin_left = 7
+					using = fontsize_large
+				}
+				
+				### hooman players (can be swayed by chocolate)
+				textbox = {
+					text = FE_PLAYER
+					visible = "[Country.IsPlayer]"
+					align = left|nobaseline
+					parentanchor = vcenter
+					autoresize = yes
+					default_format = "#title"
+					margin_left = 7
+				}
+			}
+
+			widget = {
+				size = { 32 32 }
+				visible = "[Not(And(WarParticipant.IsPeaceNegotiator,War.AllowsNegotiatedPeace))]"
+			}
+				
+
+			### war support
+			textbox = {
+				raw_text = "[concept_war_support]: #[War.GetWarSupportColored(Country.Self)] [War.GetWarSupport(Country.Self)|0]%#!"
+				autoresize = yes
+				align = right|nobaseline
+				tooltip = "WAR_PANEL_PARTICIPANT_TOOLTIP"
+				parentanchor = right
+				margin_right = 10
+			}
+
+			### capitulation desire
+			textbox = {
+				visible = "[Not(Country.IsPlayer)]"
+				raw_text = "[concept_capitulation_desire]: #variable [War.GetCapitulationDesire(Country.Self)|+=0]#!"
+				autoresize = yes
+				align = right|nobaseline
+				tooltip = "[War.GetCapitulationDesireDesc(Country.Self)]"
+				parentanchor = right
+				margin_right = 10
+			}
+
+			### capitulation desire - human
+			textbox = {
+				visible = "[Country.IsPlayer]"
+				raw_text = "[concept_capitulation_desire]: Player"
+				autoresize = yes
+				align = right|nobaseline
+				parentanchor = right
+				margin_right = 10
+			}
+
+			### Casualties
+			textbox = {
+				alpha = "[TransparentIfZero_int64(WarParticipant.GetNumDead)]"
+				text = "WAR_PANEL_PARTICIPANT_DEAD"
+				autoresize = yes
+				align = right|nobaseline
+				tooltip = "WAR_PANEL_PARTICIPANT_DEAD_TOOLTIP"
+				parentanchor = right
+				margin_right = 10
+			}
+
+			### Wounded
+			textbox = {
+				alpha = "[TransparentIfZero_int64(WarParticipant.GetNumWounded)]"
+				text = "WAR_PANEL_PARTICIPANT_WOUNDED"
+				autoresize = yes
+				align = right|nobaseline
+				tooltip = "WAR_PANEL_PARTICIPANT_WOUNDED_TOOLTIP"
+				parentanchor = right
+				margin_right = 10
+			}
+		}
+	}
+
+	type war_participant_side = flowcontainer {
+		minimumsize = { @panel_width_half -1 }
+		maximumsize = { @panel_width_half -1 }
+		direction = vertical
+		spacing = 2
+		margin = { 10 10 }
+
+		block "side_datacontext" {
+		}
+
+		block "parentanchor" {
+		}
+
+		# Identity of side
+		block "side_name" {
+		}
+
+		# War Units
+		widget = { size = { 1 10 }}
+		flowcontainer = {
+			spacing = 8
+			block "parentanchor" {
+			}
+
+			block "side_num_battalions" {
+			}
+		}
+
+		widget = { size = { 1 5 }}
+
+		# Ships
+		flowcontainer = {
+			spacing = 8
+			block "parentanchor" {
+			}
+			
+			block "side_num_ships" {
+			}
+		}
+
+		widget = { size = { 1 10 }}
+
+		block "dead" {
+		}
+
+		widget = { size = { 1 5 }}
+
+		block "wounded" {		
+		}
+
+		widget = { size = { 1 10 }}
+
+		block "cost_of_war" {
+		}
+	}
+	type war_present_countries_side = flowcontainer {
+		minimumsize = { @panel_width_half -1 }
+		maximumsize = { @panel_width_half -1 }
+		margin_bottom = 20
+		margin_left = 10
+		direction = vertical
+		spacing = 2
+		
+		divider_clean = {
+			size = { 90% 2 }
+			parentanchor = hcenter
+		}
+
+		flowcontainer = {
+			direction = vertical
+			spacing = 8	
+			datacontext = "[WarPanel.GetWar]"
+			margin_top = 8
+
+			block "parentanchor"
+			{
+				parentanchor = left
+			}
+			flowcontainer = {
+				margin = { 0 0 }
+				block "parentanchor_war_leader_header" {
+					parentanchor = left
+				}
+				spacing = 5
+				
+				textbox = {
+					autoresize = yes
+					block "header_text" {
+						text = "WAR_LEADER"
+					}
+					align = nobaseline
+					using = fontsize_large
+					default_format = "#title"
+				}
+
+				textbox = {
+					block "visibility_you_tag" {
+						visible = "[WarPanel.GetLeftLeader.IsLocalPlayer]"
+					}
+					autoresize = yes
+					using = fontsize_large
+					text = "YOU"
+					align = nobaseline
+					parentanchor = vcenter
+				}
+			}
+
+			flowcontainer = {
+				spacing = 8
+
+				block "parentanchor_flag_and_text" {}
+
+				block "datacontext" {
+					datacontext = "[WarPanel.GetLeftLeader]"
+				}
+
+				block "left_info" {}
+
+				widget = {
+					size = { 96 64 }
+					icon = {
+						parentanchor = center
+						visible = "[Country.IsLocalPlayer]"
+						using = rotate_glow_animation_02
+						size = { 200 200 }
+						position = { 0 0 }
+					}
+					large_flag = {
+
+						block "parentanchor_large_flag" {}
+
+						blockoverride "mobilized_visibility" {
+							visible = "[Country.IsMobilized]"
+						}
+					}
+				}
+
+				block "right_info" {}
+			}
+
+			widget = { size = { 2 2 }}
+
+			divider_clean = {
+				size = { 100% 2 }
+				parentanchor = hcenter
+			}
+
+			block "header" {
+			}
+
+			fixedgridbox = {
+				block "datamodel" {}
+				datamodel_wrap = 7
+				addcolumn = 35
+				addrow = 27
+				flipdirection = yes
+			
+				block "parentanchor_allies" {
+					layoutanchor = topleft
+					parentanchor = left
+				}
+			
+				item = {
+					tiny_flag = {
+						datacontext = "[WarParticipant.GetCountry]"
+			
+						visible = "[Not(WarParticipant.IsWarLeader)]"
+			
+						blockoverride "mobilized_visibility" {
+							visible = "[Country.IsMobilized]"
+						}
+						icon = {
+							parentanchor = center
+							visible = "[Country.IsLocalPlayer]"
+							using = rotate_glow_animation_02
+							size = { 85 85 }
+							position = { 0 0 }
+						}
+					}
+				}
+			}
+			
+			textbox = {
+				block "visibility_allies_empty_state" {}
+				text = "NO_ALLIES"
+				block "parentanchor_allies_empty_state" {
+					parentanchor = left
+				}
+				using = empty_state_text_properties
+				autoresize = yes
+				align = nobaseline
+			}
+		}
+	}
+
+	### FRONT LIST ITEM
+	type front_list_item = container {
+		minimumsize = { @panel_width -1 }
+		maximumsize = { @panel_width -1 }
+		parentanchor = hcenter
+		alwaystransparent = no
+
+		block "datacontext" {}
+
+		icon = {
+			visible = "[Front.IsBeingHighlighted]"
+			using = highlighted_square_selection
+		}
+
+		onmousehierarchyenter = "[AccessHighlightManager.HighlightFront(Front.Self)]"
+		onmousehierarchyleave = "[AccessHighlightManager.RemoveHighlight]"
+
+		using = entry_bg_fancy
+
+		flowcontainer = {
+			margin = { 10 0 }
+			margin_bottom = 10
+			direction = vertical
+			spacing = 5
+			parentanchor = hcenter
+
+			# header
+			widget = {
+				size = { @panel_width 40 }
+				parentanchor = hcenter
+				
+				background = {
+					using = dark_area
+					using = frame_small_mask_top
+				}
+				
+				flowcontainer = {
+					parentanchor = left|vcenter
+					spacing = 5
+					margin = { 10 0 }
+
+					icon = {
+						datacontext = "[Front]"
+						parentanchor = vcenter
+						tooltip = "FRONT_UNDEFENDED"
+						using = tooltip_ne
+
+						block "visibility_icon" {
+							visible = "[Front.IsVulnerable(GetPlayer.Self)]"
+						}
+						size = { 25 25 }
+						texture = "gfx/interface/icons/generic_icons/warning.dds"
+					}
+
+					textbox = {
+						block "front_name" {
+							text = "[Front.GetName]"
+						}
+						autoresize = yes
+						align = left|nobaseline
+						parentanchor = left|vcenter
+					}
+
+					button_icon_goto = {
+						datacontext = "[Front]"
+						size = { 25 25 }
+						onclick = "[InformationPanelBar.OpenFrontPanel(Front.Self)]"
+						tooltip = "GO_TO_BUTTON_FRONT"
+					}
+				}
+			}
+			
+			# bottom info
+			container = {
+				minimumsize = { @panel_width_minus_20 -1 }
+				maximumsize = { @panel_width_minus_20 -1 }
+				block "datacontext" {}
+				parentanchor = hcenter
+
+				#Left
+				flowcontainer = {
+					datacontext = "[Front.GetLeftSide]"
+					direction = vertical
+					parentanchor = left
+					spacing = 5
+					margin_left = 5
+
+					flowcontainer = {
+						visible = "[Not(IsDataModelEmpty(FrontSide.GetTopFiveArmies))]"
+						spacing = 10
+						parentanchor = left
+
+						overlappingitembox = {
+							visible = "[Not(IsDataModelEmpty(FrontSide.GetTopFiveArmies))]"
+							parentanchor = vcenter
+							autoresize = yes
+							maximumsize = { 180 40 }
+
+							datamodel = "[FrontSide.GetTopFiveArmies]"
+
+							item ={
+								button_icon_round = {
+									using = tooltip_above
+
+									tooltipwidget = {
+										FancyTooltip_MilitaryFormation = {}
+									}
+
+									blockoverride "size" {
+										size = { 40 40 }
+									}
+									blockoverride "icon_size" {
+										size = { 75% 75% }
+									}
+
+									block "onclick" {
+										onclick = "[InformationPanelBar.OpenMilitaryFormationPanelTab( MilitaryFormation.Self, 'default' )]"
+										onrightclick = "[RightClickMenuManager.ShowForMilitaryFormation(MilitaryFormation.AccessSelf)]"
+									}
+
+									blockoverride "icon" {
+										texture = "[MilitaryFormation.GetFlag]"
+										color = "[MilitaryFormation.GetFlagColor]"
+									}
+								}
+							}
+						}
+
+						textbox = {
+							visible = "[Not(IsDataModelEmpty(FrontSide.GetOutsideTopFiveArmies))]"
+							align = left|nobaseline
+							parentanchor = vcenter
+							autoresize = yes
+
+							raw_text = "#v [GetDataModelSize(FrontSide.GetOutsideTopFiveArmies)|=]#!"
+							tooltip = "[FrontSide.GetOutsideTopFiveArmiesTooltip]"
+						}
+					}
+
+					textbox = {
+						visible = "[IsDataModelEmpty(FrontSide.GetTopFiveArmies)]"
+						align = nobaseline
+						autoresize = yes
+						minimumsize = { -1 40 } #same height as war_character_portrait
+						maximumsize = { -1 40 } #same height as war_character_portrait
+						text = "FRONT_SIDE_NO_ARMIES"
+					}
+
+					flowcontainer = {
+						spacing = 8
+						alpha = "[TransparentIfZero_int32(FrontSide.GetNumUnits)]"
+
+						# Morale
+						morale_bar = {
+							parentanchor = vcenter
+							tooltip = "[FrontSide.GetUnitMoraleDesc]"
+
+							blockoverride "morale_value" {
+								value = "[FixedPointToFloat(FrontSide.GetUnitMorale)]"
+							}
+							blockoverride "morale_color" {
+								color = "[GetMoraleColorVec(FrontSide.GetUnitMorale)]"
+							}
+						}
+
+						textbox = {
+							align = left|nobaseline
+							autoresize = yes
+							text = "FRONT_SIDE_LEFT_NUM_UNITS"
+						}
+					}
+				}
+
+				#Right
+				flowcontainer = {
+					datacontext = "[Front.GetRightSide]"
+					parentanchor = right
+					direction = vertical
+					spacing = 5
+					margin_left = 5
+
+					flowcontainer = {
+						visible = "[Not(IsDataModelEmpty(FrontSide.GetTopFiveArmies))]"
+						spacing = 10
+						parentanchor = right
+
+						textbox = {
+							visible = "[Not(IsDataModelEmpty(FrontSide.GetOutsideTopFiveArmies))]"
+							align = right|nobaseline
+							parentanchor = vcenter
+							autoresize = yes
+
+							raw_text = "#v [GetDataModelSize(FrontSide.GetOutsideTopFiveArmies)|=]#!"
+							tooltip = "[FrontSide.GetOutsideTopFiveArmiesTooltip]"
+						}
+
+						overlappingitembox = {
+							visible = "[Not(IsDataModelEmpty(FrontSide.GetTopFiveArmies))]"
+							righttoleft = yes
+							parentanchor = vcenter
+							autoresize = yes
+							maximumsize = { 180 40 }
+
+							datamodel = "[FrontSide.GetTopFiveArmies]"
+
+							item ={
+								button_icon_round = {
+									using = tooltip_above
+
+									tooltipwidget = {
+										FancyTooltip_MilitaryFormation = {}
+									}
+
+									blockoverride "size" {
+										size = { 40 40 }
+									}
+									blockoverride "icon_size" {
+										size = { 75% 75% }
+									}
+
+									block "onclick" {
+										onclick = "[InformationPanelBar.OpenMilitaryFormationPanelTab( MilitaryFormation.Self, 'default' )]"
+										onrightclick = "[RightClickMenuManager.ShowForMilitaryFormation(MilitaryFormation.AccessSelf)]"
+									}
+
+									blockoverride "icon" {
+										texture = "[MilitaryFormation.GetFlag]"
+										color = "[MilitaryFormation.GetFlagColor]"									}
+								}
+							}
+						}
+					}
+
+					textbox = {
+						visible = "[IsDataModelEmpty(FrontSide.GetTopFiveArmies)]"
+						parentanchor = right
+						align = nobaseline
+						autoresize = yes
+						minimumsize = { -1 40 }
+						maximumsize = { -1 40 }
+						text = "FRONT_SIDE_NO_ARMIES"
+					}
+
+					flowcontainer = {
+						alpha = "[TransparentIfZero_int32(FrontSide.GetNumUnits)]"
+
+						parentanchor = right
+						spacing = 8
+
+						textbox = {
+							parentanchor = vcenter
+							align = right|nobaseline
+							autoresize = yes
+							text = "FRONT_SIDE_RIGHT_NUM_UNITS"
+						}
+
+						# Morale
+						morale_bar = {
+							parentanchor = vcenter
+							tooltip = "[FrontSide.GetUnitMoraleDesc]"
+
+							blockoverride "morale_value" {
+								value = "[FixedPointToFloat(FrontSide.GetUnitMorale)]"
+							}
+							blockoverride "morale_color" {
+								color = "[GetMoraleColorVec(FrontSide.GetUnitMorale)]"
+							}
+						}
+					}
+				}
+
+				# Front map marker icon
+				icon = {
+					texture = "gfx/interface/map_markers/front_indicator.dds"
+					size = { 60 60 }
+					tooltip = "[Front.GetPlayerAdvantageDesc]"
+
+					visible = "[And(Not( IsDataModelEmpty(Front.GetInitiatorSide.GetCountries)), Not(IsDataModelEmpty(Front.GetTargetSide.GetCountries)))]"
+					framesize = { 188 188 }
+					frame = "[Front.GetAdvantageFrame]"
+					using = tooltip_below
+					parentanchor = center
+					
+					textbox = {
+						visible = "[Not(StringIsEmpty( Front.GetPlayerAdvantageDesc ))]"
+						using = tooltip_above
+						raw_text = "#bold [Front.GetPlayerAdvantageRaw|+]#!"
+						autoresize = yes
+						align = nobaseline
+						parentanchor = center
+					}
+				}
+			}
+		}
+	}
+}
