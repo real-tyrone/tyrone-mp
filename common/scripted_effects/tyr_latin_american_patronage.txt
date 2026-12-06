@@ -20,6 +20,10 @@ tyr_lap_refresh = {
  tyr_lap_reset_region = { REGION = central_america }
 
  every_country = {
+  if = {
+   limit = { NOT = { has_global_variable = tyr_lap_railway_financing_retired } }
+   tyr_lap_clear_retired_railway_financing = yes
+  }
   if = { limit = { tyr_lap_independent_american_formation = yes } tyr_lap_complete_local = yes }
   if = { limit = { OR = { tyr_lap_usa_identity = yes has_modifier = tyr_lap_rival_usa } } tyr_lap_sync_american_rivalry = yes }
   if = { limit = { has_modifier = tyr_monroe_trade } remove_modifier = tyr_monroe_trade }
@@ -198,6 +202,10 @@ tyr_lap_refresh = {
  clear_global_variable_list = tyr_lap_membership_candidates
  clear_global_variable_list = tyr_lap_dev_monthly_recipients
  clear_global_variable_list = tyr_lap_dev_monthly_payers
+ if = {
+  limit = { NOT = { has_global_variable = tyr_lap_railway_financing_retired } }
+  set_global_variable = tyr_lap_railway_financing_retired
+ }
  set_global_variable = tyr_lap_five_region_cache
  set_global_variable = tyr_lap_cache_ready
 }
@@ -282,27 +290,32 @@ tyr_lap_clear_participant_region = {
 
 # State scope. Every owned portion counts toward coverage, including portions with zero GDP.
 tyr_lap_account_state = {
+ set_variable = { name = tyr_lap_map_region value = flag:$REGION$ }
  change_global_variable = { name = tyr_lap_$REGION$_gdp add = gdp }
  change_global_variable = { name = tyr_lap_overall_gdp add = gdp }
  change_global_variable = { name = tyr_lap_$REGION$_states add = 1 }
  owner = {
   if = {
    limit = { has_variable = tyr_lap_active }
-   tyr_lap_credit_participant = { REGION = $REGION$ }
+   tyr_lap_credit_participant = { REGION = $REGION$ RELATION = 1 }
   }
   else_if = {
    limit = {
     top_overlord ?= { has_variable = tyr_lap_active }
    }
-   top_overlord = { tyr_lap_credit_participant = { REGION = $REGION$ } }
+   top_overlord = { tyr_lap_credit_participant = { REGION = $REGION$ RELATION = 2 } }
   }
   else_if = {
    limit = { power_bloc ?= { power_bloc_leader ?= { has_variable = tyr_lap_active } } }
    power_bloc = {
-    power_bloc_leader = { tyr_lap_credit_participant = { REGION = $REGION$ } }
+    power_bloc_leader = { tyr_lap_credit_participant = { REGION = $REGION$ RELATION = 3 } }
    }
   }
   else = {
+   scope:tyr_lap_accounted_state = {
+    set_variable = { name = tyr_lap_map_relation value = 0 }
+    if = { limit = { has_variable = tyr_lap_map_patron } remove_variable = tyr_lap_map_patron }
+   }
    change_global_variable = { name = tyr_lap_$REGION$_neutral_gdp add = scope:tyr_lap_accounted_state.gdp }
    change_global_variable = { name = tyr_lap_overall_neutral_gdp add = scope:tyr_lap_accounted_state.gdp }
   }
@@ -311,6 +324,10 @@ tyr_lap_account_state = {
 
 # Country scope. The state is supplied by the accounting pass.
 tyr_lap_credit_participant = {
+ scope:tyr_lap_accounted_state = {
+  set_variable = { name = tyr_lap_map_patron value = prev }
+  set_variable = { name = tyr_lap_map_relation value = $RELATION$ }
+ }
  change_variable = { name = tyr_lap_$REGION$_gdp add = scope:tyr_lap_accounted_state.gdp }
  change_variable = { name = tyr_lap_overall_gdp add = scope:tyr_lap_accounted_state.gdp }
  change_variable = { name = tyr_lap_$REGION$_states add = 1 }
