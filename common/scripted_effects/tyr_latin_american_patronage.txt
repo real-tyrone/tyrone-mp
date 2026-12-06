@@ -1,5 +1,11 @@
 # Rootless, with scope:journal_entry supplied by the shared entry.
 tyr_lap_refresh = {
+ # One-time save migration from the seven-region ledger.
+ if = {
+  limit = { NOT = { has_global_variable = tyr_lap_five_region_cache } }
+  tyr_lap_clear_obsolete_region = { REGION = mexico }
+  tyr_lap_clear_obsolete_region = { REGION = caribbean }
+ }
  clear_global_variable_list = tyr_lap_participants
  tyr_lap_reset_region = { REGION = overall }
  tyr_lap_reset_region = { REGION = gran_colombia }
@@ -7,10 +13,20 @@ tyr_lap_refresh = {
  tyr_lap_reset_region = { REGION = brazil }
  tyr_lap_reset_region = { REGION = la_plata }
  tyr_lap_reset_region = { REGION = central_america }
- tyr_lap_reset_region = { REGION = mexico }
- tyr_lap_reset_region = { REGION = caribbean }
 
  every_country = {
+  if = {
+   limit = {
+    NOT = { has_global_variable = tyr_lap_five_region_cache }
+    OR = { has_variable = tyr_lap_mexico_share has_variable = tyr_lap_caribbean_share }
+   }
+   tyr_lap_clear_participant_region = { REGION = mexico }
+   tyr_lap_clear_participant_region = { REGION = caribbean }
+  }
+  if = {
+   limit = { tyr_lap_independent_american_formation = yes NOT = { has_variable = tyr_lap_excluded_formation } }
+   set_variable = tyr_lap_excluded_formation
+  }
   # Seed known identities at activation, including countries that qualify later.
   if = {
    limit = { NOT = { has_global_variable = tyr_lap_cache_ready } }
@@ -39,8 +55,20 @@ tyr_lap_refresh = {
    tyr_lap_clear_participant_region = { REGION = brazil }
    tyr_lap_clear_participant_region = { REGION = la_plata }
    tyr_lap_clear_participant_region = { REGION = central_america }
-   tyr_lap_clear_participant_region = { REGION = mexico }
-   tyr_lap_clear_participant_region = { REGION = caribbean }
+  }
+
+  if = {
+   limit = { has_variable = tyr_lap_reward_family NOT = { has_variable = tyr_lap_active } }
+   tyr_lap_clear_influence_reward = yes
+  }
+  if = {
+   limit = {
+    OR = {
+     has_variable = tyr_lap_member_family
+     AND = { tyr_lap_foreign_recipient_eligible = yes is_in_power_bloc = yes }
+    }
+   }
+   add_to_temporary_list = tyr_lap_membership_candidates
   }
 
   # Journal involvement controls the outliner. Local observers are involved in the
@@ -63,7 +91,7 @@ tyr_lap_refresh = {
 
  # every_state visits actual owned state parts. A split state enters once per owner.
  every_state = {
-  limit = { tyr_lap_state_in_area = yes NOT = { gdp = 0 } }
+  limit = { tyr_lap_state_in_area = yes exists = owner }
   save_temporary_scope_as = tyr_lap_accounted_state
   if = {
    limit = { tyr_lap_state_in_gran_colombia = yes }
@@ -85,14 +113,6 @@ tyr_lap_refresh = {
    limit = { tyr_lap_state_in_central_america = yes }
    tyr_lap_account_state = { REGION = central_america }
   }
-  else_if = {
-   limit = { tyr_lap_state_in_mexico = yes }
-   tyr_lap_account_state = { REGION = mexico }
-  }
-  else_if = {
-   limit = { tyr_lap_state_in_caribbean = yes }
-   tyr_lap_account_state = { REGION = caribbean }
-  }
  }
 
  tyr_lap_calculate_neutral_share = { REGION = overall }
@@ -101,8 +121,6 @@ tyr_lap_refresh = {
  tyr_lap_calculate_neutral_share = { REGION = brazil }
  tyr_lap_calculate_neutral_share = { REGION = la_plata }
  tyr_lap_calculate_neutral_share = { REGION = central_america }
- tyr_lap_calculate_neutral_share = { REGION = mexico }
- tyr_lap_calculate_neutral_share = { REGION = caribbean }
  every_in_global_list = {
   variable = tyr_lap_participants
   tyr_lap_calculate_participant_share = { REGION = overall }
@@ -111,9 +129,13 @@ tyr_lap_refresh = {
   tyr_lap_calculate_participant_share = { REGION = brazil }
   tyr_lap_calculate_participant_share = { REGION = la_plata }
   tyr_lap_calculate_participant_share = { REGION = central_america }
-  tyr_lap_calculate_participant_share = { REGION = mexico }
-  tyr_lap_calculate_participant_share = { REGION = caribbean }
+  tyr_lap_sync_influence_reward = yes
  }
+ every_in_list = {
+  list = tyr_lap_membership_candidates
+  tyr_lap_sync_membership = yes
+ }
+ set_global_variable = tyr_lap_five_region_cache
  set_global_variable = tyr_lap_cache_ready
 }
 
@@ -127,8 +149,6 @@ tyr_lap_register_participant = {
  tyr_lap_reset_participant_region = { REGION = brazil }
  tyr_lap_reset_participant_region = { REGION = la_plata }
  tyr_lap_reset_participant_region = { REGION = central_america }
- tyr_lap_reset_participant_region = { REGION = mexico }
- tyr_lap_reset_participant_region = { REGION = caribbean }
 }
 
 tyr_lap_set_identity = {
@@ -195,7 +215,7 @@ tyr_lap_clear_participant_region = {
  remove_variable = tyr_lap_$REGION$_share
 }
 
-# State scope. Every nonzero GDP portion enters one denominator and one recipient bucket.
+# State scope. Every owned portion counts toward coverage, including portions with zero GDP.
 tyr_lap_account_state = {
  change_global_variable = { name = tyr_lap_$REGION$_gdp add = gdp }
  change_global_variable = { name = tyr_lap_overall_gdp add = gdp }
@@ -207,13 +227,12 @@ tyr_lap_account_state = {
   }
   else_if = {
    limit = {
-    tyr_lap_latin_american = yes
     top_overlord ?= { has_variable = tyr_lap_active }
    }
    top_overlord = { tyr_lap_credit_participant = { REGION = $REGION$ } }
   }
   else_if = {
-   limit = { tyr_lap_aligned = yes }
+   limit = { power_bloc ?= { power_bloc_leader ?= { has_variable = tyr_lap_active } } }
    power_bloc = {
     power_bloc_leader = { tyr_lap_credit_participant = { REGION = $REGION$ } }
    }
@@ -260,4 +279,12 @@ tyr_lap_calculate_participant_share = {
    }
   }
  }
+}
+
+# Rootless. Remove obsolete global cache keys from Phase 1 saves.
+tyr_lap_clear_obsolete_region = {
+ remove_global_variable = tyr_lap_$REGION$_gdp
+ remove_global_variable = tyr_lap_$REGION$_states
+ remove_global_variable = tyr_lap_$REGION$_neutral_gdp
+ remove_global_variable = tyr_lap_$REGION$_neutral_share
 }
