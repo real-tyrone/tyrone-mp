@@ -1,0 +1,705 @@
+﻿gbr_switch_imperial_path_decision = {
+	is_shown = {
+		c:GBR ?= this
+		OR = {
+			has_journal_entry = je_imperial_federation
+			has_journal_entry = je_british_commonwealth
+		}
+		NOT = {
+			OR = {
+				has_global_variable = british_commonwealth_var		
+				has_global_variable = imperial_federation_var
+			}
+		}
+		NOT = {
+			has_variable = changed_course_var
+		}
+	}
+
+	possible = {
+		OR = {
+			has_journal_entry = je_imperial_federation
+			has_journal_entry = je_british_commonwealth
+		}
+	}
+
+	when_taken = {
+		trigger_event = {
+			id = gbr_path.1
+			popup = yes
+		}
+		set_variable = changed_course_var
+	}
+
+	ai_chance = {
+		value = -1000
+	}
+}
+
+gbr_ai_transfer_claimed_burma_states_to_bic = {
+	is_shown = {
+		is_ai = yes
+		c:GBR ?= this
+		exists = c:BIC
+		any_scope_state = {
+			owner = ROOT
+			is_in_geographic_region = geographic_region_burma
+				has_claim_by = c:BIC
+			}
+		}
+
+	possible = {
+		c:BIC ?= {
+			exists = yes
+		}
+		any_scope_state = {
+			owner = ROOT
+			is_in_geographic_region = geographic_region_burma
+				has_claim_by = c:BIC
+			}
+		}
+
+	when_taken = {
+		every_scope_state = {
+			limit = {
+				owner = ROOT
+				is_in_geographic_region = geographic_region_burma
+					has_claim_by = c:BIC
+				}
+			set_state_owner = c:BIC
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+gbr_ai_protectorate_maldives = {
+	is_shown = {
+		tyrone_ai_attack_country_allowed = yes
+		is_ai = yes
+		c:GBR ?= this
+		has_journal_entry = je_consolidate_british_india
+		exists = c:MLD
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		c:MLD = {
+			tyrone_ai_attack_country_allowed = yes
+			is_at_war = no
+			is_diplomatic_play_committed_participant = no
+			NOT = { has_truce_with = ROOT }
+			NOT = { has_war_with = ROOT }
+			NOT = { is_subject_of = ROOT }
+			OR = {
+				is_subject = no
+				AND = {
+					is_subject = yes
+					is_subject_type = subject_type_protectorate
+					top_overlord = {
+						NOT = { this = ROOT }
+						NOT = { has_truce_with = ROOT }
+						NOT = { has_war_with = ROOT }
+						army_power_projection < ROOT.army_power_projection
+					}
+				}
+			}
+		}
+	}
+
+	possible = {
+		tyrone_ai_attack_country_allowed = yes
+		has_journal_entry = je_consolidate_british_india
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		aggressive_diplomatic_plays_permitted = yes
+		c:MLD ?= {
+			tyrone_ai_attack_country_allowed = yes
+			is_at_war = no
+			is_diplomatic_play_committed_participant = no
+			NOT = { has_truce_with = ROOT }
+			NOT = { has_war_with = ROOT }
+			NOT = { is_subject_of = ROOT }
+			OR = {
+				is_subject = no
+				AND = {
+					is_subject = yes
+					is_subject_type = subject_type_protectorate
+					top_overlord = {
+						NOT = { this = ROOT }
+						NOT = { has_truce_with = ROOT }
+						NOT = { has_war_with = ROOT }
+						army_power_projection < ROOT.army_power_projection
+					}
+				}
+			}
+		}
+	}
+
+	when_taken = {
+		if = {
+			limit = {
+				tyrone_ai_attack_country_allowed = yes
+				c:MLD = {
+					tyrone_ai_attack_country_allowed = yes
+					is_subject = no
+				}
+			}
+			create_diplomatic_play = {
+				type = dp_make_protectorate
+				target_country = c:MLD
+			}
+		}
+		else_if = {
+			limit = {
+				tyrone_ai_attack_country_allowed = yes
+				c:MLD = {
+					tyrone_ai_attack_country_allowed = yes
+					is_subject = yes
+					is_subject_type = subject_type_protectorate
+					NOT = { is_subject_of = ROOT }
+				}
+			}
+			create_diplomatic_play = {
+				type = dp_transfer_subject
+				target_country = c:MLD
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+gbr_ai_improve_usa_relations_for_oregon = {
+	is_shown = {
+		is_ai = yes
+		c:USA ?= this
+		has_journal_entry = je_oregon
+		NOT = { has_variable = gbr_ai_improved_usa_relations_for_oregon }
+	}
+
+	possible = {
+		c:GBR ?= {
+			relations:root < 20
+		}
+	}
+
+	when_taken = {
+		set_variable = gbr_ai_improved_usa_relations_for_oregon
+		change_relations = { country = c:GBR value = 120 }
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+british_hbc = {
+
+	is_shown = {
+		exists = c:HBC
+		root = c:GBR
+		OR = {
+			exists = c:QUE
+			exists = c:ONT 
+		}
+		NOT = { has_variable = annex_hbc }
+		any_subject_or_below = {
+			OR = {
+				country_has_primary_culture = cu:anglo_canadian
+				country_has_primary_culture = cu:franco_canadian
+			}
+		}
+		c:ONT ?= {
+			is_subject_of = ROOT
+		}
+		c:QUE ?= {
+			is_subject_of = ROOT
+		}
+	}
+	
+	possible = {
+		OR = {
+			c:ONT = {
+				relations:root >= relations_threshold:cordial
+				hidden_trigger = {
+					is_subject_of = ROOT
+				}
+			}
+			c:QUE = {
+				relations:root >= relations_threshold:cordial
+				hidden_trigger = {
+					is_subject_of = ROOT
+				}
+			}
+		}
+		c:HBC ?= {
+			is_at_war = no
+			hidden_trigger = {
+				is_ai = yes
+				is_subject_of = ROOT
+			}
+			relations:root <= relations_threshold:poor
+		}
+		is_at_war = no
+	}
+		
+	when_taken = {
+		trigger_event = { id = HBC_disband.1 }
+	}
+}
+
+gbr_ai_return_kenya = {
+	is_shown = {
+		tyrone_ai_attack_country_allowed = yes
+		is_ai = yes
+		has_variable = claimed_kenya_var
+		custom_tooltip = {
+			text = berlin_conference_ended_tt
+			has_global_variable = berlin_conference_ended
+		}
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		s:STATE_KENYA = {
+			any_scope_state = {
+				has_claim_by = ROOT
+			}
+			any_scope_state = {
+				NOT = { owner = ROOT }
+				owner ?= {
+					tyrone_ai_attack_country_allowed = yes
+					is_country_type = unrecognized
+					is_at_war = no
+					is_diplomatic_play_committed_participant = no
+					NOT = { has_truce_with = ROOT }
+					OR = {
+						AND = {
+							is_subject = no
+							army_power_projection < ROOT.army_power_projection
+						}
+						AND = {
+							is_subject = yes
+							top_overlord = {
+								tyrone_ai_attack_country_allowed = yes
+								NOT = { has_truce_with = ROOT }
+								army_power_projection < ROOT.army_power_projection
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	possible = {
+		tyrone_ai_attack_country_allowed = yes
+		custom_tooltip = {
+			text = berlin_conference_ended_tt
+			has_global_variable = berlin_conference_ended
+		}
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		s:STATE_KENYA = {
+			any_scope_state = {
+			has_claim_by = ROOT
+			}
+			any_scope_state = {
+				NOT = { owner = ROOT }
+				owner ?= {
+					tyrone_ai_attack_country_allowed = yes
+					is_country_type = unrecognized
+					is_at_war = no
+					is_diplomatic_play_committed_participant = no
+					NOT = { has_truce_with = ROOT }
+					OR = {
+						AND = {
+							is_subject = no
+							army_power_projection < ROOT.army_power_projection
+						}
+						AND = {
+							is_subject = yes
+							top_overlord = {
+								tyrone_ai_attack_country_allowed = yes
+								NOT = { has_truce_with = ROOT }
+								army_power_projection < ROOT.army_power_projection
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	when_taken = {
+		s:STATE_KENYA = {
+			random_scope_state = {
+				limit = {
+					NOT = { owner = ROOT }
+					owner ?= {
+						tyrone_ai_attack_country_allowed = yes
+						is_country_type = unrecognized
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_truce_with = ROOT }
+						OR = {
+							AND = {
+								is_subject = no
+								army_power_projection < ROOT.army_power_projection
+							}
+							AND = {
+								is_subject = yes
+								top_overlord = {
+									tyrone_ai_attack_country_allowed = yes
+									NOT = { has_truce_with = ROOT }
+									army_power_projection < ROOT.army_power_projection
+								}
+							}
+						}
+					}
+				}
+				save_scope_as = gbr_kenya_return_state_scope
+				owner = {
+					save_scope_as = gbr_kenya_return_country_scope
+				}
+			}
+		}
+		if = {
+			limit = {
+				tyrone_ai_attack_country_allowed = yes
+				scope:gbr_kenya_return_country_scope = { tyrone_ai_attack_country_allowed = yes }
+			}
+			create_diplomatic_play = {
+				type = dp_return_state
+				target_country = scope:gbr_kenya_return_country_scope
+				target_state = scope:gbr_kenya_return_state_scope
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+gbr_ai_conquer_somaliland = {
+	is_shown = {
+		tyrone_ai_attack_country_allowed = yes
+		custom_tooltip = {
+			text = berlin_conference_ended_tt
+			has_global_variable = berlin_conference_ended
+		}
+		has_technology_researched = civilizing_mission
+		is_ai = yes
+		c:GBR ?= this
+		has_game_rule = historical_africa_berlin_enabled
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		aggressive_diplomatic_plays_permitted = yes
+		s:STATE_SOMALILAND = {
+			any_scope_state = {
+				NOT = { owner = ROOT }
+				owner ?= {
+					tyrone_ai_attack_country_allowed = yes
+					OR = {
+						c:ISQ = this
+						c:WSG = this
+					}
+					is_subject = no
+					is_at_war = no
+					is_diplomatic_play_committed_participant = no
+					NOT = { has_truce_with = ROOT }
+					NOT = { has_war_with = ROOT }
+				}
+			}
+		}
+	}
+
+	possible = {
+		tyrone_ai_attack_country_allowed = yes
+		has_technology_researched = civilizing_mission
+		has_game_rule = historical_africa_berlin_enabled
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		aggressive_diplomatic_plays_permitted = yes
+		s:STATE_SOMALILAND = {
+			any_scope_state = {
+				NOT = { owner = ROOT }
+				owner ?= {
+					tyrone_ai_attack_country_allowed = yes
+					OR = {
+						c:ISQ = this
+						c:WSG = this
+					}
+					is_subject = no
+					is_at_war = no
+					is_diplomatic_play_committed_participant = no
+					NOT = { has_truce_with = ROOT }
+					NOT = { has_war_with = ROOT }
+				}
+			}
+		}
+	}
+
+	when_taken = {
+		s:STATE_SOMALILAND = {
+			random_scope_state = {
+				limit = {
+					NOT = { owner = ROOT }
+					owner ?= {
+						tyrone_ai_attack_country_allowed = yes
+						OR = {
+							c:ISQ = this
+							c:WSG = this
+						}
+						is_subject = no
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_truce_with = ROOT }
+						NOT = { has_war_with = ROOT }
+					}
+				}
+				save_scope_as = gbr_somaliland_conquest_state_scope
+				owner = {
+					save_scope_as = gbr_somaliland_conquest_country_scope
+				}
+			}
+		}
+		if = {
+			limit = {
+				tyrone_ai_attack_country_allowed = yes
+				scope:gbr_somaliland_conquest_country_scope = { tyrone_ai_attack_country_allowed = yes }
+			}
+			create_diplomatic_play = {
+				type = dp_conquer_state
+				target_country = scope:gbr_somaliland_conquest_country_scope
+				target_state = scope:gbr_somaliland_conquest_state_scope
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+gbr_ai_transfer_southern_africa_states_to_saf = {
+	is_shown = {
+		is_ai = yes
+		c:GBR ?= this
+		c:SAF ?= {
+			exists = yes
+		}
+		any_scope_state = {
+			region = sr:region_southern_africa
+			NOT = {
+				this.state_region = {
+					any_scope_state = {
+						owner = {
+							is_country_type = decentralized
+						}
+					}
+				}
+			}
+		}
+	}
+
+	possible = {
+		c:SAF ?= {
+			exists = yes
+		}
+		any_scope_state = {
+			region = sr:region_southern_africa
+			NOT = {
+				this.state_region = {
+					any_scope_state = {
+						owner = {
+							is_country_type = decentralized
+						}
+					}
+				}
+			}
+		}
+	}
+
+	when_taken = {
+		every_scope_state = {
+			limit = {
+				region = sr:region_southern_africa
+				NOT = {
+					this.state_region = {
+						any_scope_state = {
+							owner = {
+								is_country_type = decentralized
+							}
+						}
+					}
+				}
+			}
+			set_state_owner = c:SAF
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+gbr_ai_annex_southern_africa_puppets_into_saf = {
+	is_shown = {
+		is_ai = yes
+		c:GBR ?= this
+		c:SAF ?= {
+			exists = yes
+		}
+		any_subject_or_below = {
+			is_subject_type = subject_type_puppet
+			NOT = { c:SAF ?= this }
+			is_at_war = no
+			is_diplomatic_play_committed_participant = no
+			capital = {
+				region = sr:region_southern_africa
+			}
+		}
+	}
+
+	possible = {
+		c:SAF ?= {
+			exists = yes
+		}
+		any_subject_or_below = {
+			is_subject_type = subject_type_puppet
+			NOT = { c:SAF ?= this }
+			is_at_war = no
+			is_diplomatic_play_committed_participant = no
+			capital = {
+				region = sr:region_southern_africa
+			}
+		}
+	}
+
+	when_taken = {
+		random_subject_or_below = {
+			limit = {
+				is_subject_type = subject_type_puppet
+				NOT = { c:SAF ?= this }
+				is_at_war = no
+				is_diplomatic_play_committed_participant = no
+				capital = {
+					region = sr:region_southern_africa
+				}
+			}
+			save_scope_as = gbr_southern_africa_puppet_to_annex_scope
+		}
+		c:SAF = {
+			annex = scope:gbr_southern_africa_puppet_to_annex_scope
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+gbr_organize_saf_colonial_administration = {
+	is_shown = {
+		c:GBR ?= this
+		custom_tooltip = {
+			text = berlin_conference_ended_tt
+			has_global_variable = berlin_conference_ended
+		}
+		c:SAF ?= {
+			is_subject_of = ROOT
+			NOT = { has_variable = british_colonial_administration_organized }
+		}
+	}
+
+	possible = {
+		c:GBR ?= this
+		custom_tooltip = {
+			text = berlin_conference_ended_tt
+			has_global_variable = berlin_conference_ended
+		}
+		c:SAF ?= {
+			is_subject_of = ROOT
+			NOT = { has_variable = british_colonial_administration_organized }
+		}
+		NOT = { has_variable = british_colonial_administration_event_cooldown }
+	}
+
+	when_taken = {
+		c:SAF = {
+			save_scope_as = existing_british_colonial_subject
+			capital = { save_scope_as = newly_formed_colonial_nation_capital_scope }
+			set_variable = british_colonial_administration_organized
+			if = {
+				limit = { NOT = { has_variable = tyr_colonial_tech_dependent } }
+				tyr_colonial_tech_initialize = yes
+			}
+			tyr_colonial_tech_sync_from_root = yes
+			if = {
+				limit = { NOT = { has_modifier = colonial_administration } }
+				add_modifier = { name = colonial_administration days = -1 }
+			}
+			add_technology_researched = civilizing_mission
+		}
+		set_variable = { name = british_colonial_administration_event_cooldown months = 3 }
+		trigger_event = { id = colonial_administration_events.1 popup = yes }
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+gbr_organize_sil_colonial_administration = {
+	is_shown = {
+		c:GBR ?= this
+		custom_tooltip = {
+			text = berlin_conference_ended_tt
+			has_global_variable = berlin_conference_ended
+		}
+		c:SIL ?= {
+			is_subject_of = ROOT
+			NOT = { has_variable = british_colonial_administration_organized }
+		}
+	}
+
+	possible = {
+		c:GBR ?= this
+		custom_tooltip = {
+			text = berlin_conference_ended_tt
+			has_global_variable = berlin_conference_ended
+		}
+		c:SIL ?= {
+			is_subject_of = ROOT
+			NOT = { has_variable = british_colonial_administration_organized }
+		}
+		NOT = { has_variable = british_colonial_administration_event_cooldown }
+	}
+
+	when_taken = {
+		c:SIL = {
+			save_scope_as = existing_british_colonial_subject
+			capital = { save_scope_as = newly_formed_colonial_nation_capital_scope }
+			set_variable = british_colonial_administration_organized
+			if = {
+				limit = { NOT = { has_variable = tyr_colonial_tech_dependent } }
+				tyr_colonial_tech_initialize = yes
+			}
+			tyr_colonial_tech_sync_from_root = yes
+			if = {
+				limit = { NOT = { has_modifier = colonial_administration } }
+				add_modifier = { name = colonial_administration days = -1 }
+			}
+			add_technology_researched = civilizing_mission
+		}
+		set_variable = { name = british_colonial_administration_event_cooldown months = 3 }
+		trigger_event = { id = colonial_administration_events.1 popup = yes }
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}

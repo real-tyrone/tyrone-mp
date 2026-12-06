@@ -1,0 +1,218 @@
+﻿belgium_ai_switch_to_colonial_exploitation = {
+	is_shown = {
+		is_ai = yes
+		c:BEL ?= this
+		has_law = law_type:law_colonial_resettlement
+	}
+
+	possible = {
+		has_law = law_type:law_colonial_resettlement
+	}
+
+	when_taken = {
+		activate_law = law_type:law_colonial_exploitation
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+bel_request_flanders_wallonia_consolidation = {
+	is_shown = {
+		c:BEL ?= this
+		OR = {
+			s:STATE_FLANDERS = {
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					owner = {
+						relations:root >= relations_threshold:amicable
+					}
+				}
+			}
+			s:STATE_WALLONIA = {
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					owner = {
+						relations:root >= relations_threshold:amicable
+					}
+				}
+			}
+		}
+	}
+
+	possible = {
+		OR = {
+			s:STATE_FLANDERS = {
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					owner = {
+						relations:root >= relations_threshold:amicable
+					}
+				}
+			}
+			s:STATE_WALLONIA = {
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					owner = {
+						relations:root >= relations_threshold:amicable
+					}
+				}
+			}
+		}
+	}
+
+	when_taken = {
+		set_variable = bel_low_countries_consolidation_request_pending
+		random_country = {
+			limit = {
+				NOT = { this = ROOT }
+				relations:root >= relations_threshold:amicable
+				OR = {
+					any_scope_state = {
+						OR = {
+							state_region = s:STATE_FLANDERS
+							state_region = s:STATE_WALLONIA
+						}
+					}
+				}
+			}
+			trigger_event = { id = belgian_consolidation.1 popup = yes }
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+belgium_unl_ai_return_bas_congo = {
+	is_shown = {
+		tyrone_ai_attack_country_allowed = yes
+		is_ai = yes
+		OR = {
+			c:BEL ?= this
+			c:UNL ?= this
+		}
+		custom_tooltip = {
+			text = berlin_conference_ended_tt
+			has_global_variable = berlin_conference_ended
+		}
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		s:STATE_BAS_CONGO = {
+			has_claim_by = ROOT
+			any_scope_state = {
+				NOT = { owner = ROOT }
+				owner ?= {
+					tyrone_ai_attack_country_allowed = yes
+					is_country_type = unrecognized
+					is_at_war = no
+					is_diplomatic_play_committed_participant = no
+					NOT = { has_truce_with = ROOT }
+				}
+			}
+		}
+	}
+
+	possible = {
+		tyrone_ai_attack_country_allowed = yes
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		s:STATE_BAS_CONGO = {
+			has_claim_by = ROOT
+			any_scope_state = {
+				NOT = { owner = ROOT }
+				owner ?= {
+					tyrone_ai_attack_country_allowed = yes
+					is_country_type = unrecognized
+					is_at_war = no
+					is_diplomatic_play_committed_participant = no
+					NOT = { has_truce_with = ROOT }
+				}
+			}
+		}
+	}
+
+	when_taken = {
+		s:STATE_BAS_CONGO = {
+			random_scope_state = {
+				limit = {
+					NOT = { owner = ROOT }
+					owner ?= {
+						tyrone_ai_attack_country_allowed = yes
+						is_country_type = unrecognized
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_truce_with = ROOT }
+					}
+				}
+				save_scope_as = belgium_bas_congo_return_state_scope
+				owner = {
+					save_scope_as = belgium_bas_congo_return_country_scope
+				}
+			}
+		}
+		if = {
+			limit = {
+				tyrone_ai_attack_country_allowed = yes
+				scope:belgium_bas_congo_return_country_scope = { tyrone_ai_attack_country_allowed = yes }
+			}
+			create_diplomatic_play = {
+				type = dp_return_state
+				target_country = scope:belgium_bas_congo_return_country_scope
+				target_state = scope:belgium_bas_congo_return_state_scope
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+bel_become_congo_free_state = {
+	is_shown = {
+		c:BEL ?= this
+		NOT = { exists = c:AFS }
+		capital = {
+			state_region = s:STATE_BAS_CONGO
+		}
+		NOT = {
+			any_scope_state = {
+				is_in_geographic_region = geographic_region_europe
+			}
+		}
+	}
+
+	possible = {
+		c:BEL ?= this
+		NOT = { exists = c:AFS }
+		capital = {
+			state_region = s:STATE_BAS_CONGO
+		}
+		NOT = {
+			any_scope_state = {
+				is_in_geographic_region = geographic_region_europe
+			}
+		}
+	}
+
+	when_taken = {
+		change_tag = AFS
+		add_technology_researched = malaria_prevention
+		activate_law = law_type:law_frontier_colonization
+		add_modifier = {
+			name = colonial_administration
+			days = -1
+		}
+		add_modifier = {
+			name = bel_congo_free_state_expansion_modifier
+			days = -1
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}

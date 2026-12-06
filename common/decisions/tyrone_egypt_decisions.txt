@@ -1,0 +1,478 @@
+﻿integrate_south_sudan_decision = {
+
+	is_shown = {
+		NOT = { has_variable = incorporate_south_sudan }
+        AND = {
+        	owns_entire_state_region = STATE_KORDOFAN 
+       		owns_entire_state_region = STATE_BLUE_NILE 
+        	owns_entire_state_region = STATE_DONGOLA 
+        	owns_entire_state_region = STATE_DARFUR
+        }
+		NOT = {
+			any_scope_state = {
+				state_region = s:STATE_EQUATORIA
+				is_incorporated = yes
+				is_split_state = no
+			}
+		}
+	}
+	
+	possible = {
+		any_scope_state = {
+			state_region = s:STATE_KORDOFAN
+			is_incorporated = yes
+			is_split_state = no
+		}
+		any_scope_state = {
+			state_region = s:STATE_BLUE_NILE
+			is_incorporated = yes
+			is_split_state = no
+		}
+		any_scope_state = {
+			state_region = s:STATE_DONGOLA
+			is_incorporated = yes
+			is_split_state = no
+		}
+		any_scope_state = {
+			state_region = s:STATE_DARFUR
+			is_split_state = no
+		}
+		owns_entire_state_region = STATE_EQUATORIA
+	}
+		
+	when_taken = {
+		random_state = {
+			limit = {
+				state_region = s:STATE_EQUATORIA
+			}
+			add_modifier = {
+				name = integrating_south_sudan
+				days = long_modifier_time
+			}
+		}
+	
+		set_variable = incorporate_south_sudan
+	}
+	ai_chance = {
+		value = 100
+	}
+}
+
+annex_south_sudan_decision = {
+
+	is_shown = {
+		NOT = { has_variable = annexing_south_sudan }
+        AND = {
+        	owns_entire_state_region = STATE_KORDOFAN 
+       		owns_entire_state_region = STATE_BLUE_NILE 
+        	owns_entire_state_region = STATE_DONGOLA 
+        }
+	}
+	
+	possible = {
+		any_scope_state = {
+			state_region = s:STATE_KORDOFAN
+			is_incorporated = yes
+			is_split_state = no
+		}
+		any_scope_state = {
+			state_region = s:STATE_BLUE_NILE
+			is_incorporated = yes
+			is_split_state = no
+		}
+		any_scope_state = {
+			state_region = s:STATE_DONGOLA
+			is_incorporated = yes
+			is_split_state = no
+		}
+		any_scope_state = {
+			state_region = s:STATE_DARFUR
+			is_split_state = no
+		}
+		OR = {
+			custom_tooltip = {
+				text = berlin_conference_ended_tt
+				has_global_variable = berlin_conference_ended
+			}
+		has_technology_researched = quinine
+	}
+	}
+		
+	when_taken = {
+		every_state = {
+			limit = {
+				state_region = s:STATE_EQUATORIA
+			}
+			save_scope_as = south_sudan_state_scope
+		}
+		scope:south_sudan_state_scope.state_region = {
+			remove_state_trait = state_trait_malaria
+			add_claim = ROOT
+		}		
+		if = {
+			limit = {
+                has_law = law_type:law_no_colonial_affairs
+            }
+			activate_law = law_type:law_frontier_colonization
+		}			
+		set_variable = annexing_south_sudan
+	}
+	ai_chance = {
+		value = 100
+	}
+}
+
+egypt_become_sudan = {
+	is_shown = {
+		c:EGY ?= this
+		NOT = { exists = c:SUD }
+		capital = {
+			is_in_geographic_region = geographic_region_sudan
+		}
+		NOT = {
+			any_scope_state = {
+				state_region = {
+					is_in_geographic_region = geographic_region_egypt
+				}
+			}
+		}
+	}
+
+	possible = {
+		c:EGY ?= this
+		NOT = { exists = c:SUD }
+		capital = {
+			is_in_geographic_region = geographic_region_sudan
+		}
+		NOT = {
+			any_scope_state = {
+				state_region = {
+					is_in_geographic_region = geographic_region_egypt
+				}
+			}
+		}
+	}
+
+	when_taken = {
+		change_tag = SUD
+		remove_primary_culture = cu:misri
+		add_primary_culture = cu:sudanese
+		add_primary_culture = cu:beja
+		add_primary_culture = cu:bedouin
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+tyr_egypt_nile_basin_expansion = {
+	is_shown = { c:EGY ?= this }
+
+	possible = {
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		custom_tooltip = {
+			text = tyr_egypt_nile_basin_expansion_target_tt
+			any_state = { tyr_egypt_nile_basin_target = yes }
+		}
+	}
+
+	when_taken = {
+		custom_tooltip = tyr_egypt_nile_basin_expansion_effects_tt
+		hidden_effect = {
+			random_state = {
+				limit = {
+					tyr_egypt_nile_basin_target = yes
+					has_claim_by = c:EGY
+				}
+				save_temporary_scope_as = tyr_egypt_nile_claimed_state
+			}
+			if = {
+				limit = { exists = scope:tyr_egypt_nile_claimed_state }
+				create_diplomatic_play = {
+					type = dp_tyr_egypt_nile_return_state
+					target_country = scope:tyr_egypt_nile_claimed_state.owner
+					target_state = scope:tyr_egypt_nile_claimed_state
+				}
+			}
+			else = {
+				random_state = {
+					limit = {
+						tyr_egypt_nile_basin_target = yes
+						NOT = { has_claim_by = c:EGY }
+					}
+					save_temporary_scope_as = tyr_egypt_nile_unclaimed_state
+				}
+				if = {
+					limit = { exists = scope:tyr_egypt_nile_unclaimed_state }
+					create_diplomatic_play = {
+						type = dp_tyr_egypt_nile_conquer_state
+						target_country = scope:tyr_egypt_nile_unclaimed_state.owner
+						target_state = scope:tyr_egypt_nile_unclaimed_state
+					}
+				}
+			}
+		}
+	}
+
+	ai_chance = { value = 1000 }
+}
+
+egypt_ai_return_darfur = {
+	is_shown = {
+		tyrone_ai_attack_country_allowed = yes
+		is_ai = yes
+		c:EGY ?= this
+		has_technology_researched = nationalism
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = {
+			any_civil_war = {
+				civil_war_progress > 0
+			}
+		}
+		NOT = { owns_entire_state_region = STATE_DARFUR }
+		s:STATE_DARFUR = {
+			any_scope_state = {
+				NOT = { owner = ROOT }
+				owner = {
+					tyrone_ai_attack_country_allowed = yes
+					NOT = { is_country_type = decentralized }
+					is_subject = no
+					is_at_war = no
+					is_diplomatic_play_committed_participant = no
+					NOT = { has_truce_with = ROOT }
+					army_power_projection < ROOT.army_power_projection
+				}
+			}
+		}
+	}
+
+	possible = {
+		tyrone_ai_attack_country_allowed = yes
+		has_technology_researched = nationalism
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = {
+			any_civil_war = {
+				civil_war_progress > 0
+			}
+		}
+		NOT = { owns_entire_state_region = STATE_DARFUR }
+		s:STATE_DARFUR = {
+			any_scope_state = {
+				NOT = { owner = ROOT }
+				owner = {
+					tyrone_ai_attack_country_allowed = yes
+					NOT = { is_country_type = decentralized }
+					is_subject = no
+					is_at_war = no
+					is_diplomatic_play_committed_participant = no
+					NOT = { has_truce_with = ROOT }
+					army_power_projection < ROOT.army_power_projection
+				}
+			}
+		}
+	}
+
+	when_taken = {
+		s:STATE_DARFUR = {
+			add_claim = ROOT
+			random_scope_state = {
+				limit = {
+					NOT = { owner = ROOT }
+					owner = {
+						tyrone_ai_attack_country_allowed = yes
+						NOT = { is_country_type = decentralized }
+						is_subject = no
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_truce_with = ROOT }
+						army_power_projection < ROOT.army_power_projection
+					}
+				}
+				save_scope_as = egypt_darfur_return_state_scope
+				owner = {
+					save_scope_as = egypt_darfur_return_country_scope
+				}
+			}
+		}
+		if = {
+			limit = {
+				tyrone_ai_attack_country_allowed = yes
+				scope:egypt_darfur_return_country_scope = { tyrone_ai_attack_country_allowed = yes }
+			}
+			create_diplomatic_play = {
+				type = dp_return_state
+				target_country = scope:egypt_darfur_return_country_scope
+				target_state = scope:egypt_darfur_return_state_scope
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+ai_veiled_protectorate_egypt = {
+	is_shown = {
+		is_ai = yes
+		tyrone_ai_attack_country_allowed = yes
+		has_journal_entry = je_veiled_protectorate
+		exists = c:EGY
+		NOT = { c:TUR ?= this }
+		NOT = { c:EGY ?= this }
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		c:EGY = {
+			tyrone_ai_attack_country_allowed = yes
+			NOT = { is_subject_of = ROOT }
+			is_at_war = no
+			is_diplomatic_play_committed_participant = no
+			OR = {
+				is_subject = no
+				AND = {
+					is_subject = yes
+					is_subject_type = subject_type_protectorate
+					top_overlord = {
+						NOT = { this = ROOT }
+						NOT = { has_truce_with = ROOT }
+						NOT = { has_war_with = ROOT }
+						army_power_projection < ROOT.army_power_projection
+					}
+				}
+			}
+		}
+	}
+
+	possible = {
+		is_ai = yes
+		tyrone_ai_attack_country_allowed = yes
+		has_journal_entry = je_veiled_protectorate
+		exists = c:EGY
+		NOT = { c:TUR ?= this }
+		NOT = { c:EGY ?= this }
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = {
+			any_civil_war = {
+				civil_war_progress > 0
+			}
+		}
+		c:EGY = {
+			tyrone_ai_attack_country_allowed = yes
+			NOT = { is_subject_of = ROOT }
+			is_at_war = no
+			is_diplomatic_play_committed_participant = no
+			OR = {
+				AND = {
+					is_subject = no
+					NOT = { has_truce_with = ROOT }
+					NOT = { has_war_with = ROOT }
+					army_power_projection < ROOT.army_power_projection
+				}
+				AND = {
+					is_subject = yes
+					is_subject_type = subject_type_protectorate
+					top_overlord = {
+						NOT = { this = ROOT }
+						NOT = { has_truce_with = ROOT }
+						NOT = { has_war_with = ROOT }
+						army_power_projection < ROOT.army_power_projection
+					}
+				}
+			}
+		}
+	}
+
+	when_taken = {
+		if = {
+			limit = {
+				c:EGY = {
+					is_subject = no
+					tyrone_ai_attack_country_allowed = yes
+				}
+			}
+			create_diplomatic_play = {
+				type = dp_make_protectorate
+				target_country = c:EGY
+			}
+		}
+		else_if = {
+			limit = {
+				c:EGY = {
+					is_subject = yes
+					is_subject_type = subject_type_protectorate
+					NOT = { is_subject_of = ROOT }
+					tyrone_ai_attack_country_allowed = yes
+				}
+			}
+			create_diplomatic_play = {
+				type = dp_transfer_subject
+				target_country = c:EGY
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+egypt_darfur_decision = {
+
+	is_shown = {
+		NOT = { has_variable = incorporate_darfur }
+        AND = {
+        	owns_entire_state_region = STATE_KORDOFAN 
+       		owns_entire_state_region = STATE_BLUE_NILE 
+        	owns_entire_state_region = STATE_DONGOLA 
+        }
+		NOT = {
+			any_scope_state = {
+				state_region = s:STATE_DARFUR
+				is_incorporated = yes
+				is_split_state = no
+			}
+		}
+	}
+	
+	possible = {
+		any_scope_state = {
+			state_region = s:STATE_KORDOFAN
+			is_incorporated = yes
+			is_split_state = no
+		}
+		any_scope_state = {
+			state_region = s:STATE_BLUE_NILE
+			is_incorporated = yes
+			is_split_state = no
+		}
+		any_scope_state = {
+			state_region = s:STATE_DONGOLA
+			is_incorporated = yes
+			is_split_state = no
+		}
+		has_technology_researched = nationalism
+		owns_entire_state_region = STATE_DARFUR
+	}
+		
+	when_taken = {
+		random_state = {
+			limit = {
+				state_region = s:STATE_DARFUR
+			}
+			add_modifier = {
+				name = integrating_darfur
+				days = long_modifier_time
+			}
+		}
+	
+		set_variable = incorporate_darfur
+	}
+	ai_chance = {
+		value = 100
+	}
+}

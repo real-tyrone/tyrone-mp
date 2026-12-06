@@ -1,0 +1,847 @@
+﻿intervene_in_war = {
+	groups = { general }
+	should_notify_third_parties = no
+
+	potential = {
+  is_player = yes
+		
+		#Parties are not decentralized
+		NOT = { is_country_type = decentralized }
+		scope:target_country = { NOT = { is_country_type = decentralized } }
+		
+		#THIS is not a civil war country
+		is_revolutionary = no is_secessionist = no
+		
+		#THIS has independent foreign affairs
+		aggressive_diplomatic_plays_permitted = yes
+		
+		#TARGET is at war, is the war leader, and not at war with THIS
+		scope:target_country = { 
+			OR = { 
+				aggressive_diplomatic_plays_permitted = yes
+				is_subject_of = scope:actor
+			}
+			is_at_war = yes
+			NOT = { has_war_with = scope:actor }
+			any_scope_war = {
+				is_warleader = scope:target_country
+				NOT = { is_war_participant = scope:actor }
+			}
+		}
+		
+		#THIS can reach the TARGET
+		OR = {
+
+			#THIS is defending their own subject
+			scope:target_country = {
+				is_subject_of = scope:actor
+			}
+		
+			#THIS has direct access to the TARGET
+			scope:target_country = {
+				OR = { 
+					has_strategic_adjacency = scope:actor
+					any_scope_state = { is_coastal = yes }
+				}
+			}
+			
+			#THIS has access to the TARGET through an ally who is also at war with the TARGET
+			any_scope_ally = {
+				is_at_war = yes
+				any_scope_war = {
+					is_war_participant = scope:target_country
+					is_warleader = scope:target_country
+				}
+				NOT = { has_war_with = scope:target_country }
+				has_strategic_adjacency = scope:target_country
+			}
+			
+			#THIS has access to the TARGET through a subject
+			any_country = {
+				is_subject_of = scope:actor
+				has_strategic_adjacency = scope:target_country
+			}
+			
+			#THIS has access to the TARGET through an enemy 3P
+			any_country = {
+				has_war_with = scope:actor
+				has_strategic_adjacency = scope:target_country
+			}
+			
+		}
+		
+	}
+
+	possible = {
+  custom_tooltip = { text = tyr_intervention_one_notice_tt NOT = { has_variable = tyr_intervention_pending } }
+  custom_tooltip = { text = tyr_intervention_selecting_tt NOT = { has_variable = tyr_intervention_selecting } }
+		#THIS is interested in the TARGET
+		OR = {
+			has_diplomatic_relevance = scope:target_country
+			scope:target_country = { is_subject_of = ROOT }
+		}
+		
+		# THIS can and wants to intervene
+		OR = { 
+			scope:target_country = { has_strategic_land_adjacency = ROOT }
+			scope:target_country = { is_subject_of = ROOT }
+			scope:target_country = { 
+				any_scope_state = { is_coastal = yes }
+			}
+		}
+		has_strategic_region_interest_tier = {
+			strategic_region = scope:target_country.capital.region
+			value >= 2
+		}
+	}
+	
+	accept_effect = {
+  scope:target_country = { save_scope_as = tyr_intervention_requested_partner }
+  hidden_effect = { trigger_event = { id = tyr_concert.14 popup = no } }
+ }
+	
+	ai = {
+  evaluation_chance = { value = 0 }
+  will_propose = { always = no }
+ }
+}
+
+assign_company = {
+	groups = { overlord }
+
+	requires_approval = no
+	should_notify_third_parties = no
+	show_effect_in_tooltip = yes
+	show_confirmation_box = no
+
+	texture = "gfx/interface/icons/diplomatic_action_icons/chartered_company_15.dds"
+	confirmation_sound = "event:/SFX/UI/MapInteraction/SubjectInteractions/diplomatic_action_subjects_04_appoint_governor_benign"
+
+	selectable = {
+		has_game_rule = assign_company_diplomatic_action_enabled
+	}
+
+	potential = {
+		scope:target_country = {
+			is_subject_of = ROOT
+			is_subject_type = subject_type_chartered_company
+			NOT = { is_diplomatic_play_enemy_of = ROOT }
+		}
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = assign_company_cooldown_tt
+			NOT = { has_variable = assign_company_cooldown }
+		}
+		any_company = {
+			always = yes
+		}
+		scope:target_country = {
+			is_revolutionary = no
+		}
+	}
+
+	accept_effect = {
+		save_scope_as = assign_company_overlord
+		scope:target_country = {
+			save_scope_as = assign_company_subject
+		}
+		set_variable = {
+			name = assign_company_cooldown
+			days = 1825
+		}
+		trigger_event = { id = assign_company.1 popup = yes }
+	}
+
+	ai = {
+		evaluation_chance = {
+			value = 0
+		}
+	}
+}
+
+v3g_subject_garrison = {
+	groups = {
+		overlord
+	}
+
+	requires_approval = no
+	show_in_lens = yes
+	should_notify_third_parties = yes
+	show_effect_in_tooltip = yes
+
+	texture = "gfx/interface/icons/diplomatic_action_icons/enforce_military_access_garrison.dds"
+
+	selectable = { always = yes }
+	potential = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = V3G_GARRISON_EXPULSION_COOLDOWN
+			NOT = {
+				scope:target_country = {
+					any_diplomatic_catalyst = {
+						is_diplomatic_catalyst_type = catalyst_v3g_garrison_expelled
+						target = root
+					}
+				}
+			}
+		}
+		custom_tooltip = {
+			text = V3G_SUBJECT_GARRISON_REQUIRES_SUBJECT
+			scope:target_country = {
+				is_subject_of = root
+			}
+		}
+		custom_tooltip = {
+			text = V3G_GARRISON_REQUIRES_CENTRALIZED_COUNTRIES
+			NOT = { is_country_type = decentralized }
+			scope:target_country = {
+				NOT = { is_country_type = decentralized }
+			}
+		}
+		NOT = {
+			has_diplomatic_pact = {
+				who = scope:target_country
+				type = v3g_subject_garrison
+			}
+		}
+	}
+
+	accept_effect = {
+		v3g_ensure_subject_garrison_treaty = yes
+	}
+
+	pact = {
+		cost = 0
+		forced_duration = 0
+		maintenance_paid_by = first_country
+		military_access = yes
+
+		actor_can_break = {
+			always = yes
+		}
+
+		target_can_break = {
+			always = no
+		}
+
+		requirement_to_maintain = {
+			trigger = {
+				scope:target_country = {
+					is_subject_of = root
+				}
+			}
+		}
+
+		# Migrates existing saves and restores the engine-level HQ permission if needed.
+		monthly_effect = {
+			v3g_ensure_subject_garrison_treaty = yes
+		}
+
+		manual_break_effect = {
+			v3g_remove_subject_garrison_treaty = yes
+		}
+
+		auto_break_effect = {
+			v3g_remove_subject_garrison_treaty = yes
+		}
+	}
+
+	ai = {
+		evaluation_chance = {
+			value = 0.1
+		}
+
+		will_propose = {
+			scope:target_country = {
+				OR = {
+					any_scope_state = {
+						turmoil > 0.1
+					}
+					liberty_desire > 50
+				}
+			}
+		}
+
+		will_break = {
+			always = no
+		}
+
+		propose_score = {
+			value = 10
+		}
+	}
+}
+
+force_economic_reforms = {
+    groups= {
+        power_bloc_leader
+    }
+    show_in_lens = no
+
+    texture = "gfx/interface/icons/diplomatic_action_icons/force_become_economic_reforms.dds"
+
+    selectable = {
+        is_power_bloc_leader = yes
+        power_bloc ?= {
+            modifier:power_bloc_customs_union_bool = yes
+        }
+    }
+
+    potential = {
+        power_bloc ?= {
+            scope:target_country.power_bloc ?= this
+        }
+    }
+
+    possible = {
+		hidden_trigger = {
+			scope:target_country = { NOT = { is_india_tag_trigger = yes } }
+		}
+
+        custom_tooltip = {
+            text = "FORCE_ECONOMIC_REFORM_ECO_SYSTYEM_PROGRESSIVENESS_DIFFERENCE"
+            OR = {
+                50 <= {
+                    add = {
+                        add = active_law:lawgroup_economic_system.type.progressiveness
+                        subtract = scope:target_country.active_law:lawgroup_economic_system.type.progressiveness
+                        abs = yes
+                    }
+                }
+                50 <= {
+                    add = {
+                        add = active_law:lawgroup_trade_policy.type.progressiveness
+                        subtract = scope:target_country.active_law:lawgroup_trade_policy.type.progressiveness
+                        abs = yes
+                    }
+                }
+
+                50 <= {
+                    add = {
+                        add = active_law:lawgroup_land_reform.type.progressiveness
+                        subtract = scope:target_country.active_law:lawgroup_land_reform.type.progressiveness
+                        abs = yes
+                    }
+                }
+            }
+        }
+        power_bloc = {
+            current_cohesion_percentage >= 0.1
+        }
+        scope:target_country = {
+            tenure_in_current_power_bloc_years >= 5
+        }
+        gdp >= {
+            value = scope:target_country.gdp
+            multiply = 2
+        }
+        NOT = {
+            scope:target_country ?= {
+                is_diplomatic_play_ally_of = ROOT
+            }
+        }
+    }
+
+    accept_effect = {
+        scope:target_country = {
+            activate_law = root.active_law:lawgroup_economic_system.type
+            activate_law = root.active_law:lawgroup_trade_policy.type
+            activate_law = root.active_law:lawgroup_land_reform.type
+        }
+            scope:target_country = {
+                change_relations = {
+                    country = root
+                    value = -10
+                }
+                if = {
+                    limit = {
+                        is_subject_of = root
+                    }
+                    add_liberty_desire = 10
+                }
+            }
+
+
+        power_bloc = {
+            add_cohesion_percent = scaled_cohesion_cost
+        }
+    }
+
+    ai = {
+        evaluation_chance = {
+            value = 0.025 # AI shouldn't use this very often
+        }
+
+        will_propose = {
+            power_bloc ?= { current_cohesion_percentage >= 0.6 }
+            OR = {
+                has_attitude = {
+                    who = scope:target_country
+                    attitude = domineering
+                }
+                power_bloc ?= { current_cohesion_percentage >= 0.8 }
+            }
+            OR = {
+                AND = {
+                    has_attitude = {
+                        who = scope:target_country
+                        attitude = domineering
+                    }
+                    power_bloc ?= { current_cohesion_percentage >= 0.8 }
+                }
+                scope:target_country = {
+                    is_country_type = unrecognized
+                }
+            }
+        }
+
+        propose_score = {
+            value = 10
+        }
+    }
+}
+
+transfer_fleet_action = {
+	groups = {
+		general
+	}
+
+	requires_approval = no
+	should_notify_third_parties = no
+	show_effect_in_tooltip = yes
+
+	texture = "gfx/interface/icons/diplomatic_treaties_articles_icons/ship_transfer_treaties.dds"
+
+	selectable = {
+		is_ai = no
+		NOT = { is_country_type = decentralized }
+		is_revolutionary = no
+		any_scope_fleet = {
+			num_ships > 0
+			NOT = {
+				any_scope_ship = {
+					is_in_battle = yes
+				}
+			}
+		}
+	}
+
+	potential = {
+		scope:target_country = {
+			NOT = { is_country_type = decentralized }
+			is_revolutionary = no
+			has_port_country = yes
+		}
+	}
+
+	possible = {
+		is_ai = no
+		any_scope_fleet = {
+			num_ships > 0
+			NOT = {
+				any_scope_ship = {
+					is_in_battle = yes
+				}
+			}
+		}
+		scope:target_country = {
+			has_port_country = yes
+		}
+	}
+
+	accept_effect = {
+		scope:target_country = {
+			save_scope_as = transfer_fleet_recipient
+		}
+		trigger_event = {
+			id = transfer_fleet.1
+			days = 0
+			popup = yes
+		}
+	}
+
+	ai = {
+		evaluation_chance = {
+			value = 0
+		}
+
+		propose_score = {
+			value = 0
+		}
+
+		will_propose = {
+			always = no
+		}
+	}
+}
+
+da_tyr_bt_claim = {
+groups = { general }
+requires_approval = no
+should_notify_third_parties = no
+show_effect_in_tooltip = yes
+state_selection = second_required
+second_state_list = second_country
+selectable = { has_global_variable = tyr_bt_started NOT = { has_global_variable = tyr_bt_finished } OR = { c:AUS ?= this c:KUK ?= this c:RUS ?= this c:TUR ?= this } has_variable = tyr_bt_faction }
+potential = { scope:target_country = { NOT = { this = root } } }
+possible = { NOT = { custom_tooltip = { text = tyr_bt_req_tyr_bt_claim_cooldown has_variable = tyr_bt_claim_cooldown } } scope:target_country = { NOT = { AND = { custom_tooltip = { text = tyr_bt_req_tyr_bt_faction has_variable = tyr_bt_faction } custom_tooltip = { text = tyr_bt_req_same_faction var:tyr_bt_faction = root.var:tyr_bt_faction } } } } }
+second_state_trigger = { tyr_bt_region = yes NOT = { has_claim_by = scope:country } }
+accept_effect = { if = { limit = { exists = scope:second_state } set_variable = { name = tyr_bt_claim_cooldown days = 1825 } scope:second_state.state_region = { add_claim = root } create_incident = { country = scope:target_country value = 10 } } }
+is_hostile = yes
+ai = { evaluation_chance = { value = 0.05 } will_select_as_second_state = { always = yes } will_propose_with_states = { exists = scope:second_state } }
+
+}
+
+tyr_revise_colonial_charters = {
+    groups = { overlord }
+    texture = "gfx/interface/icons/diplomatic_action_icons/doctrine_of_lapse.dds"
+    requires_approval = no
+    should_notify_third_parties = no
+    show_confirmation_box = no
+    show_effect_in_tooltip = yes
+    can_use_obligations = no
+    selectable = { is_ai = no }
+    potential = {
+        scope:target_country = {
+            is_subject_of = root
+            tyr_colonial_charter_administration = yes
+        }
+    }
+    possible = {
+        scope:target_country = {
+            is_subject_of = root
+            tyr_colonial_charter_administration = yes
+        }
+    }
+    accept_effect = {
+        scope:target_country = { save_scope_as = tyr_charter_colony }
+        trigger_event = { id = tyr_colonial_charters.1 popup = yes }
+    }
+    ai = {
+        will_propose = { always = no }
+    }
+}
+
+tyr_concert_found_coalition = {
+ texture = "gfx/interface/icons/diplomatic_action_icons/tyr_concert_coalition.dds"
+ groups = { general }
+ requires_approval = no
+ selectable = { always = yes }
+ potential = { scope:target_country = { is_country_alive = yes } }
+ possible = { tyr_concert_can_found = yes }
+ accept_effect = {
+  custom_tooltip = tyr_concert_found_effect_tt
+  hidden_effect = { trigger_event = { id = tyr_concert.17 popup = no } }
+ }
+ ai = { evaluation_chance = { value = 0 } will_propose = { always = no } accept_score = { value = 1000 } }
+}
+
+tyr_concert_view_coalition = {
+ texture = "gfx/interface/icons/diplomatic_action_icons/tyr_concert_coalition.dds"
+ groups = { general }
+ requires_approval = no
+ selectable = { always = yes }
+ potential = { scope:target_country = { has_variable = tyr_concert_stage } }
+ possible = { scope:target_country = { has_variable = tyr_concert_stage } }
+ accept_effect = { set_variable = { name = tyr_concert_view value = scope:target_country } }
+ ai = { evaluation_chance = { value = 0 } will_propose = { always = no } accept_score = { value = 1000 } }
+}
+
+tyr_concert_join_attack = {
+ texture = "gfx/interface/icons/diplomatic_action_icons/tyr_concert_coalition.dds"
+ groups = { general }
+ requires_approval = no
+ selectable = { always = yes }
+ potential = { scope:target_country = { has_variable = tyr_concert_stage } }
+ possible = { scope:target_country = { save_temporary_scope_as = tyr_coalition } tyr_concert_can_join_attack = yes }
+ accept_effect = {
+  hidden_effect = { trigger_event = { id = tyr_concert.21 popup = no } }
+ }
+ ai = { evaluation_chance = { value = 0 } will_propose = { always = no } accept_score = { value = 1000 } }
+}
+
+tyr_concert_join_defense = {
+ texture = "gfx/interface/icons/diplomatic_action_icons/tyr_concert_defensive_pact.dds"
+ groups = { general }
+ requires_approval = no
+ selectable = { always = yes }
+ potential = { scope:target_country = { has_variable = tyr_concert_stage } }
+ possible = { scope:target_country = { save_temporary_scope_as = tyr_coalition } tyr_concert_can_join_defense = yes }
+ accept_effect = {
+  hidden_effect = { trigger_event = { id = tyr_concert.22 popup = no } }
+ }
+ ai = { evaluation_chance = { value = 0 } will_propose = { always = no } accept_score = { value = 1000 } }
+}
+
+tyr_concert_declare_alliance = {
+ texture = "gfx/interface/icons/diplomatic_action_icons/tyr_concert_alliance.dds"
+ groups = { general }
+ requires_approval = yes
+ selectable = { always = yes }
+ potential = {
+  scope:target_country = { is_country_alive = yes }
+  OR = {
+   has_diplomatic_pact = { who = scope:target_country type = tyr_concert_declare_alliance }
+   any_scope_treaty = { binds = scope:target_country any_scope_article = { has_type = alliance } }
+  }
+ }
+ possible = {
+  custom_tooltip = {
+   text = tyr_concert_declare_alliance_actor_free_tt
+   NOT = { has_variable = tyr_concert_alliance }
+  }
+  custom_tooltip = {
+   text = tyr_concert_declare_alliance_target_free_tt
+   scope:target_country = { NOT = { has_variable = tyr_concert_alliance } }
+  }
+ }
+ accept_effect = {
+  set_variable = { name = tyr_concert_alliance value = scope:target_country }
+  add_modifier = { name = tyr_concert_declared_alliance }
+  scope:target_country = {
+   set_variable = { name = tyr_concert_alliance value = root }
+   add_modifier = { name = tyr_concert_declared_alliance }
+  }
+  save_scope_as = tyr_concert_relation_actor
+  scope:target_country = { save_scope_as = tyr_concert_relation_partner }
+  every_country = { limit = { is_player = yes } post_notification = tyr_concert_relation_declared }
+  hidden_effect = { trigger_event = { id = tyr_concert.16 popup = no } }
+ }
+
+ pact = {
+  cost = 0
+  is_two_sided_pact = yes
+  show_in_outliner = yes
+  actor_can_break = { always = yes }
+  target_can_break = { always = yes }
+  requirement_to_maintain = {
+   trigger = {
+    custom_tooltip = {
+     text = tyr_concert_declare_alliance_agreement_tt
+     any_scope_treaty = { binds = scope:target_country any_scope_article = { has_type = alliance } }
+    }
+   }
+  }
+  manual_break_effect = { hidden_effect = { trigger_event = { id = tyr_concert.19 popup = no } } }
+  auto_break_effect = { hidden_effect = { trigger_event = { id = tyr_concert.19 popup = no } } }
+ }
+
+ ai = { evaluation_chance = { value = 0 } will_propose = { always = no } will_break = { always = no } accept_score = { value = 1000 } }
+}
+
+tyr_concert_declare_defensive_pact = {
+ texture = "gfx/interface/icons/diplomatic_action_icons/tyr_concert_defensive_pact.dds"
+ groups = { general }
+ requires_approval = yes
+ selectable = { always = yes }
+ potential = {
+  scope:target_country = { is_country_alive = yes }
+  OR = {
+   has_diplomatic_pact = { who = scope:target_country type = tyr_concert_declare_defensive_pact }
+   any_scope_treaty = { binds = scope:target_country any_scope_article = { has_type = defensive_pact } }
+  }
+ }
+ possible = {
+  custom_tooltip = {
+   text = tyr_concert_declare_defensive_pact_actor_free_tt
+   NOT = { has_variable = tyr_concert_defensive_pact }
+  }
+  custom_tooltip = {
+   text = tyr_concert_declare_defensive_pact_target_free_tt
+   scope:target_country = { NOT = { has_variable = tyr_concert_defensive_pact } }
+  }
+ }
+ accept_effect = {
+  set_variable = { name = tyr_concert_defensive_pact value = scope:target_country }
+  add_modifier = { name = tyr_concert_declared_defensive_pact }
+  scope:target_country = {
+   set_variable = { name = tyr_concert_defensive_pact value = root }
+   add_modifier = { name = tyr_concert_declared_defensive_pact }
+  }
+  save_scope_as = tyr_concert_relation_actor
+  scope:target_country = { save_scope_as = tyr_concert_relation_partner }
+  every_country = { limit = { is_player = yes } post_notification = tyr_concert_relation_declared }
+  hidden_effect = { trigger_event = { id = tyr_concert.16 popup = no } }
+ }
+
+ pact = {
+  cost = 0
+  is_two_sided_pact = yes
+  show_in_outliner = yes
+  actor_can_break = { always = yes }
+  target_can_break = { always = yes }
+  requirement_to_maintain = {
+   trigger = {
+    custom_tooltip = {
+     text = tyr_concert_declare_defensive_pact_agreement_tt
+     any_scope_treaty = { binds = scope:target_country any_scope_article = { has_type = defensive_pact } }
+    }
+   }
+  }
+  manual_break_effect = { hidden_effect = { trigger_event = { id = tyr_concert.20 popup = no } } }
+  auto_break_effect = { hidden_effect = { trigger_event = { id = tyr_concert.20 popup = no } } }
+ }
+
+ ai = { evaluation_chance = { value = 0 } will_propose = { always = no } will_break = { always = no } accept_score = { value = 1000 } }
+}
+
+tyr_concert_war_reparations = {
+ groups = { general }
+ requires_approval = no
+ should_notify_third_parties = no
+ show_in_lens = no
+ can_select_to_break = no
+ selectable = { always = no }
+ pact = {
+  is_two_sided_pact = no
+  forced_duration = 60
+  income_transfer = 0.2
+  second_country_gets_income_transfer = no
+  income_transfer_based_on_second_country = yes
+  # Script-created pacts do not reliably receive the action's forced-duration timer.
+  # Expiration is scheduled against this exact pact by tyr_concert_start_reparations.
+  actor_can_break = { always = no }
+  target_can_break = { always = no }
+  requirement_to_maintain = { trigger = { always = yes } }
+ }
+}
+
+tyr_concert_guarantee = {
+ texture = "gfx/interface/icons/diplomatic_action_icons/tyr_concert_guarantee.dds"
+ groups = { general }
+ requires_approval = no
+ should_notify_third_parties = no
+ selectable = { always = yes }
+ potential = {
+  tyr_concert_ranked = yes
+  NOT = { has_modifier = tyr_concert_minor_power }
+  scope:target_country = { tyr_concert_can_receive_guarantee = yes }
+ }
+ possible = { NOT = { has_war_with = scope:target_country } }
+ accept_effect = {
+  add_to_variable_list = { name = tyr_concert_guaranteed_countries target = scope:target_country }
+  save_scope_as = tyr_concert_relation_actor
+  scope:target_country = { save_scope_as = tyr_concert_relation_partner }
+  every_country = { limit = { is_player = yes } post_notification = tyr_concert_guarantee_started }
+  hidden_effect = { trigger_event = { id = tyr_concert.18 popup = no } }
+ }
+ pact = {
+  cost = 50
+  is_two_sided_pact = no
+  show_in_outliner = yes
+  target_can_break = { always = no }
+  requirement_to_maintain = {
+   trigger = {
+    tyr_concert_ranked = yes
+    scope:target_country = { tyr_concert_ranked = yes }
+   }
+  }
+  requirement_to_maintain = { trigger = { NOT = { has_war_with = scope:target_country } } }
+  manual_break_effect = { tyr_concert_end_guarantee = yes }
+  auto_break_effect = { tyr_concert_end_guarantee = yes }
+ }
+ ai = {
+  evaluation_chance = { value = 0 }
+  will_propose = { always = no }
+  will_break = { always = no }
+  accept_score = { value = 1000 }
+ }
+}
+
+da_tyr_lap_claim = {
+ groups = { general }
+ requires_approval = no
+ show_effect_in_tooltip = yes
+ state_selection = second_required
+ second_state_list = second_country
+ selectable = { tyr_lap_latin_american = yes }
+ potential = { scope:target_country = { NOT = { this = root } } }
+ possible = {
+  custom_tooltip = {
+   text = tyr_lap_claim_available_tt
+   NOR = { has_variable = tyr_lap_claim_cooldown has_variable = tyr_lap_claim_pending }
+  }
+ }
+ second_state_trigger = { tyr_lap_state_in_area = yes NOT = { has_claim_by = scope:country } }
+ accept_effect = {
+  if = {
+   limit = {
+    tyr_lap_latin_american = yes
+    NOR = { has_variable = tyr_lap_claim_cooldown has_variable = tyr_lap_claim_pending }
+    scope:second_state ?= { tyr_lap_state_in_area = yes owner = scope:target_country NOT = { has_claim_by = root } }
+   }
+   save_scope_as = tyr_lap_claimant
+   scope:second_state = { save_scope_as = tyr_lap_claim_state }
+   scope:target_country = { save_scope_as = tyr_lap_claim_target }
+   if = {
+    limit = { is_in_same_power_bloc = scope:target_country NOT = { is_power_bloc_leader = yes } }
+    if = { limit = { NOT = { has_variable = tyr_lap_claim_revision } } set_variable = { name = tyr_lap_claim_revision value = 0 } }
+    change_variable = { name = tyr_lap_claim_revision add = 1 }
+    save_scope_value_as = { name = tyr_lap_claim_revision value = var:tyr_lap_claim_revision }
+    set_variable = { name = tyr_lap_claim_pending days = 90 }
+    power_bloc = { power_bloc_leader = { trigger_event = { id = tyr_lap_claims.1 popup = yes } } }
+   }
+   else = { tyr_lap_grant_claim = yes }
+  }
+ }
+ is_hostile = yes
+ ai = { evaluation_chance = { value = 0 } }
+}
+
+client_state = {
+	groups= {
+		general # for breaking only
+	}
+	show_in_lens = no
+
+    texture = "gfx/interface/icons/diplomatic_action_icons/client_state.dds"
+
+
+	potential = { # Only created through diplomatic plays
+		always = no
+	}
+
+	pact = {
+		cost = 10
+
+		has_junior_participant = yes
+		maintenance_paid_by = first_country
+		income_transfer = 0.2	# 0.25
+		second_country_gets_income_transfer = no
+		income_transfer_based_on_second_country = yes
+
+		relations_progress_per_day = 1
+		relations_improvement_max = 50
+
+		subject_type = subject_type_client_state
+
+		second_modifier = {
+			country_free_charters_add = 2
+		}
+
+		actor_can_break = {
+			is_diplomatic_play_committed_participant = no
+		}
+
+		target_can_break = { # Has to use diplomatic play to break
+			always = no
+		}
+
+		manual_break_effect = {
+			create_bidirectional_truce = { country = scope:target_country months = 60 }
+		}
+
+		auto_break_effect = {
+			create_bidirectional_truce = { country = scope:target_country months = 60 }
+		}
+	}
+
+	ai = {
+		will_break = {
+			always = no
+		}
+	}
+}

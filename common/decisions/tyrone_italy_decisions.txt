@@ -1,0 +1,1765 @@
+﻿# ========== Italy Tyrone Decisions ==========
+
+# Lateran Reconciliation: removes no_papal_recognition, trades it for a 5-year decaying concordat burden.
+# Requires political_agitation tech. Visible only while no_papal_recognition is active.
+ita_lateran_concordat_decision = {
+	is_shown = {
+		has_modifier = no_papal_recognition
+	}
+
+	possible = {
+		is_at_war = no
+		has_technology_researched = pan-nationalism
+	}
+
+	when_taken = {
+		remove_modifier = no_papal_recognition
+		add_modifier = {
+			name = ita_lateran_concordat
+			years = 5
+			is_decaying = yes
+		}
+	}
+
+	ai_chance = {
+		value = 10
+	}
+}
+
+ita_eritrea_purchase_decision = {
+	is_shown = {
+		tyr_italian_content_country = yes
+		custom_tooltip = {
+			text = berlin_conference_ended_tt
+			has_global_variable = berlin_conference_ended
+		}
+		NOT = { has_global_variable = italy_eritrea_purchase_in_progress }
+		NOT = { has_variable = italy_eritrea_purchase_decision_taken }
+		NOT = { owns_entire_state_region = STATE_ERITREA }
+		s:STATE_ERITREA = {
+			any_scope_state = {
+				NOT = { owner = ROOT }
+				owner = {
+					OR = {
+						c:EGY = this
+						is_country_type = recognized
+					}
+				}
+			}
+		}
+	}
+
+	possible = {
+		gdp > 50000000
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		s:STATE_ERITREA = {
+			any_scope_state = {
+				NOT = { owner = ROOT }
+				owner = {
+					OR = {
+						c:EGY = this
+						is_country_type = recognized
+					}
+					is_at_war = no
+					is_diplomatic_play_committed_participant = no
+					NOT = { has_war_with = ROOT }
+				}
+			}
+		}
+	}
+
+	when_taken = {
+		set_global_variable = italy_eritrea_purchase_in_progress
+		set_variable = italy_eritrea_purchase_buyer
+		set_variable = italy_eritrea_purchase_decision_taken
+		s:STATE_ERITREA = {
+			random_scope_state = {
+				limit = {
+					NOT = { owner = ROOT }
+					owner = {
+						OR = {
+							c:EGY = this
+							is_country_type = recognized
+						}
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_war_with = ROOT }
+					}
+				}
+				owner = {
+					trigger_event = {
+						id = italy_eritrea_purchase.1
+						days = 0
+						popup = yes
+					}
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = { gold_reserves > 15000000 }
+			add = 10
+		}
+		if = {
+			limit = {
+				net_fixed_income > 100000
+				gold_reserves > 0
+			}
+			add = 10
+		}
+		if = {
+			limit = {
+				OR = {
+					is_diplomatic_play_committed_participant = yes
+					is_at_war = yes
+				}
+			}
+			multiply = 0
+		}
+	}
+}
+
+# Lombardy-Venetia requests to be downgraded from crown land / personal union to protectorate.
+# Visible when Austria is weakened: lost the Brothers' War, became the Dual Monarchy, or Hungary no longer exists.
+# Fires an event on Austria â€” Austria chooses to accept or refuse.
+lmv_request_protectorate_decision = {
+	is_shown = {
+		c:LMV ?= this
+		is_subject_of = c:AUS
+		NOT = { is_subject_type = subject_type_protectorate }
+		NOT = { has_variable = lmv_protectorate_requested }
+	}
+
+	possible = {
+		is_at_war = no
+		c:AUS = { is_at_war = no }
+		OR = {
+			c:AUS = { has_modifier = brothers_war_defeat_aus }
+			c:AUS = { has_government_type = gov_dual_monarchy }
+			NOT = { exists = c:HUN }
+		}
+	}
+
+	when_taken = {
+		set_variable = lmv_protectorate_requested
+		c:AUS = {
+			trigger_event = {
+				id = italyEventsTyroneLV.8
+				popup = yes
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 5
+	}
+}
+
+ita_ai_transfer_lmv_from_austria = {
+	is_shown = {
+		tyrone_ai_attack_country_allowed = yes
+		is_ai = yes
+		tyr_italian_content_country = yes
+		OR = {
+			exists = c:AUS
+			exists = c:KUK
+		}
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = {
+			any_civil_war = {
+				civil_war_progress > 0
+			}
+		}
+		# Keep the weak-Austria opportunity and allow NGF-backed plays without an
+		# Italian army advantage while NGF is at war with Austria or Austria-Hungary.
+		OR = {
+			OR = {
+				c:AUS ?= {
+					tyrone_ai_attack_country_allowed = yes
+					is_at_war = yes
+					army_power_projection < ROOT.army_power_projection
+					NOT = { has_war_with = ROOT }
+				}
+				c:KUK ?= {
+					tyrone_ai_attack_country_allowed = yes
+					is_at_war = yes
+					army_power_projection < ROOT.army_power_projection
+					NOT = { has_war_with = ROOT }
+				}
+			}
+			OR = {
+				AND = {
+					c:NGF ?= { has_war_with = c:AUS }
+					c:AUS ?= {
+						tyrone_ai_attack_country_allowed = yes
+						NOT = { has_war_with = ROOT }
+						NOT = { has_truce_with = ROOT }
+					}
+				}
+				AND = {
+					c:NGF ?= { has_war_with = c:KUK }
+					c:KUK ?= {
+						tyrone_ai_attack_country_allowed = yes
+						NOT = { has_war_with = ROOT }
+						NOT = { has_truce_with = ROOT }
+					}
+				}
+			}
+			any_diplomatic_play = {
+				is_diplomatic_play_type = dp_leadership_germany
+				OR = {
+					initiator = c:AUS
+					target = c:AUS
+					initiator = c:KUK
+					target = c:KUK
+				}
+			}
+			c:AUS ?= {
+				any_scope_war = { has_war_goal = unification_leadership }
+			}
+			c:KUK ?= {
+				any_scope_war = { has_war_goal = unification_leadership }
+			}
+		}
+		OR = {
+			c:LMV ?= {
+				tyrone_ai_attack_country_allowed = yes
+				OR = {
+					is_subject_of = c:AUS
+					is_subject_of = c:KUK
+				}
+				NOT = { is_subject_of = ROOT }
+			}
+			AND = {
+				NOT = { exists = c:LMV }
+				OR = {
+					c:AUS ?= {
+						owns_entire_state_region = STATE_LOMBARDY
+						owns_entire_state_region = STATE_VENETIA
+					}
+					c:KUK ?= {
+						owns_entire_state_region = STATE_LOMBARDY
+						owns_entire_state_region = STATE_VENETIA
+					}
+				}
+			}
+		}
+	}
+
+	possible = {
+		tyrone_ai_attack_country_allowed = yes
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = {
+			any_civil_war = {
+				civil_war_progress > 0
+			}
+		}
+		OR = {
+			OR = {
+				c:AUS ?= {
+					tyrone_ai_attack_country_allowed = yes
+					is_at_war = yes
+					army_power_projection < ROOT.army_power_projection
+					NOT = { has_war_with = ROOT }
+					NOT = { has_truce_with = ROOT }
+				}
+				c:KUK ?= {
+					tyrone_ai_attack_country_allowed = yes
+					is_at_war = yes
+					army_power_projection < ROOT.army_power_projection
+					NOT = { has_war_with = ROOT }
+					NOT = { has_truce_with = ROOT }
+				}
+			}
+			OR = {
+				AND = {
+					c:NGF ?= { has_war_with = c:AUS }
+					c:AUS ?= {
+						tyrone_ai_attack_country_allowed = yes
+						NOT = { has_war_with = ROOT }
+						NOT = { has_truce_with = ROOT }
+					}
+				}
+				AND = {
+					c:NGF ?= { has_war_with = c:KUK }
+					c:KUK ?= {
+						tyrone_ai_attack_country_allowed = yes
+						NOT = { has_war_with = ROOT }
+						NOT = { has_truce_with = ROOT }
+					}
+				}
+			}
+			any_diplomatic_play = {
+				is_diplomatic_play_type = dp_leadership_germany
+				OR = {
+					initiator = c:AUS
+					target = c:AUS
+					initiator = c:KUK
+					target = c:KUK
+				}
+			}
+			c:AUS ?= {
+				any_scope_war = { has_war_goal = unification_leadership }
+			}
+			c:KUK ?= {
+				any_scope_war = { has_war_goal = unification_leadership }
+			}
+		}
+		OR = {
+			c:LMV ?= {
+				tyrone_ai_attack_country_allowed = yes
+				OR = {
+					is_subject_of = c:AUS
+					is_subject_of = c:KUK
+				}
+				NOT = { is_subject_of = ROOT }
+			}
+			AND = {
+				NOT = { exists = c:LMV }
+				OR = {
+					c:AUS ?= {
+						tyrone_ai_attack_country_allowed = yes
+						owns_entire_state_region = STATE_LOMBARDY
+						owns_entire_state_region = STATE_VENETIA
+						NOT = { has_war_with = ROOT }
+						NOT = { has_truce_with = ROOT }
+					}
+					c:KUK ?= {
+						tyrone_ai_attack_country_allowed = yes
+						owns_entire_state_region = STATE_LOMBARDY
+						owns_entire_state_region = STATE_VENETIA
+						NOT = { has_war_with = ROOT }
+						NOT = { has_truce_with = ROOT }
+					}
+				}
+			}
+		}
+	}
+
+	when_taken = {
+		if = {
+			limit = {
+				exists = c:LMV
+				OR = {
+					AND = {
+						c:NGF ?= { has_war_with = c:AUS }
+						c:LMV = {
+							tyrone_ai_attack_country_allowed = yes
+							is_subject_of = c:AUS
+						}
+					}
+					AND = {
+						c:NGF ?= { has_war_with = c:KUK }
+						c:LMV = {
+							tyrone_ai_attack_country_allowed = yes
+							is_subject_of = c:KUK
+						}
+					}
+				}
+			}
+			create_diplomatic_play = {
+				type = dp_transfer_subject
+				target_country = c:LMV
+				add_initiator_backers = { c:NGF }
+			}
+		}
+		else_if = {
+			limit = {
+				c:NGF ?= { has_war_with = c:AUS }
+				c:AUS = {
+					tyrone_ai_attack_country_allowed = yes
+					owns_entire_state_region = STATE_VENETIA
+					owns_entire_state_region = STATE_LOMBARDY
+				}
+			}
+			create_diplomatic_play = {
+				type = dp_return_state
+				target_country = c:AUS
+				target_state = s:STATE_VENETIA.region_state:AUS
+				add_initiator_backers = { c:NGF }
+				add_war_goal = {
+					holder = ROOT
+					type = return_state
+					target_state = s:STATE_LOMBARDY.region_state:AUS
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				c:NGF ?= { has_war_with = c:KUK }
+				c:KUK = {
+					tyrone_ai_attack_country_allowed = yes
+					owns_entire_state_region = STATE_VENETIA
+					owns_entire_state_region = STATE_LOMBARDY
+				}
+			}
+			create_diplomatic_play = {
+				type = dp_return_state
+				target_country = c:KUK
+				target_state = s:STATE_VENETIA.region_state:KUK
+				add_initiator_backers = { c:NGF }
+				add_war_goal = {
+					holder = ROOT
+					type = return_state
+					target_state = s:STATE_LOMBARDY.region_state:KUK
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				exists = c:LMV
+				c:LMV = {
+					tyrone_ai_attack_country_allowed = yes
+					OR = {
+						is_subject_of = c:AUS
+						is_subject_of = c:KUK
+					}
+				}
+			}
+			create_diplomatic_play = {
+				type = dp_transfer_subject
+				target_country = c:LMV
+			}
+		}
+		else = {
+			create_diplomatic_play = {
+				type = dp_release_as_subject
+				target_country = c:LMV
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+ita_ai_annex_independent_lmv = {
+	is_shown = {
+		tyrone_ai_attack_country_allowed = yes
+		c:LMV ?= { tyrone_ai_attack_country_allowed = yes }
+		is_ai = yes
+		tyr_italian_content_country = yes
+		exists = c:LMV
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = {
+			any_civil_war = {
+				civil_war_progress > 0
+			}
+		}
+		c:LMV = {
+			tyrone_ai_attack_country_allowed = yes
+			is_subject = no
+			is_at_war = no
+			is_diplomatic_play_committed_participant = no
+			NOT = { has_truce_with = ROOT }
+			army_power_projection < ROOT.army_power_projection
+		}
+	}
+
+	possible = {
+		tyrone_ai_attack_country_allowed = yes
+		c:LMV ?= { tyrone_ai_attack_country_allowed = yes }
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = {
+			any_civil_war = {
+				civil_war_progress > 0
+			}
+		}
+		c:LMV = {
+			tyrone_ai_attack_country_allowed = yes
+			is_subject = no
+			is_at_war = no
+			is_diplomatic_play_committed_participant = no
+			NOT = { has_truce_with = ROOT }
+			army_power_projection < ROOT.army_power_projection
+		}
+	}
+
+	when_taken = {
+		if = {
+			limit = {
+				tyrone_ai_attack_country_allowed = yes
+				c:LMV = { tyrone_ai_attack_country_allowed = yes }
+			}
+			create_diplomatic_play = {
+				target_country = c:LMV
+				type = dp_annex_war
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+ita_ai_return_independent_north_italian_states = {
+	is_shown = {
+		tyrone_ai_attack_country_allowed = yes
+		is_ai = yes
+		tyr_italian_content_country = yes
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = {
+			any_civil_war = {
+				civil_war_progress > 0
+			}
+		}
+		NOT = {
+			exists = c:LMV
+		}
+		any_country = {
+			tyrone_ai_attack_country_allowed = yes
+			NOT = { this = ROOT }
+			NOT = { c:LMV ?= this }
+			is_subject = no
+			NOT = { is_country_type = decentralized }
+			NOT = { has_truce_with = ROOT }
+			army_power_projection < ROOT.army_power_projection
+			any_scope_state = {
+				NOT = { owner = ROOT }
+				state_region = {
+					is_homeland = cu:north_italian
+				}
+			}
+		}
+	}
+
+	possible = {
+		tyrone_ai_attack_country_allowed = yes
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = {
+			any_civil_war = {
+				civil_war_progress > 0
+			}
+		}
+		any_country = {
+			tyrone_ai_attack_country_allowed = yes
+			NOT = { this = ROOT }
+			NOT = { c:LMV ?= this }
+			is_subject = no
+			NOT = { is_country_type = decentralized }
+			NOT = { has_truce_with = ROOT }
+			army_power_projection < ROOT.army_power_projection
+			any_scope_state = {
+				NOT = { owner = ROOT }
+				state_region = {
+					is_homeland = cu:north_italian
+				}
+			}
+		}
+	}
+
+	when_taken = {
+		random_country = {
+			limit = {
+				tyrone_ai_attack_country_allowed = yes
+				NOT = { this = ROOT }
+				NOT = { c:LMV ?= this }
+				country_has_primary_culture = cu:north_italian
+				is_subject = no
+				NOT = { is_country_type = decentralized }
+				is_at_war = no
+				is_diplomatic_play_committed_participant = no
+				NOT = { has_truce_with = ROOT }
+				army_power_projection < ROOT.army_power_projection
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					state_region = {
+						is_homeland = cu:north_italian
+					}
+				}
+			}
+			save_scope_as = ita_return_north_italian_target_country_scope
+			random_scope_state = {
+				limit = {
+					NOT = { owner = ROOT }
+					state_region = {
+						is_homeland = cu:north_italian
+					}
+				}
+				save_scope_as = ita_return_north_italian_target_state_scope
+			}
+		}
+		scope:ita_return_north_italian_target_state_scope.state_region = {
+			add_claim = ROOT
+		}
+		if = {
+			limit = {
+				tyrone_ai_attack_country_allowed = yes
+				scope:ita_return_north_italian_target_country_scope = { tyrone_ai_attack_country_allowed = yes }
+			}
+			create_diplomatic_play = {
+				type = dp_return_state
+				target_country = scope:ita_return_north_italian_target_country_scope
+				target_state = scope:ita_return_north_italian_target_state_scope
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+ita_ai_return_lombardy_venetia_no_lmv = {
+	is_shown = {
+		tyrone_ai_attack_country_allowed = yes
+		is_ai = yes
+		tyr_italian_content_country = yes
+		NOT = { exists = c:LMV }
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = {
+			any_civil_war = {
+				civil_war_progress > 0
+			}
+		}
+		OR = {
+			NOT = { owns_entire_state_region = STATE_LOMBARDY }
+			NOT = { owns_entire_state_region = STATE_VENETIA }
+		}
+		OR = {
+			s:STATE_LOMBARDY = {
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					state_region = s:STATE_LOMBARDY
+					owner = {
+						tyrone_ai_attack_country_allowed = yes
+						NOT = { is_country_type = decentralized }
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_truce_with = ROOT }
+						NOT = { ROOT = { is_subject_of = THIS } }
+						army_power_projection < ROOT.army_power_projection
+					}
+				}
+			}
+			s:STATE_VENETIA = {
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					state_region = s:STATE_VENETIA
+					owner = {
+						tyrone_ai_attack_country_allowed = yes
+						NOT = { is_country_type = decentralized }
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_truce_with = ROOT }
+						NOT = { ROOT = { is_subject_of = THIS } }
+						army_power_projection < ROOT.army_power_projection
+					}
+				}
+			}
+		}
+	}
+
+	possible = {
+		tyrone_ai_attack_country_allowed = yes
+		NOT = { exists = c:LMV }
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = {
+			any_civil_war = {
+				civil_war_progress > 0
+			}
+		}
+		OR = {
+			NOT = { owns_entire_state_region = STATE_LOMBARDY }
+			NOT = { owns_entire_state_region = STATE_VENETIA }
+		}
+		OR = {
+			s:STATE_LOMBARDY = {
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					state_region = s:STATE_LOMBARDY
+					owner = {
+						tyrone_ai_attack_country_allowed = yes
+						NOT = { is_country_type = decentralized }
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_truce_with = ROOT }
+						NOT = { ROOT = { is_subject_of = THIS } }
+						army_power_projection < ROOT.army_power_projection
+					}
+				}
+			}
+			s:STATE_VENETIA = {
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					state_region = s:STATE_VENETIA
+					owner = {
+						tyrone_ai_attack_country_allowed = yes
+						NOT = { is_country_type = decentralized }
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_truce_with = ROOT }
+						NOT = { ROOT = { is_subject_of = THIS } }
+						army_power_projection < ROOT.army_power_projection
+					}
+				}
+			}
+		}
+	}
+
+	when_taken = {
+		if = {
+			limit = {
+				NOT = { owns_entire_state_region = STATE_LOMBARDY }
+				s:STATE_LOMBARDY = {
+					any_scope_state = {
+						NOT = { owner = ROOT }
+						state_region = s:STATE_LOMBARDY
+						owner = {
+							tyrone_ai_attack_country_allowed = yes
+							NOT = { is_country_type = decentralized }
+							is_at_war = no
+							is_diplomatic_play_committed_participant = no
+							NOT = { has_truce_with = ROOT }
+							NOT = { ROOT = { is_subject_of = THIS } }
+							army_power_projection < ROOT.army_power_projection
+						}
+					}
+				}
+			}
+			s:STATE_LOMBARDY = {
+				random_scope_state = {
+					limit = {
+						NOT = { owner = ROOT }
+						state_region = s:STATE_LOMBARDY
+						owner = {
+							tyrone_ai_attack_country_allowed = yes
+							NOT = { is_country_type = decentralized }
+							is_at_war = no
+							is_diplomatic_play_committed_participant = no
+							NOT = { has_truce_with = ROOT }
+							NOT = { ROOT = { is_subject_of = THIS } }
+							army_power_projection < ROOT.army_power_projection
+						}
+					}
+					save_scope_as = ita_lombardy_venetia_return_state_scope
+					owner = { save_scope_as = ita_lombardy_venetia_return_country_scope }
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				NOT = { owns_entire_state_region = STATE_VENETIA }
+				s:STATE_VENETIA = {
+					any_scope_state = {
+						NOT = { owner = ROOT }
+						state_region = s:STATE_VENETIA
+						owner = {
+							tyrone_ai_attack_country_allowed = yes
+							NOT = { is_country_type = decentralized }
+							is_at_war = no
+							is_diplomatic_play_committed_participant = no
+							NOT = { has_truce_with = ROOT }
+							NOT = { ROOT = { is_subject_of = THIS } }
+							army_power_projection < ROOT.army_power_projection
+						}
+					}
+				}
+			}
+			s:STATE_VENETIA = {
+				random_scope_state = {
+					limit = {
+						NOT = { owner = ROOT }
+						state_region = s:STATE_VENETIA
+						owner = {
+							tyrone_ai_attack_country_allowed = yes
+							NOT = { is_country_type = decentralized }
+							is_at_war = no
+							is_diplomatic_play_committed_participant = no
+							NOT = { has_truce_with = ROOT }
+							NOT = { ROOT = { is_subject_of = THIS } }
+							army_power_projection < ROOT.army_power_projection
+						}
+					}
+					save_scope_as = ita_lombardy_venetia_return_state_scope
+					owner = { save_scope_as = ita_lombardy_venetia_return_country_scope }
+				}
+			}
+		}
+		scope:ita_lombardy_venetia_return_state_scope.state_region = {
+			add_claim = ROOT
+		}
+		if = {
+			limit = {
+				tyrone_ai_attack_country_allowed = yes
+				scope:ita_lombardy_venetia_return_country_scope = { tyrone_ai_attack_country_allowed = yes }
+			}
+			create_diplomatic_play = {
+				type = dp_return_state
+				target_country = scope:ita_lombardy_venetia_return_country_scope
+				target_state = scope:ita_lombardy_venetia_return_state_scope
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+ita_annex_lmv_subject_decision = {
+	is_shown = {
+		tyr_italian_content_country = yes
+		exists = c:LMV
+		NOT = { has_variable = ita_annexed_lmv_subject }
+		c:LMV = {
+			is_subject_of = ROOT
+		}
+	}
+
+	possible = {
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		c:LMV = {
+			is_subject_of = ROOT
+			is_at_war = no
+			is_diplomatic_play_committed_participant = no
+		}
+	}
+
+	when_taken = {
+		set_variable = ita_annexed_lmv_subject
+		ROOT = {
+			annex_with_incorporation = c:LMV
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+ita_return_dalmatia_decision = {
+	is_shown = {
+		tyrone_ai_attack_country_allowed = yes
+		c:ki_DLM ?= { tyrone_ai_attack_country_allowed = yes }
+		tyr_italian_content_country = yes
+		exists = c:ki_DLM
+		c:ki_DLM = {
+			tyrone_ai_attack_country_allowed = yes
+			is_subject = no
+		}
+		s:STATE_DALMATIA = {
+			any_scope_state = {
+				owner = c:ki_DLM
+				has_claim_by = ROOT
+			}
+		}
+	}
+
+	possible = {
+		tyrone_ai_attack_country_allowed = yes
+		c:ki_DLM ?= { tyrone_ai_attack_country_allowed = yes }
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		c:ki_DLM = {
+			tyrone_ai_attack_country_allowed = yes
+			is_subject = no
+			is_at_war = no
+			is_diplomatic_play_committed_participant = no
+			NOT = { has_truce_with = ROOT }
+			NOT = { has_war_with = ROOT }
+		}
+		s:STATE_DALMATIA = {
+			any_scope_state = {
+				owner = c:ki_DLM
+				has_claim_by = ROOT
+			}
+		}
+	}
+
+	when_taken = {
+		s:STATE_DALMATIA = {
+			random_scope_state = {
+				limit = {
+					owner = c:ki_DLM
+					has_claim_by = ROOT
+				}
+				save_scope_as = ita_dalmatia_return_state_scope
+			}
+		}
+		if = {
+			limit = {
+				tyrone_ai_attack_country_allowed = yes
+				c:ki_DLM = { tyrone_ai_attack_country_allowed = yes }
+			}
+			create_diplomatic_play = {
+				type = dp_return_state
+				target_country = c:ki_DLM
+				target_state = scope:ita_dalmatia_return_state_scope
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+# ========== Sicilian Sulphur Monopoly decision ==========
+# Shown to SIC or to ITA formed via the Sicilian nationalist path (sic_ruler_of_italy variable).
+# Possible when Sicily has a sulphur mine at level >= 20, or the company is already established.
+# Adds the JE (company slot bonus) and establishes the company.
+sic_sulphur_company_decision = {
+	is_shown = {
+		NOT = { has_variable = sic_sulphur_company_je_taken }
+		is_player = yes
+		OR = {
+			c:SIC ?= this
+			AND = {
+				tyr_italian_content_country = yes
+				has_variable = sic_ruler_of_italy
+			}
+		}
+	}
+
+	possible = {
+		c:GBR ?= {
+				relations:root >= 50
+			}
+		has_company = company_type:company_anglo_sicilian_sulphur_company
+	}
+
+	when_taken = {
+		set_variable = sic_sulphur_company_je_taken
+		add_journal_entry = { type = sic_sulphur_monopoly_je }
+	}
+
+	ai_chance = { value = 10 }
+}
+
+# ========== Italy Developing Industry â€” investment decisions (cost 1 dev point each) ==========
+
+ita_invest_manufacturing_decision = {
+	is_shown = {
+		has_journal_entry = italy_developing_industry
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = ita_investment_power_available_tt
+			var:ita_investment_power_var >= 1
+		}
+		NOT = { has_modifier = ita_invest_manufacturing }
+	}
+
+	when_taken = {
+		custom_tooltip = {
+			text = ita_investment_power_spend_tt
+			change_variable = { name = ita_investment_power_var add = -1 }
+		}
+		add_modifier = { name = ita_invest_manufacturing years = 2 }
+	}
+
+	ai_chance = { value = 5 }
+}
+
+ita_invest_agriculture_decision = {
+	is_shown = {
+		has_journal_entry = italy_developing_industry
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = ita_investment_power_available_tt
+			var:ita_investment_power_var >= 1
+		}
+		NOT = { has_modifier = ita_invest_agriculture }
+	}
+
+	when_taken = {
+		custom_tooltip = {
+			text = ita_investment_power_spend_tt
+			change_variable = { name = ita_investment_power_var add = -1 }
+		}
+		add_modifier = { name = ita_invest_agriculture years = 2 }
+	}
+
+	ai_chance = { value = 5 }
+}
+
+ita_leverage_public_loans_decision = {
+	is_shown = {
+		has_journal_entry = italy_developing_industry
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = ita_investment_power_available_tt
+			var:ita_investment_power_var >= 1
+		}
+		NOT = { has_modifier = ita_leverage_public_loans }
+	}
+
+	when_taken = {
+		custom_tooltip = {
+			text = ita_investment_power_spend_tt
+			change_variable = { name = ita_investment_power_var add = -1 }
+		}
+		add_modifier = { name = ita_leverage_public_loans years = 2 }
+	}
+
+	ai_chance = { value = 3 }
+}
+
+ita_invest_education_decision = {
+	is_shown = {
+		has_journal_entry = italy_developing_industry
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = ita_investment_power_available_tt
+			var:ita_investment_power_var >= 1
+		}
+		NOT = { has_modifier = ita_invest_education }
+	}
+
+	when_taken = {
+		custom_tooltip = {
+			text = ita_investment_power_spend_tt
+			change_variable = { name = ita_investment_power_var add = -1 }
+		}
+		add_modifier = { name = ita_invest_education years = 2 }
+	}
+
+	ai_chance = { value = 5 }
+}
+
+ita_invest_institutions_decision = {
+	is_shown = {
+		has_journal_entry = italy_developing_industry
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = ita_investment_power_available_tt
+			var:ita_investment_power_var >= 1
+		}
+		NOT = { has_modifier = ita_invest_institutions }
+	}
+
+	when_taken = {
+		custom_tooltip = {
+			text = ita_investment_power_spend_tt
+			change_variable = { name = ita_investment_power_var add = -1 }
+		}
+		add_modifier = { name = ita_invest_institutions years = 1 }
+	}
+
+	ai_chance = { value = 5 }
+}
+
+# ========== Ministry of Industry â€” select ideology (3-year cooldown via timed variable) ==========
+
+ita_ministry_of_industry_decision = {
+	is_shown = {
+		has_journal_entry = italy_developing_industry
+		NOT = { has_variable = ita_ministry_selection_cooldown }
+	}
+
+	possible = {
+		always = yes
+	}
+
+	when_taken = {
+		set_variable = {
+			name = ita_ministry_selection_cooldown
+			days = 1095
+		}
+		trigger_event = { id = italian_development.2 popup = yes }
+	}
+
+	ai_chance = { value = 5 }
+}
+
+# ========== Italian Irredentism expansion decisions ==========
+# Each costs 10 infamy and unlocks a sub-JE previously given automatically on parent JE completion.
+# Shown once the prerequisite states are owned (parent JE effectively done) and the sub-JE is not yet active.
+
+ita_irredentism_egypt_decision = {
+	is_shown = {
+		has_journal_entry = Italian_Irredentism_main
+		NOT = { has_journal_entry = Italian_Irredentism_egypt }
+		NOT = { has_variable = ita_irredentism_egypt_taken }
+	}
+
+	possible = {
+		is_at_war = no
+	}
+
+	when_taken = {
+		set_variable = ita_irredentism_egypt_taken
+		change_infamy = 25
+		add_journal_entry = { type = Italian_Irredentism_egypt }
+	}
+
+	ai_chance = { value = 5 }
+}
+
+ita_irredentism_holy_city_decision = {
+	is_shown = {
+		has_journal_entry = Italian_Irredentism_main
+		NOT = { has_journal_entry = Italian_Irredentism_holy_city }
+		NOT = { has_variable = ita_irredentism_holy_city_taken }
+	}
+
+	possible = {
+		is_at_war = no
+	}
+
+	when_taken = {
+		set_variable = ita_irredentism_holy_city_taken
+		change_infamy = 10
+		add_journal_entry = { type = Italian_Irredentism_holy_city }
+	}
+
+	ai_chance = { value = -10 }
+}
+
+ita_irredentism_mediterranean_decision = {
+	is_shown = {
+		has_journal_entry = Italian_Irredentism_main
+		NOT = { has_journal_entry = Italian_Irredentism_mediterranean_islands }
+		NOT = { has_variable = ita_irredentism_mediterranean_taken }
+	}
+
+	possible = {
+		is_at_war = no
+	}
+
+	when_taken = {
+		set_variable = ita_irredentism_mediterranean_taken
+		change_infamy = 10
+		add_journal_entry = { type = Italian_Irredentism_mediterranean_islands }
+	}
+
+	ai_chance = { value = 5 }
+}
+
+failsafe_italy_naples = {
+	is_shown = {
+		hidden_trigger = {
+			NOT = {
+				has_variable = italy_failsafe_decision_var
+			}
+		}
+		tyr_italian_content_country = yes
+		OR = {
+		exists = c:XNP
+			exists = c:SIC
+		}
+
+	}
+
+	possible = {
+		OR = {
+		c:XNP ?= {
+			overlord = { tyr_italian_content_country = yes }
+		}
+			c:SIC ?= {
+				overlord = { tyr_italian_content_country = yes }
+			}
+		}
+	}
+
+	when_taken = {
+		set_variable = italy_failsafe_decision_var
+		annex = c:XNP
+		annex = c:SIC
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+ita_ai_return_ethiopian_claim_after_berlin = {
+	is_shown = {
+		tyrone_ai_attack_country_allowed = yes
+		is_ai = yes
+		custom_tooltip = {
+			text = berlin_conference_ended_tt
+			has_global_variable = berlin_conference_ended
+		}
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = {
+			any_civil_war = {
+				civil_war_progress > 0
+			}
+		}
+		OR = {
+			s:STATE_GONDER = {
+				any_scope_state = {
+					has_claim_by = ROOT
+				}
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					owner ?= {
+						tyrone_ai_attack_country_allowed = yes
+						is_adjacent_to_country = ROOT
+						is_country_type = unrecognized
+						is_subject = no
+						NOT = { is_country_type = decentralized }
+						NOT = { c:AWS ?= this }
+						NOT = { c:ISQ ?= this }
+						NOT = { c:WSG ?= this }
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_truce_with = ROOT }
+					}
+				}
+			}
+			s:STATE_AMHARA = {
+				any_scope_state = {
+					has_claim_by = ROOT
+				}
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					owner ?= {
+						tyrone_ai_attack_country_allowed = yes
+						is_adjacent_to_country = ROOT
+						is_country_type = unrecognized
+						is_subject = no
+						NOT = { is_country_type = decentralized }
+						NOT = { c:AWS ?= this }
+						NOT = { c:ISQ ?= this }
+						NOT = { c:WSG ?= this }
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_truce_with = ROOT }
+					}
+				}
+			}
+			s:STATE_OROMIA = {
+				any_scope_state = {
+					has_claim_by = ROOT
+				}
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					owner ?= {
+						tyrone_ai_attack_country_allowed = yes
+						is_adjacent_to_country = ROOT
+						is_country_type = unrecognized
+						is_subject = no
+						NOT = { is_country_type = decentralized }
+						NOT = { c:AWS ?= this }
+						NOT = { c:ISQ ?= this }
+						NOT = { c:WSG ?= this }
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_truce_with = ROOT }
+					}
+				}
+			}
+			s:STATE_SOMALILAND = {
+				any_scope_state = {
+					has_claim_by = ROOT
+				}
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					owner ?= {
+						tyrone_ai_attack_country_allowed = yes
+						is_country_type = unrecognized
+						is_subject = no
+						NOT = { is_country_type = decentralized }
+						NOT = { c:AWS ?= this }
+						NOT = { c:ISQ ?= this }
+						NOT = { c:WSG ?= this }
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_truce_with = ROOT }
+					}
+				}
+			}
+		}
+	}
+
+	possible = {
+		tyrone_ai_attack_country_allowed = yes
+		custom_tooltip = {
+			text = berlin_conference_ended_tt
+			has_global_variable = berlin_conference_ended
+		}
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = {
+			any_civil_war = {
+				civil_war_progress > 0
+			}
+		}
+		OR = {
+			s:STATE_GONDER = {
+				any_scope_state = {
+					has_claim_by = ROOT
+				}
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					owner ?= {
+						tyrone_ai_attack_country_allowed = yes
+						is_adjacent_to_country = ROOT
+						is_country_type = unrecognized
+						is_subject = no
+						NOT = { is_country_type = decentralized }
+						NOT = { c:AWS ?= this }
+						NOT = { c:ISQ ?= this }
+						NOT = { c:WSG ?= this }
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_truce_with = ROOT }
+					}
+				}
+			}
+			s:STATE_AMHARA = {
+				any_scope_state = {
+					has_claim_by = ROOT
+				}
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					owner ?= {
+						tyrone_ai_attack_country_allowed = yes
+						is_adjacent_to_country = ROOT
+						is_country_type = unrecognized
+						is_subject = no
+						NOT = { is_country_type = decentralized }
+						NOT = { c:AWS ?= this }
+						NOT = { c:ISQ ?= this }
+						NOT = { c:WSG ?= this }
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_truce_with = ROOT }
+					}
+				}
+			}
+			s:STATE_OROMIA = {
+				any_scope_state = {
+					has_claim_by = ROOT
+				}
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					owner ?= {
+						tyrone_ai_attack_country_allowed = yes
+						is_adjacent_to_country = ROOT
+						is_country_type = unrecognized
+						is_subject = no
+						NOT = { is_country_type = decentralized }
+						NOT = { c:AWS ?= this }
+						NOT = { c:ISQ ?= this }
+						NOT = { c:WSG ?= this }
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_truce_with = ROOT }
+					}
+				}
+			}
+			s:STATE_SOMALILAND = {
+				any_scope_state = {
+					has_claim_by = ROOT
+				}
+				any_scope_state = {
+					NOT = { owner = ROOT }
+					owner ?= {
+						tyrone_ai_attack_country_allowed = yes
+						is_country_type = unrecognized
+						is_subject = no
+						NOT = { is_country_type = decentralized }
+						NOT = { c:AWS ?= this }
+						NOT = { c:ISQ ?= this }
+						NOT = { c:WSG ?= this }
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+						NOT = { has_truce_with = ROOT }
+					}
+				}
+			}
+		}
+	}
+
+	when_taken = {
+		if = {
+			limit = {
+				s:STATE_GONDER = {
+					any_scope_state = {
+						has_claim_by = ROOT
+					}
+					any_scope_state = {
+						NOT = { owner = ROOT }
+						owner ?= {
+							tyrone_ai_attack_country_allowed = yes
+							is_adjacent_to_country = ROOT
+							is_country_type = unrecognized
+							is_subject = no
+							NOT = { is_country_type = decentralized }
+							NOT = { c:AWS ?= this }
+							NOT = { c:ISQ ?= this }
+							NOT = { c:WSG ?= this }
+							is_at_war = no
+							is_diplomatic_play_committed_participant = no
+							NOT = { has_truce_with = ROOT }
+						}
+					}
+				}
+			}
+			s:STATE_GONDER = {
+				random_scope_state = {
+					limit = {
+						NOT = { owner = ROOT }
+						owner ?= {
+							tyrone_ai_attack_country_allowed = yes
+							is_adjacent_to_country = ROOT
+							is_country_type = unrecognized
+							is_subject = no
+							NOT = { is_country_type = decentralized }
+							NOT = { c:AWS ?= this }
+							NOT = { c:ISQ ?= this }
+							NOT = { c:WSG ?= this }
+							is_at_war = no
+							is_diplomatic_play_committed_participant = no
+							NOT = { has_truce_with = ROOT }
+						}
+					}
+					save_scope_as = ita_ethiopia_return_state_scope
+					owner = { save_scope_as = ita_ethiopia_return_country_scope }
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				s:STATE_AMHARA = {
+					any_scope_state = {
+						has_claim_by = ROOT
+					}
+					any_scope_state = {
+						NOT = { owner = ROOT }
+						owner ?= {
+							tyrone_ai_attack_country_allowed = yes
+							is_adjacent_to_country = ROOT
+							is_country_type = unrecognized
+							is_subject = no
+							NOT = { is_country_type = decentralized }
+							NOT = { c:AWS ?= this }
+							NOT = { c:ISQ ?= this }
+							NOT = { c:WSG ?= this }
+							is_at_war = no
+							is_diplomatic_play_committed_participant = no
+							NOT = { has_truce_with = ROOT }
+						}
+					}
+				}
+			}
+			s:STATE_AMHARA = {
+				random_scope_state = {
+					limit = {
+						NOT = { owner = ROOT }
+						owner ?= {
+							tyrone_ai_attack_country_allowed = yes
+							is_adjacent_to_country = ROOT
+							is_country_type = unrecognized
+							is_subject = no
+							NOT = { is_country_type = decentralized }
+							NOT = { c:AWS ?= this }
+							NOT = { c:ISQ ?= this }
+							NOT = { c:WSG ?= this }
+							is_at_war = no
+							is_diplomatic_play_committed_participant = no
+							NOT = { has_truce_with = ROOT }
+						}
+					}
+					save_scope_as = ita_ethiopia_return_state_scope
+					owner = { save_scope_as = ita_ethiopia_return_country_scope }
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				s:STATE_OROMIA = {
+					any_scope_state = {
+						has_claim_by = ROOT
+					}
+					any_scope_state = {
+						NOT = { owner = ROOT }
+						owner ?= {
+							tyrone_ai_attack_country_allowed = yes
+							is_adjacent_to_country = ROOT
+							is_country_type = unrecognized
+							is_subject = no
+							NOT = { is_country_type = decentralized }
+							NOT = { c:AWS ?= this }
+							NOT = { c:ISQ ?= this }
+							NOT = { c:WSG ?= this }
+							is_at_war = no
+							is_diplomatic_play_committed_participant = no
+							NOT = { has_truce_with = ROOT }
+						}
+					}
+				}
+			}
+			s:STATE_OROMIA = {
+				random_scope_state = {
+					limit = {
+						NOT = { owner = ROOT }
+						owner ?= {
+							tyrone_ai_attack_country_allowed = yes
+							is_adjacent_to_country = ROOT
+							is_country_type = unrecognized
+							is_subject = no
+							NOT = { is_country_type = decentralized }
+							NOT = { c:AWS ?= this }
+							NOT = { c:ISQ ?= this }
+							NOT = { c:WSG ?= this }
+							is_at_war = no
+							is_diplomatic_play_committed_participant = no
+							NOT = { has_truce_with = ROOT }
+						}
+					}
+					save_scope_as = ita_ethiopia_return_state_scope
+					owner = { save_scope_as = ita_ethiopia_return_country_scope }
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				s:STATE_SOMALILAND = {
+					any_scope_state = {
+						has_claim_by = ROOT
+					}
+					any_scope_state = {
+						NOT = { owner = ROOT }
+						owner ?= {
+							tyrone_ai_attack_country_allowed = yes
+							is_country_type = unrecognized
+							is_subject = no
+							NOT = { is_country_type = decentralized }
+							NOT = { c:AWS ?= this }
+							NOT = { c:ISQ ?= this }
+							NOT = { c:WSG ?= this }
+							is_at_war = no
+							is_diplomatic_play_committed_participant = no
+							NOT = { has_truce_with = ROOT }
+						}
+					}
+				}
+			}
+			s:STATE_SOMALILAND = {
+				random_scope_state = {
+					limit = {
+						NOT = { owner = ROOT }
+						owner ?= {
+							tyrone_ai_attack_country_allowed = yes
+							is_country_type = unrecognized
+							is_subject = no
+							NOT = { is_country_type = decentralized }
+							NOT = { c:AWS ?= this }
+							NOT = { c:ISQ ?= this }
+							NOT = { c:WSG ?= this }
+							is_at_war = no
+							is_diplomatic_play_committed_participant = no
+							NOT = { has_truce_with = ROOT }
+						}
+					}
+					save_scope_as = ita_ethiopia_return_state_scope
+					owner = { save_scope_as = ita_ethiopia_return_country_scope }
+				}
+			}
+		}
+		if = {
+			limit = {
+				tyrone_ai_attack_country_allowed = yes
+				scope:ita_ethiopia_return_country_scope = { tyrone_ai_attack_country_allowed = yes }
+			}
+			create_diplomatic_play = {
+				type = dp_return_state
+				target_country = scope:ita_ethiopia_return_country_scope
+				target_state = scope:ita_ethiopia_return_state_scope
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+italy_ai_annex_independent_tripolitania = {
+	is_shown = {
+		tyrone_ai_attack_country_allowed = yes
+		c:LBY ?= { tyrone_ai_attack_country_allowed = yes }
+		c:TRI ?= { tyrone_ai_attack_country_allowed = yes }
+		is_ai = yes
+		tyr_italian_content_country = yes
+		OR = {
+		exists = c:TRI
+			exists = c:LBY
+		}
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = {
+			any_civil_war = {
+				civil_war_progress > 0
+			}
+		}
+		OR = {
+		c:TRI ?= {
+			tyrone_ai_attack_country_allowed = yes
+				OR = {
+					is_subject = no
+					AND = {
+						is_subject = yes
+						top_overlord ?= {
+							army_power_projection < ROOT.army_power_projection
+						}
+					}
+				}
+				is_at_war = no
+				is_diplomatic_play_committed_participant = no
+				NOT = { has_truce_with = ROOT }
+				army_power_projection < ROOT.army_power_projection
+			}
+			c:LBY ?= {
+				tyrone_ai_attack_country_allowed = yes
+				OR = {
+			is_subject = no
+					AND = {
+						is_subject = yes
+						top_overlord ?= {
+							army_power_projection < ROOT.army_power_projection
+						}
+					}
+				}
+			is_at_war = no
+			is_diplomatic_play_committed_participant = no
+			NOT = { has_truce_with = ROOT }
+			army_power_projection < ROOT.army_power_projection
+		}
+	}
+	}
+
+	possible = {
+		tyrone_ai_attack_country_allowed = yes
+		c:LBY ?= { tyrone_ai_attack_country_allowed = yes }
+		c:TRI ?= { tyrone_ai_attack_country_allowed = yes }
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		NOT = {
+			any_civil_war = {
+				civil_war_progress > 0
+			}
+		}
+		OR = {
+		c:TRI ?= {
+			tyrone_ai_attack_country_allowed = yes
+				OR = {
+					is_subject = no
+					AND = {
+						is_subject = yes
+						top_overlord ?= {
+							army_power_projection < ROOT.army_power_projection
+						}
+					}
+				}
+				is_at_war = no
+				is_diplomatic_play_committed_participant = no
+				NOT = { has_truce_with = ROOT }
+				army_power_projection < ROOT.army_power_projection
+			}
+			c:LBY ?= {
+				tyrone_ai_attack_country_allowed = yes
+				OR = {
+			is_subject = no
+					AND = {
+						is_subject = yes
+						top_overlord ?= {
+							army_power_projection < ROOT.army_power_projection
+						}
+					}
+				}
+			is_at_war = no
+			is_diplomatic_play_committed_participant = no
+			NOT = { has_truce_with = ROOT }
+			army_power_projection < ROOT.army_power_projection
+		}
+	}
+	}
+
+	when_taken = {
+		if = {
+			limit = {
+				c:TRI ?= {
+					tyrone_ai_attack_country_allowed = yes
+					OR = {
+						is_subject = no
+						AND = {
+							is_subject = yes
+							top_overlord ?= {
+								army_power_projection < ROOT.army_power_projection
+							}
+						}
+					}
+					is_at_war = no
+					is_diplomatic_play_committed_participant = no
+					NOT = { has_truce_with = ROOT }
+					army_power_projection < ROOT.army_power_projection
+				}
+			}
+		if = {
+			limit = {
+				tyrone_ai_attack_country_allowed = yes
+				c:TRI = { tyrone_ai_attack_country_allowed = yes }
+			}
+			create_diplomatic_play = {
+				target_country = c:TRI
+				type = dp_annex_war
+			}
+		}
+	}
+		else_if = {
+			limit = {
+				c:LBY ?= {
+					tyrone_ai_attack_country_allowed = yes
+					OR = {
+						is_subject = no
+						AND = {
+							is_subject = yes
+							top_overlord ?= {
+								army_power_projection < ROOT.army_power_projection
+							}
+						}
+					}
+					is_at_war = no
+					is_diplomatic_play_committed_participant = no
+					NOT = { has_truce_with = ROOT }
+					army_power_projection < ROOT.army_power_projection
+				}
+			}
+			if = {
+				limit = {
+					tyrone_ai_attack_country_allowed = yes
+					c:LBY = { tyrone_ai_attack_country_allowed = yes }
+				}
+				create_diplomatic_play = {
+					target_country = c:LBY
+					type = dp_annex_war
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
