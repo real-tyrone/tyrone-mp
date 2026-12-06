@@ -17,7 +17,10 @@
  }
  possible = {
   tyr_lap_agreement_patron = yes
-  scope:other_country = { tyr_lap_agreement_recipient = yes }
+  scope:other_country = {
+   tyr_lap_agreement_recipient = yes
+   tyr_lap_agreement_available_to = { PATRON = root }
+  }
  }
  can_ratify = { tyr_lap_agreement_draft_allowed = yes }
  can_propose = { tyr_lap_agreement_draft_allowed = yes }
@@ -26,8 +29,30 @@
   trigger = {
    scope:source_country = { tyr_lap_agreement_patron = yes }
    scope:target_country = { tyr_lap_agreement_recipient = yes }
+   trigger_if = {
+    limit = { exists = scope:is_treaty_active }
+    custom_tooltip = {
+     text = tyr_lap_agreement_exclusive_tt
+     scope:target_country = {
+      OR = {
+       NOT = {
+        any_scope_treaty = {
+         prev.var:tyr_lap_valid_patronage_treaty ?= this
+         any_scope_article = {
+          has_type = tyr_lap_patronage_agreement
+          target_country = scope:target_country
+         }
+        }
+       }
+       var:tyr_lap_valid_patronage_treaty ?= scope:treaty
+      }
+     }
+    }
+   }
   }
  }
+
+ on_entry_into_force = { scope:target_country ?= { tyr_lap_reconcile_agreements = yes } }
 
  ai = {
   treaty_categories = { power_bloc }

@@ -225,3 +225,76 @@ tyr_specialized_investment_at_state = {
   }
  }
 }
+# State scope. Native access continues to decide whether construction is possible.
+# Filter the paths where a specialized treaty could otherwise grant blanket access.
+tyr_specialized_construction_allowed = {
+ trigger_if = {
+  limit = { exists = scope:investor_country owner != scope:investor_country }
+  save_temporary_scope_as = tyr_specialized_construction_state
+  owner = { save_temporary_scope_as = tyr_specialized_construction_owner }
+  scope:investor_country = {
+   trigger_if = {
+    limit = {
+     any_scope_treaty = {
+      OR = {
+       binds = scope:tyr_specialized_construction_owner
+       AND = {
+        exists = scope:tyr_specialized_construction_owner.top_overlord
+        binds = scope:tyr_specialized_construction_owner.top_overlord
+       }
+      }
+      any_scope_article = {
+       OR = { has_type = tyr_building_investment_rights has_type = tyr_regional_investment_rights }
+       target_country = scope:investor_country
+       OR = {
+        source_country = scope:tyr_specialized_construction_owner
+        scope:tyr_specialized_construction_owner.top_overlord ?= source_country
+       }
+      }
+     }
+    }
+    OR = {
+     scope:tyr_specialized_construction_state = {
+      tyr_specialized_investment_at_state = { BUILDING_TYPE = $BUILDING_TYPE$ }
+     }
+     scope:tyr_specialized_construction_owner = { is_subject_of = scope:investor_country }
+     AND = {
+      is_subject_of = scope:tyr_specialized_construction_owner
+      any_scope_diplomatic_pact = {
+       OR = {
+        is_diplomatic_action_type = da_overlord_grant_investment_rights
+        is_diplomatic_action_type = da_subject_request_investment_rights
+       }
+       "diplomatic_pact_other_country(scope:investor_country)" = scope:tyr_specialized_construction_owner
+      }
+     }
+     power_bloc ?= {
+      has_principle = principle:principle_foreign_investment_3
+      any_power_bloc_member = {
+       this = scope:tyr_specialized_construction_owner
+       country_rank < scope:investor_country.country_rank
+      }
+     }
+     any_scope_treaty = {
+      OR = {
+       binds = scope:tyr_specialized_construction_owner
+       AND = {
+        exists = scope:tyr_specialized_construction_owner.top_overlord
+        binds = scope:tyr_specialized_construction_owner.top_overlord
+       }
+      }
+      any_scope_article = {
+       OR = { has_type = foreign_investment_rights has_type = pc_enforced_foreign_investment_rights }
+       target_country = scope:investor_country
+       OR = {
+        source_country = scope:tyr_specialized_construction_owner
+        scope:tyr_specialized_construction_owner.top_overlord ?= source_country
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}
+
