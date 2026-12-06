@@ -1,0 +1,39 @@
+da_tyr_lap_claim = {
+ groups = { general }
+ requires_approval = no
+ show_effect_in_tooltip = yes
+ state_selection = second_required
+ second_state_list = second_country
+ selectable = { tyr_lap_latin_american = yes }
+ potential = { scope:target_country = { NOT = { this = root } } }
+ possible = {
+  custom_tooltip = {
+   text = tyr_lap_claim_available_tt
+   NOR = { has_variable = tyr_lap_claim_cooldown has_variable = tyr_lap_claim_pending }
+  }
+ }
+ second_state_trigger = { tyr_lap_state_in_area = yes NOT = { has_claim_by = scope:country } }
+ accept_effect = {
+  if = {
+   limit = {
+    tyr_lap_latin_american = yes
+    NOR = { has_variable = tyr_lap_claim_cooldown has_variable = tyr_lap_claim_pending }
+    scope:second_state ?= { tyr_lap_state_in_area = yes owner = scope:target_country NOT = { has_claim_by = root } }
+   }
+   save_scope_as = tyr_lap_claimant
+   scope:second_state = { save_scope_as = tyr_lap_claim_state }
+   scope:target_country = { save_scope_as = tyr_lap_claim_target }
+   if = {
+    limit = { is_in_same_power_bloc = scope:target_country NOT = { is_power_bloc_leader = yes } }
+    if = { limit = { NOT = { has_variable = tyr_lap_claim_revision } } set_variable = { name = tyr_lap_claim_revision value = 0 } }
+    change_variable = { name = tyr_lap_claim_revision add = 1 }
+    save_scope_value_as = { name = tyr_lap_claim_revision value = var:tyr_lap_claim_revision }
+    set_variable = { name = tyr_lap_claim_pending days = 90 }
+    power_bloc = { power_bloc_leader = { trigger_event = { id = tyr_lap_claims.1 popup = yes } } }
+   }
+   else = { tyr_lap_grant_claim = yes }
+  }
+ }
+ is_hostile = yes
+ ai = { evaluation_chance = { value = 0 } }
+}
