@@ -1,0 +1,1095 @@
+﻿# ==================================================================
+# ADD WARGOAL DURING WAR — SCRIPTED GUIs
+#
+# Scope: country (player country)
+# Context variable on player: adding_wargoal_target_country (country)
+#   Set when the player clicks "Add Wargoal" on an enemy from war_panel.
+#   Cleared when a wargoal is added, or when the player hits Back.
+#
+# Concert: one consumed right per eligible country and specific play.
+#
+# These SGUIs are invoked from war_panel.gui buttons. Each add_X SGUI
+# mirrors the accept_effect of the corresponding diplomatic action in
+# add_wargoal.txt (now deprecated in favour of this GUI flow).
+# ==================================================================
+ 
+# ── OPEN / CLOSE THE ADD-WARGOAL SUB-PANEL ──────────────────────────────
+ 
+awg_open_panel = {
+	scope = country
+ saved_scopes = { tyr_awg_war }
+	is_shown = { always = yes }
+ 
+	# Only usable while at war, not going well enough, and not on cooldown.
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_open_war_allowed = yes }
+  # The shared gate checks membership in the exact war supplied by WarPanel.
+		
+		
+		
+	}
+ 
+	effect = {
+		remove_variable = awg_selected_enemy
+  remove_variable = awg_state_mode
+  remove_variable = tyr_awg_subject_mode
+  clear_variable_list = tyr_awg_subjects
+  remove_variable = awg_confirm_pending
+  remove_variable = awg_pending_type
+  clear_variable_list = tyr_awg_states
+  set_variable = { name = tyr_awg_war value = scope:tyr_awg_war }
+  tyr_awg_bind_play = yes
+  set_variable = { name = awg_panel_open }
+	}
+ 
+	ai_is_valid = { always = no }
+}
+
+awg_close_panel = {
+	scope = country
+	is_shown = { always = yes }
+ 
+	effect = {
+		tyr_awg_finish_write = yes
+  clear_variable_list = tyr_awg_states
+  remove_variable = awg_panel_open
+		remove_variable = awg_selected_enemy
+		remove_variable = awg_state_mode
+  remove_variable = tyr_awg_subject_mode
+  clear_variable_list = tyr_awg_subjects
+	}
+ 
+	ai_is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes } always = no }
+}
+
+awg_is_panel_open = {
+ scope = country
+ saved_scopes = { tyr_awg_view_war }
+ is_shown = {
+  trigger_if = {
+   limit = { has_variable = awg_panel_open exists = var:tyr_awg_war exists = scope:tyr_awg_view_war }
+   var:tyr_awg_war = scope:tyr_awg_view_war
+  }
+  trigger_else = { always = no }
+ }
+}
+
+# ── SELECT ENEMY COUNTRY ─────────────────────────────────────────────────
+ 
+awg_select_enemy = {
+	scope = country
+	saved_scopes = { target_country }
+ 
+	is_shown = { always = yes }
+ 
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_choose_enemy_allowed = yes }
+		scope:target_country = {
+			is_secessionist = no
+			is_revolutionary = no
+			always = yes
+		}
+		ROOT = {
+			always = yes
+		}
+	}
+ 
+	effect = {
+		set_variable = { name = awg_selected_enemy value = scope:target_country }
+  remove_variable = awg_state_mode
+  remove_variable = tyr_awg_subject_mode
+  clear_variable_list = tyr_awg_subjects
+  trigger_event = { id = tyr_concert.26 popup = no }
+	}
+ 
+	ai_is_valid = { always = no }
+}
+
+awg_clear_selected_enemy = {
+	scope = country
+	is_shown = { always = yes }
+ 
+	effect = {
+		remove_variable = awg_selected_enemy
+		remove_variable = awg_state_mode
+  remove_variable = tyr_awg_subject_mode
+  clear_variable_list = tyr_awg_subjects
+	}
+ 
+	ai_is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes } always = no }
+}
+
+awg_has_selected_enemy = {
+	scope = country
+	is_shown = {
+		has_variable = awg_selected_enemy
+	}
+}
+
+# ── SHARED AVAILABILITY CHECK ────────────────────────────────────────────
+# All add_X SGUIs below share this gating logic. We factor it into a helper.
+ 
+awg_can_add = {
+	scope = country
+	is_shown = { always = yes }
+ 
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		is_subject = no
+	}
+}
+
+# ── ADD-WARGOAL SETTERS ──────────────────────────────────────────────────
+# Each sets the 6-month cooldown and calls add_war_goal on the shared
+# explicitly bound diplomatic play belonging to the selected war.
+ 
+# ─ CONQUER STATE ─
+# Requires a state to be selected beforehand via awg_select_state.
+awg_add_conquest = { scope = country is_shown = { always = no } is_valid = { always = no } ai_is_valid = { always = no } }
+
+# ─ RETURN STATE ─
+awg_add_return_state = { scope = country is_shown = { always = no } is_valid = { always = no } ai_is_valid = { always = no } }
+
+# ─ TREATY PORT ─
+awg_add_treaty_port = {
+	scope = country
+	saved_scopes = { target_state }
+	is_shown = { always = yes }
+ 
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		exists = scope:target_state
+		scope:target_state = {
+			owner = ROOT.var:awg_selected_enemy
+			is_under_colonization = no
+			NOT = { is_target_of_wargoal = ROOT.var:awg_selected_enemy }
+		}
+		
+		
+		has_war_with = var:awg_selected_enemy
+	}
+ 
+	effect = {
+ if = { limit = {
+
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		exists = scope:target_state
+		scope:target_state = {
+			owner = ROOT.var:awg_selected_enemy
+			is_under_colonization = no
+			NOT = { is_target_of_wargoal = ROOT.var:awg_selected_enemy }
+		}
+		
+		
+		has_war_with = var:awg_selected_enemy
+	
+ }
+
+		tyr_awg_consume = yes
+		var:tyr_awg_play = {
+			add_war_goal = {
+				holder = ROOT
+				type = take_treaty_port
+				target_state = scope:target_state
+				primary_demand = no
+				target_country = ROOT.var:awg_selected_enemy
+			}
+		}
+		save_scope_as = awg_initiator
+		var:awg_selected_enemy = { save_scope_as = awg_target }
+		set_variable = { name = awg_notif_type value = 3 }
+		post_notification = awg_wargoal_added_notification
+		var:awg_selected_enemy = {
+			set_variable = { name = awg_notif_type value = 3 }
+			post_notification = awg_wargoal_added_enemy_notification
+		}
+		tyr_awg_finish_write = yes
+  clear_variable_list = tyr_awg_states
+  remove_variable = awg_panel_open
+		remove_variable = awg_selected_enemy
+	
+ }
+}
+ 
+	ai_is_valid = { always = no }
+}
+
+# ─ BAN SLAVERY ─ (no state target needed)
+awg_add_ban_slavery = {
+	scope = country
+	is_shown = { always = yes }
+ 
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		custom_tooltip = {
+			text = "AWG_ALREADY_ADDED"
+			NOT = {
+				war_participant_has_war_goal_of_type_against = {
+					type = ban_slavery
+					target = var:awg_selected_enemy
+				}
+			}
+		}
+	}
+ 
+	effect = {
+ if = { limit = {
+
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		custom_tooltip = {
+			text = "AWG_ALREADY_ADDED"
+			NOT = {
+				war_participant_has_war_goal_of_type_against = {
+					type = ban_slavery
+					target = var:awg_selected_enemy
+				}
+			}
+		}
+	
+ }
+
+		tyr_awg_consume = yes
+		var:tyr_awg_play = {
+			add_war_goal = {
+				holder = ROOT
+				type = ban_slavery
+				primary_demand = no
+				target_country = ROOT.var:awg_selected_enemy
+			}
+		}
+		create_incident = {
+			country = ROOT
+			value = { value = 11 max = 12 min = 5 }
+		}
+		save_scope_as = awg_initiator
+		var:awg_selected_enemy = { save_scope_as = awg_target }
+		set_variable = { name = awg_notif_type value = 4 }
+		post_notification = awg_wargoal_added_notification
+		var:awg_selected_enemy = {
+			set_variable = { name = awg_notif_type value = 4 }
+			post_notification = awg_wargoal_added_enemy_notification
+		}
+		tyr_awg_finish_write = yes
+  clear_variable_list = tyr_awg_states
+  remove_variable = awg_panel_open
+		remove_variable = awg_selected_enemy
+	
+ }
+}
+ 
+	ai_is_valid = { always = no }
+}
+
+# ─ REGIME CHANGE ─ (iraqi_freedom)
+awg_add_regime_change = {
+	scope = country
+	is_shown = { always = yes }
+ 
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		custom_tooltip = {
+			text = "AWG_ALREADY_ADDED"
+			NOT = {
+				war_participant_has_war_goal_of_type_against = {
+					type = regime_change
+					target = var:awg_selected_enemy
+				}
+			}
+		}
+	}
+ 
+	effect = {
+ if = { limit = {
+
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		custom_tooltip = {
+			text = "AWG_ALREADY_ADDED"
+			NOT = {
+				war_participant_has_war_goal_of_type_against = {
+					type = regime_change
+					target = var:awg_selected_enemy
+				}
+			}
+		}
+	
+ }
+
+		tyr_awg_consume = yes
+		var:tyr_awg_play = {
+			add_war_goal = {
+				holder = ROOT
+				type = regime_change
+				primary_demand = no
+				target_country = ROOT.var:awg_selected_enemy
+			}
+		}
+		create_incident = {
+			country = ROOT
+			value = { value = 16 max = 14 min = 6 }
+		}
+		save_scope_as = awg_initiator
+		var:awg_selected_enemy = { save_scope_as = awg_target }
+		set_variable = { name = awg_notif_type value = 5 }
+		post_notification = awg_wargoal_added_notification
+		var:awg_selected_enemy = {
+			set_variable = { name = awg_notif_type value = 5 }
+			post_notification = awg_wargoal_added_enemy_notification
+		}
+		tyr_awg_finish_write = yes
+  clear_variable_list = tyr_awg_states
+  remove_variable = awg_panel_open
+		remove_variable = awg_selected_enemy
+	
+ }
+}
+ 
+	ai_is_valid = { always = no }
+}
+
+# ─ CONTAINMENT ─ (contain_threat)
+awg_add_containment = {
+ scope = country
+ is_shown = { always = no }
+ is_valid = { always = no }
+ effect = {}
+ ai_is_valid = { always = no }
+}
+
+# ─ INVESTMENT RIGHTS ─ (standard_oil → foreign_investment_rights)
+awg_add_investment_rights = {
+	scope = country
+	is_shown = { always = yes }
+ 
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		custom_tooltip = {
+			text = "AWG_ALREADY_ADDED"
+			NOT = {
+				war_participant_has_war_goal_of_type_against = {
+					type = foreign_investment_rights
+					target = var:awg_selected_enemy
+				}
+			}
+		}
+	}
+ 
+	effect = {
+ if = { limit = {
+
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		custom_tooltip = {
+			text = "AWG_ALREADY_ADDED"
+			NOT = {
+				war_participant_has_war_goal_of_type_against = {
+					type = foreign_investment_rights
+					target = var:awg_selected_enemy
+				}
+			}
+		}
+	
+ }
+
+		tyr_awg_consume = yes
+		var:tyr_awg_play = {
+			add_war_goal = {
+				holder = ROOT
+				type = foreign_investment_rights
+				primary_demand = no
+				target_country = ROOT.var:awg_selected_enemy
+			}
+		}
+		create_incident = {
+			country = ROOT
+			value = { value = 16 max = 12 min = 4 }
+		}
+		save_scope_as = awg_initiator
+		var:awg_selected_enemy = { save_scope_as = awg_target }
+		set_variable = { name = awg_notif_type value = 7 }
+		post_notification = awg_wargoal_added_notification
+		var:awg_selected_enemy = {
+			set_variable = { name = awg_notif_type value = 7 }
+			post_notification = awg_wargoal_added_enemy_notification
+		}
+		tyr_awg_finish_write = yes
+  clear_variable_list = tyr_awg_states
+  remove_variable = awg_panel_open
+		remove_variable = awg_selected_enemy
+	
+ }
+}
+ 
+	ai_is_valid = { always = no }
+}
+
+# ─ HUMILIATION ─
+awg_add_humiliation = {
+	scope = country
+	is_shown = { always = yes }
+ 
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		custom_tooltip = {
+			text = "AWG_ALREADY_ADDED"
+			NOT = {
+				war_participant_has_war_goal_of_type_against = {
+					type = humiliation
+					target = var:awg_selected_enemy
+				}
+			}
+		}
+	}
+ 
+	effect = {
+ if = { limit = {
+
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		custom_tooltip = {
+			text = "AWG_ALREADY_ADDED"
+			NOT = {
+				war_participant_has_war_goal_of_type_against = {
+					type = humiliation
+					target = var:awg_selected_enemy
+				}
+			}
+		}
+	
+ }
+
+		tyr_awg_consume = yes
+		var:tyr_awg_play = {
+			add_war_goal = {
+				holder = ROOT
+				type = humiliation
+				primary_demand = no
+				target_country = ROOT.var:awg_selected_enemy
+			}
+		}
+		create_incident = {
+			country = ROOT
+			value = { value = 24 max = 18 min = 4 }
+		}
+		save_scope_as = awg_initiator
+		var:awg_selected_enemy = { save_scope_as = awg_target }
+		set_variable = { name = awg_notif_type value = 8 }
+		post_notification = awg_wargoal_added_notification
+		var:awg_selected_enemy = {
+			set_variable = { name = awg_notif_type value = 8 }
+			post_notification = awg_wargoal_added_enemy_notification
+		}
+		tyr_awg_finish_write = yes
+  clear_variable_list = tyr_awg_states
+  remove_variable = awg_panel_open
+		remove_variable = awg_selected_enemy
+	
+ }
+}
+ 
+	ai_is_valid = { always = no }
+}
+
+# ─ DOMINION ─ (make_dominion)
+awg_add_dominion = {
+	scope = country
+	is_shown = { always = yes }
+ 
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		var:awg_selected_enemy = {
+			is_subject = no
+		}
+		custom_tooltip = {
+			text = "AWG_ALREADY_ADDED"
+			NOT = {
+				war_participant_has_war_goal_of_type_against = {
+					type = make_dominion
+					target = var:awg_selected_enemy
+				}
+			}
+		}
+	}
+ 
+	effect = {
+ if = { limit = {
+
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		var:awg_selected_enemy = {
+			is_subject = no
+		}
+		custom_tooltip = {
+			text = "AWG_ALREADY_ADDED"
+			NOT = {
+				war_participant_has_war_goal_of_type_against = {
+					type = make_dominion
+					target = var:awg_selected_enemy
+				}
+			}
+		}
+	
+ }
+
+		tyr_awg_consume = yes
+		var:tyr_awg_play = {
+			add_war_goal = {
+				holder = ROOT
+				type = make_dominion
+				primary_demand = no
+				target_country = ROOT.var:awg_selected_enemy
+			}
+		}
+		create_incident = {
+			country = ROOT
+			value = { value = 40 max = 46 min = 32 }
+		}
+		save_scope_as = awg_initiator
+		var:awg_selected_enemy = { save_scope_as = awg_target }
+		set_variable = { name = awg_notif_type value = 9 }
+		post_notification = awg_wargoal_added_notification
+		var:awg_selected_enemy = {
+			set_variable = { name = awg_notif_type value = 9 }
+			post_notification = awg_wargoal_added_enemy_notification
+		}
+		tyr_awg_finish_write = yes
+  clear_variable_list = tyr_awg_states
+  remove_variable = awg_panel_open
+		remove_variable = awg_selected_enemy
+	
+ }
+}
+ 
+	ai_is_valid = { always = no }
+}
+
+# ─ PROTECTORATE ─ (make_protectorate)
+awg_add_protectorate = {
+ scope = country
+ is_shown = { always = yes }
+ is_valid = { custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes } tyr_awg_protectorate_allowed = yes }
+ effect = {
+  custom_tooltip = tyr_awg_add_goal_tt
+  hidden_effect = {
+   if = {
+    limit = { tyr_awg_protectorate_allowed = yes }
+    set_variable = { name = tyr_awg_country_goal value = 10 }
+    trigger_event = { id = tyr_concert.28 popup = no }
+   }
+  }
+ }
+ ai_is_valid = { always = no }
+}
+
+# ─ WAR REPARATIONS ─
+awg_add_war_reps = {
+ scope = country
+ is_shown = { always = yes }
+ is_valid = { custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes } tyr_awg_reparations_allowed = yes }
+ effect = {
+  custom_tooltip = tyr_awg_add_goal_tt
+  hidden_effect = {
+   if = {
+    limit = { tyr_awg_reparations_allowed = yes }
+    set_variable = { name = tyr_awg_country_goal value = 11 }
+    trigger_event = { id = tyr_concert.28 popup = no }
+   }
+  }
+ }
+ ai_is_valid = { always = no }
+}
+
+# ─ OPEN MARKET ─
+awg_add_open_market = {
+	scope = country
+	is_shown = { always = yes }
+ 
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		custom_tooltip = {
+			text = "AWG_ALREADY_ADDED"
+			NOT = {
+				war_participant_has_war_goal_of_type_against = {
+					type = open_market
+					target = var:awg_selected_enemy
+				}
+			}
+		}
+	}
+ 
+	effect = {
+ if = { limit = {
+
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		custom_tooltip = {
+			text = "AWG_ALREADY_ADDED"
+			NOT = {
+				war_participant_has_war_goal_of_type_against = {
+					type = open_market
+					target = var:awg_selected_enemy
+				}
+			}
+		}
+	
+ }
+
+		tyr_awg_consume = yes
+		var:tyr_awg_play = {
+			add_war_goal = {
+				holder = ROOT
+				type = open_market
+				primary_demand = no
+				target_country = ROOT.var:awg_selected_enemy
+			}
+		}
+		create_incident = {
+			country = ROOT
+			value = { value = 10 max = 12 min = 4 }
+		}
+		save_scope_as = awg_initiator
+		var:awg_selected_enemy = { save_scope_as = awg_target }
+		set_variable = { name = awg_notif_type value = 12 }
+		post_notification = awg_wargoal_added_notification
+		var:awg_selected_enemy = {
+			set_variable = { name = awg_notif_type value = 12 }
+			post_notification = awg_wargoal_added_enemy_notification
+		}
+		tyr_awg_finish_write = yes
+  clear_variable_list = tyr_awg_states
+  remove_variable = awg_panel_open
+		remove_variable = awg_selected_enemy
+	
+ }
+}
+ 
+	ai_is_valid = { always = no }
+}
+
+# ─ LIBERATE SUBJECT ─
+awg_add_liberate_subject = {
+	scope = country
+	saved_scopes = { target_country }
+	is_shown = { always = yes }
+ 
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		exists = scope:target_country
+		scope:target_country = {
+			is_subject_of = ROOT.var:awg_selected_enemy
+		}
+		
+		
+		has_war_with = var:awg_selected_enemy
+	}
+ 
+	effect = {
+ if = { limit = {
+
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		exists = scope:target_country
+		scope:target_country = {
+			is_subject_of = ROOT.var:awg_selected_enemy
+		}
+		
+		
+		has_war_with = var:awg_selected_enemy
+	
+ }
+
+		tyr_awg_consume = yes
+		var:tyr_awg_play = {
+			add_war_goal = {
+				holder = ROOT
+				type = liberate_subject
+				primary_demand = no
+				target_country = scope:target_country
+			}
+		}
+		save_scope_as = awg_initiator
+		var:awg_selected_enemy = { save_scope_as = awg_target }
+		set_variable = { name = awg_notif_type value = 13 }
+		post_notification = awg_wargoal_added_notification
+		var:awg_selected_enemy = {
+			set_variable = { name = awg_notif_type value = 13 }
+			post_notification = awg_wargoal_added_enemy_notification
+		}
+		tyr_awg_finish_write = yes
+  clear_variable_list = tyr_awg_states
+  remove_variable = awg_panel_open
+		remove_variable = awg_selected_enemy
+	
+ }
+}
+ 
+	ai_is_valid = { always = no }
+}
+
+# ─ TRANSFER SUBJECT ─
+awg_add_transfer_subject = {
+ scope = country
+ saved_scopes = { target_country }
+ is_shown = { always = yes }
+ is_valid = { custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes } tyr_awg_transfer_allowed = yes }
+ effect = {
+  custom_tooltip = tyr_awg_add_goal_tt
+  hidden_effect = {
+   if = {
+    limit = { tyr_awg_transfer_allowed = yes }
+    set_variable = { name = tyr_awg_country_goal value = 14 }
+    trigger_event = { id = tyr_concert.28 popup = no }
+   }
+  }
+ }
+ ai_is_valid = { always = no }
+}
+
+# ── STATE MODE SELECTION ─────────────────────────────────────────────────
+# awg_state_mode: 1 = conquer, 2 = return, 3 = treaty port
+ 
+awg_set_mode_conquest = {
+ scope = country
+ is_shown = { always = yes }
+ is_valid = { tyr_awg_selected_war_allowed = yes has_variable = awg_selected_enemy }
+ effect = {
+  if = {
+   limit = { tyr_awg_selected_war_allowed = yes has_variable = awg_selected_enemy }
+   set_variable = { name = awg_state_mode value = 1 }
+   trigger_event = { id = tyr_concert.26 popup = no }
+  }
+ }
+ ai_is_valid = { always = no }
+}
+
+awg_set_mode_return = {
+ scope = country
+ is_shown = { always = yes }
+ is_valid = { tyr_awg_selected_war_allowed = yes has_variable = awg_selected_enemy }
+ effect = {
+  if = {
+   limit = { tyr_awg_selected_war_allowed = yes has_variable = awg_selected_enemy }
+   set_variable = { name = awg_state_mode value = 2 }
+   trigger_event = { id = tyr_concert.26 popup = no }
+  }
+ }
+ ai_is_valid = { always = no }
+}
+
+awg_set_mode_treaty_port = {
+ scope = country
+ is_shown = { always = yes }
+ is_valid = { tyr_awg_selected_war_allowed = yes has_variable = awg_selected_enemy }
+ effect = {
+  if = {
+   limit = { tyr_awg_selected_war_allowed = yes has_variable = awg_selected_enemy }
+   set_variable = { name = awg_state_mode value = 3 }
+   trigger_event = { id = tyr_concert.26 popup = no }
+  }
+ }
+ ai_is_valid = { always = no }
+}
+
+awg_clear_state_mode = {
+	scope = country
+	is_shown = { always = yes }
+	effect = {
+		remove_variable = awg_state_mode
+  remove_variable = tyr_awg_subject_mode
+  clear_variable_list = tyr_awg_subjects
+	}
+	ai_is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes } always = no }
+}
+
+awg_has_state_mode = {
+	scope = country
+	is_shown = {
+		has_variable = awg_state_mode
+	}
+}
+
+awg_state_mode_is_1 = {
+	scope = country
+	is_shown = {
+		has_variable = awg_state_mode
+		var:awg_state_mode = 1
+	}
+}
+
+awg_state_mode_is_2 = {
+	scope = country
+	is_shown = {
+		has_variable = awg_state_mode
+		var:awg_state_mode = 2
+	}
+}
+
+awg_state_mode_is_3 = {
+	scope = country
+	is_shown = {
+		has_variable = awg_state_mode
+		var:awg_state_mode = 3
+	}
+}
+
+# ── STATE VALIDITY CHECK ─────────────────────────────────────────────────
+# Used to check if a specific state is a valid target for the selected mode.
+# Treaty port additionally requires the state to be coastal.
+ 
+awg_is_state_valid = {
+ scope = country
+ saved_scopes = { target_state }
+ is_shown = { always = yes }
+ is_valid = { custom_tooltip = { text = tyr_awg_bundle_allowed_tt tyr_awg_bundle_allowed = yes } }
+}
+
+# ── STATE-TARGETING WARGOAL CONFIRM ──────────────────────────────────────
+# Executed when the player clicks a state. Adds the wargoal based on the
+# current awg_state_mode, applies infamy via create_incident, then closes.
+ 
+awg_confirm_state_wargoal = {
+ scope = country
+ saved_scopes = { target_state }
+ is_shown = { always = yes }
+ is_valid = { custom_tooltip = { text = tyr_awg_bundle_allowed_tt tyr_awg_bundle_allowed = yes } }
+ effect = {
+  custom_tooltip = tyr_awg_bundle_effect_tt
+  hidden_effect = { trigger_event = { id = tyr_concert.27 popup = no } }
+ }
+ ai_is_valid = { always = no }
+}
+
+# ── COUNTRY-ONLY WARGOAL CONFIRMATION WRAPPERS ───────────────────────────
+# These are called by PopupManager.AskConfirmation to show a "are you sure?"
+# before adding the wargoal. They wrap the existing awg_add_X SGUIs.
+# Since Vic3 PopupManager.AskConfirmation only works with commands,
+# we use the tooltip on the button to show infamy and the SGUI Execute directly.
+# The confirmation popup uses: onclick = "[PopupManager.AskConfirmation(GetScriptedGui('X').Execute(...))]"
+
+# ── PER-TYPE STAGING SGUIs ───────────────────────────────────────────────
+# Each sets awg_pending_type to a numeric value and awg_confirm_pending
+# to trigger the confirmation popup. Keeps the country wargoal is_valid
+# checks so buttons grey out appropriately.
+ 
+awg_stage_war_reps = {
+	scope = country
+	is_shown = { always = yes }
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		custom_tooltip = { text = "AWG_ALREADY_ADDED" NOT = { war_participant_has_war_goal_of_type_against = { type = war_reparations target = var:awg_selected_enemy } } }
+	}
+	effect = { set_variable = { name = awg_pending_type value = 1 } set_variable = { name = awg_confirm_pending } }
+	ai_is_valid = { always = no }
+}
+
+awg_stage_open_market = {
+	scope = country
+	is_shown = { always = yes }
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		custom_tooltip = { text = "AWG_ALREADY_ADDED" NOT = { war_participant_has_war_goal_of_type_against = { type = open_market target = var:awg_selected_enemy } } }
+	}
+	effect = { set_variable = { name = awg_pending_type value = 2 } set_variable = { name = awg_confirm_pending } }
+	ai_is_valid = { always = no }
+}
+
+awg_stage_ban_slavery = {
+	scope = country
+	is_shown = { always = yes }
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		custom_tooltip = { text = "AWG_ALREADY_ADDED" NOT = { war_participant_has_war_goal_of_type_against = { type = ban_slavery target = var:awg_selected_enemy } } }
+	}
+	effect = { set_variable = { name = awg_pending_type value = 3 } set_variable = { name = awg_confirm_pending } }
+	ai_is_valid = { always = no }
+}
+
+awg_stage_regime_change = {
+	scope = country
+	is_shown = { always = yes }
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		custom_tooltip = { text = "AWG_ALREADY_ADDED" NOT = { war_participant_has_war_goal_of_type_against = { type = regime_change target = var:awg_selected_enemy } } }
+	}
+	effect = { set_variable = { name = awg_pending_type value = 4 } set_variable = { name = awg_confirm_pending } }
+	ai_is_valid = { always = no }
+}
+
+awg_stage_containment = {
+ scope = country
+ is_shown = { always = no }
+ is_valid = { always = no }
+ effect = {}
+ ai_is_valid = { always = no }
+}
+
+awg_stage_investment_rights = {
+	scope = country
+	is_shown = { always = yes }
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		custom_tooltip = { text = "AWG_ALREADY_ADDED" NOT = { war_participant_has_war_goal_of_type_against = { type = foreign_investment_rights target = var:awg_selected_enemy } } }
+	}
+	effect = { set_variable = { name = awg_pending_type value = 6 } set_variable = { name = awg_confirm_pending } }
+	ai_is_valid = { always = no }
+}
+
+awg_stage_humiliation = {
+	scope = country
+	is_shown = { always = yes }
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		custom_tooltip = { text = "AWG_ALREADY_ADDED" NOT = { war_participant_has_war_goal_of_type_against = { type = humiliation target = var:awg_selected_enemy } } }
+	}
+	effect = { set_variable = { name = awg_pending_type value = 7 } set_variable = { name = awg_confirm_pending } }
+	ai_is_valid = { always = no }
+}
+
+awg_stage_dominion = {
+	scope = country
+	is_shown = { always = yes }
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		var:awg_selected_enemy = { is_subject = no }
+		custom_tooltip = { text = "AWG_ALREADY_ADDED" NOT = { war_participant_has_war_goal_of_type_against = { type = make_dominion target = var:awg_selected_enemy } } }
+	}
+	effect = { set_variable = { name = awg_pending_type value = 8 } set_variable = { name = awg_confirm_pending } }
+	ai_is_valid = { always = no }
+}
+
+awg_stage_protectorate = {
+	scope = country
+	is_shown = { always = yes }
+	is_valid = {
+  custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes }
+		has_variable = awg_selected_enemy
+		
+		
+		has_war_with = var:awg_selected_enemy
+		var:awg_selected_enemy = { is_subject = no }
+		custom_tooltip = { text = "AWG_ALREADY_ADDED" NOT = { war_participant_has_war_goal_of_type_against = { type = make_protectorate target = var:awg_selected_enemy } } }
+	}
+	effect = { set_variable = { name = awg_pending_type value = 9 } set_variable = { name = awg_confirm_pending } }
+	ai_is_valid = { always = no }
+}
+
+# Country row filter: enumerate only the selected enemy's states.
+tyr_awg_selected_country = {
+ scope = country
+ saved_scopes = { target_country }
+ is_valid = {
+  trigger_if = {
+   limit = { exists = scope:target_country exists = var:awg_selected_enemy }
+   var:awg_selected_enemy = scope:target_country
+  }
+  trigger_else = { always = no }
+ }
+}
+
+awg_has_subject_mode = { scope = country is_shown = { has_variable = tyr_awg_subject_mode } }
+
+awg_set_mode_transfer_subject = {
+ scope = country
+ is_shown = { always = yes }
+ is_valid = { custom_tooltip = { text = tyr_awg_access_tt tyr_awg_selected_war_allowed = yes } }
+ effect = {
+  hidden_effect = {
+   if = {
+    limit = { tyr_awg_selected_war_allowed = yes }
+    remove_variable = awg_state_mode
+  remove_variable = tyr_awg_subject_mode
+  clear_variable_list = tyr_awg_subjects
+    set_variable = { name = tyr_awg_subject_mode }
+    trigger_event = { id = tyr_concert.26 popup = no }
+   }
+  }
+ }
+ ai_is_valid = { always = no }
+}
+
+awg_clear_subject_mode = {
+ scope = country
+ effect = { remove_variable = tyr_awg_subject_mode clear_variable_list = tyr_awg_subjects }
+ ai_is_valid = { always = no }
+}

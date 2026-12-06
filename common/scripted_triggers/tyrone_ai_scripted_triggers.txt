@@ -1,0 +1,371 @@
+﻿# State scope. Require headroom as well as a favorable local price.
+tyr_state_has_electricity_surplus = {
+	sg:electricity = {
+		state_goods_delta >= 20
+		state_goods_cheaper > 0.15
+	}
+}
+
+# Country scope. Research scoring stops at the first matching owned state.
+tyr_has_infrastructure_shortage = {
+	any_scope_state = {
+		infrastructure_delta <= -20
+		relative_infrastructure < 0.90
+	}
+}
+
+# Country scope. Existing railways can put the electric PMs to use.
+tyr_has_railway_electrification_opportunity = {
+	any_scope_state = {
+		infrastructure_delta <= -20
+		relative_infrastructure < 0.90
+		has_building = building_railway
+		tyr_state_has_electricity_surplus = yes
+	}
+}
+
+# Country root = recipient; scope:target_country = proposed subject.
+# Deliberately exclude ordinary military access and mere declared interests.
+tyr_ai_subject_transfer_connected = {
+    scope:target_country ?= {
+        save_temporary_scope_as = tyr_transfer_geography_target
+        OR = {
+            AND = {
+                is_coastal = yes
+                root = { is_coastal = yes }
+            }
+            root = {
+                is_considered_adjacent_due_to_wargoals = scope:tyr_transfer_geography_target
+            }
+            any_scope_state = {
+                save_temporary_scope_as = tyr_transfer_geography_state
+                root = {
+                    tyr_ai_subject_transfer_land_border = { STATE = scope:tyr_transfer_geography_state }
+                }
+            }
+        }
+    }
+}
+
+# Country scope. The conference reuses the land test without the wartime coastal shortcut.
+tyr_ai_subject_transfer_land_border = {
+    OR = {
+        is_land_adjacent_to_state = $STATE$
+        any_subject_or_below = { is_land_adjacent_to_state = $STATE$ }
+    }
+}
+
+# Country scope: protect players and their entire subject hierarchy from AI attack decisions.
+# Player-issued decisions retain their existing conditions.
+tyrone_ai_attack_country_allowed = {
+    OR = {
+        ROOT = { is_ai = no }
+        AND = {
+            is_player = no
+            NOT = {
+                any_country = {
+                    is_player = yes
+                    any_subject_or_below = { this = PREV }
+                }
+            }
+        }
+    }
+}
+
+# Country scope: ROOT is the AI war goal evaluator.
+tyrone_ai_should_spare_loyal_subject_territory = {
+    is_ai = yes
+    scope:target_country ?= {
+        is_subject_of = root
+        OR = {
+            liberty_desire < define:NDiplomacy|WAR_GOAL_INFAMY_LOW_LIBERTY_DESIRE_THRESHOLD
+            has_attitude = { who = root attitude = loyal }
+        }
+    }
+    NOT = { has_je_conquest_reason = { TARGET = scope:target_country } }
+    NAND = {
+        is_diplomatic_play_enemy_of = scope:target_country
+        scope:diplomatic_play ?= {
+            OR = {
+                initiator_is = scope:target_country
+                is_diplomatic_play_type = dp_independence
+                is_diplomatic_play_type = dp_increase_autonomy
+                is_diplomatic_play_type = dp_reduce_autonomy
+                is_diplomatic_play_type = dp_annex_subject
+            }
+        }
+    }
+}
+
+# Country scope. A human participant protects every country in their market.
+tyr_lag_is_in_player_market = {
+    market ?= { any_scope_country = { is_player = yes } }
+}
+
+# Country scope. No mode can simplify players or their market partners.
+tyr_lag_is_simplified_ai = {
+    is_player = no
+    tyr_lag_qing_full_economy_administration = no
+    NOT = { any_overlord_or_above = { is_player = yes } }
+    is_revolutionary = no
+    is_secessionist = no
+    OR = { NOT = { is_country_type = decentralized } has_game_rule = PL_ai_mode_strong_minors }
+    tyr_lag_is_in_player_market = no
+    OR = {
+        AND = {
+            has_game_rule = PL_ai_mode_strong_minors
+            country_rank < rank_value:major_power
+            NOT = { country_rank = rank_value:unrecognized_major_power }
+            NOT = {
+                AND = {
+                    country_rank = rank_value:minor_power
+                    OR = { gdp >= 2000000 total_population >= 1500000 }
+                }
+            }
+        }
+        has_game_rule = tyr_lag_ai_classic
+        AND = {
+            has_game_rule = tyr_lag_ai_balanced
+            country_rank < rank_value:great_power
+        }
+        AND = {
+            has_game_rule = tyr_lag_ai_majors
+            country_rank < rank_value:major_power
+            NOT = { country_rank = rank_value:unrecognized_major_power }
+        }
+    }
+}
+
+# Country scope. Orphaned secondary modifiers count even without the primary flag.
+tyr_lag_has_country_modifiers = {
+    OR = {
+        has_modifier = tyr_lag_ai_settings
+        has_modifier = tyr_lag_guided_development_0
+        has_modifier = tyr_lag_guided_development_1
+        has_modifier = tyr_lag_guided_development_2
+        has_modifier = tyr_lag_guided_development_3
+        has_modifier = tyr_lag_guided_development_4
+        has_modifier = tyr_lag_guided_development_5
+        has_modifier = tyr_lag_ai_states
+        has_modifier = tyr_lag_ai_sol_boost
+        has_modifier = tyr_lag_ai_rural
+        has_modifier = tyr_lag_ai_trade_hub
+        has_modifier = tyr_lag_ai_no_trade
+    }
+}
+
+# Country scope; find any human holding investment rights in this country.
+tyr_lag_player_has_investment_rights = {
+ save_temporary_scope_as = tyr_lag_investment_target
+ any_country = { is_player = yes has_treaty_foreign_investment_rights_with = { TARGET = scope:tyr_lag_investment_target } }
+}
+
+# Country scope. The core administrations keep construction and industrial AI
+# while their Qing administrative pacts are active. A tag alone gives no exemption.
+tyr_lag_qing_full_economy_administration = {
+    is_direct_subject_of = c:CHI
+    OR = {
+        AND = {
+            c:MCH ?= this
+            chi_qing_administrative_subject = yes
+        }
+        AND = {
+            OR = {
+                is_subject_type = subject_type_qing_viceroyalty_administration
+                is_subject_type = subject_type_qing_civil_administration
+            }
+            OR = {
+                c:ZHI ?= this
+                c:AHU ?= this
+                c:HNA ?= this
+                c:YUE ?= this
+                c:FRS ?= this
+                c:XIB ?= this
+                c:YUN ?= this
+                c:SIH ?= this
+                c:SHN ?= this
+                c:SHA ?= this
+            }
+        }
+    }
+}
+
+# State scope in can_build_government / can_build_private. A missing investor,
+# domestic construction, and player-funded construction keep their normal rules.
+tyr_lag_ai_foreign_construction_allowed = {
+    NAND = {
+        has_modifier = tyr_lag_ai_construction_penalty
+        scope:investor_country ?= { is_ai = yes is_player = no }
+        owner != scope:investor_country
+    }
+}
+
+# Integrated Kuromi AI; Tyrone mechanics retain precedence.
+# Determine whether a type of goods is cheap enough to be exported
+#
+# If a goods has `wants_high_supply` in default strategy and `wants_export` in admin strategy,
+# the admin strategy would overwrite the default stance.
+# This is undesirable, since the `wants_export` stance has lower evaluation score than `wants_high_supply`.
+#
+# Supported Scopes: country
+kai_has_high_supply = {
+	market ?= {
+		mg:$GOODS$ = {
+			market_goods_cheaper > {
+				value = 1
+				subtract = define:NAI|PRODUCTION_BUILDING_OUTPUT_HIGH_PRICE_THRESHOLD
+			}
+		}
+	}
+}
+
+# Determine whether the country can afford to pass laws that add institutions
+#
+# Supported Scopes: country
+kai_can_afford_institution = {
+	bureaucracy > 0
+	approaching_bureaucracy_shortage = no
+	kai_estimated_bureaucracy_cost < {
+		value = kai_country_income_normalized
+		multiply = 0.30
+	}
+}
+
+# Country scope. Keep the existing priority for active colonies and institution-dependent agendas.
+tyrone_ai_has_colonial_affairs_use = {
+	OR = {
+		has_journal_entry = je_colonize_korea
+		has_journal_entry = je_tp_pool_develop_frontier
+		AND = {
+			OR = {
+				c:NET ?= this
+				c:UNL ?= this
+			}
+			OR = {
+				c:DEI ?= { is_subject_of = root }
+				c:IDN ?= { is_subject_of = root }
+			}
+			institution_investment_level = {
+				institution = institution_colonial_affairs
+				value < 2
+			}
+		}
+		any_scope_state = { is_under_colonization = yes }
+		any_decentralized_country = {
+			any_scope_state = {
+				OR = {
+					any_neighbouring_state = { owner = root }
+					AND = {
+						is_coastal = yes
+						root = {
+							has_port_country = yes
+							OR = {
+								has_law_or_variant = law_type:law_colonial_resettlement
+								has_law_or_variant = law_type:law_colonial_exploitation
+							}
+						}
+					}
+				}
+				region ?= {
+					root = {
+						has_strategic_region_interest_tier = {
+							strategic_region = prev
+							value >= 2 # Engaged is the first tier that permits colonization.
+						}
+					}
+				}
+				OR = {
+					has_claim_by = root
+					AND = {
+						state_region = { save_temporary_scope_as = tyrone_ai_colonial_target }
+						region ?= {
+							NOT = {
+								any_scope_interest_marker = {
+									owner ?= {
+										this != root
+										has_claim = scope:tyrone_ai_colonial_target
+									}
+								}
+							}
+						}
+					}
+				}
+				OR = {
+					NOT = { has_state_trait = state_trait_malaria }
+					root = { has_technology_researched = civilizing_mission }
+				}
+				OR = {
+					NOT = { has_state_trait = state_trait_severe_malaria }
+					root = { has_technology_researched = malaria_prevention }
+				}
+			}
+		}
+	}
+}
+
+# Country scope. Use the national peasant share and the capital's unemployment
+# as a proxy for a structural shortage without iterating over states or pops.
+kai_has_labor_shortage = {
+	is_ai = yes
+	pop_type_percent_country = {
+		target = pop_type:peasants
+		value < 0.10
+	}
+	capital ?= { state_unemployment_rate < 0.05 }
+}
+
+# State scope. Both local sources of new hires are thin.
+kai_state_has_labor_shortage = {
+	state_unemployment_rate < 0.05
+	pop_type_percent_state = {
+		target = pop_type:peasants
+		value < 0.10
+	}
+}
+
+# Country scope. The Mongolian law already has a larger workforce bonus.
+kai_can_expand_womens_workforce = {
+	OR = {
+		has_law = law_type:law_no_womens_rights
+		has_law_or_variant = law_type:law_women_own_property
+		has_law_or_variant = law_type:law_women_in_the_workplace
+	}
+}
+
+# Country scope. Acceptance changes who can migrate under Migration Controls.
+kai_can_broaden_migration_through_citizenship = {
+	has_law_or_variant = law_type:law_migration_controls
+	kai_has_labor_shortage = yes
+}
+
+# Country scope. Open the agenda ceiling only while Feminism can add workers.
+kai_has_workforce_reform_priority = {
+	has_technology_researched = feminism
+	kai_can_expand_womens_workforce = yes
+	kai_has_labor_shortage = yes
+}
+
+# Country scope. Include regional equivalents at their existing citizenship tier.
+kai_has_restrictive_citizenship = {
+	OR = {
+		has_law_or_variant = law_type:law_ethnostate
+		has_law_or_variant = law_type:law_national_supremacy
+		has_law_or_variant = law_type:law_subjecthood
+	}
+}
+
+kai_has_citizenship_below_cultural_exclusion = {
+	OR = {
+		kai_has_restrictive_citizenship = yes
+		has_law_or_variant = law_type:law_racial_segregation
+	}
+}
+
+kai_has_citizenship_below_multiculturalism = {
+	OR = {
+		kai_has_citizenship_below_cultural_exclusion = yes
+		has_law = law_type:law_cultural_exclusion
+		has_law = law_type:law_india_cultural_exclusion
+		has_law = law_type:law_tyr_us_european_pluralism
+	}
+}

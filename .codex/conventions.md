@@ -153,3 +153,15 @@
 ## Eccezione: scripted_effects
 
 - In `common/scripted_effects` usare `00_vanilla_scripted_effects.txt` per gli override vanilla con `REPLACE:`, `tyrone_<nazione>_scripted_effects.txt` per gli effetti nazionali custom e `00_tyrone_scripted_effects.txt` per quelli generici o condivisi. Non usare `INJECT:` per aggiungere istruzioni a scripted effects: la sostituzione del corpo deve essere integrale. Preservare nomi, parametri, scope, corpi degli effetti e ordine; verificare duplicati e voci vanilla prima escluse.
+
+## Eccezione: scripted_guis
+
+- In `common/scripted_guis` usare `00_vanilla_scripted_guis.txt` per gli override vanilla con `REPLACE:`, `tyrone_<nazione>_scripted_guis.txt` o `tyrone_<meccanica>_scripted_guis.txt` per il contenuto custom e `00_tyrone_scripted_guis.txt` per eventuali GUI generiche non assegnabili. Preservare chiavi, scope, condizioni ed effetti; eliminare solo duplicati identici e verificare le voci vanilla escluse dai vecchi file.
+
+## Eccezione: scripted_progress_bars
+
+- In `common/scripted_progress_bars` usare `00_vanilla_scripted_progress_bars.txt` per gli override vanilla, `tyrone_<nazione>_scripted_progress_bars.txt` o `tyrone_<major_entry>_scripted_progress_bars.txt` per il contenuto custom e `00_tyrone_scripted_progress_bars.txt` per eventuali barre generiche. Il suffisso e quello della categoria, non `script_values`. Preservare corpi e ordine delle definizioni multiple; mantenere le direttive esistenti e usare `REPLACE:` sulle sostituzioni integrali vanilla prive di prefisso. Le sequenze differenti di `company_equity_progress_bar` e `fascism_progress_bar` sono conservate. Nessuna voce vanilla prima esclusa viene ripristinata.
+
+## Eccezione: scripted_triggers
+
+- In `common/scripted_triggers` usare `00_vanilla_scripted_triggers.txt` per gli override vanilla con `REPLACE:` o direttive gia esplicite; `tyrone_<nazione>_scripted_triggers.txt`, `tyrone_<major_entry>_scripted_triggers.txt` o `tyrone_<meccanica>_scripted_triggers.txt` per il contenuto custom; `00_tyrone_scripted_triggers.txt` per i trigger generici. Non usare il suffisso `script_values`. Non usare `INJECT:` per accodare condizioni: per i scripted triggers sostituisce il corpo. Preservare chiavi, parametri, scope, corpi e ordine delle definizioni multiple, comprese le due versioni di `country_can_form_power_bloc` e di `country_is_valid_qing_treaty_partner`. Nessuna voce vanilla prima esclusa ripristinata. Nella riorganizzazione e stata rimossa una parentesi di chiusura isolata preesistente dopo `tyr_ssm_navy_ready` nel vecchio `tyrone_self_strengthening.txt`, senza modificare i corpi dei trigger.

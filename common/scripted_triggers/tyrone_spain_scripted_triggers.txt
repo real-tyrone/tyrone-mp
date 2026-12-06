@@ -1,0 +1,130 @@
+﻿# MED inherits national content only from the country that formed it.
+
+tyr_med_spanish_origin = {
+	exists = c:MED
+	c:MED ?= this
+	OR = {
+		has_variable = tyr_med_formed_by_spa
+		AND = {
+			NOT = { has_variable = tyr_med_formed_by_spa }
+			NOT = { has_variable = tyr_med_formed_by_ita }
+			was_formed_from = SPA
+		}
+	}
+}
+
+tyr_spanish_content_country = {
+	OR = {
+		c:SPA ?= this
+		tyr_med_spanish_origin = yes
+	}
+}
+
+# Resolves the national actor for trigger evaluation, including existing saves.
+tyr_resolve_spanish_content_trigger = {
+    # Ostend/Spanish-American events persist this actor. Do not shadow it with a temporary target.
+    trigger_if = {
+        limit = { NOT = { exists = scope:tyr_spanish_content_scope } }
+		trigger_if = {
+			limit = { exists = c:MED c:MED ?= { tyr_med_spanish_origin = yes } }
+			c:MED ?= { save_temporary_scope_as = tyr_spanish_content_scope }
+		}
+		trigger_else = {
+			c:SPA ?= { save_temporary_scope_as = tyr_spanish_content_scope }
+		}
+    }
+}
+
+tyr_spanish_content_exists = {
+	OR = {
+		exists = c:SPA
+		AND = { exists = c:MED c:MED ?= { tyr_med_spanish_origin = yes } }
+	}
+}
+
+scw_american_eligible = {
+
+	any_primary_culture = { has_discrimination_trait = language_hispanophone }
+	OR = {
+		OR = {
+			c:SPA ?= this
+			was_formed_from = SPA
+		}		
+		is_in_geographic_region = geographic_region_americas
+	}
+	is_revolutionary = no
+	is_secessionist = no
+	# Spanish colonial subjects such as Cuba can participate in the Commonwealth.
+	OR = {
+		NOT = { is_country_type = colonial }
+		AND = {
+			is_subject = yes
+			top_overlord = {
+				OR = { c:SPA ?= this was_formed_from = SPA }
+			}
+		}
+	}
+	NOT = { has_variable = scw_running }
+
+}
+
+scw_member = {
+
+	scope:scw_sponsor = { has_variable = scw_running scw_valid_sponsor = yes }
+	scw_american_eligible = yes
+	is_in_same_power_bloc = scope:scw_sponsor
+	OR = { is_subject = no is_subject_of = scope:scw_sponsor }
+
+}
+
+scw_valid_sponsor = {
+
+	is_power_bloc_leader = yes
+	NOT = { has_variable = is_carlist_spain }
+	is_revolutionary = no
+	is_secessionist = no
+	trigger_if = {
+		limit = { has_variable = scw_bloc }
+		power_bloc = { this = prev.var:scw_bloc }
+	}
+
+}
+
+scw_federation_eligible = {
+
+
+	scope:scw_sponsor = { has_variable = scw_running is_power_bloc_leader = yes }
+	scw_american_eligible = yes
+	is_in_same_power_bloc = scope:scw_sponsor
+	OR = {
+		is_subject = no
+		is_subject_of = scope:scw_sponsor
+	}
+	is_at_war = no
+
+
+}
+
+scw_current_ballot = {
+	has_variable = scw_ballot
+	has_variable = scw_ballot_sponsor
+	var:scw_ballot_sponsor = { this = scope:scw_sponsor }
+	var:scw_ballot = scope:scw_sponsor.var:scw_congress_pending
+}
+
+# Country scope. Shared by the native bar and its condition indicators.
+scw_institutions_monthly_advance = {
+	has_variable = scw_running
+	NOT = { has_variable = scw_completed }
+	is_at_war = no
+	var:scw_regional_points >= 15
+	power_bloc = { current_cohesion_number >= 60 }
+}
+
+scw_institutions_monthly_retreat = {
+	has_variable = scw_running
+	NOT = { has_variable = scw_completed }
+	power_bloc = { current_cohesion_number < 30 }
+}
+
+# Regional anchor checkboxes read the JE variables set by scw_measure_regions.

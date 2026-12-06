@@ -1,0 +1,820 @@
+﻿# Reuse the active patron gate, including American foreign policy, and the
+# entry-rank gate, including Spain. A rank-protected member gets no AI grants.
+tyr_lap_ai_foreign_patron = {
+ is_ai = yes
+ is_player = no
+ tyr_lap_active_foreign_patron = yes
+ tyr_lap_foreign_rank = yes
+}
+
+# Recipient scope. The bloc leader also has to remain an active foreign patron.
+tyr_lap_dev_recipient = {
+ custom_tooltip = {
+  text = tyr_lap_policy_eligible_tt
+  hidden_trigger = { tyr_lap_foreign_recipient_eligible = yes }
+ }
+ custom_tooltip = {
+  text = tyr_lap_policy_bloc_tt
+  hidden_trigger = { power_bloc ?= { power_bloc_leader ?= { tyr_lap_active_foreign_patron = yes } } }
+ }
+}
+
+tyr_lap_dev_can_request = {
+ tyr_lap_dev_recipient = yes
+ custom_tooltip = { text = tyr_lap_policy_not_pending_tt hidden_trigger = { NOT = { has_variable = tyr_lap_dev_pending_$MISSION$ } } }
+ custom_tooltip = { text = tyr_lap_policy_not_active_tt hidden_trigger = { NOT = { has_variable = tyr_lap_dev_sponsor_$MISSION$ } } }
+ custom_tooltip = { text = tyr_lap_policy_rank_tt hidden_trigger = { power_bloc ?= { power_bloc_leader ?= { tyr_lap_foreign_rank = yes } } } }
+ power_bloc ?= { power_bloc_leader ?= { save_temporary_scope_as = tyr_lap_policy_patron } }
+ tyr_lap_policy_renewal_permitted = { MISSION = $MISSION$ }
+ $REQUIREMENTS$ = yes
+}
+
+tyr_lap_dev_request_matches = {
+ var:tyr_lap_dev_pending_$MISSION$ ?= scope:tyr_lap_policy_patron
+ var:tyr_lap_dev_revision_$MISSION$ ?= scope:tyr_lap_dev_request_revision
+}
+
+tyr_lap_dev_can_approve = {
+ hidden_trigger = { tyr_lap_dev_request_matches = { MISSION = $MISSION$ } }
+ tyr_lap_dev_recipient = yes
+ custom_tooltip = { text = tyr_lap_policy_bloc_tt hidden_trigger = { power_bloc ?= { power_bloc_leader = scope:tyr_lap_policy_patron } } }
+ custom_tooltip = { text = tyr_lap_policy_rank_tt hidden_trigger = { scope:tyr_lap_policy_patron = { tyr_lap_foreign_rank = yes } } }
+ custom_tooltip = { text = tyr_lap_policy_not_active_tt hidden_trigger = { NOT = { has_variable = tyr_lap_dev_sponsor_$MISSION$ } } }
+ tyr_lap_policy_renewal_permitted = { MISSION = $MISSION$ }
+ $REQUIREMENTS$ = yes
+ tyr_lap_policy_budget = { RECURRING = $RECURRING$ FRACTION = $FRACTION$ }
+}
+
+# Country scope. The treaty must bind the current bloc leader directly.
+tyr_lap_dev_concession = {
+ save_temporary_scope_as = tyr_lap_dev_concession_grantor
+ custom_tooltip = {
+  text = tyr_lap_dev_concession_$SECTOR$_tt
+  any_scope_treaty = {
+   binds = scope:tyr_lap_dev_concession_grantor.power_bloc.power_bloc_leader
+   any_scope_article = {
+    trigger_if = {
+     limit = {
+      OR = { has_type = tyr_building_investment_rights has_type = tyr_regional_investment_rights has_type = foreign_investment_rights has_type = pc_enforced_foreign_investment_rights }
+     }
+     source_country = scope:tyr_lap_dev_concession_grantor
+     target_country = scope:tyr_lap_dev_concession_grantor.power_bloc.power_bloc_leader
+     trigger_if = {
+      limit = { has_type = tyr_building_investment_rights }
+      input_building_type ?= { tyr_lap_dev_input_$SECTOR$ = yes }
+     }
+     trigger_else_if = {
+      limit = { has_type = tyr_regional_investment_rights }
+      input_state ?= {
+       owner = scope:tyr_lap_dev_concession_grantor
+       any_scope_building = { tyr_lap_dev_existing_$SECTOR$ = yes }
+      }
+     }
+    }
+    trigger_else = { always = no }
+   }
+  }
+ }
+}
+
+tyr_lap_dev_input_mining = {
+ OR = { this = bt:building_iron_mine this = bt:building_coal_mine this = bt:building_lead_mine this = bt:building_sulfur_mine this = bt:building_gold_mine }
+}
+
+tyr_lap_dev_input_logging = {
+ OR = { this = bt:building_logging_camp }
+}
+
+tyr_lap_dev_input_plantations = {
+ OR = { this = bt:building_coffee_plantation this = bt:building_cotton_plantation this = bt:building_dye_plantation this = bt:building_opium_plantation this = bt:building_tea_plantation this = bt:building_tobacco_plantation this = bt:building_sugar_plantation this = bt:building_banana_plantation this = bt:building_silk_plantation this = bt:building_rubber_plantation }
+}
+
+tyr_lap_dev_input_port = {
+ OR = { this = bt:building_port }
+}
+
+tyr_lap_dev_input_manufacturing = {
+ OR = { this = bt:building_food_industry this = bt:building_textile_mill this = bt:building_furniture_manufactory this = bt:building_glassworks this = bt:building_tooling_workshop this = bt:building_paper_mill this = bt:building_chemical_plant this = bt:building_steel_mill this = bt:building_motor_industry this = bt:building_electrics_industry this = bt:building_automotive_industry }
+}
+
+tyr_lap_dev_input_agriculture = {
+ OR = { this = bt:building_rye_farm this = bt:building_wheat_farm this = bt:building_rice_farm this = bt:building_maize_farm this = bt:building_millet_farm this = bt:building_livestock_ranch this = bt:building_vineyard }
+}
+
+tyr_lap_dev_input_heavy = {
+ OR = { this = bt:building_steel_mill this = bt:building_motor_industry this = bt:building_electrics_industry this = bt:building_chemical_plant this = bt:building_automotive_industry this = bt:building_shipyard }
+}
+
+tyr_lap_dev_input_light = {
+ OR = { this = bt:building_food_industry this = bt:building_textile_mill this = bt:building_furniture_manufactory this = bt:building_paper_mill this = bt:building_glassworks this = bt:building_tooling_workshop }
+}
+
+tyr_lap_dev_input_military = {
+ OR = { this = bt:building_arms_industry this = bt:building_artillery_foundry this = bt:building_munition_plant this = bt:building_explosives_factory }
+}
+
+tyr_lap_dev_input_food = {
+ OR = { this = bt:building_food_industry }
+}
+
+tyr_lap_dev_input_textile = {
+ OR = { this = bt:building_textile_mill }
+}
+
+tyr_lap_dev_input_furniture = {
+ OR = { this = bt:building_furniture_manufactory }
+}
+
+tyr_lap_dev_input_rail = {
+ OR = { this = bt:building_railway }
+}
+
+tyr_lap_dev_technical_military_requirements = {
+ custom_tooltip = {
+  text = tyr_lap_dev_tech_tt
+  NOR = {
+   has_variable = tyr_lap_dev_pending_technical_production
+   has_variable = tyr_lap_dev_sponsor_technical_production
+   has_variable = tyr_lap_dev_pending_technical_society
+   has_variable = tyr_lap_dev_sponsor_technical_society
+  }
+ }
+}
+
+tyr_lap_dev_technical_production_requirements = {
+ custom_tooltip = {
+  text = tyr_lap_dev_tech_tt
+  NOR = {
+   has_variable = tyr_lap_dev_pending_technical_military
+   has_variable = tyr_lap_dev_sponsor_technical_military
+   has_variable = tyr_lap_dev_pending_technical_society
+   has_variable = tyr_lap_dev_sponsor_technical_society
+  }
+ }
+}
+
+tyr_lap_dev_technical_society_requirements = {
+ custom_tooltip = {
+  text = tyr_lap_dev_tech_tt
+  NOR = {
+   has_variable = tyr_lap_dev_pending_technical_military
+   has_variable = tyr_lap_dev_sponsor_technical_military
+   has_variable = tyr_lap_dev_pending_technical_production
+   has_variable = tyr_lap_dev_sponsor_technical_production
+  }
+ }
+}
+
+tyr_lap_dev_legal_requirements = {
+ custom_tooltip = { text = tyr_lap_dev_law_tt enacting_any_law = yes }
+}
+
+tyr_lap_dev_immigration_requirements = {
+ custom_tooltip = { text = tyr_lap_dev_borders_tt NOT = { has_law_or_variant = law_type:law_closed_borders } }
+}
+
+tyr_lap_dev_financial_requirements = {
+ always = yes
+}
+
+tyr_lap_dev_construction_requirements = {
+ always = yes
+}
+
+tyr_lap_dev_infrastructure_requirements = {
+ always = yes
+}
+
+tyr_lap_dev_military_requirements = {
+ always = yes
+}
+
+tyr_lap_dev_agriculture_requirements = {
+ always = yes
+}
+
+tyr_lap_dev_british_resource_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_britain_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:britain } } } }
+ tyr_lap_dev_concession = { SECTOR = mining }
+ tyr_lap_dev_concession = { SECTOR = logging }
+ tyr_lap_dev_concession = { SECTOR = plantations }
+}
+
+tyr_lap_dev_british_maritime_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_britain_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:britain } } } }
+ tyr_lap_dev_concession = { SECTOR = port }
+}
+
+tyr_lap_dev_french_industrial_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_france_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:france } } } }
+ tyr_lap_dev_concession = { SECTOR = manufacturing }
+}
+
+tyr_lap_dev_french_science_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_france_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:france } } } }
+}
+
+tyr_lap_dev_russian_agrarian_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_russia_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:russia } } } }
+ tyr_lap_dev_concession = { SECTOR = agriculture }
+}
+
+tyr_lap_dev_russian_settlement_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_russia_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:russia } } } }
+}
+
+tyr_lap_dev_austrian_education_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_austria_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:austria } } } }
+}
+
+tyr_lap_dev_austrian_reform_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_austria_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:austria } } } }
+}
+
+tyr_lap_dev_ottoman_plantations_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_ottomans_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:ottomans } } } }
+ tyr_lap_dev_concession = { SECTOR = plantations }
+}
+
+tyr_lap_dev_ottoman_exports_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_ottomans_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:ottomans } } } }
+}
+
+tyr_lap_dev_spanish_resettlement_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_spain_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:spain } } } }
+}
+
+tyr_lap_dev_spanish_institutions_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_spain_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:spain } } } }
+}
+
+tyr_lap_dev_german_industrial_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_germany_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:germany } } } }
+ tyr_lap_dev_concession = { SECTOR = heavy }
+ tyr_lap_dev_concession = { SECTOR = light }
+}
+
+tyr_lap_dev_german_military_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_germany_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:germany } } } }
+ tyr_lap_dev_concession = { SECTOR = military }
+}
+
+tyr_lap_dev_italian_settlement_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_italy_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:italy } } } }
+}
+
+tyr_lap_dev_italian_consumer_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_italy_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:italy } } } }
+ tyr_lap_dev_concession = { SECTOR = food }
+ tyr_lap_dev_concession = { SECTOR = textile }
+ tyr_lap_dev_concession = { SECTOR = furniture }
+}
+
+tyr_lap_dev_japanese_military_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_japan_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:japan } } } }
+}
+
+tyr_lap_dev_japanese_naval_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_japan_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:japan } } } }
+}
+
+tyr_lap_dev_american_commercial_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_usa_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:usa } } } }
+ tyr_lap_dev_concession = { SECTOR = mining }
+ tyr_lap_dev_concession = { SECTOR = plantations }
+ tyr_lap_dev_concession = { SECTOR = rail }
+}
+
+tyr_lap_dev_american_financial_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_usa_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:usa } } } }
+}
+
+tyr_lap_dev_chinese_infrastructure_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_china_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:china } } } }
+}
+
+tyr_lap_dev_chinese_industry_requirements = {
+ custom_tooltip = { text = tyr_lap_policy_identity_china_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:china } } } }
+ tyr_lap_dev_concession = { SECTOR = mining }
+ tyr_lap_dev_concession = { SECTOR = manufacturing }
+}
+
+tyr_lap_dev_existing_mining = {
+ OR = { is_building_type = building_iron_mine is_building_type = building_coal_mine is_building_type = building_lead_mine is_building_type = building_sulfur_mine is_building_type = building_gold_mine }
+}
+
+tyr_lap_dev_existing_logging = {
+ OR = { is_building_type = building_logging_camp }
+}
+
+tyr_lap_dev_existing_plantations = {
+ OR = { is_building_type = building_coffee_plantation is_building_type = building_cotton_plantation is_building_type = building_dye_plantation is_building_type = building_opium_plantation is_building_type = building_tea_plantation is_building_type = building_tobacco_plantation is_building_type = building_sugar_plantation is_building_type = building_banana_plantation is_building_type = building_silk_plantation is_building_type = building_rubber_plantation }
+}
+
+tyr_lap_dev_existing_port = {
+ OR = { is_building_type = building_port }
+}
+
+tyr_lap_dev_existing_manufacturing = {
+ OR = { is_building_type = building_food_industry is_building_type = building_textile_mill is_building_type = building_furniture_manufactory is_building_type = building_glassworks is_building_type = building_tooling_workshop is_building_type = building_paper_mill is_building_type = building_chemical_plant is_building_type = building_steel_mill is_building_type = building_motor_industry is_building_type = building_electrics_industry is_building_type = building_automotive_industry }
+}
+
+tyr_lap_dev_existing_agriculture = {
+ OR = { is_building_type = building_rye_farm is_building_type = building_wheat_farm is_building_type = building_rice_farm is_building_type = building_maize_farm is_building_type = building_millet_farm is_building_type = building_livestock_ranch is_building_type = building_vineyard }
+}
+
+tyr_lap_dev_existing_heavy = {
+ OR = { is_building_type = building_steel_mill is_building_type = building_motor_industry is_building_type = building_electrics_industry is_building_type = building_chemical_plant is_building_type = building_automotive_industry is_building_type = building_shipyard }
+}
+
+tyr_lap_dev_existing_light = {
+ OR = { is_building_type = building_food_industry is_building_type = building_textile_mill is_building_type = building_furniture_manufactory is_building_type = building_paper_mill is_building_type = building_glassworks is_building_type = building_tooling_workshop }
+}
+
+tyr_lap_dev_existing_military = {
+ OR = { is_building_type = building_arms_industry is_building_type = building_artillery_foundry is_building_type = building_munition_plant is_building_type = building_explosives_factory }
+}
+
+tyr_lap_dev_existing_food = {
+ OR = { is_building_type = building_food_industry }
+}
+
+tyr_lap_dev_existing_textile = {
+ OR = { is_building_type = building_textile_mill }
+}
+
+tyr_lap_dev_existing_furniture = {
+ OR = { is_building_type = building_furniture_manufactory }
+}
+
+tyr_lap_dev_existing_rail = {
+ OR = { is_building_type = building_railway }
+}
+
+tyr_lap_british_member_band = {
+ tyr_lap_foreign_recipient_eligible = yes
+ power_bloc ?= {
+  power_bloc_leader ?= {
+   tyr_lap_active_foreign_patron = yes
+   var:tyr_lap_identity ?= flag:britain
+   var:tyr_lap_british_band ?= $BAND$
+  }
+ }
+}
+
+tyr_lap_american_rivalry = {
+ tyr_lap_usa_identity = yes
+ OR = { var:tyr_us_regime ?= 2 var:tyr_us_regime ?= 3 }
+ c:UNSA ?= { is_subject = no NOT = { is_in_same_power_bloc = prev } }
+}
+
+tyr_lap_dollar_eligible = {
+ tyr_lap_usa_identity = yes
+ OR = { var:tyr_us_regime ?= 2 var:tyr_us_regime ?= 3 }
+ is_power_bloc_leader = yes
+}
+
+tyr_lap_dollar_investment = {
+ save_temporary_scope_as = tyr_lap_dollar_host
+ any_scope_treaty = {
+  binds = root
+  any_scope_article = {
+   OR = {
+    has_type = foreign_investment_rights
+    has_type = tyr_building_investment_rights
+    has_type = tyr_regional_investment_rights
+   }
+   source_country = scope:tyr_lap_dollar_host
+   target_country = root
+  }
+ }
+}
+
+tyr_lap_occupation_applies = {
+ has_global_variable = tyr_lap_occupation_baseline
+ tyr_lap_state_in_area = yes
+ owner ?= { tyr_lap_regional_country = no NOT = { is_country_type = decentralized } }
+ state_region = {
+  NOR = { has_variable = tyr_lap_foreign_1836_region has_variable = tyr_lap_mixed_1836_ownership }
+ }
+}
+
+tyr_lap_claim_approval_valid = {
+ scope:tyr_lap_claimant ?= {
+  tyr_lap_latin_american = yes
+  has_variable = tyr_lap_claim_pending
+  var:tyr_lap_claim_revision ?= scope:tyr_lap_claim_revision
+  NOT = { has_variable = tyr_lap_claim_cooldown }
+  power_bloc ?= { power_bloc_leader = root }
+  is_in_same_power_bloc = scope:tyr_lap_claim_target
+ }
+ scope:tyr_lap_claim_state ?= {
+  tyr_lap_state_in_area = yes
+  owner = scope:tyr_lap_claim_target
+  NOT = { has_claim_by = scope:tyr_lap_claimant }
+ }
+}
+
+# Territorial origin is distinct from eligibility for diplomatic benefits.
+tyr_lap_regional_country = {
+ capital ?= { tyr_lap_state_in_area = yes }
+ tyr_lap_usa_identity = no
+}
+
+# An empty or uninitialized ledger still has the baseline resistance.
+tyr_lap_british_resistance_applies = {
+ NAND = {
+  has_global_variable = tyr_lap_foreign_gdp
+  has_global_variable = tyr_lap_overall_gdp
+  global_var:tyr_lap_foreign_gdp > 0
+  global_var:tyr_lap_foreign_gdp >= global_var:tyr_lap_overall_gdp
+ }
+}
+
+tyr_lap_british_identity = {
+ OR = {
+  var:tyr_lap_identity ?= flag:britain
+  AND = {
+   NOT = { has_variable = tyr_lap_identity }
+   OR = { country_definition = cd:GBR country_definition = cd:ENG }
+  }
+ }
+}
+
+# Recipient scope. Policies belong to the current patron and do not travel to competitors.
+tyr_lap_policy_member = {
+ tyr_lap_dev_recipient = yes
+ power_bloc ?= { power_bloc_leader = $PATRON$ }
+}
+
+tyr_lap_policy_budget = {
+ trigger_if = {
+  limit = { always = $RECURRING$ }
+  custom_tooltip = {
+   text = tyr_lap_policy_total_limit_tt
+   hidden_trigger = {
+    OR = {
+     NOT = { scope:tyr_lap_policy_patron = { has_variable = tyr_lap_policy_total_cap var:tyr_lap_policy_total_cap >= 0 } }
+     scope:tyr_lap_policy_patron.tyr_lap_policy_current_total <= {
+      value = scope:tyr_lap_policy_patron.tyr_lap_policy_total_limit
+      subtract = { value = scope:tyr_lap_policy_patron.tyr_lap_policy_income multiply = $FRACTION$ }
+     }
+    }
+   }
+  }
+  custom_tooltip = {
+   text = tyr_lap_policy_member_limit_tt
+   hidden_trigger = {
+    OR = {
+     tyr_lap_policy_recipient_percent < 0
+     tyr_lap_policy_recipient_spend <= {
+      value = tyr_lap_policy_recipient_limit
+      subtract = { value = scope:tyr_lap_policy_patron.tyr_lap_policy_income multiply = $FRACTION$ }
+     }
+    }
+   }
+  }
+ }
+}
+
+tyr_lap_policy_renewal_permitted = {
+ custom_tooltip = {
+  text = tyr_lap_policy_renewal_allowed_tt
+  hidden_trigger = {
+   trigger_if = {
+    limit = { var:tyr_lap_policy_completed_$MISSION$ ?= scope:tyr_lap_policy_patron }
+    trigger_if = {
+     limit = { var:tyr_lap_policy_owner ?= scope:tyr_lap_policy_patron has_variable = tyr_lap_policy_renewal_$MISSION$ }
+     NOT = { var:tyr_lap_policy_renewal_$MISSION$ ?= 2 }
+    }
+    trigger_else_if = {
+     limit = { var:tyr_lap_policy_owner ?= scope:tyr_lap_policy_patron has_variable = tyr_lap_policy_renewal_recipient }
+     NOT = { var:tyr_lap_policy_renewal_recipient ?= 2 }
+    }
+    trigger_else = { scope:tyr_lap_policy_patron = { NOT = { var:tyr_lap_policy_renewal_global ?= 2 } } }
+   }
+  }
+ }
+}
+
+# State scope. The ledger follows the five native strategic regions.
+tyr_lap_state_in_area = {
+ OR = {
+  region = sr:region_gran_colombia
+  region = sr:region_andes
+  region = sr:region_brazil
+  region = sr:region_la_plata
+  region = sr:region_central_america
+ }
+}
+
+tyr_lap_state_in_gran_colombia = {
+ region = sr:region_gran_colombia
+}
+
+tyr_lap_state_in_andes = {
+ region = sr:region_andes
+}
+
+tyr_lap_state_in_brazil = {
+ region = sr:region_brazil
+}
+
+tyr_lap_state_in_la_plata = {
+ region = sr:region_la_plata
+}
+
+tyr_lap_state_in_central_america = {
+ region = sr:region_central_america
+}
+
+# Country scope. The regional capital rule also covers new and formed countries.
+tyr_lap_usa_identity = {
+ OR = {
+  tyr_monroe_usa = yes
+  var:tyr_lap_identity ?= flag:usa
+ }
+}
+
+tyr_lap_spain_identity = {
+ OR = {
+  country_definition = cd:SPA
+  var:tyr_lap_identity ?= flag:spain
+ }
+}
+
+tyr_lap_latin_american = {
+ capital ?= { tyr_lap_state_in_area = yes }
+ NOR = { is_country_type = decentralized is_country_type = colonial }
+ tyr_lap_usa_identity = no
+}
+
+tyr_lap_south_american_interest = {
+ OR = {
+  has_interest_marker_in_region = sr:region_gran_colombia
+  has_interest_marker_in_region = sr:region_andes
+  has_interest_marker_in_region = sr:region_brazil
+  has_interest_marker_in_region = sr:region_la_plata
+ }
+}
+
+tyr_lap_visible = {
+ OR = {
+  tyr_lap_latin_american = yes
+  has_variable = tyr_lap_active
+  country_rank >= rank_value:major_power
+  tyr_lap_south_american_interest = yes
+  has_interest_marker_in_region = sr:region_central_america
+ }
+}
+
+tyr_lap_independent_bloc_leader = {
+ is_subject = no
+ is_power_bloc_leader = yes
+}
+
+tyr_lap_local_leader = {
+ tyr_lap_latin_american = yes
+ tyr_lap_independent_bloc_leader = yes
+ OR = {
+  has_variable = tyr_lap_admitted_local
+  country_rank >= rank_value:major_power
+ }
+}
+
+tyr_lap_foreign_rank = {
+ OR = {
+  country_rank >= rank_value:great_power
+  AND = {
+   tyr_lap_spain_identity = yes
+   country_rank >= rank_value:major_power
+  }
+ }
+}
+
+tyr_lap_foreign_patron = {
+ tyr_lap_latin_american = no
+ tyr_lap_independent_bloc_leader = yes
+ trigger_if = {
+  limit = { tyr_lap_usa_identity = yes }
+  OR = { var:tyr_us_regime ?= 2 var:tyr_us_regime ?= 3 }
+ }
+ OR = {
+  has_variable = tyr_lap_admitted_foreign
+  AND = {
+   tyr_lap_foreign_rank = yes
+   tyr_lap_south_american_interest = yes
+  }
+ }
+}
+
+# Country scope. Both formables are permanently barred from foreign benefits.
+tyr_lap_independent_american_formation = {
+ OR = { country_definition = cd:UNSA country_definition = cd:ki_PAG }
+}
+
+tyr_lap_foreign_recipient_eligible = {
+ tyr_lap_latin_american = yes
+ tyr_lap_independent_american_formation = no
+ NOT = { has_variable = tyr_lap_excluded_formation }
+}
+
+tyr_lap_active_foreign_patron = {
+ has_variable = tyr_lap_active
+ tyr_lap_foreign_patron = yes
+}
+
+# GDP alignment can include colonial owners outside the region.
+# Subject ties take priority over bloc ties in the accounting effect.
+tyr_lap_aligned = {
+ NOT = { has_variable = tyr_lap_active }
+ OR = {
+  top_overlord ?= { has_variable = tyr_lap_active }
+  power_bloc ?= { power_bloc_leader ?= { has_variable = tyr_lap_active } }
+ }
+}
+
+tyr_lap_unaligned = {
+ NOT = { has_variable = tyr_lap_active }
+ tyr_lap_aligned = no
+}
+
+# Country scope. REGION is overall or a ledger region identifier above.
+tyr_lap_influence_at_least_10 = {
+ has_variable = tyr_lap_active
+ global_var:tyr_lap_$REGION$_gdp > 0
+ var:tyr_lap_$REGION$_gdp >= {
+  value = global_var:tyr_lap_$REGION$_gdp
+  multiply = 0.1
+ }
+}
+
+tyr_lap_influence_at_least_25 = {
+ has_variable = tyr_lap_active
+ global_var:tyr_lap_$REGION$_gdp > 0
+ var:tyr_lap_$REGION$_gdp >= {
+  value = global_var:tyr_lap_$REGION$_gdp
+  multiply = 0.25
+ }
+}
+
+tyr_lap_influence_at_least_50 = {
+ has_variable = tyr_lap_active
+ global_var:tyr_lap_$REGION$_gdp > 0
+ var:tyr_lap_$REGION$_gdp >= {
+  value = global_var:tyr_lap_$REGION$_gdp
+  multiply = 0.5
+ }
+}
+
+tyr_lap_influence_at_least_75 = {
+ has_variable = tyr_lap_active
+ global_var:tyr_lap_$REGION$_gdp > 0
+ var:tyr_lap_$REGION$_gdp >= {
+  value = global_var:tyr_lap_$REGION$_gdp
+  multiply = 0.75
+ }
+}
+
+# Country scope. Exact coverage of all owned state portions, regardless of GDP.
+tyr_lap_foreign_hegemony = {
+ has_variable = tyr_lap_active
+ tyr_lap_foreign_patron = yes
+ tyr_lap_full_territorial_coverage = yes
+}
+
+tyr_lap_full_territorial_coverage = {
+ global_var:tyr_lap_gran_colombia_states > 0
+ var:tyr_lap_gran_colombia_states = global_var:tyr_lap_gran_colombia_states
+ global_var:tyr_lap_andes_states > 0
+ var:tyr_lap_andes_states = global_var:tyr_lap_andes_states
+ global_var:tyr_lap_brazil_states > 0
+ var:tyr_lap_brazil_states = global_var:tyr_lap_brazil_states
+ global_var:tyr_lap_la_plata_states > 0
+ var:tyr_lap_la_plata_states = global_var:tyr_lap_la_plata_states
+ global_var:tyr_lap_central_america_states > 0
+ var:tyr_lap_central_america_states = global_var:tyr_lap_central_america_states
+}
+
+tyr_lap_should_pin = {
+ OR = {
+  tyr_lap_latin_american = yes
+  tyr_lap_foreign_patron = yes
+ }
+}
+
+# Country scope. Rank is checked separately for new agreements.
+tyr_lap_agreement_patron = {
+ custom_tooltip = {
+  text = tyr_lap_agreement_patron_tt
+  has_variable = tyr_lap_active
+  OR = { tyr_lap_foreign_patron = yes tyr_lap_local_leader = yes }
+  aggressive_diplomatic_plays_permitted = yes
+  is_revolutionary = no
+ }
+}
+
+tyr_lap_agreement_recipient = {
+ custom_tooltip = {
+  text = tyr_lap_agreement_regional_tt
+  tyr_lap_latin_american = yes
+ }
+ custom_tooltip = {
+  text = tyr_lap_agreement_no_bloc_leader_tt
+  is_power_bloc_leader = no
+ }
+ custom_tooltip = {
+  text = tyr_lap_agreement_no_formation_tt
+  tyr_lap_independent_american_formation = no
+  NOT = { has_variable = tyr_lap_excluded_formation }
+ }
+ custom_tooltip = {
+  text = tyr_lap_agreement_autonomy_tt
+  aggressive_diplomatic_plays_permitted = yes
+  is_revolutionary = no
+ }
+}
+
+# Availability has no draft scope. Allow the current patron here so its treaty
+# can be amended; proposed new treaties still use the strict draft check.
+tyr_lap_agreement_available_to = {
+ save_temporary_scope_as = tyr_lap_availability_recipient
+ custom_tooltip = {
+  text = tyr_lap_agreement_exclusive_tt
+  NOT = {
+   any_scope_treaty = {
+    any_scope_article = {
+     has_type = tyr_lap_patronage_agreement
+     target_country = scope:tyr_lap_availability_recipient
+     source_country != $PATRON$
+    }
+   }
+  }
+ }
+}
+
+# Treaty scope within an existing-treaty iterator, with the draft in scope:treaty.
+tyr_treaty_is_unrelated_to_draft = {
+ OR = {
+  scope:treaty = { is_renegotiation = no }
+  scope:treaty.amended_treaty != this
+ }
+}
+
+# Article scope. The same restrictions run at proposal and ratification.
+tyr_lap_agreement_draft_allowed = {
+ scope:source_country = { tyr_lap_agreement_patron = yes }
+ scope:target_country = { tyr_lap_agreement_recipient = yes }
+ custom_tooltip = {
+  text = tyr_lap_agreement_exclusive_tt
+  NOT = {
+   scope:target_country = {
+    any_scope_treaty = {
+     tyr_treaty_is_unrelated_to_draft = yes
+     any_scope_article = {
+      has_type = tyr_lap_patronage_agreement
+      target_country = scope:target_country
+     }
+    }
+   }
+  }
+ }
+ # Retaining an article in the treaty it already belongs to is not a new grant.
+ trigger_if = {
+  limit = {
+   NOT = {
+    scope:treaty.amended_treaty ?= {
+     any_scope_article = {
+      has_type = tyr_lap_patronage_agreement
+      source_country = scope:source_country
+      target_country = scope:target_country
+     }
+    }
+   }
+  }
+  custom_tooltip = {
+   text = tyr_lap_agreement_rank_tt
+   scope:source_country = {
+    OR = { tyr_lap_local_leader = yes tyr_lap_foreign_rank = yes }
+   }
+  }
+  custom_tooltip = {
+   text = tyr_lap_agreement_binding_tt
+   scope:treaty.binding_period >= 1825
+  }
+ }
+}
+
+# Joining country scope. Article source is the patron in the existing agreement.
+tyr_lap_recruitment_agreement = {
+ tyr_lap_agreement_recipient = yes
+ scope:target_country = { tyr_lap_agreement_patron = yes }
+ any_scope_treaty = {
+  binds = scope:target_country
+  any_scope_article = {
+   has_type = tyr_lap_patronage_agreement
+   source_country = scope:target_country
+   target_country = scope:source_country
+  }
+ }
+}

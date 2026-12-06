@@ -1,0 +1,790 @@
+﻿# Country scope throughout. European membership is retained after admission.
+tyr_concert_european_capital = {
+ capital = { OR = {
+  is_in_geographic_region = geographic_region_europe
+  state_region = s:STATE_EASTERN_THRACE
+ } }
+}
+
+tyr_concert_eligible = {
+ tyr_concert_test_participant = yes
+ OR = {
+  has_variable = tyr_concert_european_member
+  country_rank = rank_value:great_power
+  tyr_concert_european_capital = yes
+ }
+}
+
+tyr_concert_ranked = {
+ tyr_concert_test_participant = yes
+ has_variable = tyr_concert_member
+ has_variable = tyr_concert_european_member
+}
+
+tyr_concert_frozen = {
+ OR = {
+  any_enemy_in_war = { country_rank >= rank_value:major_power }
+  any_enemy_in_diplo_play = { country_rank >= rank_value:major_power }
+ }
+}
+
+# Coalition target is scope:target_country when founding.
+tyr_concert_can_found = {
+ custom_tooltip = { text = tyr_gw_coalitions_locked_tt OR = { NOT = { has_global_variable = tyr_gw_phase } global_var:tyr_gw_phase ?= 6 } }
+ custom_tooltip = {
+  text = tyr_concert_found_both_members_tt
+  tyr_concert_ranked = yes
+  scope:target_country = { tyr_concert_ranked = yes }
+ }
+ NOT = { has_modifier = tyr_concert_minor_power }
+ custom_tooltip = {
+  text = tyr_concert_found_both_free_tt
+  NOT = { has_variable = tyr_concert_coalition }
+  scope:target_country = { NOT = { has_variable = tyr_concert_coalition } }
+ }
+ scope:target_country = {
+  hidden_trigger = { NOT = { this = root } }
+  OR = {
+   custom_tooltip = {
+    text = tyr_concert_found_target_share_tt
+    trigger_if = {
+     limit = { has_variable = tyr_concert_share }
+     var:tyr_concert_share > 0.40
+    }
+    trigger_else = { always = no }
+   }
+   AND = { has_modifier = tyr_concert_minor_power infamy > 75 }
+   AND = {
+    NOT = { has_modifier = tyr_concert_minor_power }
+    infamy > 60
+   }
+   custom_tooltip = { text = tyr_concert_found_homeland_tt any_scope_state = { is_homeland_of_country_cultures = root } }
+  }
+ }
+}
+
+# A coalition leader country is scope:tyr_coalition throughout coalition actions.
+tyr_concert_coalition_open = {
+ scope:tyr_coalition = { var:tyr_concert_stage = 0 }
+}
+
+tyr_concert_defense_relation = {
+ OR = {
+  var:tyr_concert_alliance ?= scope:tyr_coalition.var:tyr_concert_target
+  var:tyr_concert_defensive_pact ?= scope:tyr_coalition.var:tyr_concert_target
+ }
+}
+
+# Same-bloc access to defense does not forbid choosing the attacking side.
+tyr_concert_can_support_target = {
+ OR = {
+  tyr_concert_defense_relation = yes
+  is_in_same_power_bloc = scope:tyr_coalition.var:tyr_concert_target
+ }
+}
+
+# Counts exclude AI. A player entrant adds one, an AI entrant adds zero.
+tyr_concert_attack_balanced_entry = {
+ trigger_if = {
+  limit = {
+ scope:tyr_coalition = {
+  has_variable = tyr_concert_attack_players
+  has_variable = tyr_concert_defense_players
+ }
+
+  }
+ trigger_if = {
+  limit = { is_player = yes }
+  scope:tyr_coalition.var:tyr_concert_attack_players <= scope:tyr_coalition.var:tyr_concert_defense_players
+ }
+ trigger_else = {
+  scope:tyr_coalition.var:tyr_concert_attack_players <= {
+   value = scope:tyr_coalition.var:tyr_concert_defense_players
+   add = 1
+  }
+ }
+ }
+ trigger_else = { always = no }
+}
+
+tyr_concert_attack_limited_waiver = {
+ OR = {
+  var:tyr_concert_defensive_pact ?= scope:tyr_coalition
+  is_in_same_power_bloc = scope:tyr_coalition
+ }
+ tyr_concert_attack_balanced_entry = yes
+}
+
+tyr_concert_attack_prestige_allowed = {
+ OR = {
+  var:tyr_concert_alliance ?= scope:tyr_coalition
+  tyr_concert_attack_limited_waiver = yes
+  scope:tyr_coalition.var:tyr_concert_attack_total <= {
+   value = scope:tyr_coalition.var:tyr_concert_defense_total
+  multiply = 2
+   subtract = var:tyr_concert_prestige
+  }
+ }
+}
+
+# Counts exclude AI. A player entrant adds one, an AI entrant adds zero.
+tyr_concert_defense_balanced_entry = {
+ trigger_if = {
+  limit = {
+ scope:tyr_coalition = {
+  has_variable = tyr_concert_attack_players
+  has_variable = tyr_concert_defense_players
+ }
+
+  }
+ trigger_if = {
+  limit = { is_player = yes }
+  scope:tyr_coalition.var:tyr_concert_defense_players <= scope:tyr_coalition.var:tyr_concert_attack_players
+ }
+ trigger_else = {
+  scope:tyr_coalition.var:tyr_concert_defense_players <= {
+   value = scope:tyr_coalition.var:tyr_concert_attack_players
+   add = 1
+  }
+ }
+ }
+ trigger_else = { always = no }
+}
+
+tyr_concert_defense_limited_waiver = {
+ OR = {
+  var:tyr_concert_defensive_pact ?= scope:tyr_coalition.var:tyr_concert_target
+  is_in_same_power_bloc = scope:tyr_coalition.var:tyr_concert_target
+ }
+ tyr_concert_defense_balanced_entry = yes
+}
+
+tyr_concert_defense_prestige_allowed = {
+ OR = {
+  var:tyr_concert_alliance ?= scope:tyr_coalition.var:tyr_concert_target
+  tyr_concert_defense_limited_waiver = yes
+  scope:tyr_coalition.var:tyr_concert_defense_total <= {
+   value = scope:tyr_coalition.var:tyr_concert_attack_total
+   multiply = 1.5
+   subtract = var:tyr_concert_prestige
+  }
+ }
+}
+
+tyr_concert_can_join_attack = {
+ trigger_if = {
+  limit = { OR = { var:tyr_concert_alliance ?= scope:tyr_coalition tyr_concert_attack_limited_waiver = yes } }
+  custom_tooltip = { text = tyr_concert_join_attack_summary_exempt always = yes }
+ }
+ trigger_else = { custom_tooltip = { text = tyr_concert_join_attack_summary always = yes } }
+ trigger_if = {
+  limit = { NOT = { has_variable = tyr_concert_member } }
+  custom_tooltip = { text = tyr_concert_join_blocked_member always = no }
+ }
+ trigger_if = {
+  limit = { has_variable = tyr_concert_coalition }
+  custom_tooltip = { text = tyr_concert_join_blocked_occupied always = no }
+ }
+ trigger_if = {
+  limit = { tyr_concert_coalition_open = no }
+  custom_tooltip = { text = tyr_concert_join_blocked_locked always = no }
+ }
+ trigger_if = {
+  limit = { tyr_concert_defense_relation = yes }
+  custom_tooltip = { text = tyr_concert_join_blocked_attack_relation always = no }
+ }
+ trigger_if = {
+  limit = { tyr_concert_attack_prestige_allowed = no }
+  custom_tooltip = { text = tyr_concert_join_blocked_prestige always = no }
+ }
+}
+
+tyr_concert_can_join_defense = {
+ trigger_if = {
+  limit = { OR = { var:tyr_concert_alliance ?= scope:tyr_coalition.var:tyr_concert_target tyr_concert_defense_limited_waiver = yes } }
+  custom_tooltip = { text = tyr_concert_join_defense_summary_exempt always = yes }
+ }
+ trigger_else = { custom_tooltip = { text = tyr_concert_join_defense_summary always = yes } }
+ trigger_if = {
+  limit = { NOT = { has_variable = tyr_concert_member } }
+  custom_tooltip = { text = tyr_concert_join_blocked_member always = no }
+ }
+ trigger_if = {
+  limit = { has_variable = tyr_concert_coalition }
+  custom_tooltip = { text = tyr_concert_join_blocked_occupied always = no }
+ }
+ trigger_if = {
+  limit = { tyr_concert_coalition_open = no }
+  custom_tooltip = { text = tyr_concert_join_blocked_locked always = no }
+ }
+ trigger_if = {
+  limit = { tyr_concert_can_support_target = no }
+  custom_tooltip = { text = tyr_concert_join_blocked_defense_relation always = no }
+ }
+ trigger_if = {
+  limit = { tyr_concert_defense_prestige_allowed = no }
+  custom_tooltip = { text = tyr_concert_join_blocked_prestige always = no }
+ }
+}
+
+# Country root = founder. No play-enemy check here: an enemy play must not block this.
+tyr_concert_can_declare = {
+custom_tooltip = { text = tyr_crisis_tt_plays aggressive_diplomatic_plays_permitted = yes }
+custom_tooltip = { text = tyr_crisis_tt_not_war NOT = { has_war_with = var:tyr_concert_target } }
+NOT = { is_subject_of = var:tyr_concert_target }
+var:tyr_concert_target = { hidden_trigger = { is_country_alive = yes } NOT = { is_subject_of = prev } }
+}
+
+tyr_concert_can_notice = {
+ custom_tooltip = { text = tyr_crisis_tt_open var:tyr_concert_stage = 0 }
+ custom_tooltip = { text = tyr_crisis_tt_six_months NOT = { has_variable = tyr_concert_formation_wait } }
+ NOT = { has_truce_with = var:tyr_concert_target }
+ var:tyr_concert_target = {
+  custom_tooltip = { text = tyr_crisis_tt_gp_war NOT = { any_enemy_in_war = { country_rank = rank_value:great_power } } }
+ }
+ save_temporary_scope_as = tyr_coalition
+ custom_tooltip = { text = tyr_crisis_tt_shared_war NOT = {
+  any_country = {
+   var:tyr_concert_coalition ?= scope:tyr_coalition
+   var:tyr_concert_side = 1
+   is_in_war_together = scope:tyr_coalition.var:tyr_concert_target
+  }
+ } }
+}
+
+# Root = prospective guarantor, scope:tyr_coalition = founder.
+tyr_concert_guarantees_target = {
+ any_in_list = {
+  variable = tyr_concert_guaranteed_countries
+  this = scope:tyr_coalition.var:tyr_concert_target
+ }
+}
+
+# TEMPORARY TEST ACCESS: change this body to always = no to exclude AI again.
+# European countries of every rank can be members; ranking retains its own eligibility.
+tyr_concert_test_ai = {
+ is_player = no
+ tyr_concert_european_capital = yes
+}
+
+tyr_concert_test_participant = {
+ OR = { is_player = yes tyr_concert_test_ai = yes }
+}
+
+# Country scope. European Concert members only; declared commitments always take precedence.
+tyr_concert_map_protected_without_commitment = {
+ NOT = { has_variable = tyr_concert_alliance }
+ NOT = { has_variable = tyr_concert_defensive_pact }
+ OR = {
+  AND = {
+   tyr_concert_map_guarantee_recipient = yes
+   tyr_concert_map_has_received_guarantee = yes
+  }
+  AND = {
+   has_variable = tyr_concert_member
+   has_variable = tyr_concert_european_member
+   is_in_power_bloc = yes
+   is_power_bloc_leader = no
+  }
+ }
+}
+
+# Country scope: existing lesser Concert powers plus vanilla Major Powers in Europe.
+tyr_concert_can_receive_guarantee = {
+ tyr_concert_ranked = yes
+ has_modifier = tyr_concert_minor_power
+}
+
+# Map guarantees cover European Concert members and guaranteed European vanilla Majors.
+# Bloc-only highlighting remains restricted to European Concert members.
+tyr_concert_map_guarantee_recipient = {
+ OR = {
+  AND = { has_variable = tyr_concert_member has_variable = tyr_concert_european_member }
+  AND = { country_rank = rank_value:major_power tyr_concert_european_capital = yes }
+ }
+}
+
+# Existing campaigns can paint guarantees before the new incoming cache has been built.
+# Once refreshed, map evaluation reads the cache instead of scanning guarantors per state.
+tyr_concert_map_has_received_guarantee = {
+ trigger_if = {
+  limit = { has_global_variable = tyr_concert_map_major_guarantees_ready }
+  has_variable = tyr_concert_map_guaranteed
+ }
+ trigger_else = {
+  save_temporary_scope_as = tyr_concert_map_protected_target
+  any_country = {
+   any_in_list = {
+    variable = tyr_concert_guaranteed_countries
+    this = scope:tyr_concert_map_protected_target
+   }
+  }
+ }
+}
+
+# European positions, shares and portraits exclude vanilla Minor Powers.
+tyr_concert_european_classified = {
+ tyr_concert_ranked = yes
+ country_rank >= rank_value:major_power
+}
+
+# Intervention access: the existing action's geographic, interest and diplomatic rules.
+# Country ROOT = prospective participant; scope:target_country = supported war leader.
+tyr_intervention_access = {
+
+		
+		#Parties are not decentralized
+		NOT = { is_country_type = decentralized }
+		scope:target_country = { NOT = { is_country_type = decentralized } }
+		
+		#THIS is not a civil war country
+		is_revolutionary = no is_secessionist = no
+		
+		#THIS has independent foreign affairs
+		aggressive_diplomatic_plays_permitted = yes
+		
+		#TARGET is at war, is the war leader, and not at war with THIS
+		scope:target_country = { 
+			OR = { 
+				aggressive_diplomatic_plays_permitted = yes
+				is_subject_of = root
+			}
+			is_at_war = yes
+			NOT = { has_war_with = root }
+			any_scope_war = {
+				is_warleader = scope:target_country
+				NOT = { is_war_participant = root }
+			}
+		}
+		
+		#THIS can reach the TARGET
+		OR = {
+
+			#THIS is defending their own subject
+			scope:target_country = {
+				is_subject_of = root
+			}
+		
+			#THIS has direct access to the TARGET
+			scope:target_country = {
+				OR = { 
+					has_strategic_adjacency = root
+					any_scope_state = { is_coastal = yes }
+				}
+			}
+			
+			#THIS has access to the TARGET through an ally who is also at war with the TARGET
+			any_scope_ally = {
+				is_at_war = yes
+				any_scope_war = {
+					is_war_participant = scope:target_country
+					is_warleader = scope:target_country
+				}
+				NOT = { has_war_with = scope:target_country }
+				has_strategic_adjacency = scope:target_country
+			}
+			
+			#THIS has access to the TARGET through a subject
+			any_country = {
+				is_subject_of = root
+				has_strategic_adjacency = scope:target_country
+			}
+			
+			#THIS has access to the TARGET through an enemy 3P
+			any_country = {
+				has_war_with = root
+				has_strategic_adjacency = scope:target_country
+			}
+			
+		}
+		
+	
+		#THIS is interested in the TARGET
+		OR = {
+			has_diplomatic_relevance = scope:target_country
+			scope:target_country = { is_subject_of = root }
+		}
+		
+		# THIS can and wants to intervene
+		OR = { 
+			scope:target_country = { has_strategic_land_adjacency = root }
+			scope:target_country = { is_subject_of = root }
+			scope:target_country = { 
+				any_scope_state = { is_coastal = yes }
+			}
+		}
+		has_strategic_region_interest_tier = {
+			strategic_region = scope:target_country.capital.region
+			value >= 2
+		}
+	
+}
+
+# Country ROOT; scope:tyr_intervention_play is the ONE selected diplomatic play.
+tyr_intervention_live_war = {
+ trigger_if = {
+  limit = { exists = scope:tyr_intervention_play }
+  scope:tyr_intervention_play = { is_war = yes }
+ }
+ trigger_else = { always = no }
+}
+
+tyr_intervention_can_enter = {
+ is_player = yes
+ NOT = { has_variable = tyr_gw_pending }
+ tyr_gw_intervention_route_allowed = yes
+ tyr_intervention_side_access = yes
+}
+
+tyr_intervention_side_access = {
+ trigger_if = {
+  limit = { tyr_intervention_live_war = yes exists = scope:target_country }
+  scope:tyr_intervention_play = {
+   NOT = { tyr_concert_play_has_war_participant = { COUNTRY = root } }
+   OR = { initiator_is = scope:target_country target_is = scope:target_country }
+  }
+  tyr_intervention_access = yes
+ }
+ trigger_else = { always = no }
+}
+
+tyr_intervention_reply_valid = {
+ trigger_if = {
+  limit = { tyr_intervention_live_war = yes exists = scope:tyr_intervention_intervenor exists = scope:target_country }
+  tyr_intervention_side_access = yes
+  scope:tyr_intervention_play = { tyr_concert_play_has_war_participant = { COUNTRY = scope:tyr_intervention_intervenor } }
+ }
+ trigger_else = { always = no }
+}
+
+# THIS = diplomatic_play; COUNTRY = country scope, not a diplomatic_play.
+# No unverified play->war link: find the country's actual war containing BOTH
+# countries of this play. The game cannot have parallel wars between that pair.
+tyr_concert_play_has_war_participant = {
+ initiator = { save_temporary_scope_as = tyr_concert_membership_initiator }
+ target = { save_temporary_scope_as = tyr_concert_membership_target }
+ $COUNTRY$ = {
+  any_scope_war = {
+   is_war_participant = scope:tyr_concert_membership_initiator
+   is_war_participant = scope:tyr_concert_membership_target
+  }
+ }
+}
+
+# Keep the rival's choice visible for its full month if access changes temporarily.
+# Normal access rules are checked on Accept; only the war/participants cancel it.
+tyr_intervention_reply_relevant = {
+ trigger_if = {
+  limit = { tyr_intervention_live_war = yes exists = scope:tyr_intervention_intervenor exists = scope:target_country }
+  scope:tyr_intervention_play = {
+   tyr_concert_play_has_war_participant = { COUNTRY = scope:tyr_intervention_intervenor }
+  }
+ }
+ trigger_else = { always = no }
+}
+
+# Country ROOT throughout; candidate play in THIS, precise war in saved scope.
+tyr_awg_play_matches_war = {
+ initiator = { save_temporary_scope_as = tyr_awg_initiator }
+ target = { save_temporary_scope_as = tyr_awg_target }
+ is_war = yes
+ scope:tyr_awg_war = {
+  is_war_participant = root
+  is_war_participant = scope:tyr_awg_initiator
+  is_war_participant = scope:tyr_awg_target
+ }
+}
+
+tyr_awg_open_war_allowed = {
+ NOT = { scope:tyr_awg_war ?= global_var:tyr_gw_war }
+ is_player = yes
+ is_subject = no
+ scope:tyr_awg_war = { is_war_participant = root }
+ any_in_list = {
+  variable = tyr_awg_eligible
+  tyr_awg_play_matches_war = yes
+  save_temporary_scope_as = tyr_awg_active_play
+  root = { tyr_awg_any_budget_allowed = yes }
+ }
+}
+
+tyr_awg_selected_war_allowed = {
+ NOT = { var:tyr_awg_war ?= global_var:tyr_gw_war }
+ trigger_if = {
+  limit = { exists = var:tyr_awg_war exists = var:tyr_awg_play }
+  is_player = yes
+  is_subject = no
+  var:tyr_awg_war = { save_temporary_scope_as = tyr_awg_war is_war_participant = root }
+  var:tyr_awg_play = { save_temporary_scope_as = tyr_awg_active_play tyr_awg_play_matches_war = yes }
+  trigger_if = {
+   limit = { exists = var:awg_selected_enemy }
+   var:awg_selected_enemy = { save_temporary_scope_as = tyr_awg_enemy has_war_with = root }
+   scope:tyr_awg_war = { is_war_participant = scope:tyr_awg_enemy }
+   OR = {
+    tyr_awg_regular_budget_allowed = yes
+    AND = { tyr_awg_is_coalition_leader = yes tyr_awg_counter_target_allowed = yes }
+   }
+  }
+  trigger_else = { tyr_awg_any_budget_allowed = yes }
+ }
+ trigger_else = { always = no }
+}
+
+tyr_awg_conquest_allowed = { scope:target_state = { tyr_awg_conquest_portion_allowed = yes } }
+
+# Country root: completion uses actual membership as well as the daily marker.
+tyr_intervention_has_entered = {
+ OR = {
+  has_variable = tyr_intervention_joined
+  AND = {
+   trigger_if = {
+    limit = { exists = var:tyr_intervention_play }
+    var:tyr_intervention_play = { tyr_concert_play_has_war_participant = { COUNTRY = root } }
+   }
+   trigger_else = { always = no }
+  }
+ }
+}
+
+# ROOT country; scope:tyr_awg_history_owner is an actual war-goal target.
+tyr_awg_has_goal_against = {
+ OR = {
+  OR = { play_participant_has_war_goal_of_type_against = { type = annex_country target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = annex_country target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = ban_slavery target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = ban_slavery target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = break_enforced_treaties target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = break_enforced_treaties target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = chi_adm_negotiated_integration_annexation target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = chi_adm_negotiated_integration_annexation target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = chi_adm_provincial_development_guarantee target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = chi_adm_provincial_development_guarantee target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = chi_adm_provincial_development_restore target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = chi_adm_provincial_development_restore target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = chi_adm_qing_security_install_dynasty target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = chi_adm_qing_security_install_dynasty target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = chi_adm_qing_security_restore_court target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = chi_adm_qing_security_restore_court target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = chi_boxer_reparations target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = chi_boxer_reparations target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = chi_legation_expulsion target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = chi_legation_expulsion target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = colonization_rights target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = colonization_rights target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = conquer_state target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = conquer_state target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = contain_threat target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = contain_threat target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = create_client_state target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = create_client_state target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = crimean_war_wargoal target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = crimean_war_wargoal target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = demand_no_strait_closure target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = demand_no_strait_closure target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = demand_no_tolls target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = demand_no_tolls target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = demand_strait_access target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = demand_strait_access target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = demand_toll_exemption target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = demand_toll_exemption target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = enforce_treaty_article target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = enforce_treaty_article target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = force_nationalization target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = force_nationalization target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = foreign_investment_rights target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = foreign_investment_rights target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = free_the_balkans_wargoal target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = free_the_balkans_wargoal target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = humiliation target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = humiliation target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = increase_autonomy target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = increase_autonomy target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = independence target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = independence target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = ita_arc_independence_conquest target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = ita_arc_independence_conquest target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = join_power_bloc target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = join_power_bloc target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = leave_power_bloc target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = leave_power_bloc target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = liberate_country target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = liberate_country target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = liberate_subject target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = liberate_subject target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = make_chartered_company target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = make_chartered_company target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = make_crown_land target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = make_crown_land target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = make_crownland target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = make_crownland target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = make_dominion target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = make_dominion target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = make_personal_union target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = make_personal_union target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = make_protectorate target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = make_protectorate target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = make_tributary target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = make_tributary target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = mexican_cession target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = mexican_cession target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = open_market target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = open_market target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = oriental_crisis_wargoal target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = oriental_crisis_wargoal target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = reduce_autonomy target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = reduce_autonomy target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = regime_change target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = regime_change target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = release_as_subject target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = release_as_subject target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = restore_union target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = restore_union target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = return_state target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = return_state target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = revoke_all_claims target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = revoke_all_claims target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = revoke_claim target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = revoke_claim target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = secession target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = secession target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = spanish_american_war_wargoal target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = spanish_american_war_wargoal target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = take_treaty_port target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = take_treaty_port target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = transfer_subject target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = transfer_subject target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = tyr_concert_reparations target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = tyr_concert_reparations target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = tyr_ga_final_goal target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = tyr_ga_final_goal target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = tyr_ga_first_goal target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = tyr_ga_first_goal target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = tyr_holy_brothers_wargoal target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = tyr_holy_brothers_wargoal target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = tyr_make_personal_union target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = tyr_make_personal_union target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = tyr_restore_commonwealth_member target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = tyr_restore_commonwealth_member target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = unification target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = unification target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = unification_leadership target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = unification_leadership target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = v3g_expel_garrison target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = v3g_expel_garrison target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = v3g_force_garrison target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = v3g_force_garrison target = scope:tyr_awg_history_owner } }
+
+  play_participant_has_war_goal_of_type_against = { type = tyr_concert_make_protectorate target = scope:tyr_awg_history_owner }
+  war_participant_has_war_goal_of_type_against = { type = tyr_concert_make_protectorate target = scope:tyr_awg_history_owner }
+ }
+}
+
+# ROOT requester, scope:tyr_awg_active_play is the selected play.
+tyr_awg_is_coalition_leader = {
+ OR = {
+  scope:tyr_awg_active_play = { var:tyr_awg_attack_leader ?= root }
+  scope:tyr_awg_active_play = { var:tyr_awg_defense_leader ?= root }
+ }
+}
+
+# ROOT requester, scope:tyr_awg_enemy = candidate country (never a whole side).
+tyr_awg_counter_target_allowed = {
+ scope:tyr_awg_enemy = {
+  is_player = yes
+  has_war_with = root
+ }
+ scope:tyr_awg_war = { is_war_participant = scope:tyr_awg_enemy }
+ scope:tyr_awg_active_play = {
+  any_in_list = { variable = tyr_awg_entrants this = scope:tyr_awg_enemy }
+  trigger_if = {
+   limit = { var:tyr_awg_attack_leader ?= root }
+   NOT = { any_in_list = { variable = tyr_awg_attack_used this = scope:tyr_awg_enemy } }
+  }
+  trigger_else_if = {
+   limit = { var:tyr_awg_defense_leader ?= root }
+   NOT = { any_in_list = { variable = tyr_awg_defense_used this = scope:tyr_awg_enemy } }
+  }
+  trigger_else = { always = no }
+ }
+}
+
+tyr_awg_regular_budget_allowed = {
+ tyr_awg_is_coalition_leader = no
+ NOT = { any_in_list = { variable = tyr_awg_used this = scope:tyr_awg_active_play } }
+ scope:tyr_awg_war = { NOT = { is_holder_of_wargoal_in_war = root } }
+}
+
+tyr_awg_any_budget_allowed = {
+ OR = {
+  tyr_awg_regular_budget_allowed = yes
+  AND = {
+   tyr_awg_is_coalition_leader = yes
+   scope:tyr_awg_active_play = {
+    any_scope_play_involved = {
+     save_temporary_scope_as = tyr_awg_enemy
+     root = { tyr_awg_counter_target_allowed = yes }
+    }
+   }
+  }
+ }
+}
+
+tyr_awg_choose_enemy_allowed = {
+ trigger_if = {
+  limit = { exists = scope:target_country exists = var:tyr_awg_war exists = var:tyr_awg_play }
+  var:tyr_awg_war = { save_temporary_scope_as = tyr_awg_war }
+  var:tyr_awg_play = { save_temporary_scope_as = tyr_awg_active_play tyr_awg_play_matches_war = yes }
+  scope:target_country = { save_temporary_scope_as = tyr_awg_enemy has_war_with = root }
+  scope:tyr_awg_war = { is_war_participant = scope:tyr_awg_enemy }
+  is_player = yes
+  is_subject = no
+  OR = {
+   tyr_awg_regular_budget_allowed = yes
+   AND = { tyr_awg_is_coalition_leader = yes tyr_awg_counter_target_allowed = yes }
+  }
+ }
+ trigger_else = { always = no }
+}
+
+# Country THIS belongs to the selected enemy's tree and really fights in this war.
+tyr_awg_enemy_family_member = {
+ OR = { this = root.var:awg_selected_enemy is_subject_of = root.var:awg_selected_enemy }
+ has_war_with = root
+ save_temporary_scope_as = tyr_awg_portion_owner
+ root.var:tyr_awg_war = { is_war_participant = scope:tyr_awg_portion_owner }
+}
+
+# State THIS. Homeland is checked against this state's owner, not its overlord.
+tyr_awg_conquest_portion_allowed = {
+ owner = { save_temporary_scope_as = tyr_awg_portion_owner }
+ custom_tooltip = {
+  text = tyr_awg_homeland_tt
+  OR = { NOT = { is_homeland_of_country_cultures = scope:tyr_awg_portion_owner } is_homeland_of_country_cultures = root }
+ }
+ custom_tooltip = {
+  text = tyr_awg_border_tt
+  any_neighbouring_state = { owner = { OR = { this = root is_subject_of = root } } }
+ }
+}
+
+tyr_awg_state_portion_allowed = {
+ is_under_colonization = no
+ owner = { tyr_awg_enemy_family_member = yes }
+ trigger_if = { limit = { root = { var:awg_state_mode = 1 } } tyr_awg_conquest_portion_allowed = yes }
+ trigger_else_if = { limit = { root = { var:awg_state_mode = 2 } } has_claim_by = root }
+ trigger_else = { is_coastal = yes owner = root.var:awg_selected_enemy }
+ NOT = { is_target_of_wargoal = root }
+}
+
+tyr_awg_bundle_allowed = {
+ trigger_if = {
+  limit = { exists = scope:target_state exists = var:awg_selected_enemy exists = var:tyr_awg_war has_variable = awg_state_mode }
+  tyr_awg_selected_war_allowed = yes
+  scope:target_state = {
+   tyr_awg_state_portion_allowed = yes
+   trigger_if = {
+    limit = { root = { OR = { var:awg_state_mode = 1 var:awg_state_mode = 2 } } }
+    state_region = {
+     NOT = {
+      any_scope_state = {
+       owner = { tyr_awg_enemy_family_member = yes }
+       NOT = { tyr_awg_state_portion_allowed = yes }
+      }
+     }
+    }
+   }
+  }
+ }
+ trigger_else = { always = no }
+}
+
+tyr_awg_treaty_port_mode = {
+ trigger_if = { limit = { has_variable = awg_state_mode } var:awg_state_mode = 3 }
+ trigger_else = { always = no }
+}
+
+# ROOT requester; selected enemy is the canonical budget target.
+tyr_awg_reparations_allowed = {
+ tyr_awg_selected_war_allowed = yes
+ trigger_if = {
+  limit = { exists = var:awg_selected_enemy }
+  NOT = { war_participant_has_war_goal_of_type_against = { type = tyr_concert_reparations target = var:awg_selected_enemy } }
+  NOT = { play_participant_has_war_goal_of_type_against = { type = tyr_concert_reparations target = var:awg_selected_enemy } }
+ }
+ trigger_else = { always = no }
+}
+
+tyr_awg_protectorate_allowed = {
+ tyr_awg_selected_war_allowed = yes
+ trigger_if = {
+  limit = { exists = var:awg_selected_enemy }
+  var:awg_selected_enemy = { is_subject = no capital.region = { save_temporary_scope_as = tyr_awg_interest_region } }
+  can_have_as_subject = { who = var:awg_selected_enemy type = subject_type_protectorate }
+  has_interest_marker_in_region = scope:tyr_awg_interest_region
+  NOT = { war_participant_has_war_goal_of_type_against = { type = make_protectorate target = var:awg_selected_enemy } }
+  NOT = { play_participant_has_war_goal_of_type_against = { type = make_protectorate target = var:awg_selected_enemy } }
+  NOT = { war_participant_has_war_goal_of_type_against = { type = tyr_concert_make_protectorate target = var:awg_selected_enemy } }
+  NOT = { play_participant_has_war_goal_of_type_against = { type = tyr_concert_make_protectorate target = var:awg_selected_enemy } }
+ }
+ trigger_else = { always = no }
+}
+
+# ROOT requester; scope:target_country is the actual subject, never the canonical enemy.
+tyr_awg_transfer_allowed = {
+ tyr_awg_selected_war_allowed = yes
+ trigger_if = {
+  limit = { exists = scope:target_country exists = var:awg_selected_enemy exists = var:tyr_awg_war scope:target_country = { is_subject = yes } }
+  scope:target_country = {
+   is_subject_of = root.var:awg_selected_enemy
+   has_war_with = root
+   save_temporary_scope_as = tyr_awg_actual_subject
+   overlord = { save_temporary_scope_as = tyr_awg_subject_overlord }
+  }
+  var:tyr_awg_war = {
+   is_war_participant = scope:tyr_awg_actual_subject
+   is_war_participant = scope:tyr_awg_subject_overlord
+  }
+  can_transfer_subject = scope:target_country
+  NOT = { war_participant_has_war_goal_of_type_against = { type = transfer_subject target = scope:target_country } }
+  NOT = { play_participant_has_war_goal_of_type_against = { type = transfer_subject target = scope:target_country } }
+ }
+ trigger_else = { always = no }
+}
