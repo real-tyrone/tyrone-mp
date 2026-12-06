@@ -1,19 +1,22 @@
 tyr_lap_complete_achievements = {
  if = {
-  limit = { NOT = { has_variable = tyr_lap_foreign_achievement } tyr_lap_foreign_hegemony = yes }
-  set_variable = tyr_lap_foreign_achievement
-  if = { limit = { var:tyr_lap_identity ?= flag:britain } add_modifier = { name = tyr_lap_hegemony_britain } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:france } add_modifier = { name = tyr_lap_hegemony_france } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:russia } add_modifier = { name = tyr_lap_hegemony_russia } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:austria } add_modifier = { name = tyr_lap_hegemony_austria } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:ottomans } add_modifier = { name = tyr_lap_hegemony_ottomans } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:spain } add_modifier = { name = tyr_lap_hegemony_spain } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:germany } add_modifier = { name = tyr_lap_hegemony_germany } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:italy } add_modifier = { name = tyr_lap_hegemony_italy } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:japan } add_modifier = { name = tyr_lap_hegemony_japan } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:usa } add_modifier = { name = tyr_lap_hegemony_usa } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:china } add_modifier = { name = tyr_lap_hegemony_china } }
-  else = { add_modifier = { name = tyr_lap_hegemony_foreign } }
+  limit = { tyr_lap_foreign_hegemony = yes }
+  if = { limit = { var:tyr_lap_identity ?= flag:britain } tyr_lap_apply_foreign_hegemony = { FAMILY = britain } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:france } tyr_lap_apply_foreign_hegemony = { FAMILY = france } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:russia } tyr_lap_apply_foreign_hegemony = { FAMILY = russia } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:austria } tyr_lap_apply_foreign_hegemony = { FAMILY = austria } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:ottomans } tyr_lap_apply_foreign_hegemony = { FAMILY = ottomans } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:spain } tyr_lap_apply_foreign_hegemony = { FAMILY = spain } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:germany } tyr_lap_apply_foreign_hegemony = { FAMILY = germany } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:italy } tyr_lap_apply_foreign_hegemony = { FAMILY = italy } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:japan } tyr_lap_apply_foreign_hegemony = { FAMILY = japan } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:usa } tyr_lap_apply_foreign_hegemony = { FAMILY = usa } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:china } tyr_lap_apply_foreign_hegemony = { FAMILY = china } }
+  else = { tyr_lap_apply_foreign_hegemony = { FAMILY = foreign } }
+ }
+ else_if = {
+  limit = { has_variable = tyr_lap_foreign_reward_family }
+  tyr_lap_clear_foreign_hegemony = yes
  }
  tyr_lap_complete_local = yes
 }
@@ -115,25 +118,12 @@ tyr_lap_sync_unsa_rivalry = {
  }
 }
 
-# Only called after a voluntary treaty joins the bloc.
+# Only called after voluntary entry through a native invitation, application, or treaty.
 tyr_lap_voluntary_american_puppet = {
  if = {
   limit = {
-   tyr_lap_foreign_recipient_eligible = yes
-   is_subject = no
-   is_power_bloc_leader = no
-   is_country_type = recognized
-   is_at_war = no
-   is_diplomatic_play_committed_participant = no
-   country_rank < rank_value:unrecognized_major_power
-   NOT = { has_variable = tyr_lap_voluntary_puppet_done }
+   tyr_lap_american_entry_risk = { PATRON = scope:tyr_lap_join_leader }
    is_in_same_power_bloc = scope:tyr_lap_join_leader
-   scope:tyr_lap_join_leader = {
-    tyr_lap_usa_identity = yes
-    tyr_lap_active_foreign_patron = yes
-    is_country_type = recognized
-    is_at_war = no
-   }
   }
   scope:tyr_lap_join_leader = {
    create_diplomatic_pact = { country = scope:tyr_lap_join_member type = puppet }
@@ -168,4 +158,31 @@ tyr_lap_grant_claim = {
  create_incident = { country = scope:tyr_lap_claim_target value = local_var:tyr_lap_claim_infamy }
  scope:tyr_lap_claim_state.state_region = { add_claim = root }
  hidden_effect = { set_variable = { name = tyr_lap_claim_cooldown days = 730 } }
+}
+
+# Country scope. Reward identity is independent of the influence tier.
+tyr_lap_apply_foreign_hegemony = {
+ if = {
+  limit = { NOT = { var:tyr_lap_foreign_reward_family ?= flag:$FAMILY$ } }
+  tyr_lap_clear_foreign_hegemony = yes
+  set_variable = { name = tyr_lap_foreign_reward_family value = flag:$FAMILY$ }
+ }
+ if = { limit = { NOT = { has_modifier = tyr_lap_hegemony_$FAMILY$ } } add_modifier = { name = tyr_lap_hegemony_$FAMILY$ } }
+}
+
+tyr_lap_clear_foreign_hegemony = {
+ if = { limit = { has_variable = tyr_lap_foreign_achievement } remove_variable = tyr_lap_foreign_achievement }
+ if = { limit = { has_variable = tyr_lap_foreign_reward_family } remove_variable = tyr_lap_foreign_reward_family }
+ if = { limit = { has_modifier = tyr_lap_hegemony_britain } remove_modifier = tyr_lap_hegemony_britain }
+ if = { limit = { has_modifier = tyr_lap_hegemony_france } remove_modifier = tyr_lap_hegemony_france }
+ if = { limit = { has_modifier = tyr_lap_hegemony_russia } remove_modifier = tyr_lap_hegemony_russia }
+ if = { limit = { has_modifier = tyr_lap_hegemony_austria } remove_modifier = tyr_lap_hegemony_austria }
+ if = { limit = { has_modifier = tyr_lap_hegemony_ottomans } remove_modifier = tyr_lap_hegemony_ottomans }
+ if = { limit = { has_modifier = tyr_lap_hegemony_spain } remove_modifier = tyr_lap_hegemony_spain }
+ if = { limit = { has_modifier = tyr_lap_hegemony_germany } remove_modifier = tyr_lap_hegemony_germany }
+ if = { limit = { has_modifier = tyr_lap_hegemony_italy } remove_modifier = tyr_lap_hegemony_italy }
+ if = { limit = { has_modifier = tyr_lap_hegemony_japan } remove_modifier = tyr_lap_hegemony_japan }
+ if = { limit = { has_modifier = tyr_lap_hegemony_usa } remove_modifier = tyr_lap_hegemony_usa }
+ if = { limit = { has_modifier = tyr_lap_hegemony_china } remove_modifier = tyr_lap_hegemony_china }
+ if = { limit = { has_modifier = tyr_lap_hegemony_foreign } remove_modifier = tyr_lap_hegemony_foreign }
 }
