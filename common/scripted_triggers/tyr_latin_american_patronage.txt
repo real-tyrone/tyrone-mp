@@ -1,0 +1,185 @@
+# State scope. In 1.15.3 the last three ledger regions share region_central_america.
+tyr_lap_state_in_area = {
+ OR = {
+  region = sr:region_gran_colombia
+  region = sr:region_andes
+  region = sr:region_brazil
+  region = sr:region_la_plata
+  region = sr:region_central_america
+ }
+}
+
+tyr_lap_state_in_gran_colombia = {
+ region = sr:region_gran_colombia
+}
+
+tyr_lap_state_in_andes = {
+ region = sr:region_andes
+}
+
+tyr_lap_state_in_brazil = {
+ region = sr:region_brazil
+}
+
+tyr_lap_state_in_la_plata = {
+ region = sr:region_la_plata
+}
+
+tyr_lap_state_in_central_america = {
+ is_in_geographic_region = geographic_region_central_america_old
+}
+
+tyr_lap_state_in_mexico = {
+ OR = {
+  is_in_geographic_region = geographic_region_mexico_old
+  state_region = s:STATE_BAJA_CALIFORNIA
+ }
+}
+
+tyr_lap_state_in_caribbean = {
+ is_in_geographic_region = geographic_region_caribbean_old
+}
+
+# Country scope. The regional capital rule also covers new and formed countries.
+tyr_lap_usa_identity = {
+ OR = {
+  tyr_monroe_usa = yes
+  var:tyr_lap_identity ?= flag:usa
+ }
+}
+
+tyr_lap_spain_identity = {
+ OR = {
+  country_definition = cd:SPA
+  var:tyr_lap_identity ?= flag:spain
+ }
+}
+
+tyr_lap_latin_american = {
+ capital ?= { tyr_lap_state_in_area = yes }
+ NOT = { is_country_type = decentralized }
+ tyr_lap_usa_identity = no
+}
+
+tyr_lap_south_american_interest = {
+ OR = {
+  has_interest_marker_in_region = sr:region_gran_colombia
+  has_interest_marker_in_region = sr:region_andes
+  has_interest_marker_in_region = sr:region_brazil
+  has_interest_marker_in_region = sr:region_la_plata
+ }
+}
+
+tyr_lap_visible = {
+ OR = {
+  tyr_lap_latin_american = yes
+  has_variable = tyr_lap_active
+  country_rank >= rank_value:major_power
+  tyr_lap_south_american_interest = yes
+  has_interest_marker_in_region = sr:region_central_america
+ }
+}
+
+tyr_lap_independent_bloc_leader = {
+ is_subject = no
+ is_power_bloc_leader = yes
+}
+
+tyr_lap_local_leader = {
+ tyr_lap_latin_american = yes
+ tyr_lap_independent_bloc_leader = yes
+ OR = {
+  has_variable = tyr_lap_admitted_local
+  country_rank >= rank_value:major_power
+ }
+}
+
+tyr_lap_foreign_rank = {
+ OR = {
+  country_rank >= rank_value:great_power
+  AND = {
+   tyr_lap_spain_identity = yes
+   country_rank >= rank_value:major_power
+  }
+ }
+}
+
+tyr_lap_foreign_patron = {
+ tyr_lap_latin_american = no
+ tyr_lap_independent_bloc_leader = yes
+ trigger_if = {
+  limit = { tyr_lap_usa_identity = yes }
+  OR = { var:tyr_us_regime ?= 2 var:tyr_us_regime ?= 3 }
+ }
+ OR = {
+  has_variable = tyr_lap_admitted_foreign
+  AND = {
+   tyr_lap_foreign_rank = yes
+   tyr_lap_south_american_interest = yes
+  }
+ }
+}
+
+# Alignment excludes the participants themselves. Subject ties take priority over bloc ties.
+tyr_lap_aligned = {
+ tyr_lap_latin_american = yes
+ NOT = { has_variable = tyr_lap_active }
+ OR = {
+  top_overlord ?= { has_variable = tyr_lap_active }
+  power_bloc ?= { power_bloc_leader ?= { has_variable = tyr_lap_active } }
+ }
+}
+
+tyr_lap_unaligned = {
+ tyr_lap_latin_american = yes
+ NOT = { has_variable = tyr_lap_active }
+ tyr_lap_aligned = no
+}
+
+# Country scope. REGION is overall or a ledger region identifier above.
+tyr_lap_influence_at_least_10 = {
+ has_variable = tyr_lap_active
+ var:tyr_lap_$REGION$_share >= 10
+}
+
+tyr_lap_influence_at_least_25 = {
+ has_variable = tyr_lap_active
+ var:tyr_lap_$REGION$_share >= 25
+}
+
+tyr_lap_influence_at_least_50 = {
+ has_variable = tyr_lap_active
+ var:tyr_lap_$REGION$_share >= 50
+}
+
+tyr_lap_influence_at_least_75 = {
+ has_variable = tyr_lap_active
+ var:tyr_lap_$REGION$_share >= 75
+}
+
+# Country scope. Coverage of GDP-producing state portions avoids percentage rounding.
+tyr_lap_foreign_hegemony = {
+ has_variable = tyr_lap_active
+ tyr_lap_foreign_patron = yes
+ global_var:tyr_lap_gran_colombia_states > 0
+ var:tyr_lap_gran_colombia_states = global_var:tyr_lap_gran_colombia_states
+ global_var:tyr_lap_andes_states > 0
+ var:tyr_lap_andes_states = global_var:tyr_lap_andes_states
+ global_var:tyr_lap_brazil_states > 0
+ var:tyr_lap_brazil_states = global_var:tyr_lap_brazil_states
+ global_var:tyr_lap_la_plata_states > 0
+ var:tyr_lap_la_plata_states = global_var:tyr_lap_la_plata_states
+ global_var:tyr_lap_central_america_states > 0
+ var:tyr_lap_central_america_states = global_var:tyr_lap_central_america_states
+ global_var:tyr_lap_mexico_states > 0
+ var:tyr_lap_mexico_states = global_var:tyr_lap_mexico_states
+ global_var:tyr_lap_caribbean_states > 0
+ var:tyr_lap_caribbean_states = global_var:tyr_lap_caribbean_states
+}
+
+tyr_lap_should_pin = {
+ OR = {
+  tyr_lap_latin_american = yes
+  tyr_lap_foreign_patron = yes
+ }
+}
