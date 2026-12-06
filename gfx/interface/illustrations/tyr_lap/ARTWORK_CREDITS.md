@@ -22,9 +22,9 @@ Artwork is historical illustration. The scenes do not establish that a depicted 
 
 | Profile | Work and creator | Date | Source and DDS treatment |
 | --- | --- | --- | --- |
-| United States | The Big Stick in the Caribbean, William Allen Rogers | 1904 | Supplied `usa_big_stick.jpg`. Cropped and resized, with narrow softened side edges. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Tr-bigstick-cartoon.JPG) |
+| United States | The Big Stick in the Caribbean, William Allen Rogers | 1904 | Supplied `usa_big_stick.jpg`. Borderless 2:1 crop from the supplied image, retaining the central figure, club, and upper Caribbean scene. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Tr-bigstick-cartoon.JPG) |
 | Austria | Partenza di Massimiliano e Carlotta per il Messico, Cesare Dell’Acqua | 1866 | Supplied `austria_departure.jpg`. Cropped to retain the departure party and flags. [Museo Storico e il Parco del Castello di Miramare](https://miramare.cultura.gov.it/cesare-dellacqua-la-partenza-di-massimiliano-e-carlotta-per-il-messico/) |
-| Ottoman Empire | Pedro II in Egypt, M. Delie & E. Bechard | 1871 | Supplied `Pedro_II_of_Brazil_in_Egypt_1871.jpg`. Cropped and resized to preserve the group and the Sphinx, with narrow softened side edges. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Pedro_II_of_Brazil_in_Egypt_1871.jpg) |
+| Ottoman Empire | Pedro II in Egypt, M. Delie & E. Bechard | 1871 | Supplied `Pedro_II_of_Brazil_in_Egypt_1871.jpg`. Borderless 2:1 crop retaining the group, Sphinx, and lower pyramid. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Pedro_II_of_Brazil_in_Egypt_1871.jpg) |
 | China | Chinese laborers picking cotton in Vitarte, Peru, published by Underwood & Underwood | Circa 1900 | Supplied `Chinese_laborers_in_Peru_2x1.jpg`. Resized from the supplied crop. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Chinese_laborers_in_Peru.jpg) |
 
 The introduction event uses the game’s South American factory-opening illustration.
