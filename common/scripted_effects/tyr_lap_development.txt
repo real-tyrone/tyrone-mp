@@ -31,37 +31,43 @@ tyr_lap_dev_deliver_request = {
  }
 }
 
-# Recipient scope in the patron's approval event.
+# Recipient scope shared by manual approval, auto-approval and renewal.
 tyr_lap_dev_start_mission = {
- remove_variable = tyr_lap_dev_pending_$MISSION$
- set_variable = { name = tyr_lap_policy_completed_$MISSION$ value = scope:tyr_lap_policy_patron }
- set_variable = { name = tyr_lap_dev_sponsor_$MISSION$ value = scope:tyr_lap_policy_patron }
- set_variable = {
-  name = tyr_lap_dev_cost_$MISSION$
-  value = { value = scope:tyr_lap_policy_patron.fixed_income min = 0 multiply = $FRACTION$ }
- }
- set_variable = { name = tyr_lap_dev_months_$MISSION$ value = 60 }
- set_variable = { name = tyr_lap_policy_term_$MISSION$ years = 5 }
- add_modifier = { name = tyr_lap_dev_$MISSION$ years = 5 }
- save_temporary_scope_value_as = { name = tyr_lap_dev_new_cost value = var:tyr_lap_dev_cost_$MISSION$ }
- scope:tyr_lap_policy_patron = {
+ # Approval tooltips describe the mission separately. Preview must not read
+ # funding written by an earlier effect in this transaction.
+ hidden_effect = {
   if = {
-   limit = { NOT = { has_variable = tyr_lap_dev_total } }
-   set_variable = { name = tyr_lap_dev_total value = 0 }
+   limit = { scope:tyr_lap_policy_patron ?= { always = yes } }
+   remove_variable = tyr_lap_dev_pending_$MISSION$
+   set_variable = { name = tyr_lap_policy_completed_$MISSION$ value = scope:tyr_lap_policy_patron }
+   set_variable = { name = tyr_lap_dev_sponsor_$MISSION$ value = scope:tyr_lap_policy_patron }
+   set_variable = {
+    name = tyr_lap_dev_cost_$MISSION$
+    value = { value = scope:tyr_lap_policy_patron.fixed_income min = 0 multiply = $FRACTION$ }
+   }
+   set_variable = { name = tyr_lap_dev_months_$MISSION$ value = 60 }
+   set_variable = { name = tyr_lap_policy_term_$MISSION$ years = 5 }
+   add_modifier = { name = tyr_lap_dev_$MISSION$ years = 5 }
+   scope:tyr_lap_policy_patron = {
+    if = {
+     limit = { NOT = { has_variable = tyr_lap_dev_total } }
+     set_variable = { name = tyr_lap_dev_total value = 0 }
+    }
+    change_variable = { name = tyr_lap_dev_total add = prev.var:tyr_lap_dev_cost_$MISSION$ }
+    tyr_lap_dev_sync_expense = yes
+   }
+   trigger_event = { id = tyr_lap_dev.3 days = 1826 }
+   if = { limit = { is_player = yes } trigger_event = { id = tyr_lap_dev.1 popup = yes } }
   }
-  change_variable = { name = tyr_lap_dev_total add = scope:tyr_lap_dev_new_cost }
-  tyr_lap_dev_sync_expense = yes
  }
- trigger_event = { id = tyr_lap_dev.3 days = 1826 }
- if = { limit = { is_player = yes } trigger_event = { id = tyr_lap_dev.1 popup = yes } }
 }
 
 # Patron scope. The expense is independent of all other economic modifiers.
 tyr_lap_dev_sync_expense = {
  if = {
-  limit = { var:tyr_lap_dev_total ?= 0 }
+  limit = { OR = { NOT = { has_variable = tyr_lap_dev_total } var:tyr_lap_dev_total ?= 0 } }
   if = { limit = { has_modifier = tyr_lap_dev_expense } remove_modifier = tyr_lap_dev_expense }
-  remove_variable = tyr_lap_dev_total
+  if = { limit = { has_variable = tyr_lap_dev_total } remove_variable = tyr_lap_dev_total }
   if = { limit = { has_variable = tyr_lap_dev_applied } remove_variable = tyr_lap_dev_applied }
  }
  else_if = {
@@ -243,13 +249,15 @@ tyr_lap_dev_expire_one = {
    var:tyr_lap_dev_sponsor_$MISSION$ = { save_temporary_scope_as = tyr_lap_policy_patron }
   }
   if = { limit = { exists = var:tyr_lap_dev_sponsor_$MISSION$ } set_variable = { name = tyr_lap_policy_completed_$MISSION$ value = var:tyr_lap_dev_sponsor_$MISSION$ } }
-  save_temporary_scope_value_as = { name = tyr_lap_dev_expired_cost value = var:tyr_lap_dev_cost_$MISSION$ }
-  var:tyr_lap_dev_sponsor_$MISSION$ ?= {
-   if = {
-    limit = { has_variable = tyr_lap_dev_total }
-    change_variable = { name = tyr_lap_dev_total subtract = scope:tyr_lap_dev_expired_cost }
-    if = { limit = { var:tyr_lap_dev_total < 0 } set_variable = { name = tyr_lap_dev_total value = 0 } }
-    tyr_lap_dev_sync_expense = yes
+  if = {
+   limit = { has_variable = tyr_lap_dev_cost_$MISSION$ }
+   var:tyr_lap_dev_sponsor_$MISSION$ ?= {
+    if = {
+     limit = { has_variable = tyr_lap_dev_total }
+     change_variable = { name = tyr_lap_dev_total subtract = prev.var:tyr_lap_dev_cost_$MISSION$ }
+     if = { limit = { var:tyr_lap_dev_total < 0 } set_variable = { name = tyr_lap_dev_total value = 0 } }
+     tyr_lap_dev_sync_expense = yes
+    }
    }
   }
   tyr_lap_dev_clear_mission = { MISSION = $MISSION$ }
