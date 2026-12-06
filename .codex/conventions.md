@@ -92,3 +92,40 @@
 ## Eccezione: game_concepts
 
 - In `common/game_concepts` raccogliere tutti i concetti in `tyrone_concepts.txt`. Preservare chiavi, contenuti e ordine; verificare duplicati e sovrapposizioni con il vanilla.
+
+## Eccezione: game_rules
+
+- In `common/game_rules` raccogliere tutte le regole in `tyrone_gamerules.txt`. Preservare chiavi, contenuti e ordine; verificare duplicati e sovrapposizioni con il vanilla.
+
+## Eccezione: government_types
+
+- In `common/government_types` raccogliere tutti i governi in `tyrone_government_types.txt`. Preservare ordine di selezione, condizioni, titoli e callback; mantenere esplicite le direttive sugli override vanilla.
+
+## Eccezione: journal_entry_groups
+
+- In `common/journal_entry_groups` mantenere soltanto `vanilla_journal_entry_groups.txt` per gli override vanilla e `tyrone_journal_entry_groups.txt` per i gruppi custom. Preservare chiavi, ordine e contesto esplicito `country`/`none`; non cambiare il contesto durante il riordino.
+
+## Eccezione: ideologies
+
+- In `common/ideologies` mantenere soltanto `vanilla_ideologies.txt` per gli override e le iniezioni sulle chiavi del database vanilla e `tyrone_ideologies.txt` per quelle custom. Preservare posizioni sulle leggi, condizioni e ordine delle direttive, incluso il doppio override di `ideology_vanguardist`. Usare `*_OR_CREATE` se il target non e definito.
+
+## Eccezione: messages
+
+- In `common/messages` mantenere soltanto `vanilla_messages.txt` per gli override delle chiavi vanilla e `tyrone_messages.txt` per i messaggi custom. Preservare chiavi, gruppi, tipo di notifica, suoni, contenuti e direttive esistenti.
+
+## Eccezione: modifier_type_definitions
+
+- In `common/modifier_type_definitions` mantenere soltanto `vanilla_modifier_type_definitions.txt` e `tyrone_modifier_type_definitions.txt`, classificando per presenza della chiave nel database vanilla dei tipi di modificatore. Preservare ordine, proprieta dei modificatori e contenuti. Usare le varianti `*_OR_CREATE` quando il target non e ancora definito; eliminare solo duplicati identici.
+
+## Eccezione: named_colors
+
+- In `common/named_colors` mantenere soltanto `vanilla_named_colors.txt` per le chiavi vanilla e `tyrone_named_colors.txt` per quelle custom, ciascuno con un blocco `colors`. Preservare spazi colore RGB/HSV, valori e ordine delle sovrascritture; eliminare solo duplicati identici. Non applicare prefissi da database alle singole dichiarazioni dei colori.
+
+## Eccezione: on_actions
+
+- In `common/on_actions` usare `vanilla_on_actions.txt` per gli hook e le pool gia presenti nel vanilla, `tyrone_<nazione>_on_actions.txt` per gli handler nazionali custom e `00_tyrone_on_actions.txt` per quelli generici. Centralizzare tutte le aggiunte alla stessa chiave per preservarne la sequenza. Non applicare automaticamente `REPLACE:`/`INJECT:`: on_actions usa regole di accodamento specifiche; piu trigger/effect sulla stessa chiave richiedono una verifica dedicata.
+- Eccezione necessaria: mantenere `00_on_actions_yearly.txt` con solo un commento, per mascherare il file vanilla originale ed evitare il caricamento aggiuntivo delle sue pool. Il codice accorpato si trova in `vanilla_on_actions.txt`.
+
+## Eccezione: political_movements
+
+- In `common/political_movements` mantenere soltanto `vanilla_political_movements.txt` per gli override e le iniezioni sulle chiavi del database vanilla e `tyrone_political_movements.txt` per quelle custom. Preservare ideologie associate, condizioni di creazione e scioglimento e ordine delle direttive, inclusi gli override successivi di `movement_fascist` e `movement_pro_slavery`. Usare `*_OR_CREATE` se il target non e definito.

@@ -1,0 +1,4068 @@
+﻿liberate_country_as_subject_stuff = {
+	effect = {
+		if = {
+			limit = {
+				has_variable = waddle_female
+			}
+			remove_variable = waddle_female
+
+			ordered_country = {
+				limit = {
+					has_variable = waddle_male
+				}
+				order_by = country_rank
+				max = 1
+				remove_variable = waddle_male
+				create_diplomatic_pact = {
+					country = scope:target
+					type = protectorate
+				}
+				change_infamy = {
+					value = {
+						add = 2
+						scope:target = {
+							multiply = {
+								add = {
+									every_scope_state = {
+										add = {
+											value = state_population
+											divide = define:NDiplomacy|WAR_GOAL_INFAMY_POPULATION_SCALING_FACTOR
+											multiply = define:NDiplomacy|WAR_GOAL_INFAMY_POPULATION_SCALING_MULTIPLIER
+											multiply = {
+												value = 1.25
+											}
+											if = {
+												limit = {
+													is_homeland_of_country_cultures = root
+												}
+												multiply = {
+													value = 1
+													add = define:NDiplomacy|WAR_GOAL_INFAMY_HOMELAND_FACTOR
+												}
+											}
+											if = {
+												limit = {
+													is_incorporated = no
+												}
+												multiply = {
+													value = 1
+													add = define:NDiplomacy|WAR_GOAL_INFAMY_UNINCORPORATED_FACTOR
+												}
+											}
+											max = define:NDiplomacy|WAR_GOAL_INFAMY_POPULATION_SCALING_MULTIPLIER_MAX_PER_STATE
+										}
+									}
+								}
+								max = define:NDiplomacy|WAR_GOAL_INFAMY_POPULATION_SCALING_MULTIPLIER_MAX_TOTAL
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# Root = Character
+API_on_character_death = {
+    effect = {
+        if = {
+            limit = {
+                has_variable = API_character_bolstered
+            }
+            owner = {
+                set_local_variable = {
+                    name  = qty_delta
+                    value = -1
+                }
+                trigger_event = {
+                    id = API_ev.2
+                }
+            }
+        }
+        if = {
+            limit = {
+                has_variable = API_character_suppressed
+            }
+            owner = {
+                set_local_variable = {
+                    name  = qty_delta
+                    value = -1
+                }
+                trigger_event = {
+                    id = API_ev.3
+                }
+            }
+        }
+    }
+}
+
+# ==================================================================================================================== #
+
+# Scope = country
+# Root = null
+API_on_weekly_country = {
+    effect = {
+        set_variable = {
+            name  = API_character_bolster_qty
+            value = 0
+        }
+        set_variable = {
+            name  = API_character_suppress_qty
+            value = 0
+        }
+        
+        every_scope_character = {
+            limit = {
+                OR = {
+                    has_variable = API_character_bolstered
+                    has_variable = API_character_suppressed
+                    has_modifier = API_bolstered_career
+                    has_modifier = API_suppressed_career
+                }
+            }
+            
+            # Auto-stop & skip if character became ruler or heir
+            if = {
+                limit = {
+                    OR = {
+                        is_ruler_of_own_country = yes
+                        is_heir_of_own_country  = yes
+                    }
+                    OR = {
+                        has_variable = API_character_bolstered
+                        has_variable = API_character_suppressed
+                    }
+                }
+                remove_variable = API_character_bolstered
+                remove_variable = API_character_suppressed
+            }
+            
+            # Active bolstering/suppression
+            else_if = {
+                limit = {
+                    OR = {
+                        has_variable = API_character_bolstered
+                        has_variable = API_character_suppressed
+                    }
+                }
+                # Update popularity value
+                if = {
+                    limit = {
+                        NOT = {
+                            has_variable = API_character_career_modifier
+                        }
+                    }
+                    set_variable = {
+                        name  = API_character_career_modifier
+                        value = 0
+                    }
+                }
+                if = {
+                    limit = {
+                        has_variable = API_character_bolstered
+                    }
+                    change_variable = {
+                        name = API_character_career_modifier
+                        add  = API_CHAR_POPU_ACTIVE_DELTA
+                    }
+                }
+                else = {
+                    change_variable = {
+                        name     = API_character_career_modifier
+                        subtract = API_CHAR_POPU_ACTIVE_DELTA
+                    }
+                }
+                
+                # Auto-stop at limit
+                if = {
+                    limit = {
+                        var:API_character_career_modifier >= 100
+                    }
+                    set_variable = {
+                        name  = API_character_career_modifier
+                        value = 100
+                    }
+                    # remove_variable = API_character_bolstered
+                }
+                else_if = {
+                    limit = {
+                        var:API_character_career_modifier <= -100
+                    }
+                    set_variable = {
+                        name  = API_character_career_modifier
+                        value = -100
+                    }
+                    # remove_variable = API_character_suppressed
+                }
+                
+                # Update character bolster & suppress qty counters - done last to account for auto-stops
+                if = {
+                    limit = {
+                        has_variable = API_character_bolstered
+                    }
+                    prev = {
+                        change_variable = {
+                            name = API_character_bolster_qty
+                            add  = 1
+                        }
+                    }
+                }
+                else_if = {
+                    limit = {
+                        has_variable = API_character_suppressed
+                    }
+                    prev = {
+                        change_variable = {
+                            name = API_character_suppress_qty
+                            add  = 1
+                        }
+                    }
+                }
+            }
+            
+            # Passive decay
+            else_if = {
+                limit = {
+                    OR = {
+                        has_modifier = API_bolstered_career
+                        has_modifier = API_suppressed_career
+                    }
+                    has_variable = API_character_career_modifier
+                    var:API_character_career_modifier != 0
+                }
+                # Update popularity value
+                if = {
+                    limit = {
+                        var:API_character_career_modifier > 0
+                    }
+                    if = { # clamp
+                        limit = {
+                            var:API_character_career_modifier <= API_CHAR_POPU_DECAY_DELTA
+                        }
+                        set_variable = {
+                            name  = API_character_career_modifier
+                            value = 0
+                        }
+                    }
+                    else = {
+                        change_variable = {
+                            name = API_character_career_modifier
+                            subtract = API_CHAR_POPU_DECAY_DELTA
+                        }
+                    }
+                }
+                else = {
+                    if = {
+                        limit = {
+                            API_CHAR_POPU_DECAY_DELTA >= {
+                                add = var:API_character_career_modifier
+                                multiply = -1
+                            }
+                        }
+                        set_variable = {
+                            name  = API_character_career_modifier
+                            value = 0
+                        }
+                    }
+                    else = {
+                        change_variable = {
+                            name = API_character_career_modifier
+                            add  = API_CHAR_POPU_DECAY_DELTA
+                        }
+                    }
+                }
+            }
+            
+            # Clear & update modifier
+            if = {
+                limit = {
+                    has_modifier = API_bolstered_career
+                }
+                remove_modifier = API_bolstered_career
+            }
+            if = {
+                limit = {
+                    has_modifier = API_suppressed_career
+                }
+                remove_modifier = API_suppressed_career
+            }
+            # Necessary for some weird reason... the most bizarre Clausewitz magic I've had to so far
+            # Vic3 Modding Coop: https://discord.com/channels/827163966551621662/827163966828183557/1165442007368466452
+            # 2025-03-01: Turns out, the `multiplier`s for `add_modifier` always run in root scope, not current scope
+            prev = { 
+                set_local_variable = { 
+                    name  = career_modifier
+                    value = prev.var:API_character_career_modifier
+                }
+            }
+            if = {
+                limit = {
+                    var:API_character_career_modifier > 0
+                }
+                add_modifier = {
+                    name       = API_bolstered_career
+                    multiplier = local_var:career_modifier
+                }
+            }
+            else_if = {
+                limit = {
+                    var:API_character_career_modifier < 0
+                }
+                add_modifier = {
+                    name       = API_suppressed_career
+                    multiplier = local_var:career_modifier
+                }
+            }
+        }
+        
+        # Update bolstering & suppressing cost modifiers
+        if = {
+            limit = {
+                has_modifier = API_bolstering_career
+            }
+            remove_modifier = API_bolstering_career
+        }
+        if = {
+            limit = {
+                has_modifier = API_suppressing_career
+            }
+            remove_modifier = API_suppressing_career
+        }
+        
+        set_local_variable = { # Same bizarre Clausewitz magic
+            name  = bolster_qty
+            value = var:API_character_bolster_qty
+        }
+        set_local_variable = {
+            name  = suppress_qty
+            value = var:API_character_suppress_qty
+        }
+        if = {
+            limit = {
+                var:API_character_bolster_qty > 0 
+            }
+            add_modifier = {
+                name = API_bolstering_career
+                multiplier = local_var:bolster_qty
+            }
+        }
+        if = {
+            limit = {
+                var:API_character_suppress_qty > 0
+            }
+            add_modifier = {
+                name = API_suppressing_career
+                multiplier = local_var:suppress_qty
+            }
+        }
+        
+        API_update_authority_use = yes
+    }
+}
+
+API_on_weekly = {
+    effect = {
+        # Per-country stuff
+        every_country = {
+            # Load balancing
+            set_local_variable = {
+                name  = index
+                value = {
+                    add    = global_country_ranking
+                    modulo = 4
+                }
+            }
+            switch = {
+                trigger = local_var:index
+                0 = {
+                    trigger_event = {
+                        on_action = API_on_weekly_country
+                    }
+                }
+                1 = {
+                    trigger_event = {
+                        on_action = API_on_weekly_country
+                        days = 2
+                    }
+                }
+                2 = {
+                    trigger_event = {
+                        on_action = API_on_weekly_country
+                        days = 4
+                    }
+                }
+                3 = {
+                    trigger_event = {
+                        on_action = API_on_weekly_country
+                        days = 6
+                    }
+                }
+            }
+        }
+        
+        # Global stuff
+        every_character_in_exile_pool = {
+            limit = {
+                OR = {
+                    has_variable = API_character_bolstered
+                    has_variable = API_character_suppressed
+                }
+            }
+            if = {
+                limit = {
+                    has_variable = API_character_bolstered
+                }
+                remove_variable = API_character_bolstered
+            }
+            if = {
+                limit = {
+                    has_variable = API_character_suppressed
+                }
+                remove_variable = API_character_suppressed
+            }
+        }
+        
+        every_character_in_void = {
+            limit = {
+                OR = {
+                    has_variable = API_character_bolstered
+                    has_variable = API_character_suppressed
+                }
+            }
+            if = {
+                limit = {
+                    has_variable = API_character_bolstered
+                }
+                remove_variable = API_character_bolstered
+            }
+            if = {
+                limit = {
+                    has_variable = API_character_suppressed
+                }
+                remove_variable = API_character_suppressed
+            }
+        }
+    }
+}
+
+API_on_weekly_driver = {
+    effect = {
+        ordered_country = { # Delays don't work if current scope is null.
+            order_by = global_country_ranking
+            max = 1
+            trigger_event = {
+                on_action = API_on_weekly
+            }
+            trigger_event = {
+                on_action = API_on_weekly
+                days = 7
+            }
+            trigger_event = {
+                on_action = API_on_weekly
+                days = 14
+            }
+            trigger_event = {
+                on_action = API_on_weekly
+                days = 21
+            }
+        }
+    }
+}
+
+on_weekly_pulse_country = {
+ on_actions = { chi_adm_reform_defeat_week chi_adm_reform_expiry_week }
+}
+
+# Fires every Jan. 1
+GDPGR_on_yearly = {
+    effect = {
+        set_global_variable = {
+            name  = GDPGR_year
+            value = year
+        }
+        every_country = {
+            trigger_event = {
+                id = gdp.1
+            }
+        }
+    }
+}
+
+GDPGR_on_monthly = {
+    effect = {
+        set_global_variable = {
+            name  = GDPGR_month
+            value = month
+        }
+        every_country = {
+            trigger_event = {
+                id = gdp.3
+            }
+        }
+        GDPGR_calculate_annl_growth_leaderboard = yes
+    }
+}
+
+GDPGR_on_start = {
+    effect = {
+        GDPGR_initialize_all = yes
+    }
+}
+
+headlines_action = {
+	effect = {
+		if = {
+			limit = { 
+				is_ai = no
+				is_revolutionary = no
+			}
+		##Civil Wars##
+		#ACW Starts
+		if = {
+			limit = {
+				c:USA ?= {
+					has_journal_entry = je_acw_war
+				}
+				OR = {
+					exists = c:FSA 
+					exists = c:CSA
+				}
+				NOT = {
+					has_variable = headlines_acw_seen
+				}
+			}
+			if = {
+				limit = { exists = c:CSA }
+				c:CSA = {
+					save_scope_as = csa_scope
+				}
+				post_notification = headlines_acw_begin_csa
+				set_variable = headlines_acw_seen
+			}
+			if = {
+				limit = { exists = c:FSA }
+				c:FSA = {
+					save_scope_as = fsa_scope
+				}
+				post_notification = headlines_acw_begin_fsa
+				set_variable = headlines_acw_seen
+			}
+		}
+		#ACW Ends
+		if = {
+			limit = {
+				c:USA ?= {
+					has_journal_entry = je_acw_reconstruction
+				}
+				NOR = {
+					exists = c:FSA 
+					exists = c:CSA
+				}
+				NOT = {
+					has_variable = headlines_acw_end_seen
+				}
+			 }
+			 c:USA = {
+				save_scope_as = usa_scope
+			}
+			 if = {
+				limit = { 
+					c:USA = {
+						NOT = {
+							ruler = {
+								has_ideology = ideology:ideology_abolitionist
+							}
+						}
+						OR = {
+							has_law = law_type:law_slave_trade
+							has_law = law_type:law_legacy_slavery
+						}
+					}
+				}
+				set_variable = headlines_acw_end_seen
+				post_notification = headlines_acw_end_slaver
+			 }
+			 if = {
+				limit = { 
+					c:USA = {
+						OR = {
+							ruler = {
+								has_ideology = ideology:ideology_abolitionist
+							}
+							has_law = law_type:law_slavery_banned
+						}	
+					}
+				}
+				set_variable = headlines_acw_end_seen
+				post_notification = headlines_acw_end_emancipation
+			 }
+		}
+		#ACW Ends (Stalemate)
+		if = {
+			limit = { 
+				exists = c:USA
+				OR = {
+					exists = c:FSA
+					exists = c:CSA
+				}
+				c:USA = {
+					is_at_war = no
+					OR = {
+						AND = {
+							exists = c:FSA
+							has_truce_with = c:FSA
+						}
+						AND = {
+							exists = c:CSA
+							has_truce_with = c:CSA
+						}	
+					}
+				}
+				NOT = {
+					has_variable = headlines_acw_end_seen
+				}
+			}
+			c:USA = {
+				save_scope_as = usa_scope
+			}
+			c:CSA ?= {
+				save_scope_as = acw_other_one_scope
+			}
+			c:FSA ?= {
+				save_scope_as = acw_other_one_scope
+			}
+			set_variable = headlines_acw_end_seen
+			post_notification = headlines_acw_end_stalemate
+		}
+		#Taiping Appears
+		if = {
+			limit = {
+				exists = c:TPG
+				exists = c:CHI
+				NOT = {
+					has_variable = headlines_taiping_appears_seen
+				}
+			 }
+			 c:CHI = {
+				save_scope_as = china_scope
+			 }
+			 c:TPG = {
+				save_scope_as = taiping_scope
+			 }
+			 set_variable = headlines_taiping_appears_seen
+			 post_notification = headlines_taiping_appears
+		}
+		#Taiping Victory
+		if = {
+			limit = {
+				exists = c:TPG
+				NOT = {
+					exists = c:CHI
+				}
+				NOT = {
+					has_variable = headlines_taiping_victory_seen
+				}
+			 }
+			 c:TPG = {
+				save_scope_as = taiping_scope
+			 }
+			 set_variable = headlines_taiping_victory_seen
+			 post_notification = headlines_taiping_victory
+		}
+		#Taiping Defeat
+		if = {
+			limit = {
+				NOT = {
+					exists = c:TPG
+				}
+				exists = c:CHI
+				NOT = {
+					has_variable = headlines_taiping_defeat_seen
+				}
+				has_variable = headlines_taiping_appears_seen
+			 }
+			 c:CHI = {
+				save_scope_as = china_scope
+			 }
+			 set_variable = headlines_taiping_defeat_seen
+			 post_notification = headlines_taiping_defeat
+		}
+		#Sepoy Mutiny
+		if = {
+			limit = {
+				exists = c:BIC
+				any_diplomatic_play = {
+					is_diplomatic_play_type = dp_sepoy_mutiny
+				}
+				NOT = {
+					has_variable = headlines_sepoy_mutiny_seen
+				}
+			 }
+			 c:BIC = {
+				save_scope_as = bic_scope
+			 }
+			 set_variable = headlines_sepoy_mutiny_seen
+			 post_notification = headlines_sepoy_mutiny
+		}
+		#Successful Sepoy Mutiny
+		if = {
+			limit = {
+				exists = c:MUG
+				c:MUG = {
+					is_subject = no
+				}
+				OR = {
+					NOT = {
+						exists = c:BIC
+					}
+					c:BIC = {
+						has_truce_with = c:MUG
+					}
+				}
+				has_variable = headlines_sepoy_mutiny_seen
+				NOT = {
+					has_variable = headlines_sepoy_mutiny_success_seen
+				}
+			 }
+			 c:BIC = {
+				save_scope_as = bic_scope
+			 }
+			 set_variable = headlines_sepoy_mutiny_success_seen
+			 post_notification = headlines_sepoy_mutiny_success
+		}
+		#Failed Sepoy Mutiny
+		if = {
+			limit = {
+				exists = c:BIC
+				c:BIC = {
+					is_at_war = no
+					is_diplomatic_play_committed_participant = no
+				}
+				OR = {
+					NOT = {
+						exists = c:MUG
+					}
+					c:MUG = {
+						is_subject_of = c:BIC
+						has_truce_with = c:BIC
+					}
+				}
+				has_variable = headlines_sepoy_mutiny_seen
+				NOT = {
+					has_variable = headlines_sepoy_mutiny_crushed_seen
+				}
+			 }
+			 c:BIC = {
+				save_scope_as = bic_scope
+			 }
+			 set_variable = headlines_sepoy_mutiny_crushed_seen
+			 post_notification = headlines_sepoy_mutiny_crushed
+		}
+		##Collapses##
+		#Qing Collapse
+		if = {
+			limit = {
+				NOT = {
+					has_variable = headlines_qing_seen
+				}
+				has_global_variable = china_shatters
+			}
+			c:CHI = {
+				save_scope_as = china_scope
+			}
+			post_notification = headlines_qing_collapse
+			set_variable = headlines_qing_seen
+		}
+		#BIC Collapse
+		if = {
+			limit = {
+				exists = c:GBR
+				NOT = {
+					has_variable = headlines_bic_collapse_seen
+				}
+				OR = {
+					NOT = {
+						exists = c:BIC
+					}
+					c:BIC = {
+						NOT = {
+							is_subject_of = c:GBR
+						}
+					}
+				}
+				NAND = {
+					exists = c:BHT
+					c:BHT = {
+						is_subject_of = c:GBR
+					}
+				}
+			}
+			c:GBR = {
+				save_scope_as = britain_scope
+			}
+			post_notification = headlines_bic_collapse
+			set_variable = headlines_bic_collapse_seen
+		}
+		#DEI Collapse
+		if = {
+			limit = { 
+				NOT = {
+					has_variable = headlines_dei_collapse_seen
+					exists = c:DEI
+					exists = c:IDN
+				}
+			}
+			post_notification = headlines_dei_collapse
+			set_variable = headlines_dei_collapse_seen
+		}
+		#UCA Collapse
+		if = {
+			limit = {
+				NOT = {
+					has_game_rule = headlines_no_minor_events
+				}
+				OR = {
+					has_game_rule = headlines_all_minor_events
+					has_interest_marker_in_region = sr:region_central_america
+				}
+				NOT = {
+					has_variable = headlines_uca_collapse_seen
+					exists = c:UCA
+				}
+			 }
+			 set_variable = headlines_uca_collapse_seen
+			 post_notification = headlines_uca_collapse
+		}
+		##Formations##
+		#NGF Formed
+		if = {
+			limit = { 
+				NOT = {
+					has_variable = headlines_ngf_formed_seen
+				}
+				exists = c:NGF
+			}
+			c:NGF = {
+				save_scope_as = ngf_scope
+			}
+			set_variable = headlines_ngf_formed_seen
+			post_notification = headlines_ngf_formed
+		}
+		#SGF Formed
+		if = {
+			limit = { 
+				NOT = {
+					has_variable = headlines_sgf_formed_seen
+				}
+				exists = c:SGF
+			}
+			c:SGF = {
+				save_scope_as = sgf_scope
+			}
+			set_variable = headlines_sgf_formed_seen
+			post_notification = headlines_sgf_formed
+		}
+		#Germany Formed
+		if = {
+			limit = { 
+				NOT = {
+					has_variable = headlines_ger_formed_seen
+				}
+				exists = c:GER
+			}
+			c:GER = {
+				save_scope_as = germany_scope
+			}
+			set_variable = headlines_ger_formed_seen
+			post_notification = headlines_ger_formed
+		}
+		#Italy Formed
+		if = {
+			limit = { 
+				NOT = {
+					has_variable = headlines_italy_formed_seen
+				}
+				exists = c:ITA
+			}
+			c:ITA = {
+				save_scope_as = italy_scope
+			}
+			set_variable = headlines_italy_formed_seen
+			post_notification = headlines_italy_formed
+		}
+		#Central Europe Formed
+		if = {
+			limit = { 
+				NOT = {
+					has_variable = headlines_central_europe_formed_seen
+				}
+				exists = c:HRE
+			}
+			c:HRE = {
+				save_scope_as = hre_scope
+			}
+			set_variable = headlines_central_europe_formed_seen
+			post_notification = headlines_central_europe_formed
+		}
+		#Scandinavia Formed
+		if = {
+			limit = { 
+				NOT = {
+					has_variable = headlines_scandinavia_formed_seen
+				}
+				exists = c:SCA
+			}
+			c:SCA = {
+				save_scope_as = scandinavia_scope
+			}
+			set_variable = headlines_scandinavia_formed_seen
+			post_notification = headlines_scandinavia_formed
+		}
+		#Yugoslavia Formed
+		if = {
+			limit = { 
+				NOT = {
+					has_variable = headlines_yugoslavia_formed_seen
+				}
+				exists = c:YUG
+			}
+			c:YUG = {
+				save_scope_as = yugoslavia_scope
+			}
+			set_variable = headlines_yugoslavia_formed_seen
+			post_notification = headlines_yugoslavia_formed
+		}
+		#India Formed
+		if = {
+			limit = { 
+				exists = c:BHT
+				c:BHT = {
+					is_subject = no
+					is_diplomatic_play_committed_participant = no
+					is_revolutionary = no
+					is_at_war = no
+				}
+				NOT = {
+					has_variable = headlines_india_formed_seen
+				}
+			}
+			c:BHT = {
+				save_scope_as = india_scope
+			}
+			set_variable = headlines_india_formed_seen
+			post_notification = headlines_india_formed
+		}
+		#USGA Formed
+		if = {
+			limit = { 
+				exists = c:KUK
+				NOT = {
+					has_variable = headlines_usga_formed_seen
+				}
+			}
+			c:KUK = {
+				save_scope_as = usga_scope
+			}
+			set_variable = headlines_usga_formed_seen
+			post_notification = headlines_usga_formed
+		}
+		##Regime Changes##
+		#British Republic
+		if = {
+			limit = {
+				NOT = {
+					has_variable = headlines_british_republic_seen
+				}
+				exists = c:GBR
+				c:GBR = {
+					is_subject = no
+					OR = {
+						has_law = law_type:law_presidential_republic
+						has_law = law_type:law_parliamentary_republic
+					}
+				}
+			}
+			c:GBR ?= {
+				save_scope_as = britain_scope
+			}
+			post_notification = headlines_british_republic
+			set_variable = headlines_british_republic_seen
+		}
+		#British Council Republic
+		if = {
+			limit = {
+				NOT = {
+					has_variable = headlines_british_council_republic_seen
+				}
+				exists = c:GBR
+				c:GBR = {
+					is_subject = no
+					has_law = law_type:law_council_republic
+				}
+			}
+			c:GBR ?= {
+				save_scope_as = britain_scope
+			}
+			post_notification = headlines_british_council_republic
+			set_variable = headlines_british_council_republic_seen
+		}
+		#British Raj
+		if = {
+			limit = {
+				exists = c:BIC
+				NOT = {
+					has_game_rule = headlines_no_minor_events
+				}
+				OR = {
+					has_game_rule = headlines_all_minor_events
+					has_diplomatic_relevance = c:BIC				
+				}
+				NOT = {
+					has_variable = headlines_british_raj_seen
+				} 
+				c:BIC = {
+					OR = {
+						has_diplomatic_pact = {
+							who = c:GBR
+							type = colony
+						}
+						has_modifier = modifier_india_crown_rule
+					}
+
+				}
+			}
+			c:BIC ?= {
+				save_scope_as = raj_scope
+			}
+			post_notification = headlines_british_raj
+			set_variable = headlines_british_raj_seen
+		}
+		#Tricolors over Rome
+		if = {
+			limit = { 
+				NOT = {
+					has_variable = headlines_roman_republic_seen
+				}
+				exists = c:PAP
+				c:PAP = {
+					OR = {
+						has_law = law_type:law_parliamentary_republic
+						has_law = law_type:law_presidential_republic
+					}
+				}
+			}
+			c:PAP = {
+				save_scope_as = rome_scope
+			}
+			post_notification = headlines_roman_republic
+			set_variable = headlines_roman_republic_seen
+		}
+		#Japan Restoration
+		if = {
+			limit = {
+				NOT = {
+					has_variable = headlines_japan_restoration_seen
+				}
+				exists = c:JAP
+				c:JAP = {
+					has_variable = meiji_restoration_complete
+				}
+			 }
+			 c:JAP = {
+				save_scope_as = japan_scope
+			 }
+			 post_notification = headlines_japan_restoration
+			 set_variable = headlines_japan_restoration_seen
+		}
+		#French Commune
+		if = {
+			limit = {
+				exists = c:FRA
+				c:FRA = {
+					has_law = law_type:law_council_republic
+				}
+				NOT = {
+					has_variable = headlines_french_commune_seen
+				}
+			 }
+			 c:FRA = {
+				save_scope_as = france_scope
+			 }
+			 set_variable = headlines_french_commune_seen
+			 post_notification = headlines_french_commune
+		}
+		#French Legitimist Restoration
+		if = {
+			limit = { 
+				exists = c:FRA
+				c:FRA = {
+					has_law = law_type:law_monarchy
+					has_variable = legitimist_restoration_var
+					has_variable = one_true_french_dynasty
+				}
+				NOT = {
+					has_variable = headlines_french_legitimist_seen
+				}
+			}
+			c:FRA = {
+				save_scope_as = france_scope
+			}
+			set_variable = headlines_french_legitimist_seen
+			post_notification = headlines_french_legitimist
+		}
+		#French Monarchy Restored (again)
+		if = {
+			limit = {
+				exists = c:FRA
+				c:FRA = {
+					has_law = law_type:law_monarchy
+				}
+				OR = {
+					has_variable = headlines_french_commune_seen
+					has_variable = headlines_french_republic_seen
+				}
+				NOT = {
+					has_variable = headlines_french_monarchy_seen
+				}
+			 }
+			 c:FRA = {
+				save_scope_as = france_scope
+			 }
+			 set_variable = headlines_french_monarchy_seen
+			 post_notification = headlines_french_monarchy_returns
+		}
+		#French Republic
+		if = {
+			limit = {
+				exists = c:FRA
+				c:FRA = {
+					OR = {
+						has_law = law_type:law_presidential_republic
+						has_law = law_type:law_parliamentary_republic
+					}
+				}
+				NOT = {
+					has_variable = headlines_french_republic_seen
+				}
+			 }
+			 c:FRA = {
+				save_scope_as = france_scope
+			}
+			 set_variable = headlines_french_republic_seen
+			 post_notification = headlines_french_republic
+		}
+		#French Empire
+		if = {
+			limit = { 
+				exists = c:FRA
+				c:FRA = {
+					has_law = law_type:law_monarchy
+					has_variable = bonapartist_restoration_var
+					has_variable = one_true_french_dynasty
+				}
+				NOT = {
+					has_variable = headlines_french_empire_seen
+				}
+			}
+			c:FRA = {
+				save_scope_as = france_scope
+			}
+			set_variable = headlines_french_empire_seen
+			post_notification = headlines_french_empire
+		}
+		#Communist Germany
+		if = {
+			limit = { 
+				exists = c:GER
+				c:GER = {
+					has_law = law_type:law_council_republic
+				}
+				NOT = {
+					has_variable = headlines_communist_germany_seen
+				}
+			}
+			c:GER = {
+				save_scope_as = germany_scope
+			}
+			set_variable = headlines_communist_germany_seen
+			post_notification = headlines_communist_germany
+		}
+		#Communist USA
+		if = {
+			limit = { 
+				exists = c:USA
+				c:USA = {
+					has_law = law_type:law_council_republic
+				}
+				NOT = {
+					has_variable = headlines_communist_usa_seen
+				}
+			}
+			c:USA = {
+				save_scope_as = usa_scope
+			}
+			set_variable = headlines_communist_usa_seen
+			post_notification = headlines_communist_usa
+		}
+		#Monarchy USA
+		if = {
+			limit = { 
+				exists = c:USA
+				c:USA = {
+					has_law = law_type:law_monarchy
+				}
+				NOT = {
+					has_variable = headlines_monarchy_usa_seen
+				}
+			}
+			c:USA = {
+				save_scope_as = usa_scope
+			}
+			set_variable = headlines_monarchy_usa_seen
+			post_notification = headlines_monarchy_usa
+		}
+		#Technocracy USA
+		if = {
+			limit = { 
+				exists = c:USA
+				c:USA = {
+					OR = {
+						has_law = law_type:law_parliamentary_republic
+						has_law = law_type:law_presidential_republic
+					}
+					has_law = law_type:law_technocracy
+				}
+				NOT = {
+					has_variable = headlines_technocracy_usa_seen
+				}
+			}
+			c:USA = {
+				save_scope_as = usa_scope
+			}
+			set_variable = headlines_technocracy_usa_seen
+			post_notification = headlines_technocracy_usa
+		}
+		#Austria Dual Monarchy
+		if = {
+			limit = {
+				exists = c:AUS
+				c:AUS = {
+					has_government_type = gov_dual_monarchy
+				}
+				NOT = {
+					has_variable = headlines_austria_hungary_seen
+				}
+			 }
+			 c:AUS = {
+				save_scope_as = austria_scope
+				random_subject_or_below = {
+					limit = {
+						is_subject_type = subject_type_personal_union
+						OR = {
+							has_variable = transleithania_var
+							has_variable = triune_kingdom_var
+						}
+					}
+					save_scope_as = hungary_scope
+				}
+			 }
+			 set_variable = headlines_austria_hungary_seen
+			 post_notification = headlines_austria_hungary
+		}
+		#Austria Triple Monarchy
+		if = {
+			limit = {
+				exists = c:AUS
+				c:AUS = {
+					has_government_type = gov_triple_monarchy
+				}
+				NOT = {
+					has_variable = headlines_austria_triple_seen
+				}
+			 }
+			 c:AUS = {
+				save_scope_as = austria_scope
+				random_subject_or_below = {
+					limit = {
+						is_subject_type = subject_type_personal_union
+						OR = {
+							has_variable = transleithania_var
+							has_variable = triune_kingdom_var
+						}
+					}
+					save_scope_as = hungary_scope
+				}
+				random_subject_or_below = {
+					limit = {
+						is_subject_type = subject_type_personal_union
+						OR = {
+							has_variable = transleithania_var
+							has_variable = triune_kingdom_var
+						}
+						NOT = {
+							this = scope:hungary_scope
+						}
+					}
+					save_scope_as = croatia_scope
+				}
+			 }
+			 set_variable = headlines_austria_triple_seen
+			 post_notification = headlines_austria_triple
+		}
+		#Democratic Russia
+		if = {
+			limit = { 
+				exists = c:RUS
+				c:RUS = {
+					OR = {
+						has_law = law_type:law_parliamentary_republic
+						has_law = law_type:law_presidential_republic
+					}
+					country_has_voting_franchise = yes
+				}
+				NOT = {
+					has_variable = headlines_democratic_russia_seen
+				}
+			}
+			c:RUS = {
+				save_scope_as = russia_scope
+			 }
+			set_variable = headlines_democratic_russia_seen
+			post_notification = headlines_democratic_russia
+		}
+		#Soviet Russia
+		if = {
+			limit = { 
+				exists = c:RUS
+				c:RUS = {
+					has_law = law_type:law_council_republic
+				}
+				NOT = {
+					has_variable = headlines_soviet_russia_seen
+				}
+			}
+			c:RUS = {
+				save_scope_as = russia_scope
+			 }
+			set_variable = headlines_soviet_russia_seen
+			post_notification = headlines_soviet_russia
+		}
+		#President Pedro
+		if = {
+			limit = { 
+				exists = c:BRZ
+				c:BRZ = {
+					has_law = law_type:law_presidential_republic
+					ruler = {
+						has_variable = is_pedro
+					}
+				}
+				NOT = {
+					has_variable = headlines_pedro_president_seen
+				}
+			}
+			c:BRZ = {
+				save_scope_as = brazil_scope
+			}
+			set_variable = headlines_pedro_president_seen
+			post_notification = headlines_pedro_president
+		}
+		#Pedro Dies
+		if = {
+			limit = {
+				exists = c:BRZ
+				c:BRZ = {
+					has_law = law_type:law_monarchy
+					ruler = {
+						NOT = {
+							has_variable = is_pedro
+						}
+						has_variable = isabel_var
+					}
+				}
+				NOT = {
+					has_variable = headlines_pedro_death_seen
+				}
+				NOT = {
+					has_interest_marker_in_region = sr:region_brazil
+				}
+			}
+			c:BRZ = {
+				save_scope_as = brazil_scope
+			}
+			set_variable = headlines_pedro_death_seen
+			post_notification = brz_isabel_accession
+		}
+		##Constructions
+		#Suez Canal Built
+		if = {
+			limit = {
+				NOT = {
+					has_variable = headlines_suez_seen
+				} 
+				s:STATE_SINAI = {
+					has_building = building_suez_canal
+				}
+			}
+			if = {
+				limit = { 
+					s:STATE_SINAI = {
+						any_scope_state = {
+							owner = {
+								owns_treaty_port_in = STATE_SINAI
+							}
+						}
+					}
+				}
+				s:STATE_SINAI = {
+					every_scope_state = {
+						limit = {
+							owner = {
+								owns_treaty_port_in = STATE_SINAI 
+							}
+						}
+						owner = {
+							save_scope_as = suez_owner_scope
+						}
+					}
+				}
+			} else = {
+				s:STATE_SINAI = {
+					every_scope_state = {
+						owner = {
+							save_scope_as = suez_owner_scope
+						}
+					}
+				}
+			}
+			s:STATE_SINAI = {
+				every_state = {
+					limit = {
+						has_building = building_suez_canal
+					}
+					every_scope_building = {
+						limit = {
+							is_building_type = building_suez_canal
+						}
+						save_scope_as = suez_canal_scope
+					}
+				}
+			}
+			set_variable = headlines_suez_seen
+			post_notification = headlines_suez_canal
+		}
+		#Panama Canal Built
+		if = {
+			limit = {
+				NOT = {
+					has_variable = headlines_panama_seen
+				} 
+				s:STATE_PANAMA = {
+					has_building = building_panama_canal
+				}
+			}
+			if = {
+				limit = { 
+					s:STATE_PANAMA = {
+						any_scope_state = {
+							owner = {
+								owns_treaty_port_in = STATE_PANAMA
+							}
+						}
+					}
+				}
+				s:STATE_PANAMA = {
+					every_scope_state = {
+						limit = {
+							owner = {
+								owns_treaty_port_in = STATE_PANAMA 
+							}
+						}
+						owner = {
+							save_scope_as = panama_owner_scope
+						}
+					}
+				}
+			} else = {
+				s:STATE_PANAMA = {
+					every_scope_state = {
+						owner = {
+							save_scope_as = panama_owner_scope
+						}
+					}
+				}
+			}
+			s:STATE_PANAMA = {
+				every_state = {
+					limit = {
+						has_building = building_panama_canal
+					}
+					every_scope_building = {
+						limit = {
+							is_building_type = building_panama_canal
+						}
+						save_scope_as = panama_canal_scope
+					}
+				}
+			}
+			set_variable = headlines_panama_seen
+			post_notification = headlines_panama_canal
+		}
+		#Cristo Redentor
+		if = {
+			limit = { 
+				s:STATE_RIO_DE_JANEIRO = {
+					has_building = building_cristo_redentor
+				}
+				NOT = {
+					has_variable = headlines_cristo_redentor_seen
+				}
+			}
+			s:STATE_RIO_DE_JANEIRO = {
+				every_state = {
+					limit = {
+						has_building = building_cristo_redentor
+					}
+					every_scope_building = {
+						limit = {
+							is_building_type = building_cristo_redentor
+						}
+						save_scope_as = cristo_redentor_scope
+					}
+					save_scope_as = rio_scope
+				}
+			}
+			set_variable = headlines_cristo_redentor_seen
+			post_notification = headlines_cristo_redentor
+		}
+		#Statue of Liberty
+		if = {
+			limit = { 
+				s:STATE_NEW_YORK = {
+					has_building = building_statue_of_liberty
+				}
+				NOT = {
+					has_variable = headlines_statue_of_liberty_seen
+				}
+			}
+			s:STATE_NEW_YORK = {
+				every_state = {
+					limit = {
+						has_building = building_statue_of_liberty
+					}
+					every_scope_building = {
+						limit = {
+							is_building_type = building_statue_of_liberty
+						}
+						save_scope_as = statue_of_liberty_scope
+					}
+					save_scope_as = new_york_scope
+				}
+			}
+			set_variable = headlines_statue_of_liberty_seen
+			post_notification = headlines_statue_of_liberty
+		}
+		#Big Ben
+		if = {
+			limit = { 
+				s:STATE_HOME_COUNTIES = {
+					has_building = building_big_ben
+				}
+				NOT = {
+					has_variable = headlines_big_ben_seen
+				}
+			}
+			s:STATE_HOME_COUNTIES = {
+				every_state = {
+					limit = {
+						has_building = building_big_ben
+					}
+					every_scope_building = {
+						limit = {
+							is_building_type = building_big_ben
+						}
+						save_scope_as = big_ben_scope
+					}
+					save_scope_as = home_counties_scope
+				}
+			}
+			set_variable = headlines_big_ben_seen
+			post_notification = headlines_big_ben
+		}
+		#Great Mosque of Djenne
+		if = {
+			limit = { 
+				s:STATE_EASTERN_MALI = {
+					has_building = building_mosque_of_djenne
+				}
+				NOT = {
+					has_variable = headlines_mosque_of_djenne_seen
+				}
+			}
+			s:STATE_EASTERN_MALI = {
+				every_state = {
+					limit = {
+						has_building = building_mosque_of_djenne
+					}
+					every_scope_building = {
+						limit = {
+							is_building_type = building_mosque_of_djenne
+						}
+						save_scope_as = mosque_of_djenne_scope
+					}
+					save_scope_as = djenne_scope
+				}
+			}
+			set_variable = headlines_mosque_of_djenne_seen
+			post_notification = headlines_mosque_of_djenne
+		}
+		#Eiffel Tower
+		if = {
+			limit = { 
+				s:STATE_ILE_DE_FRANCE = {
+					has_building = building_eiffel_tower
+				}
+				NOT = {
+					has_variable = headlines_eiffel_tower_seen
+				}
+			}
+			s:STATE_EASTERN_MALI = {
+				every_state = {
+					limit = {
+						has_building = building_eiffel_tower
+					}
+					every_scope_building = {
+						limit = {
+							is_building_type = building_eiffel_tower
+						}
+						save_scope_as = eiffel_tower_scope
+					}
+					save_scope_as = eiffel_state
+				}
+			}
+			set_variable = headlines_eiffel_tower_seen
+			post_notification = headlines_eiffel_tower
+		}
+		#First Skyscraper
+		if = {
+			limit = {
+				has_global_variable = first_skyscraper
+				NOT = {
+					has_variable = headlines_first_skyscraper_seen
+				}
+			}
+			every_country = {
+				limit = {
+					has_variable = first_skyscraper_builder
+				}
+				save_scope_as = first_skyscraper_country
+				every_state = {
+					limit = {
+						has_building = building_skyscraper
+					}
+					save_scope_as = first_skyscraper_state
+				}
+			}
+			set_variable = headlines_first_skyscraper_seen
+			post_notification = headlines_first_skyscraper
+		}
+		## Other Events
+		#First Billion GDP
+		if = {
+			limit = {
+				NOT = {
+					has_variable = headlines_billionare_happened
+				} 
+				any_country = {
+					GDP >= 1000000000
+				}
+			}
+			every_country = {
+				limit = {
+					GDP >= 1000000000
+				}
+				save_scope_as = billionare_country
+			}
+			set_variable = headlines_billionare_happened
+			post_notification = headlines_billion_gdp
+		}
+		#Tanzimat Fail
+		if = {
+			limit = {
+				NOT = {
+					has_variable = headlines_tanzimat_fail_seen
+				}
+				exists = c:TUR
+				c:TUR = {
+					is_country_type = unrecognized
+				}
+			 }
+			 c:TUR = {
+				save_scope_as = ottoman_scope
+			 }
+			 set_variable = headlines_tanzimat_fail_seen
+			 post_notification = headlines_tanzimat_fail
+		}
+		#Grand Collapse
+		if = {
+			limit = {
+				NOT = {
+					has_variable = headlines_grand_collapse_seen
+				}
+				has_global_variable = ottoman_grand_collapse
+			 }
+			 c:TUR ?= {
+				save_scope_as = turkey_scope
+			 }
+			 set_variable = headlines_grand_collapse_seen
+			 post_notification = headlines_grand_collapse
+		}
+		#French Algeria
+		if = {
+			limit = {
+				NOT = {
+					has_game_rule = headlines_no_minor_events
+				}
+				OR = {
+					has_game_rule = headlines_all_minor_events
+					has_interest_marker_in_region = sr:region_north_africa
+				}
+				exists = c:FRA 
+				c:FRA = {
+					has_journal_entry = je_the_algerian_departements
+				}
+				NOT = {
+					has_variable = headlines_french_algeria_seen
+				}
+			}
+			c:FRA = {
+				save_scope_as = france_scope
+			}
+			set_variable = headlines_french_algeria_seen
+			post_notification = headlines_french_algeria
+		}
+		#Major Power Bankrupt
+		if = {
+			limit = { 
+				any_country = {
+					country_rank >= rank_value:major_power
+					has_modifier = declared_bankruptcy
+					NOT = {
+						has_variable = headlines_bankruptcy_sent
+					}
+					is_revolutionary = no
+				}
+			}
+			every_country = {
+				limit = {
+					country_rank >= rank_value:major_power
+					has_modifier = declared_bankruptcy
+					NOT = {
+						has_variable = headlines_bankruptcy_sent
+					}
+				}
+				set_variable = {
+					name = headlines_bankruptcy_sent
+					years = 11
+				}
+				save_scope_as = bankrupt_country
+			}
+			post_notification = headlines_notable_bankrupt
+		}
+		#First State Atheism
+		if = {
+			limit = {
+				any_country = {
+					has_law = law_type:law_state_atheism
+					country_rank > rank_value:insignificant_power
+					is_revolutionary = no
+				}
+				NOT = {
+					has_variable = headlines_state_atheism_seen
+				}
+			 }
+			 every_country = {
+				limit = {
+					has_law = law_type:law_state_atheism
+					country_rank > rank_value:insignificant_power
+				}
+				save_scope_as = atheist_country
+			 }
+			set_variable = headlines_state_atheism_seen
+			post_notification = headlines_state_atheism
+		}
+		#South Pole Reached
+		if = {
+			limit = {
+				NOT = {
+					has_game_rule = headlines_no_minor_events
+				} 
+				any_country = {
+					has_modifier = first_to_the_pole
+				}
+				NOT = {
+					has_variable = headlines_south_pole_seen
+				}
+			}
+			every_country = {
+				limit = {
+					has_modifier = first_to_the_pole
+				}
+				save_scope_as = south_pole_country
+			}
+			set_variable = headlines_south_pole_seen
+			post_notification = headlines_south_pole
+		}
+		#Coronation of Queen Victoria
+		if = {
+			limit = {
+				NOT = {
+					has_game_rule = headlines_no_minor_events
+				}
+				exists = c:GBR
+				c:GBR = {
+					has_law = law_type:law_monarchy
+					ruler = {
+						has_modifier = queen_victoria_mod
+					}
+				}
+				OR = {
+					has_game_rule = headlines_all_minor_events
+					has_diplomatic_relevance = c:GBR
+				}
+				NOT = {
+					has_variable = headlines_victoria_coronation_seen
+				} 
+			}
+			c:GBR = {
+				save_scope_as = britain_scope
+				ruler = {
+					save_scope_as = queen_victoria
+				}
+			}
+			set_variable = headlines_victoria_coronation_seen
+			post_notification = headlines_victoria_coronation
+		}
+		#failsafe in case of british monarchy overthrown, then restored without Victoria
+		if = {
+			limit = {
+				exists = c:GBR 
+				c:GBR = {
+					NOT = {
+						has_law = law_type:law_monarchy
+						has_variable = headlines_victoria_overthrown
+					}
+				}
+			}
+			c:GBR = {
+				set_variable = headlines_victoria_overthrown
+			}
+		}
+		#Funeral of Queen Victoria
+		if = {
+			limit = {
+				has_variable = headlines_victoria_coronation_seen 
+				NOT = {
+					has_game_rule = headlines_no_minor_events
+				}
+				exists = c:GBR
+				c:GBR = {
+					has_law = law_type:law_monarchy
+					ruler = {
+						NOT = {
+							has_modifier = queen_victoria_mod
+						}
+					}
+					NOT = {
+						has_variable = headlines_victoria_overthrown
+					}
+
+				}
+				OR = {
+					has_game_rule = headlines_all_minor_events
+					has_diplomatic_relevance = c:GBR
+				}
+				NOT = {
+					has_variable = headlines_victoria_funeral_seen
+				} 
+			}
+			c:GBR = {
+				ruler = {
+					save_scope_as = new_british_monarch
+				}
+			}
+			set_variable = headlines_victoria_funeral_seen
+			post_notification = headlines_victoria_funeral
+		}
+		#London Conference: Favor Belgium
+		if = {
+			limit = {
+				has_global_variable = london_treaty_has_concluded_global_var
+				has_global_variable = favour_belgium_global_var
+				has_global_variable = london_treaty_signed_bel_global_var
+				has_global_variable = london_treaty_signed_net_global_var
+				NOT = {
+					has_variable = headlines_london_conference_seen
+				}
+				NOT = {
+					has_game_rule = headlines_no_minor_events
+				}
+				OR = {
+					has_game_rule = headlines_all_minor_events
+					has_interest_marker_in_region = sr:region_western_europe
+					has_interest_marker_in_region = sr:region_western_europe
+					has_interest_marker_in_region = sr:region_central_europe
+				}
+			 }
+			 c:BEL ?= {
+				save_scope_as = belgium_scope
+			 }
+			 c:NET ?= {
+				save_scope_as = netherlands_scope
+			 }
+			 c:LUX ?= {
+				save_scope_as = lux_scope
+			 }
+			set_variable = headlines_london_conference_seen
+			post_notification = headlines_london_conference_belgium
+		}
+		#London Conference: Favor Netherlands
+		if = {
+			limit = {
+				has_global_variable = london_treaty_has_concluded_global_var
+				has_global_variable = favour_netherlands_global_var
+				has_global_variable = london_treaty_signed_bel_global_var
+				has_global_variable = london_treaty_signed_net_global_var
+				NOT = {
+					has_variable = headlines_london_conference_seen
+				}
+				NOT = {
+					has_game_rule = headlines_no_minor_events
+				}
+				OR = {
+					has_game_rule = headlines_all_minor_events
+					has_interest_marker_in_region = sr:region_western_europe
+					has_interest_marker_in_region = sr:region_western_europe
+					has_interest_marker_in_region = sr:region_central_europe
+				}
+			 }
+			 c:BEL ?= {
+				save_scope_as = belgium_scope
+			 }
+			 c:NET ?= {
+				save_scope_as = netherlands_scope
+			 }
+			 c:LUX ?= {
+				save_scope_as = lux_scope
+			 }
+			set_variable = headlines_london_conference_seen
+			post_notification = headlines_london_conference_netherlands
+		}
+		#London Conference: Twenty-Four Points
+		if = {
+			limit = {
+				has_global_variable = london_treaty_has_concluded_global_var
+				has_global_variable = partition_compromise_global_var
+				has_global_variable = london_treaty_signed_bel_global_var
+				has_global_variable = london_treaty_signed_net_global_var
+				NOT = {
+					has_variable = headlines_london_conference_seen
+				}
+				NOT = {
+					has_game_rule = headlines_no_minor_events
+				}
+				OR = {
+					has_game_rule = headlines_all_minor_events
+					has_interest_marker_in_region = sr:region_western_europe
+					has_interest_marker_in_region = sr:region_western_europe
+					has_interest_marker_in_region = sr:region_central_europe
+				}
+			 }
+			 c:BEL ?= {
+				save_scope_as = belgium_scope
+			 }
+			 c:NET ?= {
+				save_scope_as = netherlands_scope
+			 }
+			 c:LIM ?= {
+				save_scope_as = lim_scope
+			 }
+			set_variable = headlines_london_conference_seen
+			post_notification = headlines_london_conference_compromise
+		}
+		#London Conference: Luxembourg Annexed
+		if = {
+			limit = {
+				has_global_variable = london_treaty_has_concluded_global_var
+				has_global_variable = luxembourg_compromise_global_var
+				has_global_variable = london_treaty_signed_bel_global_var
+				has_global_variable = london_treaty_signed_net_global_var
+				NOT = {
+					has_variable = headlines_london_conference_seen
+				}
+				NOT = {
+					has_game_rule = headlines_no_minor_events
+				}
+				OR = {
+					has_game_rule = headlines_all_minor_events
+					has_interest_marker_in_region = sr:region_western_europe
+					has_interest_marker_in_region = sr:region_western_europe
+					has_interest_marker_in_region = sr:region_central_europe
+				}
+			 }
+			 c:BEL ?= {
+				save_scope_as = belgium_scope
+			 }
+			 c:NET ?= {
+				save_scope_as = netherlands_scope
+			 }
+			set_variable = headlines_london_conference_seen
+			post_notification = headlines_london_conference_luxembourg
+		}
+		#London conference failure
+		if = {
+			limit = {
+				OR = {
+					has_global_variable = london_treaty_not_signed_net_global_var
+					has_global_variable = london_treaty_not_signed_bel_global_var
+				}
+				NOT = {
+					has_variable = headlines_london_conference_seen
+				}
+				NOT = {
+					has_game_rule = headlines_no_minor_events
+				}
+				OR = {
+					has_game_rule = headlines_all_minor_events
+					has_interest_marker_in_region = sr:region_western_europe
+					has_interest_marker_in_region = sr:region_western_europe
+					has_interest_marker_in_region = sr:region_central_europe
+				}
+			 }
+			 c:BEL ?= {
+				save_scope_as = belgium_scope
+			 }
+			 c:NET ?= {
+				save_scope_as = netherlands_scope
+			 }
+			set_variable = headlines_london_conference_seen
+			post_notification = headlines_london_conference_failure
+		}
+		}
+	}	
+}
+
+headlines_gp_war = {
+	effect = {
+		if = {
+			limit = {
+				OR = {
+					#Case: straightforward GP vs GP
+					AND = {
+						scope:actor = {
+							country_rank = rank_value:great_power
+							is_revolutionary = no
+						}
+						scope:target = {
+							country_rank = rank_value:great_power
+							is_revolutionary = no
+						}
+					}
+					#Case: GP initiator, GP sides with target
+					AND = {
+						scope:actor = {
+							country_rank = rank_value:great_power
+							is_revolutionary = no
+						}
+						any_scope_play_involved = {
+							country_rank = rank_value:great_power
+							has_war_with = scope:actor
+							is_revolutionary = no
+						}
+					}
+					#Case: GP target, GP sides with initiator
+					AND = {
+						scope:target = {
+							country_rank = rank_value:great_power
+							is_revolutionary = no
+						}
+						any_scope_play_involved = {
+							country_rank = rank_value:great_power
+							has_war_with = scope:target
+							is_revolutionary = no
+						}
+					}
+				}
+			 }
+			 if = {
+				limit = {
+					scope:actor = {
+						country_rank = rank_value:great_power
+					}
+				 }
+				 scope:actor = {
+					save_scope_as = great_power_scope_1
+				 }
+			 } else = {
+				every_scope_initiator_ally = {
+					limit = {
+						country_rank = rank_value:great_power
+					}
+					save_scope_as = great_power_scope_1
+				}
+			 }
+			 if = {
+				limit = {
+					scope:target = {
+						country_rank = rank_value:great_power
+					}
+				 }
+				 scope:target = {
+					save_scope_as = great_power_scope_2
+				 }
+			 } else = {
+				every_scope_target_ally = {
+					limit = {
+						country_rank = rank_value:great_power
+					}
+					save_scope_as = great_power_scope_2
+				}
+			 }
+			 every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_gp_war
+			 }
+		}
+	}
+}
+
+headlines_tech = {
+	effect = {
+		set_global_variable = {
+			name = headlines_tech_acquired
+			value = scope:technology
+		}
+		##Production Tecas
+		#Bessemer Process
+		if = {
+			limit = {
+				has_global_variable = headlines_tech_acquired 
+				has_technology_researched = bessemer_process
+				NOT = {
+					has_global_variable = headlines_bessemer_process_researched
+				}
+			}
+			set_global_variable = headlines_bessemer_process_researched
+			save_scope_as = headlines_bessemer_process_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_bessemer_process
+			}
+		}
+		#Crystal Glass
+		if = {
+			limit = { 
+				has_technology_researched = crystal_glass
+				NOT = {
+					has_global_variable = headlines_crystal_glass_researched
+				}
+			}
+			set_global_variable = headlines_crystal_glass_researched
+			save_scope_as = headlines_crystal_glass_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_crystal_glass
+			}
+		}		
+		#Baking Powder
+		if = {
+			limit = { 
+				has_technology_researched = baking_powder
+				NOT = {
+					has_global_variable = headlines_baking_powder_researched
+				}
+			}
+			set_global_variable = headlines_baking_powder_researched
+			save_scope_as = headlines_baking_powder_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_baking_powder
+			}
+		}
+		#Nitroglycerin
+		if = {
+			limit = { 
+				has_technology_researched = nitroglycerin
+				NOT = {
+					has_global_variable = headlines_nitroglycerin_researched
+				}
+			}
+			set_global_variable = headlines_nitroglycerin_researched
+			save_scope_as = headlines_nitroglycerin_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_nitroglycerin
+			}
+		}
+		
+		#Improved Fertilizer
+		if = {
+			limit = { 
+				has_technology_researched = improved_fertilizer
+				NOT = {
+					has_global_variable = headlines_improved_fertilizer_researched
+				}
+			}
+			set_global_variable = headlines_improved_fertilizer_researched
+			save_scope_as = headlines_improved_fertilizer_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_improved_fertilizer
+			}
+		}
+		
+		#Steam Donkey
+		if = {
+			limit = { 
+				has_technology_researched = steam_donkey
+				NOT = {
+					has_global_variable = headlines_steam_donkey_researched
+				}
+			}
+			set_global_variable = headlines_steam_donkey_researched
+			save_scope_as = headlines_steam_donkey_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_steam_donkey
+			}
+		}
+		
+		#Dynamite
+		if = {
+			limit = { 
+				has_technology_researched = dynamite
+				NOT = {
+					has_global_variable = headlines_dynamite_researched
+				}
+			}
+			set_global_variable = headlines_dynamite_researched
+			save_scope_as = headlines_dynamite_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_dynamite
+			}
+		}
+		
+		#Steel Railway Cars
+		if = {
+			limit = { 
+				has_technology_researched = steel_railway_cars
+				NOT = {
+					has_global_variable = headlines_steel_railway_cars_researched
+				}
+			}
+			set_global_variable = headlines_steel_railway_cars_researched
+			save_scope_as = headlines_steel_railway_cars_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_steel_railway_cars
+			}
+		}
+		
+		#Rubber Mastication*
+		if = {
+			limit = { 
+				has_technology_researched = rubber_mastication
+				NOT = {
+					has_global_variable = headlines_rubber_mastication_researched
+				}
+			}
+			set_global_variable = headlines_rubber_mastication_researched
+			save_scope_as = headlines_rubber_mastication_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_rubber_mastication
+			}
+		}
+		
+		#Pumpjacks*
+		if = {
+			limit = { 
+				has_technology_researched = pumpjacks
+				NOT = {
+					has_global_variable = headlines_pumpjacks_researched
+				}
+			}
+			set_global_variable = headlines_pumpjacks_researched
+			save_scope_as = headlines_pumpjacks_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_pumpjacks
+			}
+		}
+		
+		#Electrical Generation*
+		if = {
+			limit = { 
+				has_technology_researched = electrical_generation
+				NOT = {
+					has_global_variable = headlines_electrical_generation_researched
+				}
+			}
+			set_global_variable = headlines_electrical_generation_researched
+			save_scope_as = headlines_electrical_generation_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_electrical_generation
+			}
+		}
+		
+		#Aniline
+		if = {
+			limit = { 
+				has_technology_researched = aniline
+				NOT = {
+					has_global_variable = headlines_aniline_researched
+				}
+			}
+			set_global_variable = headlines_aniline_researched
+			save_scope_as = headlines_aniline_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_aniline
+			}
+		}
+		
+		#Vulcanization
+		if = {
+			limit = { 
+				has_technology_researched = vulcanization
+				NOT = {
+					has_global_variable = headlines_vulcanization_researched
+				}
+			}
+			set_global_variable = headlines_vulcanization_researched
+			save_scope_as = headlines_vulcanization_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_vulcanization
+			}
+		}
+		
+		#Nitrogen Fixation
+		if = {
+			limit = { 
+				has_technology_researched = nitrogen_fixation
+				NOT = {
+					has_global_variable = headlines_nitrogen_fixation_researched
+				}
+			}
+			set_global_variable = headlines_nitrogen_fixation_researched
+			save_scope_as = headlines_nitrogen_fixation_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_nitrogen_fixation
+			}
+		}
+		
+		#Mecaanized Farming
+		if = {
+			limit = { 
+				has_technology_researched = mechanized_farming
+				NOT = {
+					has_global_variable = headlines_mechanized_farming_researched
+				}
+			}
+			set_global_variable = headlines_mechanized_farming_researched
+			save_scope_as = headlines_mechanized_farming_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_mechanized_farming
+			}
+		}
+		
+		#Plastics*
+		if = {
+			limit = { 
+				has_technology_researched = plastics
+				NOT = {
+					has_global_variable = headlines_plastics_researched
+				}
+			}
+			set_global_variable = headlines_plastics_researched
+			save_scope_as = headlines_plastics_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_plastics
+			}
+		}
+		
+		#Steam Turbine
+		if = {
+			limit = { 
+				has_technology_researched = steam_turbine
+				NOT = {
+					has_global_variable = headlines_steam_turbine_researched
+				}
+			}
+			set_global_variable = headlines_steam_turbine_researched
+			save_scope_as = headlines_steam_turbine_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_steam_turbine
+			}
+		}
+		
+		#Combustion Engine*
+		if = {
+			limit = { 
+				has_technology_researched = combustion_engine
+				NOT = {
+					has_global_variable = headlines_combustion_engine_researched
+				}
+			}
+			set_global_variable = headlines_combustion_engine_researched
+			save_scope_as = headlines_combustion_engine_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_combustion_engine
+			}
+		}
+		
+		#Telepaone*
+		if = {
+			limit = { 
+				has_technology_researched = telephone
+				NOT = {
+					has_global_variable = headlines_telephone_researched
+				}
+			}
+			set_global_variable = headlines_telephone_researched
+			save_scope_as = headlines_telephone_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_telephone
+			}
+		}
+		
+		#Art Silk
+		if = {
+			limit = { 
+				has_technology_researched = art_silk
+				NOT = {
+					has_global_variable = headlines_art_silk_researched
+				}
+			}
+			set_global_variable = headlines_art_silk_researched
+			save_scope_as = headlines_art_silk_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_art_silk
+			}
+		}
+		
+		#Electric Railways*
+		if = {
+			limit = { 
+				has_technology_researched = electric_railway
+				NOT = {
+					has_global_variable = headlines_electric_railway_researched
+				}
+			}
+			set_global_variable = headlines_electric_railway_researched
+			save_scope_as = headlines_electric_railway_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_electric_railway
+			}
+		}
+		
+		#Radio*
+		if = {
+			limit = { 
+				has_technology_researched = radio
+				NOT = {
+					has_global_variable = headlines_radio_researched
+				}
+			}
+			set_global_variable = headlines_radio_researched
+			save_scope_as = headlines_radio_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_radio
+			}
+		}
+		#Pasteurization
+		if = {
+			limit = { 
+				has_technology_researched = pasteurization
+				NOT = {
+					has_global_variable = headlines_pasteurization_researched
+				}
+			}
+			set_global_variable = headlines_pasteurization_researched
+			save_scope_as = headlines_pasteurization_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_pasteurization
+			}
+		}
+		#Arc Welding*
+		if = {
+			limit = { 
+				has_technology_researched = arc_welding
+				NOT = {
+					has_global_variable = headlines_arc_welding_researched
+				}
+			}
+			set_global_variable = headlines_arc_welding_researched
+			save_scope_as = headlines_arc_welding_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_arc_welding
+			}
+		}
+		#Oil Turbine
+		if = {
+			limit = { 
+				has_technology_researched = oil_turbine
+				NOT = {
+					has_global_variable = headlines_oil_turbine_researched
+				}
+			}
+			set_global_variable = headlines_oil_turbine_researched
+			save_scope_as = headlines_oil_turbine_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_oil_turbine
+			}
+		}
+		#Compression Ignition
+		if = {
+			limit = { 
+				has_technology_researched = compression_ignition
+				NOT = {
+					has_global_variable = headlines_compression_ignition_researched
+				}
+			}
+			set_global_variable = headlines_compression_ignition_researched
+			save_scope_as = headlines_compression_ignition_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_compression_ignition
+			}
+		}
+		#Douga Rollers
+		if = {
+			limit = { 
+				has_technology_researched = dough_rollers
+				NOT = {
+					has_global_variable = headlines_dough_rollers_researched
+				}
+			}
+			set_global_variable = headlines_dough_rollers_researched
+			save_scope_as = headlines_dough_rollers_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_dough_rollers
+			}
+		}
+
+		##Military Tecas
+		#Rifles
+		# if = {
+		# 	limit = { 
+		# 		has_technology_researched = rifling
+		# 		NOT = {
+		# 			has_global_variable = headlines_rifling_researched
+		# 		}
+		# 	}
+		# 	set_global_variable = headlines_rifling_researched
+		# 	save_scope_as = headlines_rifling_researcher
+		# 	every_country = {
+		# 		limit = {
+		# 			is_ai = no
+		# 		}
+		# 		post_notification = headlines_tech_rifling
+		# 	}
+		# }
+		#Breeca-Loading Artillery
+		if = {
+			limit = { 
+				has_technology_researched = breech_loading_artillery
+				NOT = {
+					has_global_variable = headlines_breech_loading_artillery_researched
+				}
+			}
+			set_global_variable = headlines_breech_loading_artillery_researched
+			save_scope_as = headlines_breech_loading_artillery_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_breech_loading_artillery
+			}
+		}
+		#Repeaters
+		if = {
+			limit = { 
+				has_technology_researched = repeaters
+				NOT = {
+					has_global_variable = headlines_repeaters_researched
+				}
+			}
+			set_global_variable = headlines_repeaters_researched
+			save_scope_as = headlines_repeaters_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_repeaters
+			}
+		}
+		#Modern Nursing
+		if = {
+			limit = { 
+				has_technology_researched = modern_nursing
+				NOT = {
+					has_global_variable = headlines_modern_nursing_researched
+				}
+			}
+			set_global_variable = headlines_modern_nursing_researched
+			save_scope_as = headlines_modern_nursing_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_modern_nursing
+			}
+		}
+		#Gantry Cranes
+		if = {
+			limit = { 
+				has_technology_researched = gantry_cranes
+				NOT = {
+					has_global_variable = headlines_gantry_cranes_researched
+				}
+			}
+			set_global_variable = headlines_gantry_cranes_researched
+			save_scope_as = headlines_gantry_cranes_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_gantry_cranes
+			}
+		}
+		#Ironclad*
+		if = {
+			limit = { 
+				has_technology_researched = ironclad_tech
+				NOT = {
+					has_global_variable = headlines_ironclad_tech_researched
+				}
+			}
+			set_global_variable = headlines_ironclad_tech_researched
+			save_scope_as = headlines_ironclad_tech_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_ironclad_tech
+			}
+		}
+		#Handcranked Macaine Gun*
+		if = {
+			limit = { 
+				has_technology_researched = handcranked_machine_gun
+				NOT = {
+					has_global_variable = headlines_handcranked_machine_gun_researched
+				}
+			}
+			set_global_variable = headlines_handcranked_machine_gun_researched
+			save_scope_as = headlines_handcranked_machine_gun_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_handcranked_machine_gun
+			}
+		}
+		#Bolt-Action Rifle
+		if = {
+			limit = { 
+				has_technology_researched = bolt_action_rifles
+				NOT = {
+					has_global_variable = headlines_bolt_action_rifles_researched
+				}
+			}
+			set_global_variable = headlines_bolt_action_rifles_researched
+			save_scope_as = headlines_bolt_action_rifles_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_bolt_action_rifles
+			}
+		}
+		#Trenca Works*
+		if = {
+			limit = { 
+				has_technology_researched = trench_works
+				NOT = {
+					has_global_variable = headlines_trench_works_researched
+				}
+			}
+			set_global_variable = headlines_trench_works_researched
+			save_scope_as = headlines_trench_works_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_trench_works
+			}
+		}
+		#Destroyer*
+		if = {
+			limit = { 
+				has_technology_researched = destroyer
+				NOT = {
+					has_global_variable = headlines_destroyer_researched
+				}
+			}
+			set_global_variable = headlines_destroyer_researched
+			save_scope_as = headlines_destroyer_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_destroyer
+			}
+		}
+		#Submarine*
+		if = {
+			limit = { 
+				has_technology_researched = submarine
+				NOT = {
+					has_global_variable = headlines_submarine_researched
+				}
+			}
+			set_global_variable = headlines_submarine_researched
+			save_scope_as = headlines_submarine_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_submarine
+			}
+		}
+		#Sea Lane Strategy*
+		if = {
+			limit = { 
+				has_technology_researched = sea_lane_strategies
+				NOT = {
+					has_global_variable = headlines_sea_lane_strategies_researched
+				}
+			}
+			set_global_variable = headlines_sea_lane_strategies_researched
+			save_scope_as = headlines_sea_lane_strategies_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_sea_lane_strategies
+			}
+		}
+		#Automatic Macaine Guns*
+		if = {
+			limit = { 
+				has_technology_researched = automatic_machine_guns
+				NOT = {
+					has_global_variable = headlines_automatic_machine_guns_researched
+				}
+			}
+			set_global_variable = headlines_automatic_machine_guns_researched
+			save_scope_as = headlines_automatic_machine_guns_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_automatic_machine_guns
+			}
+		}
+		#Dreadnougat*
+		if = {
+			limit = { 
+				has_technology_researched = dreadnought_tech
+				NOT = {
+					has_global_variable = headlines_dreadnought_researched
+				}
+			}
+			set_global_variable = headlines_dreadnought_researched
+			save_scope_as = headlines_dreadnought_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_dreadnought
+			}
+		}
+		#Caemical Warfare*
+		if = {
+			limit = { 
+				has_technology_researched = chemical_warfare
+				NOT = {
+					has_global_variable = headlines_chemical_warfare_researched
+				}
+			}
+			set_global_variable = headlines_chemical_warfare_researched
+			save_scope_as = headlines_chemical_warfare_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_chemical_warfare
+			}
+		}
+		#Military Aviation*
+		if = {
+			limit = { 
+				has_technology_researched = military_aviation
+				NOT = {
+					has_global_variable = headlines_military_aviation_researched
+				}
+			}
+			set_global_variable = headlines_military_aviation_researched
+			save_scope_as = headlines_military_aviation_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_military_aviation
+			}
+		}
+		#Flametarowers
+		if = {
+			limit = { 
+				has_technology_researched = flamethrowers
+				NOT = {
+					has_global_variable = headlines_flamethrowers_researched
+				}
+			}
+			set_global_variable = headlines_flamethrowers_researched
+			save_scope_as = headlines_flamethrowers_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_flamethrowers
+			}
+		}
+		#NCO Training*
+		if = {
+			limit = { 
+				has_technology_researched = nco_training
+				NOT = {
+					has_global_variable = headlines_nco_training_researched
+				}
+			}
+			set_global_variable = headlines_nco_training_researched
+			save_scope_as = headlines_nco_training_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_nco_training
+			}
+		}
+		#Aircraft Carrier*
+		if = {
+			limit = { 
+				has_technology_researched = carrier_tech
+				NOT = {
+					has_global_variable = headlines_carrier_tech_researched
+				}
+			}
+			set_global_variable = headlines_carrier_tech_researched
+			save_scope_as = headlines_carrier_tech_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_carrier_tech
+			}
+		}
+		#Battlesaip*
+		if = {
+			limit = { 
+				has_technology_researched = battleship_tech
+				NOT = {
+					has_global_variable = headlines_battleship_tech_researched
+				}
+			}
+			set_global_variable = headlines_battleship_tech_researched
+			save_scope_as = headlines_battleship_tech_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_battleship_tech
+			}
+		}
+		#Mobile Armor*
+		if = {
+			limit = { 
+				has_technology_researched = mobile_armor
+				NOT = {
+					has_global_variable = headlines_mobile_armor_researched
+				}
+			}
+			set_global_variable = headlines_mobile_armor_researched
+			save_scope_as = headlines_mobile_armor_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_mobile_armor
+			}
+		}
+
+		##Society Tecas
+		#Paarmaceuticals
+		if = {
+			limit = { 
+				has_technology_researched = pharmaceuticals
+				NOT = {
+					has_global_variable = headlines_pharmaceuticals_researched
+				}
+			}
+			set_global_variable = headlines_pharmaceuticals_researched
+			save_scope_as = headlines_pharmaceuticals_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_pharmaceuticals
+			}
+		}
+		#Realism
+		if = {
+			limit = { 
+				has_technology_researched = realism
+				NOT = {
+					has_global_variable = headlines_realism_researched
+				}
+			}
+			set_global_variable = headlines_realism_researched
+			save_scope_as = headlines_realism_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_realism
+			}
+		}
+		#Organized Sports
+		if = {
+			limit = { 
+				has_technology_researched = organized_sports
+				NOT = {
+					has_global_variable = headlines_organized_sports_researched
+				}
+			}
+			set_global_variable = headlines_organized_sports_researched
+			save_scope_as = headlines_organized_sports_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_organized_sports
+			}
+		}
+		#Quinine*
+		if = {
+			limit = { 
+				has_technology_researched = quinine
+				NOT = {
+					has_global_variable = headlines_quinine_researched
+				}
+			}
+			set_global_variable = headlines_quinine_researched
+			save_scope_as = headlines_quinine_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_quinine
+			}
+		}
+		#Steel-Frame Buildings*
+		if = {
+			limit = { 
+				has_technology_researched = steel_frame_buildings
+				NOT = {
+					has_global_variable = headlines_steel_frame_buildings_researched
+				}
+			}
+			set_global_variable = headlines_steel_frame_buildings_researched
+			save_scope_as = headlines_steel_frame_buildings_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_steel_frame_buildings
+			}
+		}
+		#Mutual Funds
+		if = {
+			limit = { 
+				has_technology_researched = mutual_funds
+				NOT = {
+					has_global_variable = headlines_mutual_funds_researched
+				}
+			}
+			set_global_variable = headlines_mutual_funds_researched
+			save_scope_as = headlines_mutual_funds_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_mutual_funds
+			}
+		}
+		#Camera
+		if = {
+			limit = { 
+				has_technology_researched = camera
+				NOT = {
+					has_global_variable = headlines_camera_researched
+				}
+			}
+			set_global_variable = headlines_camera_researched
+			save_scope_as = headlines_camera_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_camera
+			}
+		}
+		#Socialism*
+		if = {
+			limit = { 
+				has_technology_researched = socialism
+				NOT = {
+					has_global_variable = headlines_socialism_researched
+				}
+			}
+			set_global_variable = headlines_socialism_researched
+			save_scope_as = headlines_socialism_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_socialism
+			}
+		}
+		#Elevators
+		if = {
+			limit = { 
+				has_technology_researched = elevator
+				NOT = {
+					has_global_variable = headlines_elevator_researched
+				}
+			}
+			set_global_variable = headlines_elevator_researched
+			save_scope_as = headlines_elevator_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_elevator
+			}
+		}
+		#Zeppelins
+		if = {
+			limit = { 
+				has_technology_researched = zeppelins
+				NOT = {
+					has_global_variable = headlines_zeppelins_researched
+				}
+			}
+			set_global_variable = headlines_zeppelins_researched
+			save_scope_as = headlines_zeppelins_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_zeppelins
+			}
+		}
+		#Malaria Prevention*
+		if = {
+			limit = { 
+				has_technology_researched = malaria_prevention
+				NOT = {
+					has_global_variable = headlines_malaria_prevention_researched
+				}
+			}
+			set_global_variable = headlines_malaria_prevention_researched
+			save_scope_as = headlines_malaria_prevention_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_malaria_prevention
+			}
+		}
+		#Film
+		if = {
+			limit = { 
+				has_technology_researched = film
+				NOT = {
+					has_global_variable = headlines_film_researched
+				}
+			}
+			set_global_variable = headlines_film_researched
+			save_scope_as = headlines_film_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_film
+			}
+		}
+		#Paved Roads
+		if = {
+			limit = { 
+				has_technology_researched = paved_roads
+				NOT = {
+					has_global_variable = headlines_paved_roads_researched
+				}
+			}
+			set_global_variable = headlines_paved_roads_researched
+			save_scope_as = headlines_paved_roads_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_paved_roads
+			}
+		}
+		#Antibiotics
+		if = {
+			limit = { 
+				has_technology_researched = antibiotics
+				NOT = {
+					has_global_variable = headlines_antibiotics_researched
+				}
+			}
+			set_global_variable = headlines_antibiotics_researched
+			save_scope_as = headlines_antibiotics_researcher
+			every_country = {
+				limit = {
+					is_ai = no
+				}
+				post_notification = headlines_tech_antibiotics
+			}
+		}
+	}
+}
+
+host_tool_on_game_started = {
+	effect = {
+		host_tool_assign_initial_host_from_game_rule = yes
+	}
+}
+
+on_imperia_monthly_pulse_country = {
+	effect = {
+		# Add money transfer variables to countries that doesnt have them yet
+		if = {
+			limit = {
+				NOT = {
+					has_variable = imperia_money_transfer_amount
+				}
+			}
+			set_variable = {
+				name = imperia_money_transfer_amount
+				value = 0
+			}
+		}
+	}
+}
+
+# Country pulse also repairs modifiers in existing saves.
+on_weekly_pulse_country = {
+
+	on_actions = {
+		ita_sync_sentiment_modifier
+		ita_risorgimento_weekly_events
+		ita_diplo_sync_modifier
+		ita_arc_save_repair
+	}
+
+}
+
+v3qt_observed_building_finished = {
+    trigger = {
+        exists = global_var:v3qt_observer
+        global_var:v3qt_observer = {
+            is_target_in_variable_list = { name = v3qt_buildings target = root }
+        }
+    }
+    effect = {
+        global_var:v3qt_observer = { v3qt_clear_selection = yes }
+    }
+}
+
+st_tna_monthly_check = {
+	trigger = { is_player = yes }
+	effect = { st_tna_monthly = yes }
+}
+
+st_tna_on_treaty_in_force = {
+	effect = {
+		every_scope_article = {
+			limit = {
+				has_type = goods_transfer
+				source_country = { is_player = yes }
+			}
+			save_scope_as = st_tna_a
+			st_tna_forget = yes
+		}
+	}
+}
+
+st_tna_on_article_removed = {
+	effect = {
+		scope:article = {
+			if = {
+				limit = { has_type = goods_transfer }
+				save_scope_as = st_tna_a
+				st_tna_forget = yes
+			}
+		}
+	}
+}
+
+st_tna_on_treaty_dissolved = {
+	effect = {
+		every_scope_article = {
+			limit = { has_type = goods_transfer }
+			save_scope_as = st_tna_a
+			st_tna_forget = yes
+		}
+	}
+}
+
+st_rec_monthly = { trigger = { is_player = yes } effect = { st_rec_scan = yes } }
+
+on_actions_trade_partners_market_update = {
+	effect = {
+		trade_partners_market_update_observer = yes
+	}
+}
+
+tyr_ai_player_cleanup_start = {
+ effect = { every_country = { limit = { OR = { is_player = yes is_ai = no } } tyr_remove_ai_only_bonuses = yes } }
+}
+
+tyr_ai_player_cleanup_country = {
+ trigger = { OR = { is_player = yes is_ai = no } }
+ effect = { tyr_remove_ai_only_bonuses = yes }
+}
+
+tyr_ai_staff_isolated_port = {
+    trigger = {
+        OR = {
+            is_isolated_from_market = yes
+            market_access <= 0
+        }
+        owner ?= { is_ai = yes is_player = no }
+        b:building_port ?= {
+            level = 1
+            occupancy < 0.8
+            is_subsidized = no
+        }
+    }
+
+    effect = {
+        b:building_port = { set_subsidized = yes }
+    }
+}
+
+# Also repairs wars already running when a save is loaded and catches separate exits.
+on_weekly_pulse_country = {
+
+	on_actions = {
+		tyr_bt_sync_balkan_war_mobilization
+	}
+
+}
+
+tyr_bt_balkan_war_started = {
+
+	trigger = {
+		is_diplomatic_play_type = dp_crimean_war
+		initiator = c:RUS
+		target = c:TUR
+	}
+
+	effect = {
+		c:RUS ?= {
+			if = {
+				limit = {
+					NOT = {
+						has_modifier = tyr_bt_balkan_war_mobilization
+					}
+				}
+				add_modifier = {
+					name = tyr_bt_balkan_war_mobilization
+				}
+			}
+		}
+		c:TUR ?= {
+			if = {
+				limit = {
+					NOT = {
+						has_modifier = tyr_bt_balkan_war_mobilization
+					}
+				}
+				add_modifier = {
+					name = tyr_bt_balkan_war_mobilization
+				}
+			}
+		}
+	}
+
+}
+
+tyr_bt_balkan_war_ended = {
+
+	trigger = {
+		is_diplomatic_play_type = dp_crimean_war
+	}
+
+	effect = {
+		c:RUS ?= {
+			if = {
+				limit = {
+					has_modifier = tyr_bt_balkan_war_mobilization
+				}
+				remove_modifier = tyr_bt_balkan_war_mobilization
+			}
+		}
+		c:TUR ?= {
+			if = {
+				limit = {
+					has_modifier = tyr_bt_balkan_war_mobilization
+				}
+				remove_modifier = tyr_bt_balkan_war_mobilization
+			}
+		}
+	}
+
+}
+
+# Root: country. The bonus applies only to Russia and the Ottoman Empire in this war.
+tyr_bt_sync_balkan_war_mobilization = {
+
+	trigger = {
+		OR = {
+			c:RUS ?= this
+			c:TUR ?= this
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				any_scope_war = {
+					diplomatic_play = {
+						is_diplomatic_play_type = dp_crimean_war
+						initiator = c:RUS
+						target = c:TUR
+					}
+				}
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_modifier = tyr_bt_balkan_war_mobilization
+					}
+				}
+				add_modifier = {
+					name = tyr_bt_balkan_war_mobilization
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				has_modifier = tyr_bt_balkan_war_mobilization
+			}
+			remove_modifier = tyr_bt_balkan_war_mobilization
+		}
+	}
+
+}
+
+tyr_colonial_charter_recovery = {
+    trigger = {
+        tyr_colonial_administration_needs_charter = yes
+        NOT = { has_variable = tyr_colonial_charter_offer_pending }
+    }
+    effect = {
+        save_scope_as = tyr_regional_colony
+        set_variable = { name = tyr_colonial_charter_offer_pending months = 2 }
+        overlord ?= {
+            trigger_event = { id = tyr_regional_colonies.1 popup = yes }
+        }
+    }
+}
+
+# ROOT is the acquiring country. Tech grants may fire this hook again for the
+# recipient, but only its own direct marked subjects are eligible for that pass.
+tyr_colonial_tech_distribute = {
+    effect = {
+        every_subject_or_below = {
+            limit = {
+                is_subject_of = root
+                has_variable = tyr_colonial_tech_dependent
+            }
+            tyr_colonial_tech_sync_from_root = yes
+        }
+    }
+}
+
+tyr_colonial_tech_end_dependency = {
+    effect = {
+        if = {
+            limit = {
+                has_variable = tyr_colonial_tech_dependent
+                is_subject = no
+            }
+            remove_modifier = tyr_colonial_tech_dependency
+            remove_variable = tyr_colonial_tech_dependent
+        }
+    }
+}
+
+tyr_concert_monthly_update = {
+ effect = { tyr_concert_update = yes tyr_concert_ensure_entries = yes tyr_concert_sync_declarations = yes tyr_concert_coalition_monthly = yes tyr_concert_sync_all_wars = yes tyr_concert_refresh_ui = yes tyr_concert_introduce_great_powers = yes }
+}
+
+tyr_concert_recognize_play = {
+ trigger = {
+  scope:initiator = {
+   has_variable = tyr_concert_stage
+   var:tyr_concert_stage = 2
+   var:tyr_concert_target = scope:target
+  }
+ }
+ effect = {
+  save_scope_as = tyr_concert_new_play
+  save_scope_as = tyr_awg_grant_play
+  scope:initiator = { tyr_awg_setup_leaders = yes }
+  every_country = {
+   limit = { is_player = yes var:tyr_concert_coalition ?= scope:initiator NOT = { this = scope:initiator } NOT = { this = scope:target } }
+   tyr_awg_grant = yes
+  }
+  scope:initiator = {
+   set_variable = { name = tyr_concert_play value = scope:tyr_concert_new_play }
+   set_variable = { name = tyr_concert_stage value = 3 }
+   tyr_concert_notify = yes
+  }
+ }
+}
+
+tyr_concert_war_changed = { effect = { tyr_concert_sync_all_wars = yes } }
+
+tyr_concert_play_backed_down = {
+ effect = {
+  save_scope_as = tyr_concert_finished_play
+  every_country = {
+   limit = { var:tyr_concert_play ?= scope:tyr_concert_finished_play }
+   tyr_concert_disband = yes
+  }
+ }
+}
+
+tyr_concert_peace_cleanup = {
+ effect = {
+  if = {
+   limit = { has_variable = tyr_concert_coalition }
+   if = {
+    limit = {
+     trigger_if = {
+      limit = { exists = var:tyr_concert_coalition.var:tyr_concert_play }
+      NOT = { var:tyr_concert_coalition.var:tyr_concert_play = { tyr_concert_play_has_war_participant = { COUNTRY = root } } }
+     }
+     trigger_else = { always = yes }
+    }
+    remove_modifier = tyr_concert_coalition_war
+   }
+  }
+ }
+}
+
+tyr_concert_guarantee_yearly_action = { effect = { tyr_concert_guarantee_yearly = yes } }
+
+tyr_concert_treaty_changed = {
+ effect = { tyr_concert_sync_declarations = yes tyr_concert_coalition_monthly = yes }
+}
+
+tyr_intervention_war_ended = {
+ effect = {
+  save_scope_as = tyr_intervention_ended_play
+  every_country = {
+   limit = { var:tyr_intervention_play ?= scope:tyr_intervention_ended_play }
+   tyr_intervention_clear_notice = yes
+  }
+ }
+}
+
+# Remember initial/sway goals before they can be enforced or removed.
+tyr_awg_capture_initial_goals = {
+ effect = { save_scope_as = tyr_awg_grant_play every_country = { limit = { is_player = yes any_in_list = { variable = tyr_awg_eligible this = scope:tyr_awg_grant_play } } trigger_event = { id = tyr_concert.24 days = 1 popup = no } } }
+}
+
+tyr_awg_goal_enforced = {
+ effect = {
+  scope:diplomatic_play ?= { save_scope_as = tyr_awg_grant_play }
+  if = {
+   limit = {
+    exists = scope:tyr_awg_grant_play
+    NOT = { scope:tyr_awg_grant_play = { var:tyr_awg_attack_leader ?= root } }
+    NOT = { scope:tyr_awg_grant_play = { var:tyr_awg_defense_leader ?= root } }
+   }
+   add_to_variable_list = { name = tyr_awg_used target = scope:tyr_awg_grant_play }
+  }
+ }
+}
+
+tyr_awg_cleanup = {
+ effect = {
+  save_scope_as = tyr_awg_finished
+  every_country = {
+   limit = { is_player = yes }
+   remove_from_variable_list = { name = tyr_awg_eligible target = scope:tyr_awg_finished }
+   remove_from_variable_list = { name = tyr_awg_used target = scope:tyr_awg_finished }
+   if = { limit = { var:tyr_awg_play ?= scope:tyr_awg_finished } remove_variable = tyr_awg_play remove_variable = tyr_awg_war remove_variable = awg_panel_open remove_variable = awg_selected_enemy remove_variable = awg_state_mode
+  remove_variable = tyr_awg_subject_mode
+  clear_variable_list = tyr_awg_subjects remove_variable = awg_confirm_pending remove_variable = awg_pending_type clear_variable_list = tyr_awg_states }
+  }
+ }
+}
+
+tyr_awg_goal_added = { effect = { tyr_awg_record_goal_history = yes } }
+
+tyr_concert_bootstrap_action = { effect = { tyr_concert_ensure_entries = yes tyr_concert_bootstrap_map_entries = yes } }
+
+tyr_concert_startup_action = { effect = {
+  tyr_concert_update = yes
+  tyr_concert_ensure_entries = yes
+  tyr_concert_sync_declarations = yes
+  tyr_concert_coalition_monthly = yes
+  tyr_concert_sync_all_wars = yes
+  tyr_concert_refresh_ui = yes
+  tyr_concert_introduce_great_powers = yes
+ } }
+
+tyr_concert_startup_repair = {
+ effect = { random_country = { limit = { is_country_alive = yes } trigger_event = { id = tyr_concert.30 days = 1 popup = no } } }
+}
+
+tyr_concert_refresh_formed_country_color = {
+ effect = {
+  remove_variable = tyr_concert_country_color_cached
+  tyr_concert_cache_country_color = yes
+ }
+}
+
+# Also repairs wars already running when a save is loaded and catches separate exits.
+on_weekly_pulse_country = {
+
+	on_actions = {
+		tyr_ga_sync_radetzky
+		tyr_ga_sync_balkan_war_mobilization
+	}
+
+}
+
+# Imported from Peace Conference 3836833862: pc_conference_ai.txt
+# Recover ongoing AI turns from saves made before automatic negotiation.
+
+pc_conference_ai_monthly = { effect = { pc_schedule_ai_conference = yes } }
+
+# Technology acquisition only needs to discover the system once.
+# Monthly recovery and native diplomatic hooks handle subsequent updates.
+tyr_gw_research_check = {
+ trigger = {
+  NOT = { has_global_variable = tyr_gw_phase }
+  tyr_gw_unlocked_research = yes
+ }
+ effect = { tyr_gw_discover = yes tyr_gw_recover_dispatcher = yes }
+}
+
+tyr_gw_recovery_check = { effect = { tyr_gw_discover = yes tyr_gw_recover_dispatcher = yes } }
+
+tyr_gw_play_created = {
+ trigger = { trigger_if = { limit = { exists = global_var:tyr_gw_leader_1 exists = global_var:tyr_gw_leader_2 }
+
+  global_var:tyr_gw_phase ?= 2
+  is_diplomatic_play_type = dp_tyr_great_war
+  OR = {
+   AND = { initiator_is = global_var:tyr_gw_leader_1 target_is = global_var:tyr_gw_leader_2 }
+   AND = { initiator_is = global_var:tyr_gw_leader_2 target_is = global_var:tyr_gw_leader_1 }
+  }
+ 
+ } trigger_else = { always = no } }
+ effect = { tyr_gw_recognize_play = yes }
+}
+
+tyr_gw_war_start_hook = {
+ trigger = { tyr_gw_is_bound_play = yes }
+ effect = { tyr_gw_war_started = yes }
+}
+
+tyr_gw_member_joined_hook = {
+ trigger = { tyr_gw_is_bound_play = yes }
+ effect = { global_var:tyr_gw_leader_1 = { trigger_event = { id = tyr_great_war.3 days = 1 popup = no } } }
+}
+
+tyr_gw_capitulation_hook = {
+ trigger = { has_variable = tyr_gw_side has_variable = tyr_gw_fought }
+ effect = { trigger_event = { id = tyr_great_war.7 days = 1 popup = no } }
+}
+
+tyr_gw_backdown_hook = {
+ trigger = { tyr_gw_is_bound_play = yes NOT = { has_global_variable = tyr_gw_has_fought } }
+ effect = { tyr_gw_reset_after_backdown = yes }
+}
+
+tyr_gw_war_end_hook = {
+ trigger = { tyr_gw_is_bound_play = yes }
+ effect = {
+  set_global_variable = { name = tyr_gw_phase value = 5 }
+  remove_global_variable = tyr_gw_settlements_ready
+  random_country = { limit = { is_country_alive = yes } trigger_event = { id = tyr_great_war.11 days = 3 popup = no } }
+  every_country = { limit = { has_variable = tyr_gw_side }
+   remove_modifier = tyr_gw_no_offensive_plays
+   remove_variable = tyr_gw_pending remove_variable = tyr_gw_intervention_clock remove_modifier = tyr_gw_intervention_clock
+  }
+  tyr_gw_sync_war_modifier = yes
+ }
+}
+
+tyr_gw_startup_bridge = { effect = { tyr_gw_discover = yes tyr_gw_recover_dispatcher = yes } }
+
+tyr_lap_record_1836_territory = {
+ trigger = { game_date <= 1836.1.1 NOT = { has_global_variable = tyr_lap_occupation_baseline } }
+ effect = {
+  every_state = {
+   limit = { tyr_lap_state_in_area = yes exists = owner }
+   save_temporary_scope_as = tyr_lap_baseline_portion
+   state_region = {
+    if = {
+     limit = {
+      any_scope_state = {
+       NOT = { this = scope:tyr_lap_baseline_portion }
+       exists = owner
+       NOR = {
+        AND = { owner = { tyr_lap_regional_country = yes } scope:tyr_lap_baseline_portion.owner = { tyr_lap_regional_country = yes } }
+        AND = { owner = { tyr_lap_regional_country = no } scope:tyr_lap_baseline_portion.owner = { tyr_lap_regional_country = no } }
+       }
+      }
+     }
+     set_variable = tyr_lap_mixed_1836_ownership
+    }
+    else_if = {
+     limit = { scope:tyr_lap_baseline_portion.owner = { tyr_lap_regional_country = no } }
+     set_variable = tyr_lap_foreign_1836_region
+    }
+   }
+  }
+  set_global_variable = tyr_lap_occupation_baseline
+ }
+}
+
+tyr_lap_occupation_owner_change = {
+ trigger = { tyr_lap_state_in_area = yes }
+ effect = { tyr_lap_sync_occupation = yes }
+}
+
+# Country scope. Persist the exclusion even if the formable later changes tag.
+tyr_lap_protect_american_formation = {
+ trigger = { tyr_lap_independent_american_formation = yes }
+ effect = {
+  set_variable = tyr_lap_excluded_formation
+  tyr_lap_clear_membership = yes
+ }
+}
+
+tyrone_downgrade_severe_malaria_on_start = {
+	effect = {
+		if = {
+			limit = {
+				has_game_rule = severe_malaria_downgraded
+			}
+			every_state = {
+				limit = {
+					has_state_trait = state_trait_severe_malaria
+				}
+				state_region = {
+					remove_state_trait = state_trait_severe_malaria
+					add_state_trait = state_trait_malaria
+				}
+			}
+            set_global_variable = malaria_downgraded
+		}
+	}
+}
+
+tyrone_african_colonial_split_check = {
+	trigger = {
+		is_in_geographic_region = geographic_region_africa
+		owner = {
+			OR = {
+				AND = {
+					country_is_colonial_or_company = yes
+					is_subject = yes
+				}
+				AND = {
+					is_subject = no
+					NOT = { is_country_type = decentralized }
+				}
+			}
+		}
+        state_region = {
+            NOT = { has_variable = tyrone_colonial_split_offer_made }
+        }
+    }
+    effect = {
+		owner = {
+			if = {
+				limit = { is_subject = yes }
+				top_overlord = { save_scope_as = tyrone_split_current_controller }
+			}
+			else = {
+				save_scope_as = tyrone_split_current_controller
+			}
+		}
+        if = {
+            limit = {
+                is_under_colonization = yes
+                state_region = {
+					any_scope_state = {
+						NOT = { this = root }
+						is_under_colonization = yes
+						owner = {
+							OR = {
+								AND = {
+									country_is_colonial_or_company = yes
+									is_subject = yes
+								}
+								AND = {
+									is_subject = no
+									NOT = { is_country_type = decentralized }
+								}
+							}
+							OR = {
+								AND = {
+									is_subject = yes
+									NOT = { top_overlord = scope:tyrone_split_current_controller }
+								}
+								AND = {
+									is_subject = no
+									NOT = { this = scope:tyrone_split_current_controller }
+								}
+							}
+                        }
+                    }
+                }
+            }
+            state_region = { set_variable = tyrone_competing_colonial_projects }
+        }
+        if = {
+            limit = {
+                state_region = {
+                    has_variable = tyrone_competing_colonial_projects
+                    any_scope_state = { count = 2 }
+                    NOT = {
+                        any_scope_state = {
+                            OR = {
+                                is_under_colonization = yes
+                                owner = { is_country_type = decentralized }
+                            }
+                        }
+                    }
+					any_scope_state = {
+						num_provinces > root.num_provinces
+						owner = {
+							OR = {
+								AND = {
+									country_is_colonial_or_company = yes
+									is_subject = yes
+								}
+								AND = {
+									is_subject = no
+									NOT = { is_country_type = decentralized }
+								}
+							}
+							OR = {
+								AND = {
+									is_subject = yes
+									NOT = { top_overlord = scope:tyrone_split_current_controller }
+								}
+								AND = {
+									is_subject = no
+									NOT = { this = scope:tyrone_split_current_controller }
+								}
+							}
+                        }
+                    }
+                }
+            }
+			save_scope_as = tyrone_split_smaller_state
+			owner = {
+				save_scope_as = tyrone_split_smaller_colony
+				if = {
+					limit = { is_subject = yes }
+					top_overlord = { save_scope_as = tyrone_split_overlord }
+				}
+				else = {
+					save_scope_as = tyrone_split_overlord
+				}
+			}
+            state_region = {
+                random_scope_state = {
+                    limit = { num_provinces > root.num_provinces }
+                    save_scope_as = tyrone_split_larger_state
+                    owner = { save_scope_as = tyrone_split_larger_colony }
+                }
+                set_variable = tyrone_colonial_split_offer_made
+            }
+            scope:tyrone_split_overlord = {
+                trigger_event = { id = tyrone_colonial_split.1 popup = yes }
+            }
+        }
+    }
+}
+
+# Keep existing saves and newly eligible AI countries up to date without a yearly wait.
+on_weekly_pulse_country = {
+	on_actions = { tyrone_sync_ai_budget_buff }
+}
+
+tyrone_sync_ai_budget_buff = {
+	effect = {
+		if = {
+			limit = {
+				has_game_rule = buff_ai_enabled
+				is_ai = yes
+				NOT = {
+					any_overlord_or_above = { is_player = yes }
+				}
+			}
+			if = {
+				limit = { NOT = { has_modifier = ai_budget_buff } }
+				add_modifier = { name = ai_budget_buff }
+			}
+		}
+		else_if = {
+			limit = { has_modifier = ai_budget_buff }
+			remove_modifier = ai_budget_buff
+		}
+	}
+}
+
+tyr_am_play_started = {
+	effect = {
+		if = {
+			limit = {
+				has_global_variable = tyr_am_active
+				global_var:tyr_am_phase = 1
+				scope:initiator ?= {
+					tyr_am_main_power = yes
+				}
+				scope:target ?= {
+					tyr_am_present = yes
+				}
+				OR = {
+					is_diplomatic_play_type = dp_conquer_state
+					is_diplomatic_play_type = dp_return_state
+					is_diplomatic_play_type = dp_make_protectorate
+					is_diplomatic_play_type = dp_annex_subject
+					is_diplomatic_play_type = dp_reduce_autonomy
+				}
+			}
+			scope:initiator = {
+				tyr_am_penalize_aggression = yes
+			}
+		}
+	}
+}
+
+tyr_am_war_started = {
+	effect = {
+		if = {
+			limit = {
+				has_global_variable = tyr_am_active
+			}
+			tyr_am_check_wars = yes
+		}
+	}
+}
+
+tyrone_update_military_tech_imbalance = {
+	effect = {
+		tyrone_refresh_military_tech_imbalance = yes
+	}
+}
+
+tyr_construction_buffs_rank_changed = {
+ effect = { tyr_reconcile_rank_construction_buffs = yes }
+}
+
+tyrone_starting_non_aggression_pacts = {
+	effect = {
+		if = {
+			limit = {
+				game_date >= 1836.1.1
+				game_date < 1837.1.1
+			}
+
+			if = {
+				limit = {
+					c:PER ?= { is_ai = yes }
+				}
+				create_treaty = {
+					first_country = c:PER
+					second_country = c:KAB
+					is_draft = no
+					binding_period = { years = 4 }
+					articles_to_create = {
+						{ article = non_aggression_pact }
+					}
+				}
+				create_treaty = {
+					first_country = c:PER
+					second_country = c:KAN
+					is_draft = no
+					binding_period = { years = 4 }
+					articles_to_create = {
+						{ article = non_aggression_pact }
+					}
+				}
+				create_treaty = {
+					first_country = c:PER
+					second_country = c:HER
+					is_draft = no
+					binding_period = { years = 4 }
+					articles_to_create = {
+						{ article = non_aggression_pact }
+					}
+				}
+			}
+
+			if = {
+				limit = {
+					c:FRA ?= { is_ai = yes }
+					c:PRU ?= { is_ai = yes }
+				}
+				create_treaty = {
+					first_country = c:FRA
+					second_country = c:PRU
+					is_draft = no
+					binding_period = { years = 4 }
+					articles_to_create = {
+						{ article = non_aggression_pact }
+					}
+				}
+			}
+		}
+	}
+}
+
+tyr_lag_on_game_start = {
+    effect = {
+        every_country = { tyr_lag_refresh_country_effect = yes }
+    }
+}
+
+tyr_lag_on_monthly_country = { effect = { tyr_lag_refresh_country_effect = yes } }
+
+tyr_lag_on_yearly_country = { effect = { tyr_lag_yearly_country_effect = yes } }
+
+tyr_lag_on_state_owner_change = { effect = { tyr_lag_apply_state_effect = yes } }
+
+tyr_lag_on_monthly_state = { effect = { tyr_lag_refresh_state_effect = yes } }
+
+tyr_lag_on_release = { effect = { scope:target ?= { tyr_lag_refresh_country_effect = yes } } }
+
+tyr_lag_on_market_merge = {
+    effect = {
+        every_scope_country = { tyr_lag_refresh_country_effect = yes }
+        scope:market ?= { every_scope_country = { tyr_lag_refresh_country_effect = yes } }
+    }
+}
+
+tyr_lag_on_market_created = { effect = { every_scope_country = { tyr_lag_refresh_country_effect = yes } } }
