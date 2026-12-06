@@ -104,3 +104,38 @@ tyr_lap_policy_process_requests = {
  tyr_lap_policy_dispatch = { MISSION = chinese_infrastructure REQUIREMENTS = tyr_lap_dev_chinese_infrastructure_requirements FRACTION = 0.05 RECURRING = yes EVENT = tyr_lap_dev.41 ACTION = tyr_lap_dev_start_mission }
  tyr_lap_policy_dispatch = { MISSION = chinese_industry REQUIREMENTS = tyr_lap_dev_chinese_industry_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.42 ACTION = tyr_lap_dev_start_mission }
 }
+
+# Patron scope. Reuse normal dispatch when a changed policy can unblock a request.
+# This only visits the patron's bloc on an explicit policy edit.
+tyr_lap_policy_retry_bloc = {
+ save_temporary_scope_as = tyr_lap_policy_retry_patron
+ power_bloc ?= {
+  every_power_bloc_member = {
+   limit = {
+    has_variable = tyr_lap_dev_tracked
+    tyr_lap_policy_member = { PATRON = scope:tyr_lap_policy_retry_patron }
+   }
+   tyr_lap_policy_process_requests = yes
+  }
+ }
+}
+
+# Recipient scope. Only the human confirmation option calls this path.
+tyr_lap_policy_commit_override = {
+ if = {
+  limit = { tyr_lap_dev_can_override = { MISSION = $MISSION$ REQUIREMENTS = $REQUIREMENTS$ FRACTION = $FRACTION$ } }
+  tyr_lap_policy_commit = { MISSION = $MISSION$ REQUIREMENTS = $REQUIREMENTS$ FRACTION = $FRACTION$ RECURRING = no ACTION = tyr_lap_dev_start_mission }
+ }
+}
+
+# Patron scope. Open the original approval event with the revision captured
+# by the management row. The confirmation option rechecks the same revision.
+tyr_lap_policy_open_override = {
+ save_temporary_scope_as = tyr_lap_policy_patron
+ if = {
+  limit = { scope:tyr_lap_policy_target ?= { tyr_lap_dev_can_override = { MISSION = $MISSION$ REQUIREMENTS = $REQUIREMENTS$ FRACTION = $FRACTION$ } } }
+  scope:tyr_lap_policy_target = { save_scope_as = tyr_lap_dev_requester }
+  save_scope_value_as = { name = tyr_lap_dev_request_revision value = scope:tyr_lap_dev_request_revision }
+  trigger_event = { id = $EVENT$ popup = yes }
+ }
+}
