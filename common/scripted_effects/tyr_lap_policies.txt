@@ -1,0 +1,111 @@
+# Resolve mission, recipient, then global values. Missing values are inherited;
+# 0 is manual, 1 is automatic, and 2 is reject / never renew.
+tyr_lap_policy_resolve = {
+ save_temporary_scope_value_as = {
+  name = tyr_lap_policy_result
+  value = {
+   value = 0
+   if = {
+    limit = { var:tyr_lap_policy_owner ?= scope:tyr_lap_policy_patron has_variable = tyr_lap_policy_$KIND$_$MISSION$ }
+    value = var:tyr_lap_policy_$KIND$_$MISSION$
+   }
+   else_if = {
+    limit = { var:tyr_lap_policy_owner ?= scope:tyr_lap_policy_patron has_variable = tyr_lap_policy_$KIND$_recipient }
+    value = var:tyr_lap_policy_$KIND$_recipient
+   }
+   else_if = {
+    limit = { scope:tyr_lap_policy_patron = { has_variable = tyr_lap_policy_$KIND$_global } }
+    value = scope:tyr_lap_policy_patron.var:tyr_lap_policy_$KIND$_global
+   }
+  }
+ }
+}
+
+tyr_lap_policy_dispatch = {
+ if = {
+  limit = { var:tyr_lap_dev_pending_$MISSION$ ?= { is_player = yes } }
+  var:tyr_lap_dev_pending_$MISSION$ = { save_temporary_scope_as = tyr_lap_policy_patron }
+  tyr_lap_policy_resolve = { KIND = approval MISSION = $MISSION$ }
+  if = {
+   limit = { scope:tyr_lap_policy_result = 2 }
+   tyr_lap_policy_reject = { MISSION = $MISSION$ }
+  }
+  else_if = {
+   limit = { scope:tyr_lap_policy_result = 1 }
+   save_temporary_scope_value_as = { name = tyr_lap_dev_request_revision value = var:tyr_lap_dev_revision_$MISSION$ }
+   tyr_lap_policy_commit = { MISSION = $MISSION$ REQUIREMENTS = $REQUIREMENTS$ FRACTION = $FRACTION$ RECURRING = $RECURRING$ ACTION = $ACTION$ }
+  }
+  else = { tyr_lap_dev_deliver_request = { MISSION = $MISSION$ EVENT = $EVENT$ } }
+ }
+}
+
+tyr_lap_policy_commit = {
+ if = {
+  limit = { tyr_lap_dev_can_approve = { MISSION = $MISSION$ REQUIREMENTS = $REQUIREMENTS$ FRACTION = $FRACTION$ RECURRING = $RECURRING$ } }
+  $ACTION$ = { MISSION = $MISSION$ FRACTION = $FRACTION$ }
+ }
+}
+
+tyr_lap_policy_reject = {
+ remove_variable = tyr_lap_dev_pending_$MISSION$
+ if = {
+  limit = { NOT = { has_variable = tyr_lap_dev_pending_railway } has_variable = tyr_lap_dev_rail_target }
+  remove_variable = tyr_lap_dev_rail_target
+ }
+ if = { limit = { is_player = yes } trigger_event = { id = tyr_lap_dev.2 popup = yes } }
+}
+
+# Called only after the native timed modifier expires and the old cost is released.
+tyr_lap_policy_renew = {
+ if = {
+  limit = {
+   scope:tyr_lap_policy_patron ?= { is_player = yes tyr_lap_foreign_rank = yes }
+   tyr_lap_policy_member = { PATRON = scope:tyr_lap_policy_patron }
+  }
+  tyr_lap_policy_resolve = { KIND = renewal MISSION = $MISSION$ }
+  if = {
+   limit = { scope:tyr_lap_policy_result = 1 $REQUIREMENTS$ = yes }
+   if = {
+    limit = { tyr_lap_policy_budget = { RECURRING = yes FRACTION = $FRACTION$ } }
+    tyr_lap_dev_start_mission = { MISSION = $MISSION$ FRACTION = $FRACTION$ }
+   }
+  }
+ }
+}
+
+
+tyr_lap_policy_process_requests = {
+ tyr_lap_policy_dispatch = { MISSION = technical_military REQUIREMENTS = tyr_lap_dev_technical_military_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.10 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = technical_production REQUIREMENTS = tyr_lap_dev_technical_production_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.11 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = technical_society REQUIREMENTS = tyr_lap_dev_technical_society_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.12 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = legal REQUIREMENTS = tyr_lap_dev_legal_requirements FRACTION = 0.01 RECURRING = yes EVENT = tyr_lap_dev.13 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = immigration REQUIREMENTS = tyr_lap_dev_immigration_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.14 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = financial REQUIREMENTS = tyr_lap_dev_financial_requirements FRACTION = 0.01 RECURRING = yes EVENT = tyr_lap_dev.15 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = construction REQUIREMENTS = tyr_lap_dev_construction_requirements FRACTION = 0.05 RECURRING = yes EVENT = tyr_lap_dev.16 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = infrastructure REQUIREMENTS = tyr_lap_dev_infrastructure_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.17 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = railway REQUIREMENTS = tyr_lap_dev_railway_requirements FRACTION = 0 RECURRING = no EVENT = tyr_lap_dev.18 ACTION = tyr_lap_dev_build_railway }
+ tyr_lap_policy_dispatch = { MISSION = military REQUIREMENTS = tyr_lap_dev_military_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.19 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = agriculture REQUIREMENTS = tyr_lap_dev_agriculture_requirements FRACTION = 0.01 RECURRING = yes EVENT = tyr_lap_dev.20 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = british_resource REQUIREMENTS = tyr_lap_dev_british_resource_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.21 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = british_maritime REQUIREMENTS = tyr_lap_dev_british_maritime_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.22 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = french_industrial REQUIREMENTS = tyr_lap_dev_french_industrial_requirements FRACTION = 0.05 RECURRING = yes EVENT = tyr_lap_dev.23 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = french_science REQUIREMENTS = tyr_lap_dev_french_science_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.24 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = russian_agrarian REQUIREMENTS = tyr_lap_dev_russian_agrarian_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.25 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = russian_settlement REQUIREMENTS = tyr_lap_dev_russian_settlement_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.26 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = austrian_education REQUIREMENTS = tyr_lap_dev_austrian_education_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.27 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = austrian_reform REQUIREMENTS = tyr_lap_dev_austrian_reform_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.28 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = ottoman_plantations REQUIREMENTS = tyr_lap_dev_ottoman_plantations_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.29 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = ottoman_exports REQUIREMENTS = tyr_lap_dev_ottoman_exports_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.30 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = spanish_resettlement REQUIREMENTS = tyr_lap_dev_spanish_resettlement_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.31 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = spanish_institutions REQUIREMENTS = tyr_lap_dev_spanish_institutions_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.32 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = german_industrial REQUIREMENTS = tyr_lap_dev_german_industrial_requirements FRACTION = 0.05 RECURRING = yes EVENT = tyr_lap_dev.33 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = german_military REQUIREMENTS = tyr_lap_dev_german_military_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.34 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = italian_settlement REQUIREMENTS = tyr_lap_dev_italian_settlement_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.35 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = italian_consumer REQUIREMENTS = tyr_lap_dev_italian_consumer_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.36 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = japanese_military REQUIREMENTS = tyr_lap_dev_japanese_military_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.37 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = japanese_naval REQUIREMENTS = tyr_lap_dev_japanese_naval_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.38 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = american_commercial REQUIREMENTS = tyr_lap_dev_american_commercial_requirements FRACTION = 0.05 RECURRING = yes EVENT = tyr_lap_dev.39 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = american_financial REQUIREMENTS = tyr_lap_dev_american_financial_requirements FRACTION = 0.01 RECURRING = yes EVENT = tyr_lap_dev.40 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = chinese_infrastructure REQUIREMENTS = tyr_lap_dev_chinese_infrastructure_requirements FRACTION = 0.05 RECURRING = yes EVENT = tyr_lap_dev.41 ACTION = tyr_lap_dev_start_mission }
+ tyr_lap_policy_dispatch = { MISSION = chinese_industry REQUIREMENTS = tyr_lap_dev_chinese_industry_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.42 ACTION = tyr_lap_dev_start_mission }
+}

@@ -1,0 +1,56 @@
+# Recipient scope. Policies belong to the current patron and do not travel to competitors.
+tyr_lap_policy_member = {
+ tyr_lap_dev_recipient = yes
+ power_bloc ?= { power_bloc_leader = $PATRON$ }
+}
+
+tyr_lap_policy_budget = {
+ trigger_if = {
+  limit = { always = $RECURRING$ }
+  custom_tooltip = {
+   text = tyr_lap_policy_total_limit_tt
+   hidden_trigger = {
+    OR = {
+     NOT = { scope:tyr_lap_policy_patron = { has_variable = tyr_lap_policy_total_cap var:tyr_lap_policy_total_cap >= 0 } }
+     scope:tyr_lap_policy_patron.tyr_lap_policy_current_total <= {
+      value = scope:tyr_lap_policy_patron.tyr_lap_policy_total_limit
+      subtract = { value = scope:tyr_lap_policy_patron.tyr_lap_policy_income multiply = $FRACTION$ }
+     }
+    }
+   }
+  }
+  custom_tooltip = {
+   text = tyr_lap_policy_member_limit_tt
+   hidden_trigger = {
+    OR = {
+     tyr_lap_policy_recipient_percent < 0
+     tyr_lap_policy_recipient_spend <= {
+      value = tyr_lap_policy_recipient_limit
+      subtract = { value = scope:tyr_lap_policy_patron.tyr_lap_policy_income multiply = $FRACTION$ }
+     }
+    }
+   }
+  }
+ }
+}
+
+
+tyr_lap_policy_renewal_permitted = {
+ custom_tooltip = {
+  text = tyr_lap_policy_renewal_allowed_tt
+  hidden_trigger = {
+   trigger_if = {
+    limit = { var:tyr_lap_policy_completed_$MISSION$ ?= scope:tyr_lap_policy_patron }
+    trigger_if = {
+     limit = { var:tyr_lap_policy_owner ?= scope:tyr_lap_policy_patron has_variable = tyr_lap_policy_renewal_$MISSION$ }
+     NOT = { var:tyr_lap_policy_renewal_$MISSION$ ?= 2 }
+    }
+    trigger_else_if = {
+     limit = { var:tyr_lap_policy_owner ?= scope:tyr_lap_policy_patron has_variable = tyr_lap_policy_renewal_recipient }
+     NOT = { var:tyr_lap_policy_renewal_recipient ?= 2 }
+    }
+    trigger_else = { scope:tyr_lap_policy_patron = { NOT = { var:tyr_lap_policy_renewal_global ?= 2 } } }
+   }
+  }
+ }
+}
