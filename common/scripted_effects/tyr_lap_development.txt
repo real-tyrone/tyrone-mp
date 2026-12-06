@@ -1,4 +1,4 @@
-# Recipient scope. Requests carry a revision so stale event windows cannot
+﻿# Recipient scope. Requests carry a revision so stale event windows cannot
 # accept or reject a later request of the same type.
 tyr_lap_dev_send_request = {
  if = {
@@ -57,7 +57,16 @@ tyr_lap_dev_start_mission = {
  if = { limit = { is_player = yes } trigger_event = { id = tyr_lap_dev.1 popup = yes } }
 }
 
+# Match the shared parameterized approval dispatcher in all request paths.
 tyr_lap_dev_build_railway = {
+ if = {
+  limit = { tyr_lap_dev_can_approve = { MISSION = $MISSION$ REQUIREMENTS = tyr_lap_dev_railway_requirements FRACTION = $FRACTION$ RECURRING = no } }
+  tyr_lap_dev_build_railway_impl = yes
+ }
+}
+
+# Recipient scope; retain the existing railway transaction and payment guards.
+tyr_lap_dev_build_railway_impl = {
  save_temporary_scope_value_as = { name = tyr_lap_policy_rail_cost value = scope:tyr_lap_policy_patron.tyr_lap_dev_rail_price }
  remove_variable = tyr_lap_dev_pending_railway
  var:tyr_lap_dev_rail_target = {
@@ -115,6 +124,11 @@ tyr_lap_dev_accumulate = {
   }
   set_variable = tyr_lap_dev_keep_tracking
   var:tyr_lap_dev_sponsor_$MISSION$ = {
+   if = {
+    limit = { NOT = { has_variable = tyr_lap_dev_recount } }
+    set_variable = { name = tyr_lap_dev_recount value = 0 }
+    add_to_global_variable_list = { name = tyr_lap_dev_monthly_payers target = this }
+   }
    change_variable = { name = tyr_lap_dev_recount add = prev.var:tyr_lap_dev_cost_$MISSION$ }
   }
   if = {

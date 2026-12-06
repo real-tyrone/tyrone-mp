@@ -1,4 +1,4 @@
-# Rootless, with scope:journal_entry supplied by the shared entry.
+﻿# Rootless, with scope:journal_entry supplied by the shared entry.
 tyr_lap_refresh = {
  # One-time save migration from the seven-region ledger.
  if = {
@@ -8,6 +8,9 @@ tyr_lap_refresh = {
  }
  set_global_variable = { name = tyr_lap_foreign_gdp value = 0 }
  clear_global_variable_list = tyr_lap_participants
+ clear_global_variable_list = tyr_lap_membership_candidates
+ clear_global_variable_list = tyr_lap_dev_monthly_recipients
+ clear_global_variable_list = tyr_lap_dev_monthly_payers
  set_global_variable = { name = tyr_lap_map_counter value = 0 }
  tyr_lap_reset_region = { REGION = overall }
  tyr_lap_reset_region = { REGION = gran_colombia }
@@ -84,17 +87,17 @@ tyr_lap_refresh = {
      AND = { tyr_lap_foreign_recipient_eligible = yes is_in_power_bloc = yes }
     }
    }
-   add_to_temporary_list = tyr_lap_membership_candidates
+   add_to_global_variable_list = { name = tyr_lap_membership_candidates target = this }
   }
 
   if = {
    limit = { OR = { has_variable = tyr_lap_dev_total has_modifier = tyr_lap_dev_expense tyr_lap_active_foreign_patron = yes } }
    set_variable = { name = tyr_lap_dev_recount value = 0 }
-   add_to_temporary_list = tyr_lap_dev_monthly_payers
+   add_to_global_variable_list = { name = tyr_lap_dev_monthly_payers target = this }
   }
   if = {
    limit = { has_variable = tyr_lap_dev_tracked }
-   add_to_temporary_list = tyr_lap_dev_monthly_recipients
+   add_to_global_variable_list = { name = tyr_lap_dev_monthly_recipients target = this }
   }
 
   # Journal involvement controls the outliner. Local observers are involved in the
@@ -168,18 +171,19 @@ tyr_lap_refresh = {
   tyr_lap_sync_influence_reward = yes
  }
  tyr_lap_dashboard_rankings = yes
- every_in_list = {
-  list = tyr_lap_membership_candidates
+ every_in_global_list = {
+  variable = tyr_lap_membership_candidates
   tyr_lap_sync_membership = yes
   tyr_lap_sync_british_dependence = yes
  }
- every_in_list = {
-  list = tyr_lap_dev_monthly_recipients
+ every_in_global_list = {
+  variable = tyr_lap_dev_monthly_recipients
   tyr_lap_dev_expire = yes
   tyr_lap_dev_reconcile_recipient = yes
  }
- every_in_list = {
-  list = tyr_lap_dev_monthly_payers
+ every_in_global_list = {
+  variable = tyr_lap_dev_monthly_payers
+  limit = { has_variable = tyr_lap_dev_recount }
   if = {
    limit = { OR = { has_variable = tyr_lap_dev_total var:tyr_lap_dev_recount > 0 has_modifier = tyr_lap_dev_expense } }
    set_variable = { name = tyr_lap_dev_total value = var:tyr_lap_dev_recount }
@@ -187,10 +191,13 @@ tyr_lap_refresh = {
   }
   remove_variable = tyr_lap_dev_recount
  }
- every_in_list = {
-  list = tyr_lap_dev_monthly_recipients
+ every_in_global_list = {
+  variable = tyr_lap_dev_monthly_recipients
   tyr_lap_policy_process_requests = yes
  }
+ clear_global_variable_list = tyr_lap_membership_candidates
+ clear_global_variable_list = tyr_lap_dev_monthly_recipients
+ clear_global_variable_list = tyr_lap_dev_monthly_payers
  set_global_variable = tyr_lap_five_region_cache
  set_global_variable = tyr_lap_cache_ready
 }
