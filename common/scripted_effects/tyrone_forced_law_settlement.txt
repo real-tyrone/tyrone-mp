@@ -1,0 +1,215 @@
+# Enforcer scope. Native regime change has already run. TARGET is the recipient.
+tyr_reconcile_regime_change_effect = {
+	save_temporary_scope_as = tyr_forced_law_source
+	$TARGET$ ?= {
+		tyr_reconcile_regime_variant_effect = { GROUP = governance_principles BASE = monarchy }
+		tyr_reconcile_regime_variant_effect = { GROUP = distribution_of_power BASE = autocracy }
+		tyr_reconcile_regime_variant_effect = { GROUP = distribution_of_power BASE = oligarchy }
+		tyr_reconcile_regime_variant_effect = { GROUP = distribution_of_power BASE = technocracy }
+		tyr_reconcile_regime_variant_effect = { GROUP = distribution_of_power BASE = wealth_voting }
+		tyr_reconcile_regime_variant_effect = { GROUP = citizenship BASE = subjecthood }
+		tyr_reconcile_regime_variant_effect = { GROUP = citizenship BASE = national_supremacy }
+		tyr_reconcile_regime_variant_effect = { GROUP = citizenship BASE = cultural_exclusion }
+		tyr_reconcile_regime_variant_effect = { GROUP = citizenship BASE = multicultural }
+		tyr_reconcile_regime_variant_effect = { GROUP = bureaucracy BASE = hereditary_bureaucrats }
+		tyr_reconcile_regime_variant_effect = { GROUP = bureaucracy BASE = appointed_bureaucrats }
+		tyr_reconcile_regime_variant_effect = { GROUP = bureaucracy BASE = elected_bureaucrats }
+		tyr_reconcile_regime_variant_effect = { GROUP = bureaucracy BASE = communal_administration }
+		tyr_reconcile_regime_variant_effect = { GROUP = bureaucracy BASE = military_bureaucrats }
+		tyr_reconcile_regime_variant_effect = { GROUP = internal_security BASE = secret_police }
+		tyr_settle_regime_church_law_effect = yes
+	}
+}
+
+# Recipient scope. Only reconcile a variant matching the enforcer's active law.
+# Use the recipient's law availability instead of checking the source's prerequisites.
+tyr_reconcile_regime_variant_effect = {
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_$BASE$
+			NOT = { has_law = law_type:law_$BASE$ }
+			has_law = scope:tyr_forced_law_source.active_law:lawgroup_$GROUP$.type
+			NOT = {
+				any_law = {
+					type = scope:tyr_forced_law_source.active_law:lawgroup_$GROUP$.type
+					law_is_available = yes
+				}
+			}
+		}
+		# Where Tyrone replaces the base policy, prefer the recipient's equivalent.
+		if = {
+			limit = { has_law_or_variant = law_type:law_subjecthood }
+			if = { limit = { is_india_tag_trigger = yes } activate_law = law_type:law_india_subjecthood }
+			else = { activate_law = law_type:law_subjecthood }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_national_supremacy }
+			if = { limit = { is_india_tag_trigger = yes } activate_law = law_type:law_india_national_supremacy }
+			else = { activate_law = law_type:law_national_supremacy }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_cultural_exclusion }
+			if = { limit = { is_india_tag_trigger = yes } activate_law = law_type:law_india_cultural_exclusion }
+			else_if = { limit = { tyr_monroe_usa = yes } activate_law = law_type:law_tyr_us_european_pluralism }
+			else = { activate_law = law_type:law_cultural_exclusion }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_multicultural }
+			if = { limit = { is_india_tag_trigger = yes } activate_law = law_type:law_india_multicultural }
+			else_if = { limit = { tyr_monroe_usa = yes } activate_law = law_type:law_tyr_us_cosmopolitanism }
+			else = { activate_law = law_type:law_multicultural }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_hereditary_bureaucrats }
+			if = { limit = { is_india_tag_trigger = yes } activate_law = law_type:law_chartered_hereditary_bureaucrats }
+			else_if = { limit = { tyrone_law_is_available = { LAW = law_chi_yinpriv } } activate_law = law_type:law_chi_yinpriv }
+			else_if = { limit = { tyrone_law_is_available = { LAW = law_chi_republic_corruption } } activate_law = law_type:law_chi_republic_corruption }
+			else_if = { limit = { tyrone_law_is_available = { LAW = law_crownland_diets } } activate_law = law_type:law_crownland_diets }
+			else = { activate_law = law_type:law_hereditary_bureaucrats }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_appointed_bureaucrats }
+			if = { limit = { is_india_tag_trigger = yes } activate_law = law_type:law_chartered_appointed_bureaucrats }
+			else_if = { limit = { is_china_tag_trigger = yes } activate_law = law_type:law_chi_purchaseof_office }
+			else = { activate_law = law_type:law_appointed_bureaucrats }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_elected_bureaucrats }
+			if = { limit = { is_india_tag_trigger = yes } activate_law = law_type:law_chartered_elected_bureaucrats }
+			else = { activate_law = law_type:law_elected_bureaucrats }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_communal_administration }
+			if = { limit = { is_india_tag_trigger = yes has_law_or_variant = law_type:law_council_republic } activate_law = law_type:law_india_communal_administration }
+			else_if = { limit = { is_china_tag_trigger = yes } activate_law = law_type:law_chi_cadres }
+			else = { activate_law = law_type:law_communal_administration }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_secret_police }
+			if = { limit = { tyrone_law_is_available = { LAW = law_okhrana } } activate_law = law_type:law_okhrana }
+			else = { activate_law = law_type:law_secret_police }
+		}
+		else = { activate_law = law_type:law_$BASE$ }
+	}
+}
+
+# Recipient scope. Keep vanilla's 50-point threshold. Atheist laws can convert
+# pops on activation and are outside an ordinary change of regime.
+tyr_settle_regime_church_law_effect = {
+	if = {
+		limit = {
+			scope:tyr_forced_law_source = { NOT = { has_law_or_variant = law_type:law_state_atheism } }
+			50 <= {
+				add = scope:tyr_forced_law_source.active_law:lawgroup_church_and_state.type.progressiveness
+				subtract = active_law:lawgroup_church_and_state.type.progressiveness
+				abs = yes
+			}
+		}
+		religion = { save_temporary_scope_as = tyr_regime_recipient_religion }
+		tyr_apply_forced_church_law_effect = yes
+		if = {
+			limit = { religion != scope:tyr_regime_recipient_religion }
+			set_state_religion = scope:tyr_regime_recipient_religion
+			state_religion_switch_effect = yes
+			recalculate_pop_ig_support = yes
+		}
+	}
+}
+
+# Recipient scope, with tyr_forced_law_source set to the enforcer. Use the
+# enforcer's exact law when available, otherwise use the matching law family.
+tyr_apply_forced_church_law_effect = {
+	if = {
+		limit = {
+			any_law = {
+				type = scope:tyr_forced_law_source.active_law:lawgroup_church_and_state.type
+				law_is_available = yes
+			}
+		}
+		activate_law = scope:tyr_forced_law_source.active_law:lawgroup_church_and_state.type
+	}
+	else_if = {
+		limit = { scope:tyr_forced_law_source = { has_law_or_variant = law_type:law_state_religion } }
+		tyr_apply_state_religion_law_effect = yes
+	}
+	else_if = {
+		limit = {
+			scope:tyr_forced_law_source = { has_law_or_variant = law_type:law_freedom_of_conscience }
+			tyrone_law_is_available = { LAW = law_freedom_of_conscience }
+		}
+		activate_law = law_type:law_freedom_of_conscience
+	}
+	else_if = {
+		limit = { scope:tyr_forced_law_source = { has_law_or_variant = law_type:law_total_separation } }
+		if = {
+			limit = { tyrone_law_is_available = { LAW = law_total_separation } }
+			activate_law = law_type:law_total_separation
+		}
+		else_if = {
+			limit = { tyrone_law_is_available = { LAW = law_india_colonial_religious_neutrality } }
+			activate_law = law_type:law_india_colonial_religious_neutrality
+		}
+	}
+}
+
+# Recipient scope, with the intended religion already set. Country-specific
+# State Religion laws take precedence when the recipient meets their conditions.
+tyr_apply_state_religion_law_effect = {
+	active_law:lawgroup_church_and_state = { save_temporary_scope_as = tyr_recipient_church_law }
+	if = {
+		limit = {
+			NAND = {
+				has_law_or_variant = law_type:law_state_religion
+				any_law = {
+					type = scope:tyr_recipient_church_law.type
+					law_is_available = yes
+				}
+			}
+		}
+		tyr_select_recipient_state_religion_law_effect = yes
+	}
+}
+
+# Recipient scope. This country needs a new State Religion law.
+tyr_select_recipient_state_religion_law_effect = {
+	if = {
+		limit = { tyrone_law_is_available = { LAW = law_tyr_heavenly_religion } }
+		activate_law = law_type:law_tyr_heavenly_religion
+	}
+	else_if = {
+		limit = { is_china_tag_trigger = yes }
+		activate_law = law_type:law_chi_confucius
+	}
+	else_if = {
+		limit = { tyrone_law_is_available = { LAW = law_millet_system } }
+		activate_law = law_type:law_millet_system
+	}
+	else_if = {
+		limit = { tyrone_law_is_available = { LAW = law_people_of_the_book } }
+		activate_law = law_type:law_people_of_the_book
+	}
+	else_if = {
+		limit = { tyrone_law_is_available = { LAW = law_caesaropapism } }
+		activate_law = law_type:law_caesaropapism
+	}
+	else_if = {
+		limit = { tyrone_law_is_available = { LAW = law_india_muslim_favored } }
+		activate_law = law_type:law_india_muslim_favored
+	}
+	else_if = {
+		limit = { NOT = { is_india_tag_trigger = yes } }
+		# The standard law hides itself while some variants are active.
+		activate_law = law_type:law_state_religion
+	}
+}
+
+# Recipient scope. Activating the law may restore the default religion when
+# leaving State Atheism. Finish with the enforcer's religion and refresh support.
+tyr_finish_forced_religion_effect = {
+	if = {
+		limit = { religion != scope:tyr_forced_law_source.religion }
+		set_state_religion = scope:tyr_forced_law_source.religion
+	}
+	state_religion_switch_effect = yes
+	recalculate_pop_ig_support = yes
+}
