@@ -1,0 +1,227 @@
+# Country scope (grantor). Used by both nationwide and specialized treaty drafts.
+tyr_investment_grant_possible = {
+	NOT = { has_global_variable = chi_legation_active chi_legation_chinese_government = yes }
+	$INVESTOR$ = {
+		NOT = {
+			AND = {
+				country_rank < rank_value:great_power
+				OR = {
+					country_has_primary_culture = cu:north_german
+					country_has_primary_culture = cu:south_german
+				}
+			}
+		}
+	}
+	NOR = {
+		AND = {
+			c:PRU ?= $GRANTER$
+			$INVESTOR$ = {
+				has_journal_entry = je_tyrone_prussian_german_question
+			}
+		}
+		AND = {
+			c:PRU ?= $INVESTOR$
+			has_journal_entry = je_tyrone_prussian_german_question
+		}
+	}
+	NOT = {
+		is_subject_of = $INVESTOR$
+	}
+	$INVESTOR$ = {
+		NOT = {
+			OR = {
+			has_modifier = gp_iron_construction_buff
+			has_modifier = mp_iron_construction_buff
+			has_modifier = gp_steel_construction_buff
+			has_modifier = mp_steel_construction_buff
+			}
+		}
+	}
+	trigger_if = {
+		limit = {
+			is_subject = yes
+			NOT = {
+				is_subject_of = $INVESTOR$
+			}
+		}
+		NOT = {
+			$INVESTOR$ = {
+				any_scope_treaty = {
+					binds = $GRANTER$.top_overlord
+					any_scope_article = {
+						has_type = foreign_investment_rights
+						source_country = $GRANTER$.top_overlord
+					}
+				}
+			}
+		}
+	}
+	trigger_if = {
+		limit = {
+			exists = power_bloc
+			exists = $INVESTOR$.power_bloc
+			power_bloc = $INVESTOR$.power_bloc
+			power_bloc ?= {
+				has_principle = principle:principle_foreign_investment_3
+			}
+		}
+		NOT = {
+			country_rank >= $INVESTOR$.country_rank
+		}
+	}
+}
+
+# Country scope (grantor). The active Legation System handles the Chinese realm.
+tyr_specialized_investment_open = {
+ custom_tooltip = {
+  text = tyr_specialized_investment_china_tt
+  NAND = {
+   has_global_variable = chi_legation_active
+   OR = {
+    chi_legation_chinese_government = yes
+    chi_legation_in_central_realm = yes
+    top_overlord ?= { chi_legation_chinese_government = yes }
+   }
+  }
+ }
+}
+
+# Building type scope. Shared with the existing Chinese industrial concession.
+tyr_specialized_investment_building = {
+ OR = {
+  this = bt:building_food_industry
+  this = bt:building_textile_mill
+  this = bt:building_furniture_manufactory
+  this = bt:building_glassworks
+  this = bt:building_tooling_workshop
+  this = bt:building_paper_mill
+  this = bt:building_chemical_plant
+  this = bt:building_explosives_factory
+  this = bt:building_synthetics_plant
+  this = bt:building_steel_mill
+  this = bt:building_motor_industry
+  this = bt:building_automotive_industry
+  this = bt:building_electrics_industry
+  this = bt:building_shipyard
+  this = bt:building_arms_industry
+  this = bt:building_artillery_foundry
+  this = bt:building_munition_plant
+  this = bt:building_rye_farm
+  this = bt:building_wheat_farm
+  this = bt:building_rice_farm
+  this = bt:building_maize_farm
+  this = bt:building_millet_farm
+  this = bt:building_livestock_ranch
+  this = bt:building_vineyard
+  this = bt:building_coffee_plantation
+  this = bt:building_cotton_plantation
+  this = bt:building_dye_plantation
+  this = bt:building_opium_plantation
+  this = bt:building_tea_plantation
+  this = bt:building_tobacco_plantation
+  this = bt:building_sugar_plantation
+  this = bt:building_banana_plantation
+  this = bt:building_silk_plantation
+  this = bt:building_coal_mine
+  this = bt:building_iron_mine
+  this = bt:building_lead_mine
+  this = bt:building_sulfur_mine
+  this = bt:building_gold_mine
+  this = bt:building_logging_camp
+  this = bt:building_rubber_plantation
+  this = bt:building_fishing_wharf
+  this = bt:building_whaling_station
+  this = bt:building_oil_rig
+  this = bt:building_art_academy
+  this = bt:building_power_plant
+  this = bt:building_port
+  this = bt:building_railway
+  this = bt:building_trade_center
+ }
+}
+
+# Directed article scope. Shared by both specialized grant types.
+tyr_specialized_investment_parties = {
+ scope:source_country = { tyr_specialized_investment_open = yes }
+ scope:target_country = {
+  NOT = {
+   AND = {
+    country_rank < rank_value:great_power
+    OR = {
+     country_has_primary_culture = cu:north_german
+     country_has_primary_culture = cu:south_german
+    }
+   }
+  }
+ }
+ custom_tooltip = {
+  text = DIPLOMATIC_PACT_REQUIREMENT_DIPLOMATIC_AUTONOMY
+  scope:source_country = { aggressive_diplomatic_plays_permitted = yes }
+  scope:target_country = { aggressive_diplomatic_plays_permitted = yes }
+ }
+}
+
+# Directed article scope. This runs as well as the native technology/visibility checks.
+tyr_specialized_investment_draft_allowed = {
+ tyr_specialized_investment_parties = yes
+ scope:source_country = {
+  tyr_investment_grant_possible = { GRANTER = scope:source_country INVESTOR = scope:target_country }
+  is_revolutionary = no
+ }
+ scope:target_country = {
+  is_revolutionary = no
+  has_strategic_region_interest_tier = {
+   strategic_region = scope:source_country.capital.region
+   value >= interest_tier_effect_can_sign_foreign_investment_rights_min_tier
+  }
+ }
+}
+
+# Directed article scope with a selected input. Native usage_limit covers duplicates
+# in one draft; this check covers other treaties and permits an amendment in place.
+tyr_specialized_investment_unique = {
+ custom_tooltip = {
+  text = DUPLICATE_ARTICLE_SAME_INPUTS_TREATY
+  NOT = {
+   scope:source_country = {
+    any_scope_treaty = {
+     binds = scope:target_country
+     tyr_treaty_is_unrelated_to_draft = yes
+     any_scope_article = {
+      has_type = $ARTICLE$
+      source_country = scope:source_country
+      target_country = scope:target_country
+      $INPUT$ = scope:article.$INPUT$
+     }
+    }
+   }
+  }
+ }
+}
+
+# State scope. The Chinese construction guard uses this only outside the active
+# Legation System. The native construction path still checks access and laws.
+tyr_specialized_investment_at_state = {
+ save_temporary_scope_as = tyr_specialized_investment_state
+ owner = { save_temporary_scope_as = tyr_specialized_investment_owner }
+ scope:investor_country = {
+  any_scope_treaty = {
+   binds = scope:tyr_specialized_investment_owner
+   any_scope_article = {
+    trigger_if = {
+     limit = {
+      OR = { has_type = tyr_building_investment_rights has_type = tyr_regional_investment_rights }
+     }
+     source_country = scope:tyr_specialized_investment_owner
+     target_country = scope:investor_country
+     trigger_if = {
+      limit = { has_type = tyr_building_investment_rights }
+      input_building_type = $BUILDING_TYPE$
+     }
+     trigger_else = { input_state = scope:tyr_specialized_investment_state }
+    }
+    trigger_else = { always = no }
+   }
+  }
+ }
+}
