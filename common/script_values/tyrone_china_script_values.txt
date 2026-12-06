@@ -1,0 +1,956 @@
+﻿# Court scope. The default of one applies on existing saves as well.
+chi_adm_annexation_limit = {
+ value = 1
+ if = { limit = { has_variable = chi_adm_annexation_limit } value = var:chi_adm_annexation_limit }
+}
+
+chi_adm_annexation_occupied = {
+ value = 0
+ if = { limit = { has_variable = chi_adm_negotiated_integration_count } add = var:chi_adm_negotiated_integration_count }
+ if = { limit = { has_variable = chi_adm_annexation_proposals } add = var:chi_adm_annexation_proposals }
+}
+
+# Divide the additional additive production penalty by the current production multiplier
+# to express it in the same units as relative_authority / relative_bureaucracy.
+# Reserve same-day starts as well, in case the journal modifier has not refreshed yet.
+chi_adm_annexation_start_penalty = {
+ value = 1
+ if = { limit = { has_variable = chi_adm_annexation_recent_starts } add = var:chi_adm_annexation_recent_starts }
+ multiply = 0.10
+}
+
+chi_adm_annexation_proposal_penalty = {
+ value = 0
+ if = { limit = { has_variable = chi_adm_annexation_proposals } value = var:chi_adm_annexation_proposals }
+ multiply = 0.10
+ add = chi_adm_annexation_start_penalty
+}
+
+chi_adm_annexation_start_authority_share = {
+ value = chi_adm_annexation_start_penalty
+ divide = { value = 1 add = modifier:country_authority_mult min = 0.001 }
+}
+
+chi_adm_annexation_start_bureaucracy_share = {
+ value = chi_adm_annexation_start_penalty
+ divide = { value = 1 add = modifier:country_bureaucracy_mult min = 0.001 }
+}
+
+chi_adm_annexation_proposal_authority_share = {
+ value = chi_adm_annexation_proposal_penalty
+ divide = { value = 1 add = modifier:country_authority_mult min = 0.001 }
+}
+
+chi_adm_annexation_proposal_bureaucracy_share = {
+ value = chi_adm_annexation_proposal_penalty
+ divide = { value = 1 add = modifier:country_bureaucracy_mult min = 0.001 }
+}
+
+chi_adm_concession_honors_authority = {
+ value = 0
+ if = {
+  limit = { NOT = { has_modifier = chi_adm_negotiated_integration_honors_patronage } }
+  value = 50
+  multiply = { value = 1 add = modifier:country_authority_mult min = 1 }
+ }
+}
+
+chi_adm_annexation_authority_with_honors = {
+ value = authority
+ divide = { value = relative_authority min = 0.001 }
+ multiply = chi_adm_annexation_start_authority_share
+ add = chi_adm_concession_honors_authority
+}
+
+# Province scope. The pact engine bases these transfers on the recipient's tax
+# income. Use the full new rate even when it replaces a smaller existing pact.
+chi_adm_concession_support_weekly = {
+ value = var:chi_adm_negotiated_integration_subsidy
+ multiply = 0.10
+ multiply = { value = tax_income min = 0 }
+}
+
+chi_adm_concession_fiscal_weekly = {
+ value = var:chi_adm_negotiated_integration_protection
+ multiply = 0.05
+ multiply = { value = tax_income min = 0 }
+}
+
+chi_adm_concession_projected_weekly = {
+ value = chi_adm_concession_support_weekly
+ if = { limit = { has_variable = chi_adm_centralization_case } add = chi_adm_concession_fiscal_weekly }
+ if = {
+  limit = { var:chi_adm_negotiated_integration_response ?= 3 }
+  if = {
+   limit = { has_variable = chi_adm_negotiated_integration_requested_subsidy }
+   add = { value = tax_income min = 0 multiply = 0.10 }
+  }
+  if = {
+   limit = { has_variable = chi_adm_centralization_case has_variable = chi_adm_negotiated_integration_requested_protection }
+   add = { value = tax_income min = 0 multiply = 0.05 }
+  }
+ }
+ var:chi_adm_imperial_court = {
+  if = {
+   limit = { has_variable = chi_adm_concession_recent_outlay }
+   add = var:chi_adm_concession_recent_outlay
+  }
+ }
+}
+
+# All foundation tuning lives here. No changes to the existing 30% pact.
+chi_adm_civil_loyalty_start = 70
+
+chi_adm_civil_autonomy_start = 25
+
+chi_adm_civil_corruption_start = 25
+
+chi_adm_frontier_loyalty_start = 65
+
+chi_adm_frontier_autonomy_start = 45
+
+chi_adm_frontier_corruption_start = 30
+
+chi_adm_value_min = 0
+
+chi_adm_value_max = 100
+
+chi_adm_action_step = 5
+
+chi_adm_action_loss = -5
+
+chi_adm_tier_1_end = 20
+
+chi_adm_tier_2_end = 40
+
+chi_adm_tier_3_end = 60
+
+chi_adm_tier_4_end = 80
+
+# UI-only percentage; relative_bureaucracy is a ratio, e.g. 0.05 = 5%.
+chi_adm_bureaucracy_surplus_display = { value = relative_bureaucracy multiply = 100 }
+
+chi_adm_corruption_tax_capacity_scale = { value = 1 subtract = { value = var:chi_adm_corruption multiply = 0.02 } min = -1 max = 1 }
+
+chi_adm_corruption_tax_capacity_percent = { value = chi_adm_corruption_tax_capacity_scale multiply = 25 }
+
+# Native JE country modifiers, additive to one another, multiplying the pact base.
+chi_adm_loyalty_remittance_scale = { value = var:chi_adm_loyalty multiply = 0.02 subtract = 1 min = -1 max = 1 }
+
+chi_adm_autonomy_remittance_scale = { value = 1 subtract = { value = var:chi_adm_autonomy multiply = 0.02 } min = -1 max = 1 }
+
+# Court scope. Use existing reservation accounting and the native additive 10%
+# penalty per preparation. Pending final seals do not enter the active count.
+chi_adm_ai_authority_requirement = {
+    value = chi_adm_annexation_proposal_authority_share
+    add = chi_adm_annexation_start_authority_share
+    add = 0.02
+}
+
+chi_adm_ai_bureaucracy_requirement = {
+    value = chi_adm_annexation_proposal_bureaucracy_share
+    add = chi_adm_annexation_start_bureaucracy_share
+    add = 0.02
+}
+
+# Province scope. Cohesion and willingness are stronger signals than current
+# economic size. Favor taxable production while discounting the costs of
+# absorbing a large population and losing productive autonomous contributors.
+chi_adm_ai_integration_score = {
+	value = 30
+	if = { limit = { is_adjacent_to_country = var:chi_adm_imperial_court } add = 45 }
+	if = {
+		limit = {
+			NOT = { chi_adm_frontier = yes }
+			NOT = { c:MCH ?= this }
+		}
+		add = 25
+	}
+	add = { value = var:chi_adm_loyalty divide = 5 }
+	subtract = { value = var:chi_adm_autonomy divide = 2 }
+	subtract = { value = var:chi_adm_corruption divide = 5 }
+	add = { value = tax_income divide = 3000 min = 0 max = 20 }
+	subtract = { value = total_population divide = 3000000 max = 18 }
+	add = { value = army_power_projection divide = 1000 max = 14 }
+	if = {
+		limit = { net_fixed_income > 0 }
+		subtract = { value = tax_income divide = 6000 min = 0 max = 10 }
+	}
+	if = {
+		limit = {
+			var:chi_adm_imperial_court ?= {
+				net_fixed_income < { value = prev.tax_income multiply = 0.40 }
+			}
+		}
+		subtract = {
+			value = tax_income
+			if = {
+				limit = { is_subject_type = subject_type_qing_frontier_administration }
+				multiply = 0.15
+			}
+			else = { multiply = 0.20 }
+			divide = 1500
+			min = 0
+			max = 18
+		}
+	}
+}
+
+chi_adm_ai_centralization_score = {
+	value = var:chi_adm_autonomy
+	add = { value = var:chi_adm_loyalty divide = 4 }
+	if = { limit = { is_adjacent_to_country = var:chi_adm_imperial_court } add = 18 }
+}
+
+# Court scope. Stage 1, 2 and 10 are offered or delayed terms, not live pacts.
+chi_adm_ai_open_transfer_commitments = {
+	value = 0
+	every_direct_subject = {
+		limit = {
+			chi_adm_negotiated_integration_valid = yes
+			OR = {
+				var:chi_adm_negotiated_integration_stage ?= 1
+				var:chi_adm_negotiated_integration_stage ?= 2
+				var:chi_adm_negotiated_integration_stage ?= 10
+			}
+		}
+		add = chi_adm_concession_support_weekly
+		if = {
+			limit = { has_variable = chi_adm_centralization_case }
+			add = chi_adm_concession_fiscal_weekly
+		}
+	}
+}
+
+# Numeric law IDs are a persistent whitelist, not saved transient law scopes.
+chi_adm_imperial_law_response_months = 12
+
+chi_adm_imperial_law_exemption_months = 24
+
+chi_adm_imperial_law_support_months = 12
+
+chi_adm_imperial_law_repeat_days = 365
+
+chi_adm_imperial_law_loyalty_reward = 3
+
+chi_adm_imperial_law_autonomy_reward = -2
+
+chi_adm_imperial_law_delay_loss = -3
+
+chi_adm_imperial_law_refusal_loss = -15
+
+chi_adm_imperial_law_refusal_autonomy = 5
+
+chi_adm_imperial_law_immediate_loyalty = 80
+
+chi_adm_imperial_law_immediate_autonomy = 20
+
+chi_adm_imperial_law_immediate_corruption = 40
+
+chi_adm_imperial_law_ai_comply = {
+ value = 20
+ add = { value = var:chi_adm_loyalty multiply = 0.5 }
+ subtract = { value = var:chi_adm_autonomy multiply = 0.25 }
+ subtract = { value = var:chi_adm_corruption multiply = 0.2 }
+ if = { limit = { relative_bureaucracy < 0 } multiply = 0.5 }
+ if = { limit = { is_at_war = yes } multiply = 0.5 }
+ if = { limit = { chi_adm_imperial_law_government_support = yes } add = 25 }
+ if = { limit = { "relations(var:chi_adm_imperial_court)" >= 20 } add = 10 }
+ if = { limit = { var:chi_adm_imperial_court = { has_journal_entry = je_mandate_of_heaven je:je_mandate_of_heaven = { "scripted_bar_progress(chi_centralisation_progress_bar)" >= 6 } } } add = 15 }
+ min = 1
+}
+
+chi_adm_imperial_law_ai_negotiate = {
+ value = 5
+ add = { value = var:chi_adm_autonomy multiply = 0.3 }
+ add = { value = var:chi_adm_corruption multiply = 0.2 }
+ if = { limit = { is_at_war = yes } add = 20 }
+ if = { limit = { relative_bureaucracy < 0 } add = 20 }
+ if = { limit = { var:chi_adm_loyalty >= 60 } add = 10 }
+}
+
+chi_adm_imperial_law_ai_refuse = {
+ value = 2
+ if = { limit = { var:chi_adm_loyalty < 40 } add = 30 }
+ if = { limit = { var:chi_adm_autonomy >= 60 } add = 15 }
+ if = { limit = { chi_adm_imperial_law_government_support = no } add = 10 }
+}
+
+chi_adm_imperial_law_ai_queue = 1000
+
+chi_adm_imperial_law_ai_immediate = { value = chi_adm_imperial_law_ai_comply multiply = 0.1 }
+
+chi_adm_imperial_law_ai_delay = { value = chi_adm_imperial_law_ai_negotiate multiply = 0.25 }
+
+chi_adm_law_register_count_implementing = { value = 0 every_direct_subject = { limit = { chi_adm_imperial_law_civil = yes var:chi_adm_imperial_law_status ?= 3 NOT = { has_variable = chi_adm_imperial_law_implementation_paused } } add = 1 } }
+
+chi_adm_law_register_count_awaiting = { value = 0 every_direct_subject = { limit = { chi_adm_imperial_law_civil = yes has_variable = chi_adm_imperial_law_active var:chi_adm_imperial_law_status ?= 1 } add = 1 } }
+
+chi_adm_law_register_count_refused = { value = 0 every_direct_subject = { limit = { chi_adm_imperial_law_civil = yes var:chi_adm_imperial_law_status ?= 7 } add = 1 } }
+
+chi_adm_law_register_implementation_progress = { value = 12 subtract = var:chi_adm_imperial_law_months_left min = 0 max = 12 }
+
+chi_adm_negotiated_integration_required = { value = 6 if = { limit = { OR = { var:chi_adm_negotiated_integration_stage ?= 5 var:chi_adm_negotiated_integration_stage ?= 6 } } value = var:chi_adm_negotiated_integration_elapsed } else = { var:chi_adm_imperial_court = { add = { value = var:chi_adm_negotiated_integration_count subtract = 1 min = 0 multiply = 3 } } } }
+
+chi_adm_negotiated_integration_census_end = { value = chi_adm_negotiated_integration_required divide = 2 }
+
+chi_adm_negotiated_integration_progress = { value = var:chi_adm_negotiated_integration_elapsed divide = chi_adm_negotiated_integration_required multiply = 100 min = 0 max = 100 }
+
+chi_adm_negotiated_integration_cost_scale = { value = var:chi_adm_negotiated_integration_count min = 0 }
+
+chi_adm_negotiated_integration_tax_scale = { value = var:chi_adm_negotiated_integration_tax_left divide = var:chi_adm_negotiated_integration_tax_total multiply = var:chi_adm_negotiated_integration_tax_strength min = 0 max = 2 }
+
+chi_adm_provincial_development_imperial_power = {
+    value = 0
+    var:chi_adm_imperial_court = {
+        add = army_power_projection
+        every_subject_or_below = { add = army_power_projection }
+    }
+}
+
+chi_adm_provincial_development_restoration_change = { value = var:chi_adm_provincial_development_autonomy_grant multiply = -1 }
+
+chi_adm_provincial_development_grant_5 = { value = 100 subtract = var:chi_adm_autonomy min = 0 max = 5 }
+
+chi_adm_provincial_development_grant_10 = { value = 100 subtract = var:chi_adm_autonomy min = 0 max = 10 }
+
+chi_adm_provincial_development_project_bill = {
+    value = 0
+    every_scope_state = {
+        limit = { has_variable = chi_adm_provincial_development_project var:chi_adm_provincial_development_project_owner ?= owner }
+        add = chi_adm_provincial_development_state_project_weight
+    }
+    multiply = fixed_income
+    multiply = 0.20
+    min = 0
+    if = { limit = { OR = { NOT = { chi_adm_provincial_development_project_affordable = yes } is_subject_type = subject_type_qing_frontier_administration } } multiply = 0 }
+}
+
+chi_adm_provincial_development_state_project_weight = {
+    value = state_population
+    divide = { value = owner.total_population min = 1 }
+}
+
+chi_adm_provincial_development_sponsorship_offer_bill = {
+    value = chi_adm_provincial_development_project_bill
+    multiply = 0.5
+}
+
+chi_adm_provincial_development_sponsored_bill = {
+    value = 0
+    every_scope_state = {
+        limit = {
+            has_variable = chi_adm_provincial_development_project
+            has_variable = chi_adm_provincial_development_project_sponsored
+            var:chi_adm_provincial_development_project_owner ?= owner
+        }
+        add = chi_adm_provincial_development_state_project_weight
+    }
+    multiply = fixed_income
+    multiply = 0.10
+    min = 0
+    max = { value = chi_adm_provincial_development_project_bill multiply = 0.5 }
+    if = { limit = { var:chi_adm_imperial_court = { NOT = { has_journal_entry = chi_adm_provincial_development_court_extension } } } multiply = 0 }
+    if = {
+        limit = { OR = { NOT = { chi_adm_target_valid = yes } NOT = { chi_adm_provincial_development_project_affordable = yes } var:chi_adm_imperial_court = { gold_reserves < 0 } } }
+        multiply = 0
+    }
+}
+
+chi_adm_provincial_development_project_progress = {
+value = var:chi_adm_provincial_development_display_done divide = { value = var:chi_adm_provincial_development_display_total min = 1 } multiply = 100 min = 0 max = 100
+}
+
+chi_adm_provincial_development_conversion_progress = {
+value = 18
+if = { limit = { has_variable = chi_adm_provincial_development_conversion_total } value = var:chi_adm_provincial_development_conversion_total }
+subtract = var:chi_adm_provincial_development_conversion
+divide = { value = 18 if = { limit = { has_variable = chi_adm_provincial_development_conversion_total } value = var:chi_adm_provincial_development_conversion_total } }
+multiply = 100 min = 0 max = 100
+}
+
+chi_adm_provincial_development_court_sponsorship_bill = {
+    value = 0
+    every_subject_or_below = {
+        limit = { chi_adm_target_valid = yes }
+        add = chi_adm_provincial_development_sponsored_bill
+    }
+}
+
+chi_adm_provincial_development_sponsor_refund_3 = { value = var:chi_adm_provincial_development_project_autonomy_grant subtract = 2 min = 0 multiply = -1 }
+
+chi_adm_provincial_development_sponsor_refund_12 = {
+ value = var:chi_adm_provincial_development_project_autonomy_grant
+ if = { limit = { var:chi_adm_provincial_development_current_tier = 1 } subtract = 1 }
+ else = { subtract = 2 }
+ min = 0
+ multiply = -1
+}
+
+chi_adm_reform_slots = {
+ value = 0
+ if = { limit = { has_variable = chi_adm_reform_army_months } add = 1 }
+ if = { limit = { has_variable = chi_adm_reform_arms_months } add = 1 }
+ if = { limit = { has_variable = chi_adm_reform_admin_months } add = 1 }
+ if = { limit = { has_variable = chi_adm_reform_opium_months } add = 1 }
+ if = { limit = { has_variable = chi_adm_reform_recovery_months } add = 1 }
+}
+
+chi_adm_reform_army_stage = {
+ value = 4
+ subtract = var:chi_adm_reform_army_done
+}
+
+chi_adm_reform_defeat_days = {
+ value = very_long_modifier_time
+ subtract = { value = global_var:chi_adm_reform_defeat_elapsed min = 0 }
+ min = 1
+}
+
+chi_adm_reform_defeat_scale = {
+ value = chi_adm_reform_defeat_days
+ divide = very_long_modifier_time
+}
+
+chi_adm_reform_army_review_length = {
+ value = 0
+ if = {
+  limit = { has_variable = chi_adm_reform_army_months }
+  if = {
+   limit = { has_variable = chi_adm_reform_army_review_total }
+   add = var:chi_adm_reform_army_review_total
+  }
+  else = { add = var:chi_adm_reform_army_months }
+ }
+}
+
+chi_adm_reform_army_reviews_completed = {
+ value = 0
+ if = {
+  limit = { has_variable = chi_adm_reform_army_months }
+  add = chi_adm_reform_army_review_length
+  subtract = var:chi_adm_reform_army_months
+  min = 0
+ }
+}
+
+chi_adm_reform_arms_review_length = {
+ value = 0
+ if = {
+  limit = { has_variable = chi_adm_reform_arms_months }
+  if = {
+   limit = { has_variable = chi_adm_reform_arms_review_total }
+   add = var:chi_adm_reform_arms_review_total
+  }
+  else = { add = var:chi_adm_reform_arms_months }
+ }
+}
+
+chi_adm_reform_arms_reviews_completed = {
+ value = 0
+ if = {
+  limit = { has_variable = chi_adm_reform_arms_months }
+  add = chi_adm_reform_arms_review_length
+  subtract = var:chi_adm_reform_arms_months
+  min = 0
+ }
+}
+
+chi_adm_reform_admin_review_length = {
+ value = 0
+ if = {
+  limit = { has_variable = chi_adm_reform_admin_months }
+  if = {
+   limit = { has_variable = chi_adm_reform_admin_review_total }
+   add = var:chi_adm_reform_admin_review_total
+  }
+  else = { add = var:chi_adm_reform_admin_months }
+ }
+}
+
+chi_adm_reform_admin_reviews_completed = {
+ value = 0
+ if = {
+  limit = { has_variable = chi_adm_reform_admin_months }
+  add = chi_adm_reform_admin_review_length
+  subtract = var:chi_adm_reform_admin_months
+  min = 0
+ }
+}
+
+chi_adm_reform_opium_review_length = {
+ value = 0
+ if = {
+  limit = { has_variable = chi_adm_reform_opium_months }
+  if = {
+   limit = { has_variable = chi_adm_reform_opium_review_total }
+   add = var:chi_adm_reform_opium_review_total
+  }
+  else = { add = var:chi_adm_reform_opium_months }
+ }
+}
+
+chi_adm_reform_opium_reviews_completed = {
+ value = 0
+ if = {
+  limit = { has_variable = chi_adm_reform_opium_months }
+  add = chi_adm_reform_opium_review_length
+  subtract = var:chi_adm_reform_opium_months
+  min = 0
+ }
+}
+
+chi_adm_reform_recovery_review_length = {
+ value = 0
+ if = {
+  limit = { has_variable = chi_adm_reform_recovery_months }
+  if = {
+   limit = { has_variable = chi_adm_reform_recovery_review_total }
+   add = var:chi_adm_reform_recovery_review_total
+  }
+  else = { add = var:chi_adm_reform_recovery_months }
+ }
+}
+
+chi_adm_reform_recovery_reviews_completed = {
+ value = 0
+ if = {
+  limit = { has_variable = chi_adm_reform_recovery_months }
+  add = chi_adm_reform_recovery_review_length
+  subtract = var:chi_adm_reform_recovery_months
+  min = 0
+ }
+}
+
+# The next three values are evaluated only on the court, while recruiting.
+chi_adm_qing_security_armed_count = {
+ value = 0
+ every_subject_or_below = {
+  limit = { chi_adm_qing_security_armed = yes }
+  add = 1
+ }
+ every_in_list = { variable = chi_adm_forced_integration_former_resistance limit = { is_subject = no chi_adm_qing_security_armed = yes } add = 1 }
+}
+
+chi_adm_qing_security_force_ratio = {
+ value = 0
+ every_subject_or_below = {
+  limit = { chi_adm_qing_security_armed = yes }
+  add = army_power_projection
+ }
+ every_in_list = { variable = chi_adm_forced_integration_former_resistance limit = { is_subject = no chi_adm_qing_security_armed = yes } add = army_power_projection }
+ divide = {
+  value = army_power_projection
+  every_subject_or_below = {
+   limit = { chi_adm_qing_security_loyalist = yes }
+   add = army_power_projection
+  }
+  min = 1
+ }
+ multiply = 100
+}
+
+chi_adm_qing_security_monthly_preparation = {
+ value = 4
+ var:chi_adm_qing_security_claimant ?= {
+  if = { limit = { var:chi_adm_loyalty <= 10 } add = 1 }
+  if = { limit = { var:chi_adm_autonomy >= 80 } add = 1 }
+  if = { limit = { var:chi_adm_corruption >= 60 } subtract = 2 }
+  if = { limit = { has_modifier = chi_adm_provincial_development_military_3 } add = 2 }
+  else_if = {
+   limit = { OR = { has_modifier = chi_adm_provincial_development_military_2 has_modifier = chi_adm_provincial_development_military_1 } }
+   add = 1
+  }
+  if = { limit = { has_modifier = chi_adm_provincial_development_compact_recruit } add = 1 }
+  if = {
+   limit = {
+    any_scope_state = {
+     OR = {
+      has_modifier = chi_adm_provincial_development_economic_2 has_modifier = chi_adm_provincial_development_economic_3
+      has_modifier = chi_adm_provincial_development_administrative_2 has_modifier = chi_adm_provincial_development_administrative_3
+      has_modifier = chi_adm_provincial_development_education_2 has_modifier = chi_adm_provincial_development_education_3
+     }
+    }
+   }
+   add = 1
+  }
+ }
+ every_subject_or_below = {
+  limit = { chi_adm_qing_security_office = yes }
+  if = { limit = { var:chi_adm_qing_security_faction = 2 } add = 1 }
+  if = { limit = { var:chi_adm_qing_security_faction = 3 } subtract = 1 }
+ }
+ if = { limit = { has_modifier = chi_adm_qing_security_foreign_claimant } add = 2 }
+ if = { limit = { has_modifier = chi_adm_qing_security_foreign_court } subtract = 1 }
+ if = { limit = { has_modifier = chi_adm_qing_security_loyalist_muster } subtract = 2 }
+ min = 0
+ max = 10
+}
+
+chi_adm_qing_security_monthly_evidence = {
+ value = 1
+ every_subject_or_below = {
+  limit = { chi_adm_qing_security_office = yes }
+  if = { limit = { var:chi_adm_qing_security_faction = 1 } add = 2 }
+  if = { limit = { var:chi_adm_qing_security_faction = 2 } add = 1 }
+  if = { limit = { var:chi_adm_corruption >= 70 var:chi_adm_qing_security_faction = 1 } add = 1 }
+ }
+}
+
+# Display values are safe before a plot exists and for detached participants.
+chi_adm_qing_security_display_readiness = { value = 0 c:CHI ?= { if = { limit = { has_variable = chi_adm_qing_security_readiness } add = var:chi_adm_qing_security_readiness } } }
+
+chi_adm_qing_security_display_evidence = { value = 0 c:CHI ?= { if = { limit = { has_variable = chi_adm_qing_security_evidence } add = var:chi_adm_qing_security_evidence } } }
+
+chi_adm_qing_security_display_months = { value = 0 c:CHI ?= { if = { limit = { has_variable = chi_adm_qing_security_months } add = var:chi_adm_qing_security_months } } }
+
+chi_adm_qing_security_display_ratio = { value = 0 c:CHI ?= { if = { limit = { has_variable = chi_adm_qing_security_briefed_ratio } add = var:chi_adm_qing_security_briefed_ratio } } }
+
+chi_adm_religious_open_states = {
+ value = 0
+ every_scope_state = { limit = { has_variable = open_to_missionaries_state } add = 1 }
+}
+
+chi_adm_religious_society_states = {
+ value = 0
+ every_scope_state = { limit = { has_modifier = god_worshippers } add = 1 }
+}
+
+chi_adm_religious_turmoil_states = {
+ value = 0
+ every_scope_state = { limit = { turmoil >= 0.15 } add = 1 }
+}
+
+chi_adm_religious_protestant_states = {
+ value = 0
+ every_scope_state = {
+  limit = { religion_percent_state = { target = rel:protestant value >= 0.01 } }
+  add = 1
+ }
+}
+
+chi_qing_treaty_realm_power = {
+    value = army_power_projection
+    every_subject_or_below = { add = army_power_projection }
+}
+
+# Country scope. Authority is the balance and usage is positive consumption.
+tyr_qing_ai_authority_generated = {
+	value = authority
+	add = authority_usage
+	min = 0
+}
+
+tyr_qing_ai_authority_reserve = {
+	value = tyr_qing_ai_authority_generated
+	multiply = 0.20
+	if = {
+		limit = {
+			OR = {
+				chi_adm_annexation_occupied > 0
+				AND = {
+					chi_adm_integration_mandate_ready = yes
+					chi_qing_has_administrative_subjects = yes
+					is_at_war = no
+				}
+			}
+		}
+		add = {
+			value = tyr_qing_ai_authority_generated
+			multiply = chi_adm_annexation_proposal_authority_share
+			max = { value = tyr_qing_ai_authority_generated multiply = 0.30 }
+		}
+	}
+}
+
+# Native decree weights do not receive the final rank- and state-priced cost.
+# Budget an observed Qing-sized decree as an additional fifth of output.
+tyr_qing_ai_new_decree_headroom = {
+	value = tyr_qing_ai_authority_reserve
+	add = { value = tyr_qing_ai_authority_generated multiply = 0.20 min = 75 }
+}
+
+# State scope. Highest score is the lowest-value decree available to release.
+tyr_qing_ai_decree_retention = {
+	value = 0
+	if = { limit = { has_decree = decree_promote_national_values } value = 190 }
+	else_if = { limit = { has_decree = decree_encourage_urban_services } value = 170 }
+	else_if = { limit = { has_decree = decree_promote_social_mobility NOT = { has_building = building_university } } value = 160 }
+	else_if = { limit = { has_decree = decree_encourage_resource_industry } value = 150 }
+	else_if = { limit = { has_decree = decree_encourage_manufacturing_industry } value = 135 }
+	else_if = { limit = { has_decree = decree_promote_social_mobility } value = 100 }
+}
+
+# Country scope. Add a modest marginal-cost proxy to the uncommitted
+# education reserve. Existing institutions and active integration costs are
+# already reflected in available bureaucracy.
+tyr_qing_ai_pending_education_reserve = {
+	value = 0
+	if = {
+		limit = { tyr_qing_ai_pending_education_commission = yes }
+		if = { limit = { tyr_qing_modernization_ai = yes } value = 1200 }
+		else = { value = 600 }
+	}
+}
+
+tyr_qing_ai_institution_bureaucracy_floor = {
+	value = tyr_qing_ai_pending_education_reserve
+	add = { value = bureaucracy_usage multiply = 0.08 min = 100 }
+}
+
+tyr_qing_ai_discretionary_bureaucracy_floor = {
+	value = tyr_qing_ai_pending_education_reserve
+	add = { value = bureaucracy_usage multiply = 0.15 min = 180 }
+	if = {
+		limit = {
+			tyr_qing_modernization_ai = yes
+			chi_adm_integration_mandate_ready = yes
+			chi_qing_has_administrative_subjects = yes
+			is_at_war = no
+		}
+		# Keep capacity for one future preparation. Do not add ongoing costs.
+		add = { value = bureaucracy_usage add = bureaucracy multiply = 0.10 min = 0 }
+	}
+}
+
+# Additional spread investment stops once the country has the foundations.
+# Smaller populations are less able to staff excess university levels.
+tyr_qing_ai_university_innovation_target = {
+	value = max_innovation
+	if = {
+		limit = { tyr_qing_ai_university_catchup = yes }
+		multiply = {
+			value = total_population
+			divide = 20000000
+			add = 1.20
+			max = 1.60
+		}
+	}
+	else = { multiply = 1.10 }
+}
+
+# Province scope. A paused case does not contribute to the active preparation count.
+chi_adm_ai_resume_required = {
+    value = 6
+    var:chi_adm_imperial_court ?= {
+        if = {
+            limit = { has_variable = chi_adm_negotiated_integration_count }
+            add = { value = var:chi_adm_negotiated_integration_count multiply = 3 }
+        }
+    }
+}
+
+# Court scope. Deliberately pessimistic: every administration could oppose force.
+chi_adm_ai_potential_resistance_power = {
+    value = 1
+    every_direct_subject = {
+        limit = { chi_adm_target_valid = yes }
+        add = army_power_projection
+    }
+}
+
+chi_legation_population = {
+    value = 0
+    every_scope_state = {
+        limit = { state_region = { chi_legation_region = yes } }
+        add = this.state_population
+    }
+}
+
+chi_boxer_reparations_amount = {
+    value = scope:target_country.fixed_income
+    multiply = 0.10
+    min = 1
+}
+
+# Country scope. Evaluated only at JE activation and its monthly pulse.
+tyr_heavenly_christian_share = {
+	value = 0
+	every_scope_pop = {
+		limit = {
+			OR = {
+				has_pop_religion = catholic
+				has_pop_religion = protestant
+			}
+		}
+		add = total_size
+	}
+	if = {
+		limit = { total_population > 0 }
+		divide = total_population
+	}
+	else = { multiply = 0 }
+	min = 0
+	max = 1
+}
+
+# Cheap UI/goal value: never iterate over Pops from a tooltip.
+tyr_heavenly_cached_christian_percent = {
+	value = 0
+	if = {
+		limit = { has_variable = tyr_heavenly_christian_share_var }
+		add = var:tyr_heavenly_christian_share_var
+	}
+	multiply = 100
+}
+
+chi_qing_army_size = {
+ value = 0
+ every_country = { limit = { chi_qing_reform_participant = yes } add = army_size }
+}
+
+chi_qing_army_power = {
+ value = 0
+ every_country = { limit = { chi_qing_reform_participant = yes } add = army_power_projection }
+}
+
+chi_qing_naval_power = {
+ value = 0
+ every_country = { limit = { chi_qing_reform_participant = yes } add = naval_power_projection }
+}
+
+chi_qing_population = {
+ value = 0
+ every_country = { limit = { chi_qing_reform_participant = yes } add = total_population }
+}
+
+chi_qing_bureaucracy = {
+ value = 0
+ every_country = { limit = { chi_qing_reform_participant = yes } add = bureaucracy }
+}
+
+chi_qing_literate_population = {
+ value = 0
+ every_country = {
+  limit = { chi_qing_reform_participant = yes }
+  add = { value = total_population multiply = literacy_rate }
+ }
+}
+
+chi_qing_literacy = {
+ value = chi_qing_literate_population
+ divide = { value = chi_qing_population min = 1 }
+}
+
+tyr_ssm_duration = 7300
+
+tyr_ssm_domestic_industry_levels = {
+	value = 0
+	every_scope_state = {
+		every_scope_building = {
+			limit = {
+				OR = { is_building_group = bg_light_industry is_building_group = bg_heavy_industry }
+			}
+			add = level
+		}
+	}
+}
+
+tyr_ssm_industry_levels = {
+ value = tyr_ssm_domestic_industry_levels
+ if = {
+  limit = { c:CHI ?= this }
+  every_subject_or_below = { limit = { tyr_ssm_qing_program_administration = yes } add = tyr_ssm_domestic_industry_levels }
+ }
+}
+
+# Arms Industries must supply the portion of the 30 levels not covered by the other two types.
+tyr_ssm_arms_industry_levels_required = {
+	value = 30
+	subtract = "country_has_building_type_levels(bt:building_munition_plant)"
+	subtract = "country_has_building_type_levels(bt:building_artillery_foundry)"
+	min = 0
+}
+
+tyr_ssm_industry_next_target = {
+	value = tyr_ssm_cached_industry_levels
+	multiply = 0.20
+	ceiling = yes
+	min = 50
+	add = tyr_ssm_cached_industry_levels
+}
+
+tyr_ssm_industry_bar_max = {
+	value = 50
+	if = { limit = { has_variable = tyr_ssm_industry_target } value = var:tyr_ssm_industry_target }
+	min = 1
+}
+
+tyr_ssm_industry_rounds = {
+	value = 0
+	if = { limit = { has_variable = tyr_ssm_industrial_rounds } value = var:tyr_ssm_industrial_rounds }
+	min = 0
+	max = 5
+}
+
+tyr_ssm_cached_industry_levels = {
+	value = 0
+	if = {
+		limit = { has_variable = tyr_ssm_industry_levels }
+		value = var:tyr_ssm_industry_levels
+	}
+}
+
+tyr_ssm_program_army = {
+ value = army_size
+ if = {
+  limit = { c:CHI ?= this }
+  every_subject_or_below = { limit = { tyr_ssm_qing_program_administration = yes } add = army_size }
+ }
+}
+
+tyr_ssm_program_navy = {
+ value = navy_size
+ if = {
+  limit = { c:CHI ?= this }
+  every_subject_or_below = { limit = { tyr_ssm_qing_program_administration = yes } add = navy_size }
+ }
+}
+
+tyr_ssm_program_naval_power = {
+ value = naval_power_projection
+ if = {
+  limit = { c:CHI ?= this }
+  every_subject_or_below = { limit = { tyr_ssm_qing_program_administration = yes } add = naval_power_projection }
+ }
+}
+
+tyr_ssm_program_shipyards = {
+ value = "country_has_building_type_levels(bt:building_shipyard)"
+ if = {
+  limit = { c:CHI ?= this }
+  every_subject_or_below = { limit = { tyr_ssm_qing_program_administration = yes } add = "country_has_building_type_levels(bt:building_shipyard)" }
+ }
+}
+
+tyr_ssm_domestic_military_industry = {
+ value = "country_has_building_type_levels(bt:building_arms_industry)"
+ add = "country_has_building_type_levels(bt:building_munition_plant)"
+ add = "country_has_building_type_levels(bt:building_artillery_foundry)"
+}
+
+tyr_ssm_program_military_industry = {
+ value = tyr_ssm_domestic_military_industry
+ if = {
+  limit = { c:CHI ?= this }
+  every_subject_or_below = { limit = { tyr_ssm_qing_program_administration = yes } add = tyr_ssm_domestic_military_industry }
+ }
+}
+
+tyr_ssm_program_literate = {
+ value = { value = total_population multiply = literacy_rate }
+ if = {
+  limit = { c:CHI ?= this }
+  every_subject_or_below = { limit = { tyr_ssm_qing_program_administration = yes } add = { value = total_population multiply = literacy_rate } }
+ }
+}
+
+tyr_ssm_program_population = {
+ value = total_population
+ if = {
+  limit = { c:CHI ?= this }
+  every_subject_or_below = { limit = { tyr_ssm_qing_program_administration = yes } add = total_population }
+ }
+}
+
+tyr_ssm_program_literacy = { value = tyr_ssm_program_literate divide = { value = tyr_ssm_program_population min = 1 } }

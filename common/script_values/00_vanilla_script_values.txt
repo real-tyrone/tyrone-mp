@@ -1,0 +1,6876 @@
+﻿REPLACE:leverage_threshold_to_invite = 100
+
+# Minimum leverage advantage from power bloc on country to be able to invite the country
+REPLACE:decrease_autonomy_liberty_desire_to_add = 10
+
+# When you decrease autonomy of one of your subject, other direct subjects increase their liberty desire by this
+
+REPLACE:annex_subject_max_liberty_desire_change = 25
+
+REPLACE:annex_subject_intermediate_desire_change = 15
+
+REPLACE:prestige_to_libery_desire_factor = 5
+
+#converts ratio of prestige to liberty desire when subject over the expected
+REPLACE:army_projection_to_libery_desire_factor = 10
+
+#converts ratio of armed forces to liberty desire when subject over the expected
+REPLACE:army_projection_comparison = {
+	add = overlord.army_power_projection
+	if = {
+		limit = {
+			army_power_projection > 0
+		}
+		divide = army_power_projection
+	}
+}
+
+REPLACE:overlords_overlord_army_projection_comparison = {
+	if = {
+		limit = {
+			exists = this.overlord.overlord
+		}
+		add = this.overlord.overlord.army_power_projection
+	}
+	if = {
+		limit = {
+			army_power_projection > 0
+		}
+		divide = army_power_projection
+	}
+}
+
+REPLACE:num_primary_cultures = {
+	every_primary_culture = {
+		add = 1
+	}
+}
+
+REPLACE:annex_subject_base_liberty_desire_change = {
+	scope:target_country ?= {
+		add = prestige
+	}
+	round = yes
+	min = 1
+	max = annex_subject_max_liberty_desire_change
+}
+
+# root = pact
+# root.first_country: first country in the pact. Overlord.
+# root.second_country: second country in the pact. Subject.
+# root = { liberty_desire < 50 }: compare trigger for current Liberty Desire value root.
+# Must return a value which will be added to the current Liberty Desire in this pact.
+REPLACE:liberty_desire_weekly_change = { #AKA liberty_desire_weekly_progress
+	add = {
+		value = 0.1
+		desc = "base_value"
+	}
+
+	if = {
+		limit = { root.second_country = { has_government_type = gov_chartered_company } }
+		add = {
+			value = -0.2
+			desc = "gov_chartered_company"
+		}
+	}
+
+	# Fervor and primary cultures
+	if = {
+		limit = {
+			root.second_country = {
+				NOT = {
+					has_law_or_variant = law_type:law_subjecthood
+				}
+			}
+			NOT = {
+				root.second_country = {
+					any_primary_culture = {
+						is_primary_culture_of = root.first_country
+					}
+				}
+			}
+		}
+		add = {
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_CULTURAL_FERVOUR"
+			value = root.second_country.country_fervor_primary_culture #grabs culture with highest fervor
+			subtract = 25
+			divide = 150
+			min = -0.10
+			max = 0.5
+		}
+	}
+	else_if = { #if shares primary culture and no others
+		limit = {
+			root.second_country = {
+				any_primary_culture = {
+					percent = 1
+					is_primary_culture_of = root.first_country
+				}
+			}
+		}
+		add = { #extra for overlord culture's fervor. Note many overlord cultures do have high fervor because of literacy.
+			desc = "LIBERTY_DESIRE_SHARED_PRIMARY_CULTURE"
+			add = -0.05 #base for overlord having same culture
+			root.second_country = {
+				every_primary_culture = {
+					limit = {
+						is_primary_culture_of = root.first_country
+					}
+					add = culture_current_fervor
+					subtract = 25
+					divide = 150
+					divide = root.second_country.num_primary_cultures
+					multiply = -1
+					max = 0
+					min = -0.2
+				}
+			}
+		}
+	}
+	else_if = { #if shares primary culture and mix of others
+		limit = {
+			root.second_country = {
+				any_primary_culture = {
+					is_primary_culture_of = root.first_country
+				}
+			}
+		}
+		add = {
+			desc = "LIBERTY_DESIRE_SHARED_PRIMARY_CULTURE_MIX"
+			add = { #extra for overlord culture's fervor. Note many overlord cultures do have high fervor because of literacy.
+				root.second_country = {
+					every_primary_culture = {
+						limit = {
+							is_primary_culture_of = root.first_country
+						}
+						add = culture_current_fervor
+						subtract = 25
+						divide = 150
+						divide = root.second_country.num_primary_cultures
+						multiply = -1
+						max = 0
+						min = -0.25
+					}
+					if = {
+						limit = {
+							NOT = {
+								has_law_or_variant = law_type:law_subjecthood
+							}
+						}
+						every_primary_culture = {
+							limit = {
+								NOT = {
+									is_primary_culture_of = root.first_country
+								}
+							}
+							add = culture_current_fervor
+							subtract = 25
+							divide = 150
+							divide = root.second_country.num_primary_cultures
+							min = 0
+							max = 0.50
+						}
+					}
+				}
+			}
+		}
+	}
+
+	# Special - DEI collapses if independent
+	if = {
+		limit = {
+			root.first_country = { c:NET ?= this }
+			root.second_country = { c:DEI ?= this }
+		}
+		add = {
+			value = -0.2
+			desc = "DEI"
+		}
+	}
+
+	# Special - Pacify the Steppes
+	if = {
+		limit = {
+			root.first_country = { is_involved_in_journal_entry = je_pacify_the_steppes }
+			root.second_country = { has_government_type = gov_zhuz }
+		}
+		add = {
+			value = -0.2
+			desc = "pacify_the_steppe_modifier"
+		}
+	}
+
+	#If there is a slave revolt movement, overlords' armies are useful. 
+	if = {
+		limit = {
+			root.second_country = {
+				any_political_movement = {
+					is_political_movement_type = movement_slave_revolt
+				}
+			}
+		}
+		add = {
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_SLAVE_REVOLT"
+			add = { #value will be negative, overlords help put down revolts
+				root.second_country = {
+					every_political_movement = {
+						limit = {
+							is_political_movement_type = movement_slave_revolt
+						}
+						add = this.political_movement_radicalism
+						multiply = 0.10
+						add = {
+							add = this.political_movement_support
+							multiply = 0.20
+						}
+					}
+				}
+			}
+			multiply = -1
+			min = -0.10 
+			if = { #special case in Cuban independence
+				limit = {
+					root.second_country = {
+						has_variable = slaves_work_with_independence_movement
+					}
+				}
+				multiply = -2 #turn value positive
+				max = 0.25
+			}
+		}
+	}
+
+	# Cuban Afro-Caribeno 
+	if = {
+		limit = { 
+			root.second_country = { 
+				c:CUB ?= this
+				has_variable = slaves_work_with_independence_movement
+			}
+		}
+		root.second_country = {
+			cu:afro_caribeno = {
+				add = culture_current_fervor
+				subtract = 25
+				divide = 150
+				multiply = -1
+				max = 0
+				min = -0.2
+			}
+		}
+	}
+
+	#Any Sovereignists in government 
+	if = {
+		limit = {
+			root.second_country = {
+				any_scope_character = {
+					has_ideology = ideology:ideology_sovereignist_leader
+					OR = {
+						is_ruler_of_own_country = yes
+						AND = {
+							is_interest_group_leader = yes
+							interest_group ?= {
+								is_in_government = yes
+							}
+						}
+					}
+				}
+			}
+		}
+		add = {				
+			add = 0.07
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_SOVEREIGNIST_IN_GOV"
+		}
+	}
+
+	#relations
+	add = {
+		if = {
+			limit = { "root.second_country.relations(root.first_country)" < relations_threshold:hostile }
+			add = {
+				add = 0.2
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_RELATIONS_HOSTILE"
+			}
+		}
+		else_if = {
+			limit = { "root.second_country.relations(root.first_country)" < relations_threshold:cold }
+			add = {
+				add = 0.10
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_RELATIONS_COLD"
+			}
+		}
+		else_if = {
+			limit = { "root.second_country.relations(root.first_country)" < relations_threshold:poor }
+			add = {
+				add = 0.05
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_RELATIONS_POOR"
+			}
+		}
+		else_if = {
+			limit = { "root.second_country.relations(root.first_country)" < relations_threshold:cordial }
+			add = {
+				add = 0
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_RELATIONS_NEUTRAL"
+			}
+		}
+		else_if = {
+			limit = { "root.second_country.relations(root.first_country)" >= relations_threshold:friendly }
+			add = {
+				add = -0.2
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_RELATIONS_FRIENDLY"
+			}
+		}
+		else_if = {
+			limit = { "root.second_country.relations(root.first_country)" >= relations_threshold:amicable }
+			add = {
+				add = -0.1
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_RELATIONS_AMICABLE"
+			}
+		}
+		else_if = {
+			limit = { "root.second_country.relations(root.first_country)" >= relations_threshold:cordial }
+			add = {
+				add = -0.05
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_RELATIONS_CORDIAL"
+			}
+		}
+	}
+
+	#infamy
+	add = {
+		if = {
+			limit = { root.first_country.infamy >= infamy_threshold:pariah }
+			add = 0.5
+		}
+		else_if = {
+			limit = { root.first_country.infamy >= infamy_threshold:notorious }
+			add = 0.20
+		}
+		else_if = {
+			limit = { root.first_country.infamy >= infamy_threshold:infamous }
+			add = 0.1
+		}
+
+		desc = "concept_infamy"
+	}
+
+	#prestige
+	if = {
+		limit = { root.first_country.prestige < 1 }
+		add = {
+			add = 1
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_NO_PRESTIGE_POSITIVE"
+		}
+	}
+	else_if = {
+		limit = { root.second_country.prestige < 1 }
+		add = {
+			add = -0.25
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_NO_PRESTIGE_NEGATIVE"
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_diplomatic_action_type = protectorate
+				is_diplomatic_action_type = tributary
+			}
+		}
+		if = {
+			limit = {
+				root.first_country.prestige > {
+					add = root.second_country.prestige
+					# determines the multiple of prestige the overlord must have achieved in order for prestige advantage to have a negative impact on Liberty Desire rather than positive
+					multiply = 1.5
+				}
+			}
+			add = {
+				add = root.first_country.prestige
+				divide = root.second_country.prestige
+				divide = 150
+				min = 0.01
+				max = 0.05
+				multiply = -1
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_PRESTIGE_DIFFERENCE_1_5_NEGATIVE"
+			}
+		}
+		else = {
+			add = {
+				add = root.second_country.prestige
+				multiply = 1.5
+				divide = root.first_country.prestige
+				divide = prestige_to_libery_desire_factor
+				max = 0.5
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_PRESTIGE_DIFFERENCE_1_5_POSITIVE"
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_diplomatic_action_type = personal_union
+				is_diplomatic_action_type = dominion
+				is_diplomatic_action_type = chartered_company
+			}
+		}
+		if = {
+			limit = {
+				root.first_country.prestige > {
+					add = root.second_country.prestige
+					# determines the multiple of prestige the overlord must have achieved in order for prestige advantage to have a negative impact on Liberty Desire rather than positive
+					multiply = 2.0
+				}
+			}
+			add = {
+				add = root.first_country.prestige
+				divide = root.second_country.prestige
+				divide = 200
+				min = 0.01
+				max = 0.25
+				multiply = -1
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_PRESTIGE_DIFFERENCE_2_0_NEGATIVE"
+			}
+		}
+		else = {
+			add = {
+				add = root.second_country.prestige
+				multiply = 2.0
+				divide = root.first_country.prestige
+				divide = prestige_to_libery_desire_factor
+				max = 0.5
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_PRESTIGE_DIFFERENCE_2_0_POSITIVE"
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_diplomatic_action_type = puppet
+				is_diplomatic_action_type = vassal
+				is_diplomatic_action_type = colony
+				is_diplomatic_action_type = crown_land
+			}
+		}
+		if = {
+			limit = {
+				root.first_country.prestige > {
+					add = root.second_country.prestige
+					# determines the multiple of prestige the overlord must have achieved in order for prestige advantage to have a negative impact on Liberty Desire rather than positive
+					multiply = 3
+				}
+			}
+			add = {
+				add = root.first_country.prestige
+				divide = root.second_country.prestige
+				divide = 300
+				min = 0.01
+				max = 0.25
+				multiply = -1
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_PRESTIGE_DIFFERENCE_3_0_NEGATIVE"
+			}
+		}
+		else = {
+			add = {
+				add = root.second_country.prestige
+				multiply = 3
+				divide = root.first_country.prestige
+				divide = prestige_to_libery_desire_factor
+				max = 0.5
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_PRESTIGE_DIFFERENCE_3_0_POSITIVE"
+			}
+		}
+	}
+
+	#army projection power
+	if = {
+		limit = { root.first_country.army_power_projection < 1 }
+		add = {
+			add = 1
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_NO_ARMY_POWER_PROJECTION_POSITIVE"
+		}
+	}
+	else_if = {
+		limit = { root.second_country.army_power_projection < 1 }
+		add = {
+			add = -0.25 #get an army
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_NO_ARMY_POWER_PROJECTION_NEGATIVE"
+		}
+	}
+	else_if = { #special case for BIC, DEI and RAJ, whose armies are huge compared to overlord, and who are basically the colonial powers influence in the region.
+		limit = {
+			root.second_country = {
+				OR = {
+					c:BIC ?= this
+					c:RAJ ?= this
+					c:DEI ?= this
+				}
+			}
+		}
+		if = {
+			limit = {
+				root.first_country.army_power_projection > {
+					add = root.second_country.army_power_projection
+					# determines the multiple of army_power_projection the overlord must have achieved in order for army_power_projection advantage to have a negative impact on Liberty Desire rather than positive
+					multiply = 2
+				}
+			}
+			add = {
+				add = root.first_country.army_power_projection
+				divide = root.second_country.army_power_projection
+				divide = 250
+				min = 0.01
+				max = 0.25
+				multiply = -1
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ARMY_POWER_PROJECTION_BIC_NEGATIVE"
+			}
+		}
+		else = {
+			add = { # same army power or more as overlord will give special India value instead of normal max 0.50
+				add = root.second_country.army_power_projection
+				multiply = 2
+				divide = root.first_country.army_power_projection
+				divide = army_projection_to_libery_desire_factor
+				max = 0.25  #Special max for India
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ARMY_POWER_PROJECTION_BIC_POSITIVE"
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_diplomatic_action_type = protectorate
+				is_diplomatic_action_type = tributary
+			}
+		}
+		if = {
+			limit = {
+				root.first_country.army_power_projection > {
+					add = root.second_country.army_power_projection
+					# determines the multiple of army_power_projection the overlord must have achieved in order for army_power_projection advantage to have a negative impact on Liberty Desire rather than positive
+					multiply = 1
+				}
+			}
+			add = {
+				add = root.first_country.army_power_projection
+				divide = root.second_country.army_power_projection
+				divide = 100
+				min = 0.01
+				max = 0.25
+				multiply = -1
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ARMY_POWER_PROJECTION_DIFFERENCE_5_0_NEGATIVE"
+			}
+		}
+		else = {
+			add = { # same army power as overlord will give +0.1
+				add = root.second_country.army_power_projection
+				multiply = 1
+				divide = root.first_country.army_power_projection
+				divide = army_projection_to_libery_desire_factor
+				max = 0.5
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ARMY_POWER_PROJECTION_DIFFERENCE_5_0_POSITIVE"
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_diplomatic_action_type = dominion
+				is_diplomatic_action_type = personal_union
+				is_diplomatic_action_type = chartered_company
+			}
+		}
+		if = {
+			limit = {
+				root.first_country.army_power_projection > {
+					add = root.second_country.army_power_projection
+					multiply = 1.5
+				}
+			}
+			add = {
+				add = root.first_country.army_power_projection
+				divide = root.second_country.army_power_projection
+				divide = 175
+				min = 0.01
+				max = 0.25
+				multiply = -1
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ARMY_POWER_PROJECTION_DIFFERENCE_7_5_NEGATIVE"
+			}
+		}
+		else = {
+			add = {
+				add = root.second_country.army_power_projection
+				multiply = 1.5
+				divide = root.first_country.army_power_projection
+				divide = army_projection_to_libery_desire_factor
+				max = 0.5
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ARMY_POWER_PROJECTION_DIFFERENCE_7_5_POSITIVE"
+			}
+		}
+	}
+	else_if = {
+		limit = {
+			OR = {
+				is_diplomatic_action_type = puppet
+				is_diplomatic_action_type = vassal
+				is_diplomatic_action_type = colony
+				is_diplomatic_action_type = crown_land
+			}
+		}
+		if = {
+			limit = {
+				root.first_country.army_power_projection > {
+					add = root.second_country.army_power_projection
+					multiply = 2
+				}
+			}
+			add = {
+				add = root.first_country.army_power_projection
+				divide = root.second_country.army_power_projection
+				divide = 250
+				min = 0.01
+				max = 0.25
+				multiply = -1
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ARMY_POWER_PROJECTION_DIFFERENCE_10_0_NEGATIVE"
+			}
+		}
+		else = {
+			add = {
+				add = root.second_country.army_power_projection
+				multiply = 2
+				divide = root.first_country.army_power_projection
+				divide = army_projection_to_libery_desire_factor
+				max = 0.5
+				desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ARMY_POWER_PROJECTION_DIFFERENCE_10_0_POSITIVE"
+			}
+		}
+	}
+
+	# overlord's overlord has a huge army, scales up to a great power alliance
+	if = {
+		limit = {
+			root.first_country = {
+				is_subject = yes
+			}
+			root.first_country.overlord.army_power_projection > 0
+			root.second_country.army_power_projection > 0
+		}
+		if = {
+			limit = {
+				root.first_country.overlord.army_power_projection > {
+					add = root.second_country.army_power_projection
+					multiply = 2
+				}
+			}
+			add = {
+				add = root.first_country.overlord.army_power_projection
+				divide = root.second_country.army_power_projection
+				divide = 250
+				min = 0.01
+				max = 0.25
+				multiply = -1
+				desc = "LIBERTY_DESIRE_OVERLORD_ARMY_POWER_PROJECTION_DIFFERENCE_10_0_NEGATIVE"
+			}
+		}
+	}
+
+	# alliances and defensive pacts of first country (partially counters support independence). Negative.
+	first_country = {
+		add = {
+			if = { #alliances
+				limit = {
+					any_scope_treaty = {
+						binds = root.first_country
+						any_scope_article = {
+							has_type = alliance
+						}
+					}
+				}
+				add = {
+					every_scope_ally = {
+						limit = {
+							country_rank >= rank_value:great_power
+						}
+						add = 0.10
+					}
+					every_scope_ally = {
+						limit = {
+							country_rank >= rank_value:major_power
+						}
+						add = 0.05
+					}
+					every_scope_ally = {
+						limit = {
+							country_rank >= rank_value:minor_power
+						}
+						add = 0.03
+					}
+				}
+			}
+			if = {  #defensive pacts, try more performative way
+				limit = {
+					root.first_country = {
+						any_scope_treaty = {
+							binds = root.first_country
+							any_scope_article = {
+								has_type = defensive_pact
+							}
+						}
+					}
+				}
+				every_country = {
+					limit = {
+						NOT = {
+							this = root.first_country
+						}
+						country_rank >= rank_value:great_power
+						any_scope_treaty = {
+							binds = root.first_country
+							any_scope_article = {
+								has_type = defensive_pact
+							}
+						}
+					}
+					add = 0.05
+				}
+				every_country = {
+					limit = {
+						NOT = {
+							this = root.first_country
+						}
+						country_rank < rank_value:great_power
+						country_rank >= rank_value:major_power
+						any_scope_treaty = {
+							binds = root.first_country
+							any_scope_article = {
+								has_type = defensive_pact
+							}
+						}
+					}
+					add = 0.03
+				}
+			}
+			desc = "LIBERTY_DESIRE_NEGATIVE_OVERLORD_ALLIANCES"
+			min = 0
+			max = 0.25
+			multiply = -1
+		}
+	}
+	#lobbies
+	second_country = {
+		add = {
+			every_interest_group = {
+				limit = {
+					is_member_of_lobby = lobby_type:lobby_pro_overlord
+					is_in_government = yes
+				}
+				subtract = ig_clout
+			}
+			divide = 2
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_PRO_LOBBY_INTEREST_GROUP_IN_GOVERNMENT"
+		}
+		add = {
+			every_interest_group = {
+				limit = {
+					is_member_of_lobby = lobby_type:lobby_pro_overlord
+					is_in_government = no
+				}
+				subtract = ig_clout
+			}
+			divide = 4
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_PRO_LOBBY_INTEREST_GROUP_IN_OPPOSITION"
+		}
+		add = {
+			every_interest_group = {
+				limit = {
+					is_member_of_lobby = lobby_type:lobby_anti_overlord
+					is_in_government = yes
+				}
+				add = ig_clout
+			}
+			divide = 2
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ANTI_LOBBY_INTEREST_GROUP_IN_GOVERNMENT"
+		}
+		add = {
+			every_interest_group = {
+				limit = {
+					is_member_of_lobby = lobby_type:lobby_anti_overlord
+					is_in_government = no
+				}
+				add = ig_clout
+			}
+			divide = 4
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ANTI_LOBBY_INTEREST_GROUP_IN_OPPOSITION"
+		}
+	}
+
+	#economic dependence
+	if = {
+		limit = { "root.second_country.economic_dependence(root.first_country)" > 0 }
+		add = {
+			value = 1
+			subtract = "root.second_country.economic_dependence(root.first_country)"
+			divide = 10
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ECONOMIC_DEPENDENCE"
+		}
+	}
+	else = {
+		add = {
+			value = 1
+			subtract = "root.second_country.economic_dependence(root.first_country)"
+			divide = 3
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ECONOMIC_DEPENDENCE"
+		}
+	}
+
+	#economic dependence if in different markets
+	if = {
+		limit = {
+			root.second_country.market = root.first_country.market
+			root.second_country.capital = { is_isolated_from_market = yes }
+		}
+		add = {
+			value = 1
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_ISOLATED_FROM_MARKET"
+		}
+	}
+	else_if = {
+		limit = {
+			root.second_country.market = root.first_country.market
+			root.first_country.supply_network_strength < 1
+			root.second_country = { has_port_country = yes }
+			NOT = { root.second_country = { is_adjacent_to_country = root.first_country }}
+		}
+		add = {
+			value = 1
+			subtract = root.first_country.supply_network_strength
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_LOW_SUPPLY_NETWORK_STRENGTH"
+		}
+	}
+
+	#power bloc sacred civics effect
+	if = {
+		limit = {
+			root.first_country = {
+				is_in_power_bloc = yes
+				power_bloc = {
+					OR = {
+						has_principle = principle:principle_sacred_civics_2
+						has_principle = principle:principle_sacred_civics_3
+					}
+				}
+				religion = root.second_country.religion
+			}
+		}
+		 add = {
+		 	value = -0.1 desc =
+		 	"LIBERTY_DESIRE_WEEKLY_CHANGE_SACRED_CIVICS"
+		 }
+	}
+
+	#support independence boost. See pact for values. Scales by rank
+	add = {
+		value = root.second_country.liberty_desire_weekly_progress_from_support_independence
+		desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_FROM_SUPPORTING_INDEPENDENCE"
+	}
+
+	#liberty desire modifiers on subject
+	add = {
+		value = root.second_country.modifier:country_liberty_desire_add
+		desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_DESC_ADDITIONAL_ADDS"
+	}
+
+	#liberty desire modifiers on overlord
+	add = {
+		value = root.first_country.modifier:country_liberty_desire_of_subjects_add
+		desc = "LIBERTY_SUBJECT_DESIRE_WEEKLY_CHANGE_DESC_ADDITIONAL_ADDS"
+	}
+
+	if = {
+		limit = {
+			ROOT.first_country = { has_law_or_variant = law_type:law_isolationism }
+		}
+		add = {
+            value = 0.2
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_OVERLORD_ISOLATIONISM"
+		}
+	}
+
+	save_temporary_value_as = pre_scaling_value
+
+	#apply scaling
+	if = {
+		limit = {
+			scope:pre_scaling_value < 0
+			second_country = {
+				liberty_desire < 50
+			}
+		}
+		multiply = {
+			add = second_country.liberty_desire
+			divide = 50
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_SCALING_LOW"
+		}
+		max = -0.01
+	}
+	else_if = {
+		limit = {
+			scope:pre_scaling_value > 0
+			second_country = {
+				liberty_desire > 50
+			}
+		}
+		multiply = {
+			add = 100
+			subtract = second_country.liberty_desire
+			divide = 50
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_SCALING_HIGH"
+		}
+		min = 0.01
+	}
+
+	save_temporary_value_as = pre_mult_modifiers_value
+
+	multiply = {
+		value = 1
+		if = {
+			limit = { scope:pre_mult_modifiers_value > 0 }
+			add = root.second_country.modifier:country_liberty_desire_increase_mult
+		}
+		else_if = {
+			limit = { scope:pre_mult_modifiers_value < 0 }
+			add = root.second_country.modifier:country_liberty_desire_decrease_mult
+		}
+		min = 0
+		desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_DESC_ADDITIONAL_MULTS"
+	}
+
+	if = {
+		limit = {
+			root.second_country = {
+				has_truce_with = root.first_country
+				scope:pre_mult_modifiers_value > 0
+			}
+		}
+		multiply = {
+			value = 0.5
+			desc = "LIBERTY_DESIRE_WEEKLY_CHANGE_TRUCE"
+		}
+	}
+}
+
+# root = pop
+REPLACE:support_separatism_total_pop_support = {
+	value = 10
+
+	owner = {
+		every_scope_diplomatic_pact = {
+			limit = {
+				is_diplomatic_action_type = support_separatism
+				second_country = prev
+				"diplomatic_pact_other_country(prev)" = {
+					country_has_primary_culture = root.culture
+				}
+			}
+			add = {
+				value = 10
+				add = this.first_country.country_rank
+				subtract = this.second_country.country_rank
+				multiply = {
+					value = 1
+					add = this.first_country.modifier:country_support_separatism_strength_mult
+					subtract = this.second_country.modifier:country_support_separatism_resistance_mult
+				}
+			}
+		}
+	}
+
+	max = 100 # ya never know
+}
+
+# root = movement
+REPLACE:support_separatism_radicalism = {
+	value = 0.05
+
+	owner = {
+		every_scope_diplomatic_pact = {
+			limit = {
+				is_diplomatic_action_type = support_separatism
+				second_country = prev
+				"diplomatic_pact_other_country(prev)" = {
+					country_has_primary_culture = root.culture
+				}
+			}
+			add = {
+				value = 10
+				add = this.first_country.country_rank
+				subtract = this.second_country.country_rank
+				multiply = {
+					value = 1
+					add = this.first_country.modifier:country_support_separatism_strength_mult
+					subtract = this.second_country.modifier:country_support_separatism_resistance_mult
+				}
+				divide = 100
+			}
+		}
+	}
+	max = 0.5
+}
+
+## Interest Tier Effects & Trigger Values
+# When adjusting these ensure that you also adjust the effect tooltips in the interest_tier_types
+REPLACE:interest_tier_effect_infamy_cost_increase_high_value = 0.25
+
+REPLACE:interest_tier_effect_infamy_cost_increase_medium_value = 0.1
+
+REPLACE:interest_tier_effect_infamy_cost_decrease_medium_value = -0.2
+
+REPLACE:interest_tier_effect_infamy_cost_increase_max_tier = 2
+
+REPLACE:interest_tier_effect_infamy_cost_decrease_min_tier = 5
+
+REPLACE:interest_tier_effect_colonial_claim_generation_threshold = 0.5
+
+REPLACE:interest_tier_effect_colonial_claim_generation_minor_threshold = 0.2
+
+REPLACE:interest_tier_effect_colonial_claim_generation_min_tier = 2
+
+REPLACE:interest_tier_effect_can_start_diplomatic_plays_min_tier = 2
+
+REPLACE:interest_tier_effect_can_join_diplomatic_plays_min_tier = 2
+
+REPLACE:interest_tier_effect_can_sign_alliance_min_tier = 3
+
+REPLACE:interest_tier_effect_can_sign_defensive_pact_min_tier = 2
+
+REPLACE:interest_tier_effect_can_sign_support_independence_min_tier = 3
+
+REPLACE:interest_tier_effect_can_sign_guarantee_independence_min_tier = 2
+
+REPLACE:interest_tier_effect_stake_colonial_claim_min_tier = 3
+
+REPLACE:interest_tier_effect_stake_colonial_claim_unrecognized_min_tier = 4
+
+REPLACE:interest_tier_effect_can_establish_missions_min_tier = 3
+
+REPLACE:state_population_global_share = {
+	value = state_population
+	divide = {
+		value = global_population
+		min = 1
+	}
+}
+
+REPLACE:state_gdp_global_share = {
+	value = gdp
+	divide = {
+		value = global_gdp
+		min = 1
+	}
+}
+
+REPLACE:state_infamy_base = {
+	value = 0
+
+	save_temporary_scope_as = infamy_target_state
+
+	add = {
+		desc = "INFAMY_STATE_POPULATION_SHARE"
+		value = state_population_global_share
+		multiply = define:NDiplomacy|WAR_GOAL_INFAMY_POPULATION_WEIGHT
+		multiply = define:NDiplomacy|WAR_GOAL_INFAMY_WORLD_SHARE_SCALE
+		max = define:NDiplomacy|WAR_GOAL_INFAMY_POPULATION_SHARE_MAX
+	}
+
+	add = {
+		desc = "INFAMY_STATE_GDP_SHARE"
+		value = state_gdp_global_share
+		multiply = define:NDiplomacy|WAR_GOAL_INFAMY_GDP_WEIGHT
+		multiply = define:NDiplomacy|WAR_GOAL_INFAMY_WORLD_SHARE_SCALE
+		max = define:NDiplomacy|WAR_GOAL_INFAMY_GDP_SHARE_MAX
+	}
+
+	if = {
+		limit = {
+			is_incorporated = yes
+			is_capital = yes
+		}
+		multiply = {
+			desc = "INFAMY_STANDING_INCORPORATED_CAPITAL"
+			value = define:NDiplomacy|WAR_GOAL_INFAMY_STANDING_INCORPORATED_CAPITAL
+		}
+	}
+	else_if = {
+		limit = {
+			is_incorporated = yes
+			is_homeland_of_country_cultures = owner
+		}
+		multiply = {
+			desc = "INFAMY_STANDING_INCORPORATED_HOMELAND"
+			value = define:NDiplomacy|WAR_GOAL_INFAMY_STANDING_INCORPORATED_HOMELAND
+		}
+	}
+	else_if = {
+		limit = {
+			is_incorporated = yes
+		}
+		multiply = {
+			desc = "INFAMY_STANDING_INCORPORATED"
+			value = define:NDiplomacy|WAR_GOAL_INFAMY_STANDING_INCORPORATED
+		}
+	}
+	else = {
+		multiply = {
+			desc = "INFAMY_STANDING_UNINCORPORATED"
+			value = define:NDiplomacy|WAR_GOAL_INFAMY_STANDING_UNINCORPORATED
+		}
+	}
+}
+
+REPLACE:state_infamy_value = {
+	value = 0
+
+	save_temporary_scope_as = infamy_target_state
+	region = {
+		save_temporary_scope_as = infamy_target_region
+	}
+
+	add = state_infamy_base
+
+	if = {
+		limit = {
+			is_homeland_of_country_cultures = root
+		}
+		multiply = {
+			desc = "INFAMY_AGGRESSOR_HOMELAND"
+			value = 1
+			add = define:NDiplomacy|WAR_GOAL_INFAMY_HOMELAND_FACTOR
+		}
+	}
+	else_if = {
+		limit = {
+			any_scope_culture = {
+				shares_language_trait_with_any_primary_culture = root
+			}
+		}
+		multiply = {
+			desc = "INFAMY_AGGRESSOR_SHARED_LANGUAGE"
+			value = 1
+			add = define:NDiplomacy|WAR_GOAL_INFAMY_SHARED_LANGUAGE_FACTOR
+		}
+	}
+
+	if = {
+		limit = {
+			has_claim_by = root
+		}
+		multiply = {
+			desc = "INFAMY_AGGRESSOR_CLAIM"
+			value = 1
+			add = define:NDiplomacy|WAR_GOAL_INFAMY_CLAIM_FACTOR
+		}
+	}
+
+	if = {
+		limit = {
+			root = {
+				is_land_adjacent_to_state = scope:infamy_target_state
+			}
+		}
+		multiply = {
+			desc = "INFAMY_AGGRESSOR_ADJACENT"
+			value = 1
+			add = define:NDiplomacy|WAR_GOAL_INFAMY_ADJACENCY_FACTOR
+		}
+	}
+
+	if = {
+		limit = {
+			root = {
+				NOT = {
+					has_strategic_region_interest_tier = {
+						strategic_region = scope:infamy_target_region
+						value >= interest_tier_effect_infamy_cost_increase_max_tier
+					}
+				}
+			}
+		}
+		multiply = {
+			desc = "INFAMY_INTEREST_TIER"
+			value = 1
+			add = interest_tier_effect_infamy_cost_increase_high_value
+		}
+	}
+	else_if = {
+		limit = {
+			root = {
+				NOT = {
+					has_strategic_region_interest_tier = {
+						strategic_region = scope:infamy_target_region
+						value >= 3
+					}
+				}
+			}
+		}
+		multiply = {
+			desc = "INFAMY_INTEREST_TIER"
+			value = 1
+			add = interest_tier_effect_infamy_cost_increase_medium_value
+		}
+	}
+	else_if = {
+		limit = {
+			root = {
+				has_strategic_region_interest_tier = {
+					strategic_region = scope:infamy_target_region
+					value >= interest_tier_effect_infamy_cost_decrease_min_tier
+				}
+			}
+		}
+		multiply = {
+			desc = "INFAMY_INTEREST_TIER"
+			value = 1
+			add = interest_tier_effect_infamy_cost_decrease_medium_value
+		}
+	}
+
+	multiply = {
+		desc = "country_infamy_generation_against_unrecognized_mult"
+		value = 1
+
+		if = {
+			limit = {
+				root = {
+					NOR = {
+						is_country_type = unrecognized
+						is_country_type = decentralized
+					}
+				}
+				owner = {
+					OR = {
+						is_country_type = unrecognized
+						is_country_type = decentralized
+					}
+				}
+			}
+			add = root.modifier:country_infamy_generation_against_unrecognized_mult
+		}
+	}
+
+	min = {
+		desc = "INFAMY_STATE_MINIMUM_VALUE"
+		value = define:NDiplomacy|WAR_GOAL_INFAMY_MINIMUM
+	}
+}
+
+REPLACE:country_infamy_value = {
+	value = 0
+
+	if = {
+		limit = {
+			root = {
+				is_scripted_unification_conquest = { TARGET = prev }
+			}
+		}
+		save_temporary_scope_as = pl_infamy_is_unif_conq
+	}
+	else = {
+		save_temporary_scope_as = pl_infamy_not_unif_conq
+	}
+
+	add = {
+		desc = "INFAMY_COUNTRY_TOTAL"
+		every_scope_state = {
+			add = state_infamy_value
+		}
+	}
+}
+
+REPLACE:state_infamy_value_for_target_state = {
+	value = 0
+
+	scope:target_state = {
+		add = state_infamy_value
+	}
+}
+
+REPLACE:treaty_subject_infamy_value = {
+	value = 0
+
+	every_scope_state = {
+		add = {
+			value = state_infamy_base
+			min = define:NDiplomacy|WAR_GOAL_INFAMY_MINIMUM
+		}
+	}
+
+	multiply = 0.375
+}
+
+REPLACE:treaty_subject_recently_acquired_days = {
+	value = 1825
+
+	if = {
+		limit = {
+			has_variable = recently_acquired_treaty_subject
+		}
+		add = {
+			value = var:recently_acquired_treaty_subject
+			multiply = 365
+		}
+	}
+
+	max = 3650
+}
+
+REPLACE:treaty_overlord_infamy_gain_acceptance = {
+	value = 0
+
+	scope:source_country = {
+		add = treaty_subject_infamy_value
+	}
+
+	save_temporary_value_as = treaty_infamy_gain
+
+	multiply = {
+		value = infamy
+		multiply = 0.08
+		add = 0.4
+	}
+
+	if = {
+		limit = {
+			infamy >= {
+				value = infamy_threshold:pariah
+				subtract = scope:treaty_infamy_gain
+			}
+		}
+		add = 1000
+	}
+	else_if = {
+		limit = {
+			infamy >= {
+				value = infamy_threshold:notorious
+				subtract = scope:treaty_infamy_gain
+			}
+		}
+		multiply = 2
+	}
+
+	multiply = -1
+}
+
+# ROOT is the leader of the power bloc.
+# scope:target is the target country.
+# scope:has_interest is whether the power bloc has interest on the target country.
+# scope:has_capital_interest is whether the power bloc has interest on the capital of the target country.
+# No randomness is allowed in this script value
+REPLACE:power_bloc_leverage_gain = {
+
+##### Add factors: #####
+	add = {
+		value = 100
+		desc = POWER_BLOC_LEVERAGE_GAIN_FROM_INTEREST
+	}
+
+	if = { 
+		limit = {
+			power_bloc ?= {
+				any_power_bloc_member = {
+					scope:target ?= this
+				}
+			}
+		}
+		add = {
+			value = 300
+			desc = POWER_BLOC_LEVERAGE_GAIN_FROM_MEMBERSHIP
+		}
+	}
+	
+	add = {
+		value = 200
+		multiply = "scope:target.economic_dependence(ROOT)"
+			
+		if = {
+			limit = {
+				root.power_bloc = {
+					has_principle_group = principle_group:principle_group_foreign_investment
+				}
+			}
+			multiply = 1.5
+		}
+
+		desc = POWER_BLOC_LEVERAGE_GAIN_FROM_ECONOMIC_DEPENDENCE
+	}
+
+	if = {
+		limit = {
+			is_in_war_together = scope:target
+		}
+		add = {
+			value = 200
+			desc = POWER_BLOC_LEVERAGE_GAIN_IN_COMMON_WAR
+		}
+	}
+
+	if = {
+		limit = {
+			scope:target.religion = root.religion
+			root.power_bloc = {
+				has_identity = identity:identity_religious
+			}
+		}
+		add = {
+			value = 100
+			desc = POWER_BLOC_LEVERAGE_GAIN_FROM_SHARED_RELIGION
+		}
+	}
+	
+	if = {
+		limit = {
+			has_treaty_port_in_market = scope:target.market
+		}
+		add = {
+			value = 200
+			desc = POWER_BLOC_LEVERAGE_HAS_TREATY_PORT
+		}
+	}
+
+	if = {
+		limit = {
+			is_adjacent_to_country = scope:target
+		}
+		add = {
+			value = 150
+			desc = POWER_BLOC_LEVERAGE_ADJACENT_TO_LEADER
+		}
+	}
+
+	else_if = {
+		limit = {
+			has_strategic_adjacency = scope:target
+		}
+		add = {
+			value = 100
+			desc = POWER_BLOC_LEVERAGE_STRATEGIC_ADJACENCY
+		}
+	}
+
+	if = {
+		limit = {
+			scope:target = {
+				any_primary_culture = {
+					OR = {
+						shares_heritage_trait_group_with_any_primary_culture = root
+						shares_language_trait_group_with_any_primary_culture = root
+						shares_tradition_trait_with_any_primary_culture = root
+					}				
+				}
+			}
+		}
+		add = {
+			value = 100
+			if = {
+				limit = {
+					scope:target = {
+						any_primary_culture = {
+							shares_heritage_trait_group_with_any_primary_culture = root
+						}
+					}
+				}
+				add = 50
+			}
+			if = {
+				limit = {
+					scope:target = {
+						any_primary_culture = {
+							AND = {
+								shares_heritage_trait_group_with_any_primary_culture = root
+								OR = {
+									shares_language_trait_group_with_any_primary_culture = root
+									shares_tradition_trait_with_any_primary_culture = root
+								}
+							}						
+						}
+					}
+				}
+				add = 50
+			}
+			desc = POWER_BLOC_LEVERAGE_GAIN_FROM_CULTURAL_PROXIMITY
+		}
+	}
+
+##### Mult factors: #####
+
+	if = {
+		limit = {
+			scope:target = {
+				has_diplomats_expelled = ROOT
+			}
+		}
+		multiply = {
+			value = 0.9
+			if = {
+				limit = {
+					scope:target.country_rank = rank_value:great_power
+				}
+				add = -0.6
+			}
+			if = {
+				limit = {
+					scope:target.country_rank = rank_value:major_power
+				}
+				add = -0.4
+			}
+			if = {
+				limit = {
+					scope:target.country_rank = rank_value:minor_power
+				}
+				add = -0.2
+			}
+			desc = POWER_BLOC_LEVERAGE_PENALTY_FROM_EXPELLED_DIPLOMATS
+		}
+	}
+	
+	if = {
+		limit = {
+			scope:target = {
+				any_primary_culture = {
+					ROOT = {
+						cultural_acceptance_base = { target = PREV value < acceptance_status_2 }
+					}
+				}
+			}
+		}
+		multiply = {
+			value = 0.6
+			desc = POWER_BLOC_LEVERAGE_PENALTY_FROM_DISCRIMINATED_PRIMARY_CULTURE
+		}
+	}
+	else_if = {
+		limit = {
+			scope:target = {
+				any_primary_culture = {
+					ROOT = {
+						cultural_acceptance_base = { target = PREV value < acceptance_status_3 }
+					}
+				}
+			}
+		}
+		multiply = {
+			value = 0.7
+			desc = POWER_BLOC_LEVERAGE_PENALTY_FROM_DISCRIMINATED_PRIMARY_CULTURE
+		}
+	}
+	else_if = {
+		limit = {
+			scope:target = {
+				any_primary_culture = {
+					ROOT = {
+						cultural_acceptance_base = { target = PREV value < acceptance_status_4 }
+					}
+				}
+			}
+		}
+		multiply = {
+			value = 0.8
+			desc = POWER_BLOC_LEVERAGE_PENALTY_FROM_DISCRIMINATED_PRIMARY_CULTURE
+		}
+	}
+	else_if = {
+		limit = {
+			scope:target = {
+				any_primary_culture = {
+					ROOT = {
+						cultural_acceptance_base = { target = PREV value < acceptance_status_5 }
+					}
+				}
+			}
+		}
+		multiply = {
+			value = 0.9
+			desc = POWER_BLOC_LEVERAGE_PENALTY_FROM_DISCRIMINATED_PRIMARY_CULTURE
+		}
+	}
+	
+	if = {
+		limit = {
+			capital = {
+				state_religious_acceptance = {  
+					target = scope:target.religion
+					value < religious_acceptance_medium 
+				}
+			}
+			NOT = {
+				scope:target = {
+					OR = {
+						has_law_or_variant = law_type:law_total_separation
+						has_law_or_variant = law_type:law_freedom_of_conscience
+					}
+				}
+			}
+		}
+		multiply = {
+			value = 0.7
+			if = {
+				limit = {
+					root.power_bloc = {
+						has_identity = identity:identity_religious
+					}
+				}
+				add = -0.2
+			}
+			desc = POWER_BLOC_LEVERAGE_PENALTY_FROM_DISCRIMINATED_RELIGION
+		}
+	}
+	
+	if = {
+		limit = {
+			scope:has_capital_interest = no
+		}
+		multiply = {
+			value = 0.7
+			desc = POWER_BLOC_LEVERAGE_GAIN_NO_CAPITAL_INTEREST
+		}
+	}
+
+	if = {
+		limit = {
+			has_war_with = scope:target
+		}
+		multiply = {
+			value = 0.2
+			desc = POWER_BLOC_LEVERAGE_HAS_WAR_WITH
+		}
+	}
+
+	if = {
+		limit = {
+			infamy >= infamy_threshold:infamous
+		}
+
+		multiply = {
+			value = 0.9
+
+			if = {
+				limit = {
+					infamy >= infamy_threshold:notorious
+				}
+				add = -0.2
+			}
+
+			if = {
+				limit = {
+					infamy >= infamy_threshold:pariah
+				}
+				add = {
+					value = -0.003
+					multiply = infamy
+				}
+			}
+			min = 0
+			desc = POWER_BLOC_LEVERAGE_PENALTY_INFAMY
+		}
+	}
+	
+	if = {
+		limit = {
+			is_country_type = unrecognized
+			scope:target = {
+				NOT = { 
+					is_country_type = unrecognized
+				}
+			}
+		}
+		multiply = {
+			value = 0.1
+			desc = POWER_BLOC_LEVERAGE_UNRECOGNIZED_LEADER_RECOGNIZED_TARGET
+		}
+	}
+}
+
+REPLACE:power_bloc_great_power_non_leader_members = {
+	every_power_bloc_member = {
+		if = {
+			limit = {
+				is_power_bloc_leader = no
+				country_rank = rank_value:great_power
+			}
+			add = 1
+		}
+	}
+}
+
+REPLACE:power_bloc_mandate_progress_per_great_power_member = {
+	value = modifier:power_bloc_mandate_progress_per_great_power_member_add
+	multiply = {
+		value = 1
+		add = modifier:power_bloc_mandate_progress_per_great_power_member_mult
+		min = 0
+	}
+}
+
+REPLACE:power_bloc_major_power_non_leader_members = {
+	every_power_bloc_member = {
+		if = {
+			limit = {
+				is_power_bloc_leader = no
+				country_rank = rank_value:major_power
+			}
+			add = 1
+		}
+	}
+}
+
+REPLACE:power_bloc_mandate_progress_per_major_power_member = {
+	value = modifier:power_bloc_mandate_progress_per_major_power_member_add
+	multiply = {
+		value = 1
+		add = modifier:power_bloc_mandate_progress_per_major_power_member_mult
+		min = 0
+	}
+}
+
+REPLACE:power_bloc_minor_power_non_leader_members = {
+	every_power_bloc_member = {
+		if = {
+			limit = {
+				is_power_bloc_leader = no
+				country_rank = rank_value:minor_power
+			}
+			add = 1
+		}
+	}
+}
+
+REPLACE:power_bloc_mandate_progress_per_minor_power_member = {
+	value = modifier:power_bloc_mandate_progress_per_minor_power_member_add
+	multiply = {
+		value = 1
+		add = modifier:power_bloc_mandate_progress_per_minor_power_member_mult
+		min = 0
+	}
+}
+
+REPLACE:power_bloc_unrecognized_major_power_non_leader_members = {
+	every_power_bloc_member = {
+		if = {
+			limit = {
+				is_power_bloc_leader = no
+				country_rank = rank_value:unrecognized_major_power
+			}
+			add = 1
+		}
+	}
+}
+
+REPLACE:power_bloc_mandate_progress_per_unrecognized_major_power_member = {
+	value = modifier:power_bloc_mandate_progress_per_unrecognized_major_power_member_add
+	multiply = {
+		value = 1
+		add = modifier:power_bloc_mandate_progress_per_unrecognized_major_power_member_mult
+		min = 0
+	}
+}
+
+REPLACE:power_bloc_unrecognized_regional_power_non_leader_members = {
+	every_power_bloc_member = {
+		if = {
+			limit = {
+				is_power_bloc_leader = no
+				country_rank = rank_value:unrecognized_regional_power
+			}
+			add = 1
+		}
+	}
+}
+
+REPLACE:power_bloc_mandate_progress_per_unrecognized_regional_power_member = {
+	value = modifier:power_bloc_mandate_progress_per_unrecognized_regional_power_member_add
+	multiply = {
+		value = 1
+		add = modifier:power_bloc_mandate_progress_per_unrecognized_regional_power_member_mult
+		min = 0
+	}
+}
+
+REPLACE:power_bloc_unrecognized_power_non_leader_members = {
+	every_power_bloc_member = {
+		if = {
+			limit = {
+				is_power_bloc_leader = no
+				country_rank = rank_value:unrecognized_power
+			}
+			add = 1
+		}
+	}
+}
+
+REPLACE:power_bloc_mandate_progress_per_unrecognized_power_member = {
+	value = modifier:power_bloc_mandate_progress_per_unrecognized_power_member_add
+	multiply = {
+		value = 1
+		add = modifier:power_bloc_mandate_progress_per_unrecognized_power_member_mult
+		min = 0
+	}
+}
+
+REPLACE:power_bloc_insignificant_power_non_leader_members = {
+	every_power_bloc_member = {
+		if = {
+			limit = {
+				is_power_bloc_leader = no
+				country_rank = rank_value:insignificant_power
+			}
+			add = 1
+		}
+	}
+}
+
+REPLACE:power_bloc_mandate_progress_per_insignificant_power_member = {
+	value = modifier:power_bloc_mandate_progress_per_insignificant_power_member_add
+	multiply = {
+		value = 1
+		add = modifier:power_bloc_mandate_progress_per_insignificant_power_member_mult
+		min = 0
+	}
+}
+
+REPLACE:power_bloc_mandate_progress_by_rank = {
+	value = {
+		value = 20
+		subtract = power_bloc_rank
+		min = 15	# 1
+		desc = "POWER_BLOC_MANDATE_PROGRESS_BASE"
+	}
+
+	if = {
+		limit = {
+			tyrone_late_founding_mandates >= 1
+			NOT = {
+				any_power_bloc_member = {
+					tenure_in_current_power_bloc_weeks > 1
+				}
+			}
+		}
+		add = {
+			desc = "POWER_BLOC_LATE_FOUNDING_MANDATES"
+			value = 2000
+			multiply = tyrone_late_founding_mandates
+		}
+	}
+	
+	if = {
+		limit = {
+			power_bloc_great_power_non_leader_members > 0
+			power_bloc_mandate_progress_per_great_power_member != 0
+		}
+		add = {
+			value = power_bloc_great_power_non_leader_members
+			multiply = power_bloc_mandate_progress_per_great_power_member
+			desc = "POWER_BLOC_MANDATE_PROGRESS_FROM_GREAT_POWER_MEMBERS"
+		}
+	}
+
+	if = {
+		limit = {
+			power_bloc_major_power_non_leader_members > 0
+			power_bloc_mandate_progress_per_major_power_member != 0
+		}
+		add = {
+			value = power_bloc_major_power_non_leader_members
+			multiply = power_bloc_mandate_progress_per_major_power_member
+			desc = "POWER_BLOC_MANDATE_PROGRESS_FROM_MAJOR_POWER_MEMBERS"
+		}
+	}
+
+	if = {
+		limit = {
+			power_bloc_minor_power_non_leader_members > 0
+			power_bloc_mandate_progress_per_minor_power_member != 0
+		}
+		add = {
+			value = power_bloc_minor_power_non_leader_members
+			multiply = power_bloc_mandate_progress_per_minor_power_member
+			desc = "POWER_BLOC_MANDATE_PROGRESS_FROM_MINOR_POWER_MEMBERS"
+		}
+	}
+
+	if = {
+		limit = {
+			power_bloc_unrecognized_major_power_non_leader_members > 0
+			power_bloc_mandate_progress_per_unrecognized_major_power_member != 0
+		}
+		add = {
+			value = power_bloc_unrecognized_major_power_non_leader_members
+			multiply = power_bloc_mandate_progress_per_unrecognized_major_power_member
+			desc = "POWER_BLOC_MANDATE_PROGRESS_FROM_UNRECOGNIZED_MAJOR_POWER_MEMBERS"
+		}
+	}
+
+	if = {
+		limit = {
+			power_bloc_unrecognized_regional_power_non_leader_members > 0
+			power_bloc_mandate_progress_per_unrecognized_regional_power_member != 0
+		}
+		add = {
+			value = power_bloc_unrecognized_regional_power_non_leader_members
+			multiply = power_bloc_mandate_progress_per_unrecognized_regional_power_member
+			desc = "POWER_BLOC_MANDATE_PROGRESS_FROM_UNRECOGNIZED_REGIONAL_POWER_MEMBERS"
+		}
+	}
+
+	if = {
+		limit = {
+			power_bloc_unrecognized_power_non_leader_members > 0
+			power_bloc_mandate_progress_per_unrecognized_power_member != 0
+		}
+		add = {
+			value = power_bloc_unrecognized_power_non_leader_members
+			multiply = power_bloc_mandate_progress_per_unrecognized_power_member
+			desc = "POWER_BLOC_MANDATE_PROGRESS_FROM_UNRECOGNIZED_POWER_MEMBERS"
+		}
+	}
+
+	if = {
+		limit = {
+			power_bloc_insignificant_power_non_leader_members > 0
+			power_bloc_mandate_progress_per_insignificant_power_member != 0
+		}
+		add = {
+			value = power_bloc_insignificant_power_non_leader_members
+			multiply = power_bloc_mandate_progress_per_insignificant_power_member
+			desc = "POWER_BLOC_MANDATE_PROGRESS_FROM_INSIGNIFICANT_POWER_MEMBERS"
+		}
+	}
+}
+
+REPLACE:ai_power_bloc_identity_score = {
+	### Trade League
+	if = {
+		limit = {
+			scope:actor.power_bloc ?= {
+				has_identity = identity:identity_trade_league
+			}
+		}
+		### Isolationism
+		if = {
+			limit = {
+				modifier:country_disallow_trade_bool = yes
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_DISALLOWED_TRADE"
+				value = -200
+			}
+		}
+		### Trade: increase with mutual trade value (PLG: compute once via save_temporary_value_as)
+		add = {
+			value = "mutual_trade_value_with_country(scope:actor)"
+			save_temporary_value_as = pl_pb_mtv
+			multiply = 0
+		}
+		if = {
+			limit = {
+				scope:pl_pb_mtv > 0
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MUTUAL_TRADE_VALUE"
+				value = scope:pl_pb_mtv
+				multiply = 50000
+				divide = { # We modulate this value by GDP, clamped to a range to ensure it remains relevant for very small/very large economies
+					value = gdp
+					max = scope:actor.gdp # We use whichever GDP is smaller
+					min = 1000000
+				}
+				max = 50
+			}
+		}
+		### Economic Dependence: increase if high, decrease if low (PLG: compute once via save_temporary_value_as)
+		add = {
+			value = "economic_dependence(scope:actor)"
+			save_temporary_value_as = pl_pb_ed
+			multiply = 0
+		}
+		if = {
+			limit = {
+				scope:pl_pb_ed > 1
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_HIGH_ECONOMIC_DEPENDENCE"
+				value = scope:pl_pb_ed
+				subtract = 1
+				multiply = 25
+				max = 50
+			}
+		}
+		else_if = {
+			limit = {
+				scope:pl_pb_ed < 1
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_LOW_ECONOMIC_DEPENDENCE"
+				value = scope:pl_pb_ed
+				subtract = 1
+				multiply = 50
+				min = -50
+			}
+		}
+	}
+	### Sovereign Empire
+	else_if = {
+		limit = {
+			scope:actor.power_bloc ?= {
+				has_identity = identity:identity_sovereign_empire
+			}
+		}
+
+		### Anti-Imperialism
+		if = {
+			limit = {
+				has_strategy = ai_strategy_anti_imperialism
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_ANTI_IMPERIALISM"
+				value = -200
+			}
+		}
+		### Doesn't need the protection
+		if = {
+			limit = {
+				has_powerful_protectors = {
+					ACTOR_SCOPE = scope:actor
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_POWERFUL_PROTECTORS_THEM"
+				value = -50
+			}
+		}
+	}
+	### Ideological Union
+	else_if = {
+		limit = {
+			scope:actor.power_bloc ?= {
+				has_identity = identity:identity_ideological_union
+			}
+		}
+		### Strong weight for ideological opinion (PLG: compute once via save_temporary_value_as)
+		add = {
+			value = "ai_ideological_opinion(scope:actor)"
+			save_temporary_value_as = pl_pb_ideo
+			multiply = 0
+		}
+		if = {
+			limit = {
+				scope:pl_pb_ideo > 0
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION"
+				value = scope:pl_pb_ideo
+				multiply = 0.5
+				max = 50
+			}
+		}
+		else_if = {
+			limit = {
+				scope:pl_pb_ideo < 0
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION_NEGATIVE"
+				value = scope:pl_pb_ideo
+				multiply = 0.5
+				min = -50
+			}
+		}
+		### Bonus for ai strategy 'maintain balance of power'
+		if = {
+			limit = {
+				has_strategy = ai_strategy_maintain_power_balance
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MAINTAIN_POWER_BALANCE"
+				value = 50
+			}
+		}
+		### Bonus for ai strategy 'world revolution'
+		if = {
+			limit = {
+				has_strategy = ai_strategy_world_revolution
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_WORLD_REVOLUTION"
+				value = 50
+			}
+		}
+	}
+	### Military Treaty
+	else_if = {
+		limit = {
+			scope:actor.power_bloc ?= {
+				has_identity = identity:identity_military_treaty_organization
+			}
+		}
+		### Big penalty for national militia law
+		if = {
+			limit = {
+				has_law_or_variant = law_type:law_national_militia
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_NATIONAL_MILITIA"
+				value = -100
+			}
+		}
+		### Bonus for territorial expansion strategy
+		if = {
+			limit = {
+				has_strategy = ai_strategy_territorial_expansion
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_TERRITORIAL_EXPANSION"
+				value = 50
+			}
+		}
+		### Military spending
+		if = {
+			limit = {
+				OR = {
+					military_expenses_share < 0.25
+					military_expenses < 2000
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MILITARY_SPENDING"
+				value = military_expenses_share
+				subtract = 0.25
+				multiply = 200
+				min = -50
+			}
+		}
+		else_if = {
+			limit = {
+				military_expenses_share > 0.3
+				military_expenses > 5000
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MILITARY_SPENDING"
+				value = military_expenses_share
+				subtract = 0.3
+				multiply = 100
+				max = 50
+			}
+		}
+	}
+	### Religious homogeneity
+	else_if = {
+		limit = {
+			scope:actor.power_bloc ?= {
+				has_identity = identity:identity_religious
+			}
+		}
+		### Same religion
+		if = {
+			limit = {
+				religion = scope:actor.religion
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_SAME_RELIGION"
+				value = 50
+			}
+		}
+		else = {
+			### If you share a religious discrimination trait
+			if = {
+				limit = {
+					religion = {
+						shares_heritage_trait_with_state_religion = scope:actor
+					}
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_RELIGION_BUT_SAME_TRAIT"
+					value = -25
+				}
+			}
+			### Different religion
+			else = {
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_RELIGION"
+					value = -50
+				}
+			}
+		}
+	}
+	### Cultural homogeneity
+	else_if = {
+		limit = {
+			scope:actor.power_bloc ?= {
+				has_identity = identity:identity_cultural
+			}
+		}
+		### Same religion
+		if = {
+			limit = {
+				any_primary_culture = {
+					is_primary_culture_of = scope:actor
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_SAME_CULTURE"
+				value = 50
+			}
+		}
+		else_if = {
+			### If you share a cultural discrimination trait
+			limit = {
+				any_primary_culture = {
+					shares_language_trait_with_any_primary_culture = ROOT
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_CULTURAL_ACCEPTANCE"
+				value = 50
+			}
+		}
+		else_if = {
+			### If you share a cultural discrimination trait
+			limit = {
+				any_primary_culture = {
+					shares_language_trait_group_with_any_primary_culture = ROOT
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_CULTURAL_ACCEPTANCE"
+				value = 0
+			}
+		}
+		else_if = {
+			### If you share a cultural discrimination trait
+			limit = {
+				any_primary_culture = {
+					scope:actor = {
+						"cultural_acceptance_base(prev)" >= 40
+					}
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_CULTURE"
+				value = -50
+			}
+		}
+		### Different culture
+		else = {
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_CULTURE"
+				value = -100
+			}
+		}
+	}
+}
+
+REPLACE:ai_power_bloc_principle_score = {
+	### Sovereign Empire: additional penalty if subject exploitation principle is selected
+	if = {
+		limit = {
+			scope:actor.power_bloc ?= {
+				has_principle_group = principle_group:principle_group_exploit_members
+			}
+		}
+		add = {
+			desc = "[GetPowerBlocPrincipleGroup('principle_group_exploit_members').GetName]"
+			value = -50
+		}
+	}
+}
+
+REPLACE:ai_accept_join_request_score = {
+	### Trade League
+	if = {
+		limit = {
+			power_bloc ?= {
+				has_identity = identity:identity_trade_league
+			}
+		}
+		### Joining country has Isolationism - ignore
+		if = {
+			limit = {
+				exists = scope:actor
+				scope:actor ?= {
+					modifier:country_disallow_trade_bool = yes
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_DISALLOWED_TRADE_FIRST"
+				value = -1000
+			}
+		}
+		else = {
+			### Trade routes: increase for each trade route between the two countries
+			### Trade: increase with mutual trade value
+			if = {
+				limit = {
+					exists = scope:actor
+					"mutual_trade_value_with_country(scope:actor)" > 0
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_MUTUAL_TRADE_VALUE"
+					value = "mutual_trade_value_with_country(scope:actor)"
+					multiply = 50000
+					divide = { # We modulate this value by GDP, clamped to a range to ensure it remains relevant for very small/very large economies
+						value = gdp
+						max = scope:actor.gdp # We use whichever GDP is smaller
+						min = 1000000
+					}
+					max = 50
+				}
+			}
+			### Economic Dependence: increase if high, decrease if low
+			if = {
+				limit = {
+					exists = scope:actor
+					"scope:actor.economic_dependence(root)" > 1
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_HIGH_ECONOMIC_DEPENDENCE_FIRST"
+					value = "scope:actor.economic_dependence(root)"
+					subtract = 1
+					multiply = 25
+					max = 50
+				}
+			}
+			else_if = {
+				limit = {
+					exists = scope:actor
+					"scope:actor.economic_dependence(root)" < 1
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_LOW_ECONOMIC_DEPENDENCE_FIRST"
+					value = "scope:actor.economic_dependence(root)"
+					subtract = 1
+					multiply = 50
+					min = -50
+				}
+			}
+		}
+	}
+	### Sovereign Empire
+	else_if = {
+		limit = {
+			power_bloc ?= {
+				has_identity = identity:identity_sovereign_empire
+			}
+		}
+		### Base bonus: sovereign empires should be happy to have more subjects
+		add = {
+			desc = "[GetPowerBlocIdentity('identity_sovereign_empire').GetName]"
+			value = 50
+		}
+	}
+	### Ideological Union
+	else_if = {
+		limit = {
+			power_bloc ?= {
+				has_identity = identity:identity_ideological_union
+			}
+		}
+		### Strong weight for ideological opinion
+		add = {
+			desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION"
+			value = "scope:actor.ai_ideological_opinion(root)"
+			multiply = 0.5
+			max = 50
+			min = -50
+		}
+	}
+	### Military Treaty
+	else_if = {
+		limit = {
+			power_bloc ?= {
+				has_identity = identity:identity_military_treaty_organization
+			}
+		}
+		### Military spending - check the military spending of the joining country
+		if = {
+			limit = {
+				scope:actor ?= {
+					OR = {
+						military_expenses_share < 0.25
+						military_expenses < 2000
+					}
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MILITARY_SPENDING_FIRST"
+				value = military_expenses_share
+				subtract = 0.25
+				multiply = 200
+				min = -50
+			}
+		}
+		else_if = {
+			limit = {
+				scope:actor ?= {
+					military_expenses_share > 0.3
+					military_expenses > 5000
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MILITARY_SPENDING_FIRST"
+				value = military_expenses_share
+				subtract = 0.3
+				multiply = 100
+				max = 50
+			}
+		}
+	}
+	### Religious homogeneity
+	else_if = {
+		limit = {
+			power_bloc ?= {
+				has_identity = identity:identity_religious
+			}
+		}
+		### Same religion
+		if = {
+			limit = {
+				scope:actor ?= {
+					religion = root.religion
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_SAME_RELIGION"
+				value = 50
+			}
+		}
+		else = {
+			### If you share a religious discrimination trait
+			if = {
+				limit = {
+					scope:actor ?= {
+						religion = {
+							shares_heritage_trait_with_state_religion = root
+						}
+					}
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_RELIGION_BUT_SAME_TRAIT"
+					value = -25
+				}
+			}
+			### Different religion
+			else = {
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_RELIGION"
+					value = -50
+				}
+			}
+		}
+	}
+}
+
+REPLACE:scaled_cohesion_cost = {
+	value = -0.05
+	
+	add = {
+		value = scope:target_country.country_rank
+		multiply = -0.025
+	}
+	
+	if = {
+		limit = { scope:target_country = { country_rank >= rank_value:great_power } }
+		add = -0.075
+	}
+}
+
+REPLACE:scaled_cohesion_cost_subjugation = {
+	value = -0.2	# -0.3
+	
+	add = {
+		value = scope:target_country.country_rank
+		multiply = -0.1	# -0.1
+	}
+	
+	if = {
+		limit = {
+			scope:target_country = { is_country_type = unrecognized }
+		}
+		divide = 3	# 2
+	}
+}
+
+## temp probably
+
+REPLACE:ai_power_bloc_principle_score_treaties = {
+	### Sovereign Empire: additional penalty if subject exploitation principle is selected
+	if = {
+		limit = {
+			scope:target_country.power_bloc ?= {
+				has_principle_group = principle_group:principle_group_exploit_members
+			}
+		}
+		add = {
+			desc = "[GetPowerBlocPrincipleGroup('principle_group_exploit_members').GetName]"
+			value = -50
+		}
+	}
+}
+
+REPLACE:ai_accept_join_request_score_treaties = {
+	### Trade League
+	if = {
+		limit = {
+			power_bloc ?= {
+				has_identity = identity:identity_trade_league
+			}
+		}
+		### Joining country has Isolationism - ignore
+		if = {
+			limit = {
+				scope:source_country = {
+					modifier:country_disallow_trade_bool = yes
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_DISALLOWED_TRADE_FIRST"
+				value = -1000
+			}
+		}
+		else = {
+			### Trade routes: increase for each trade route between the two countries
+			### Trade: increase with mutual trade value
+			if = {
+				limit = {
+					"mutual_trade_value_with_country(scope:source_country)" > 0
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_MUTUAL_TRADE_VALUE"
+					value = "mutual_trade_value_with_country(scope:source_country)"
+					multiply = 50000
+					divide = { # We modulate this value by GDP, clamped to a range to ensure it remains relevant for very small/very large economies
+						value = gdp
+						max = scope:source_country.gdp # We use whichever GDP is smaller
+						min = 1000000
+					}
+					max = 10
+				}
+			}
+			### Economic Dependence: increase if high, decrease if low
+			if = {
+				limit = {
+					"scope:source_country.economic_dependence(scope:target_country)" > 1
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_HIGH_ECONOMIC_DEPENDENCE_FIRST"
+					value = "scope:source_country.economic_dependence(scope:target_country)"
+					subtract = 1
+					multiply = 25
+					max = 10
+				}
+			}
+			else_if = {
+				limit = {
+					"scope:source_country.economic_dependence(scope:target_country)" < 1
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_LOW_ECONOMIC_DEPENDENCE_FIRST"
+					value = "scope:source_country.economic_dependence(scope:target_country)"
+					subtract = 1
+					multiply = 50
+					min = -25
+				}
+			}
+		}
+	}
+	### Sovereign Empire
+	else_if = {
+		limit = {
+			power_bloc ?= {
+				has_identity = identity:identity_sovereign_empire
+			}
+		}
+		### Base bonus: sovereign empires should be happy to have more subjects
+		add = {
+			desc = "[GetPowerBlocIdentity('identity_sovereign_empire').GetName]"
+			value = 25
+		}
+	}
+	### Ideological Union
+	else_if = {
+		limit = {
+			power_bloc ?= {
+				has_identity = identity:identity_ideological_union
+			}
+		}
+		### Strong weight for ideological opinion
+		add = {
+			desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION"
+			value = "scope:source_country.ai_ideological_opinion(root)"
+			multiply = 0.5
+			max = 25
+			min = -25
+		}
+	}
+	### Military Treaty
+	else_if = {
+		limit = {
+			power_bloc ?= {
+				has_identity = identity:identity_military_treaty_organization
+			}
+		}
+		### Military spending - check the military spending of the joining country
+		if = {
+			limit = {
+				scope:source_country = {
+					OR = {
+						military_expenses_share < 0.25
+						military_expenses < 2000
+					}
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MILITARY_SPENDING_FIRST"
+				value = military_expenses_share
+				subtract = 0.25
+				multiply = 200
+				min = -25
+			}
+		}
+		else_if = {
+			limit = {
+				scope:source_country = {
+					military_expenses_share > 0.3
+					military_expenses > 5000
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MILITARY_SPENDING_FIRST"
+				value = military_expenses_share
+				subtract = 0.3
+				multiply = 100
+				max = 25
+			}
+		}
+	}
+	### Religious homogeneity
+	else_if = {
+		limit = {
+			power_bloc ?= {
+				has_identity = identity:identity_religious
+			}
+		}
+		### Same religion
+		if = {
+			limit = {
+				scope:source_country = {
+					religion = scope:source_country.religion
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_SAME_RELIGION"
+				value = 25
+			}
+		}
+		else = {
+			### If you share a religious discrimination trait
+			if = {
+				limit = {
+					scope:source_country = {
+						religion = {
+							shares_heritage_trait_with_state_religion = root
+						}
+					}
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_RELIGION_BUT_SAME_TRAIT"
+					value = -25
+				}
+			}
+			### Different religion
+			else = {
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_RELIGION"
+					value = -25
+				}
+			}
+		}
+	}
+}
+
+REPLACE:ai_power_bloc_identity_score_treaties = {
+	### Trade League
+	if = {
+		limit = {
+			scope:target_country.power_bloc ?= {
+				has_identity = identity:identity_trade_league
+			}
+		}
+		### Isolationism
+		if = {
+			limit = {
+				modifier:country_disallow_trade_bool = yes
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_DISALLOWED_TRADE"
+				value = -200
+			}
+		}
+		### Trade: increase with mutual trade value
+		if = {
+			limit = {
+				"mutual_trade_value_with_country(scope:target_country)" > 0
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MUTUAL_TRADE_VALUE"
+				value = "mutual_trade_value_with_country(scope:target_country)"
+				multiply = 50000
+				divide = { # We modulate this value by GDP, clamped to a range to ensure it remains relevant for very small/very large economies
+					value = gdp
+					max = scope:target_country.gdp # We use whichever GDP is smaller
+					min = 1000000
+				}
+				max = 10
+			}
+		}
+		### Economic Dependence: increase if high, decrease if low
+		if = {
+			limit = {
+				"economic_dependence(scope:target_country)" > 1
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_HIGH_ECONOMIC_DEPENDENCE"
+				value = "economic_dependence(scope:target_country)"
+				subtract = 1
+				multiply = 25
+				max = 10
+			}
+		}
+		else_if = {
+			limit = {
+				"economic_dependence(scope:target_country)" < 1
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_LOW_ECONOMIC_DEPENDENCE"
+				value = "economic_dependence(scope:target_country)"
+				subtract = 1
+				multiply = 50
+				min = -25
+			}
+		}
+	}
+	### Sovereign Empire
+	else_if = {
+		limit = {
+			scope:target_country.power_bloc ?= {
+				has_identity = identity:identity_sovereign_empire
+			}
+		}
+
+		### Anti-Imperialism
+		if = {
+			limit = {
+				has_strategy = ai_strategy_anti_imperialism
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_ANTI_IMPERIALISM"
+				value = -200
+			}
+		}
+		### Doesn't need the protection
+		if = {
+			limit = {
+				has_powerful_protectors = {
+					ACTOR_SCOPE = scope:target_country
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_POWERFUL_PROTECTORS_THEM"
+				value = -50
+			}
+		}
+	}
+	### Ideological Union
+	else_if = {
+		limit = {
+			scope:target_country.power_bloc ?= {
+				has_identity = identity:identity_ideological_union
+			}
+		}
+		### Strong weight for ideological opinion
+		if = {
+			limit = {
+				"ai_ideological_opinion(scope:target_country)" > 0
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION"
+				value = "ai_ideological_opinion(scope:target_country)"
+				multiply = 0.5
+				max = 25
+			}
+		}
+		else_if = {
+			limit = {
+				"ai_ideological_opinion(scope:target_country)" < 0
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION_NEGATIVE"
+				value = "ai_ideological_opinion(scope:target_country)"
+				multiply = 0.5
+				min = -25
+			}
+		}
+		### Bonus for ai strategy 'maintain balance of power'
+		if = {
+			limit = {
+				has_strategy = ai_strategy_maintain_power_balance
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MAINTAIN_POWER_BALANCE"
+				value = 25
+			}
+		}
+		### Bonus for ai strategy 'world revolution'
+		if = {
+			limit = {
+				has_strategy = ai_strategy_world_revolution
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_WORLD_REVOLUTION"
+				value = 25
+			}
+		}
+	}
+	### Military Treaty
+	else_if = {
+		limit = {
+			scope:target_country.power_bloc ?= {
+				has_identity = identity:identity_military_treaty_organization
+			}
+		}
+		### Big penalty for national militia law
+		if = {
+			limit = {
+				has_law_or_variant = law_type:law_national_militia
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_NATIONAL_MILITIA"
+				value = -100
+			}
+		}
+		### Bonus for territorial expansion strategy
+		if = {
+			limit = {
+				has_strategy = ai_strategy_territorial_expansion
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_TERRITORIAL_EXPANSION"
+				value = 25
+			}
+		}
+		### Military spending
+		if = {
+			limit = {
+				OR = {
+					military_expenses_share < 0.25
+					military_expenses < 2000
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MILITARY_SPENDING"
+				value = military_expenses_share
+				subtract = 0.25
+				multiply = 200
+				min = -25
+			}
+		}
+		else_if = {
+			limit = {
+				military_expenses_share > 0.3
+				military_expenses > 5000
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_MILITARY_SPENDING"
+				value = military_expenses_share
+				subtract = 0.3
+				multiply = 100
+				max = 25
+			}
+		}
+	}
+	### Religious homogeneity
+	else_if = {
+		limit = {
+			scope:target_country.power_bloc ?= {
+				has_identity = identity:identity_religious
+			}
+		}
+		### Same religion
+		if = {
+			limit = {
+				religion = scope:target_country.religion
+			}
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_SAME_RELIGION"
+				value = 25
+			}
+		}
+		else = {
+			### If you share a religious discrimination trait
+			if = {
+				limit = {
+					religion = {
+						shares_heritage_trait_with_state_religion = scope:target_country
+					}
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_RELIGION_BUT_SAME_TRAIT"
+					value = -10
+				}
+			}
+			### Different religion
+			else = {
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_RELIGION"
+					value = -25
+				}
+			}
+		}
+	}
+}
+
+# root = state
+# scope:culture = the culture we're evaluating the probability to spawn a new cultural community for.
+
+# Each (state, culture) combination is evaluated once per month.
+# Note: normally only cultures present in the same market as <state> are evaluated,
+# however if a treaty port exists, then cultures present in either of the involved markets will be evaluated.
+
+REPLACE:cultural_community_creation_weight = {
+
+	# Conditions that block
+
+	if = {
+		limit = {
+			OR = {
+				devastation >= 0.5
+				turmoil >= 0.6
+				is_isolated_from_market = yes
+			}
+		}
+		add = 0
+	}
+	else = {
+		add = 0.001
+	
+
+
+		# Conditions that add
+		if = {
+			limit = {
+				has_port_state = yes
+			}
+			add = 0.001
+		}
+		
+		if = {
+			limit = {
+				OR = {
+					has_decree = decree_greener_grass_campaign
+					has_decree = decree_colonial_migration
+				}
+				owner = {
+					country_has_primary_culture = scope:culture
+				}
+			}
+			add = 1
+		}
+
+		if = {
+			limit = {
+				has_decree = decree_greener_grass_campaign
+			}
+			add = 0.005
+		}
+	
+		if = {
+			limit = {
+				on_river = yes
+			}
+			add = 0.001
+		}
+	
+		if = {
+			limit = {
+				is_coastal = yes
+			}
+			add = 0.001
+		}
+	
+		if = {
+			limit = {
+				is_under_colonization = yes
+			}
+			add = 0.005
+		}
+	
+		if = {
+			limit = {
+				free_arable_land > 20
+			}
+			add = 0.001
+		}
+
+		if = {
+
+			limit = {
+				root = {
+					has_building = building_trade_center
+				}
+			}
+			add = 0.001
+		}
+
+		# Positive Conditions that Multiply
+	
+		if = {
+			limit = {
+				is_capital = yes
+			}
+			multiply = 1.1
+		}
+	
+		if = {
+			limit = {
+				owner = {
+					country_has_primary_culture = scope:culture
+				}
+			}
+			multiply = 2.5
+		}
+	
+		if = {
+			limit = {
+				OR = {
+					has_state_trait = state_trait_natural_harbors
+					has_state_trait = state_trait_good_soils
+					has_state_trait = state_trait_london_docklands
+					has_state_trait = state_trait_new_york_harbor
+					has_state_trait = state_trait_halifax_harbor
+					has_state_trait = state_trait_newark_harbor
+				}
+	
+			}
+			multiply = 1.2
+		}
+	
+		# Negative Conditions that multiply 
+	
+		if = {
+			limit = {
+				has_decree = decree_violent_suppression
+			}
+			multiply = 0.5
+		}
+		
+		if = {
+			limit = {
+				devastation >= 0.2
+			}
+			multiply = 0.5
+		}
+	
+		if = {
+			limit = {
+				turmoil >= 0.3
+			}
+			multiply = 0.5
+		}
+	
+		if = {
+			limit = {
+				state_unemployment_rate >= 0.1
+			}
+			multiply = 0.5
+		}
+	
+		if = {
+			limit = {
+				owner = {
+					is_at_war = yes
+				}
+			}
+			multiply = 0.5
+		}
+	
+		if = {
+			limit = {
+				state_has_goods_shortage = yes
+			}
+			multiply = 0.8
+		}
+	
+		multiply = market_access
+	
+		if = {
+			limit = {
+				is_in_revolt = yes
+			}
+			multiply = 0.5
+		}
+	
+		if = {
+			limit = {
+				is_slave_state = yes
+				scope:culture = {
+					NOT = { shares_heritage_trait_group_with_any_primary_culture = root.owner }
+				}
+			}
+			multiply = 0.1
+		}
+	
+		if = {
+			limit = {
+				has_state_trait = state_trait_malaria
+				root.owner = {
+					NOT = {
+						has_technology_researched = quinine
+					}
+				}
+			}
+			multiply = 0.5
+		}
+	
+		if = {
+			limit = {
+				has_state_trait = state_trait_severe_malaria
+				root.owner = {
+					NOT = {
+						has_technology_researched = malaria_prevention
+					}
+				}
+			}
+			multiply = 0.3
+		}
+
+		if = {
+			limit = {
+				root.owner = {
+					cultural_acceptance_base = { target = scope:culture value < acceptance_status_2 }
+				}
+			}
+			multiply = 0.1
+		}
+		else_if = {
+			limit = {
+				root.owner = {
+					cultural_acceptance_base = { target = scope:culture value < acceptance_status_3 }
+				}
+			}
+			multiply = 0.3
+		}
+		else_if = {
+			limit = {
+				root.owner = {
+					cultural_acceptance_base = { target = scope:culture value < acceptance_status_4 }
+				}
+			}
+			multiply = 0.5
+		}
+		else_if = {
+			limit = {
+				root.owner = {
+					cultural_acceptance_base = { target = scope:culture value < acceptance_status_5 }
+				}
+			}
+			multiply = 0.7
+		}
+
+		if = {
+			limit = {
+				num_cultural_communities >=5
+			}
+			multiply = 0.5
+		}
+
+		if = {
+			limit = {
+				num_cultural_communities >=10
+			}
+			multiply = 0.2
+		}
+
+		if = {
+			limit = {
+				num_cultural_communities >=15
+			}
+			multiply = 0.1
+		}
+	}
+
+	# Bounds:
+	max = define:NPops|CULTURAL_COMMUNITY_MAX_PER_MONTH_CHANCE
+	min = 0
+}
+
+# NB: When altering any triggers here, make sure to mirror those changes in japan_custom_loc to avoid trigger dissonance
+REPLACE:tenpo_hardliner_goals_completed = {
+	value = 0
+	if = { # Tenpo - Hardliner: Social Control
+		limit = {
+			has_law_or_variant = law_type:law_secret_police
+		}
+		add = 1
+	}
+	if = { # Tenpo - Hardliner: Edo System: Strict
+		limit = {
+			has_law_or_variant = law_type:law_strict_edo_system
+		}
+		add = 1
+	}
+	if = { # Tenpo - Hardliner: PB Marginalized
+		limit = {
+            ig:ig_petty_bourgeoisie = {
+                is_marginal = yes
+            }
+		}
+		add = 1
+	}
+	if = { # Tenpo - Hardliner: Rural
+		limit = {
+            country_has_building_type_levels = {
+                target = bt:building_rice_farm
+                value >= 40
+            }
+		}
+		add = 1
+	}
+}
+
+REPLACE:tenpo_reformer_goals_completed = {
+	value = 0
+	if = { # Tenpo - Reformer: Urbanization
+		limit = {
+            any_scope_state = {
+                state_region = {
+                    is_homeland = cu:japanese
+                }
+                any_scope_building = {
+                    is_building_type = building_urban_center
+                    level >= 3
+                }
+                count >= 3
+            }
+		}
+		add = 1
+	}
+	if = { # Tenpo - Reformer: Edo System: Lax
+		limit = {
+			has_law_or_variant = law_type:law_lax_edo_system
+		}
+		add = 1
+	}
+	if = { # Tenpo - Reformer: PB Clout
+		limit = {
+            ig:ig_petty_bourgeoisie = {
+                ig_clout >= 0.1
+            }
+		}
+		add = 1
+	}
+	if = { # Tenpo - Reformer: Bureaucrats
+		limit = {
+            NOT = {
+                has_law_or_variant = law_type:law_hereditary_bureaucrats
+            }
+		}
+		add = 1
+	}
+}
+
+REPLACE:tenpo_total_agenda_goals_completed = {
+	value = 0
+	# Hardliner Agendas
+	if = { # Tenpo - Hardliner: Social Control
+		limit = {
+			has_law_or_variant = law_type:law_secret_police
+		}
+		add = 1
+	}
+	if = { # Tenpo - Hardliner: Edo System: Strict
+		limit = {
+			has_law_or_variant = law_type:law_strict_edo_system
+		}
+		add = 1
+	}
+	if = { # Tenpo - Hardliner: PB Marginalized
+		limit = {
+            ig:ig_petty_bourgeoisie = {
+                is_marginal = yes
+            }
+		}
+		add = 1
+	}
+	if = { # Tenpo - Hardliner: Rural
+		limit = {
+            country_has_building_type_levels = {
+                target = bt:building_rice_farm
+                value >= 40
+            }
+		}
+		add = 1
+	}
+	# Reformer Agendas
+	if = { # Tenpo - Reformer: Urbanization
+		limit = {
+            any_scope_state = {
+                state_region = {
+                    is_homeland = cu:japanese
+                }
+                any_scope_building = {
+                    is_building_type = building_urban_center
+                    level >= 3
+                }
+                count >= 3
+            }
+		}
+		add = 1
+	}
+	if = { # Tenpo - Reformer: Edo System: Lax
+		limit = {
+			has_law_or_variant = law_type:law_lax_edo_system
+		}
+		add = 1
+	}
+	if = { # Tenpo - Reformer: PB Clout
+		limit = {
+            ig:ig_petty_bourgeoisie = {
+                ig_clout >= 0.1
+            }
+		}
+		add = 1
+	}
+	if = { # Tenpo - Reformer: Bureaucrats
+		limit = {
+            NOT = {
+                has_law_or_variant = law_type:law_hereditary_bureaucrats
+            }
+		}
+		add = 1
+	}
+	# Shared Agendas
+	if = { # Tenpo - Shared: Army Size
+		limit = {
+			army_power_projection > 500
+		}
+		add = 1
+	}
+	if = { # Tenpo - Shared: Naval
+		limit = {
+            country_has_building_type_levels = {
+                target = bt:building_naval_fortification
+                value >= 10
+            }
+		}
+		add = 1
+	}
+	if = { # Tenpo - Shared: Famine
+		limit = {
+            NOT = {
+                any_scope_state = {
+                    state_region = {
+                        is_homeland = cu:japanese
+                    }
+                    has_famine = yes
+                }
+            }
+		}
+		add = 1
+	}
+	if = { # Tenpo - Shared: GDP
+		limit = {
+			gdp >= var:tenpo_gdp_goal
+		}
+		add = 1
+	}
+}
+
+REPLACE:absolute_state_daimyo_loyalty = { # Refers to var:cached_daimyo_loyalty for performance reasons - used only in movement tooltips
+	if = {
+		limit = {
+			NOT = {
+				has_variable = cached_daimyo_loyalty
+			}
+		}
+		value = 0.5 # Neutrality
+	}
+	else = { # Transforms to decimal
+		value = var:cached_daimyo_loyalty
+		divide = 100
+		min = 0
+		max = 1
+	}
+}
+
+REPLACE:state_daimyo_loyalty = { # Refers to var:cached_daimyo_loyalty for performance reasons
+	if = {
+		limit = {
+			NOT = {
+				has_variable = cached_daimyo_loyalty
+			}
+		}
+		value = 0.5 # Neutrality
+	}
+	else_if = { # If the owner does not have Bakufu, inverts
+		limit = {
+			owner ?= {
+				country_has_emperor_in_power = yes
+			}
+		}
+		value = 100
+		subtract = var:cached_daimyo_loyalty
+		divide = 100
+		min = 0
+		max = 1
+	}
+	else = { # Transforms to decimal
+		value = var:cached_daimyo_loyalty
+		divide = 100
+		min = 0
+		max = 1
+	}
+}
+
+REPLACE:state_daimyo_loyalty_impact_restorationist = {
+	value = 1.5
+	subtract = state_daimyo_loyalty
+	subtract = 1
+}
+
+REPLACE:state_daimyo_loyalty_impact_tokugawa = {
+	value = 0.5
+	add = state_daimyo_loyalty
+	subtract = 1
+}
+
+REPLACE:patronize_authority_cost = { # In character scope
+	value = 100 # Baseline
+	if = {
+		limit = {
+			OR = {
+				has_trait = opium_addiction
+				has_trait = alcoholic
+				has_trait = cocaine_addiction
+				has_trait = expensive_tastes
+			}
+		}
+		add = 50
+	}
+}
+
+REPLACE:ostracize_authority_cost = { # In character scope
+	value = 100 # Baseline
+}
+
+REPLACE:political_concession_level_1_auth = 50
+
+REPLACE:political_concession_level_2_auth = 100
+
+REPLACE:political_concession_level_3_auth = 150
+
+REPLACE:political_concession_level_1_auth_cost = { value = political_concession_level_1_auth multiply = -1 }
+
+REPLACE:political_concession_level_2_auth_cost = { value = political_concession_level_2_auth multiply = -1 }
+
+REPLACE:political_concession_level_3_auth_cost = { value = political_concession_level_3_auth multiply = -1 }
+
+REPLACE:retire_daimyo_authority_cost = 100
+
+REPLACE:peerage_authority_cost = 25
+
+REPLACE:country_levels_owned_by_zaibatsu = {
+	value = 0
+	if = {
+		limit = {
+			any_company = {
+				company_is_zaibatsu = yes
+			}
+		}
+		every_company = {
+			limit = {
+				company_is_zaibatsu = yes
+			}
+			add = this.company_owned_levels
+		}
+	}
+}
+
+REPLACE:fraction_of_country_levels_owned_by_zaibatsu = {
+	if = {
+		limit = {
+			country_levels_owned_by_zaibatsu > 0
+		}
+		value = this.country_levels_owned_by_zaibatsu
+		divide = this.building_levels
+	}
+	else = {
+		value = 0
+	}
+}
+
+# je_zaibatsu thresholds — NB: if altering these, update ep2_04_l_english.yml tooltip strings to match
+REPLACE:je_zaibatsu_company_slots_threshold = 2
+
+# Company slots must exceed this (possible)
+REPLACE:je_zaibatsu_min_company_count = 2
+
+# Min zaibatsu companies required (possible/invalid)
+REPLACE:je_zaibatsu_possible_levels_threshold = 100
+
+# Owned levels required to become possible
+REPLACE:je_zaibatsu_possible_fraction_threshold = 0.10
+
+# Owned fraction required to become possible; also used as fail threshold
+REPLACE:je_zaibatsu_complete_levels_threshold = 250
+
+# Owned levels required for completion
+REPLACE:je_zaibatsu_complete_fraction_threshold = 0.20
+
+# Owned fraction required for completion
+REPLACE:je_zaibatsu_fail_legitimacy_threshold = 50
+
+# Legitimacy threshold for fail condition
+REPLACE:je_zaibatsu_fail_voting_power_threshold = 10
+
+# Voting power wealth threshold for fail condition
+REPLACE:je_zaibatsu_electoral_confidence_bonus = 0.25
+
+# Electoral confidence gain from defeating the zaibatsu
+
+REPLACE:state_gdp_per_capita = {
+	value = gdp
+	if = {
+		limit = {
+			state_population >= 0
+		}
+		divide = state_population
+	}
+	else = {
+		divide = 1
+	}
+}
+
+REPLACE:two_spains_liberal_progress = {
+	if = {
+		limit = {
+			has_journal_entry = je_the_two_spains
+		}
+	    value = "je:je_the_two_spains.scripted_bar_progress(je_two_spains_progress_bar)"
+        divide = 100
+	}
+}
+
+REPLACE:two_spains_conservative_progress = {
+	value = 100
+	if = {
+		limit = {
+			has_journal_entry = je_the_two_spains
+		}
+		subtract = "je:je_the_two_spains.scripted_bar_progress(je_two_spains_progress_bar)"
+        divide = 100
+	}
+}
+
+REPLACE:two_spains_liberal_pivot = {
+	if = {
+		limit = {
+			has_journal_entry = je_the_two_spains
+		}
+			add = {
+				add = ig:ig_intelligentsia.ig_clout
+				desc = TWO_SPAINS_INTELLIGENTSIA_CLOUT_TT
+			}
+			if = {
+				limit = {
+					ig:ig_intelligentsia ?= {
+						leader = {
+							OR = {
+								has_conservative_ideology = yes
+								has_reactionary_ideology = yes
+							}
+						}
+					}
+				}
+				subtract = {
+					add = ig:ig_intelligentsia.ig_clout
+					divide = 2
+					desc = TWO_SPAINS_CONSERVATIVE_INTELLIGENTSIA_TT
+				}
+			}
+			add = {
+				add = ig:ig_trade_unions.ig_clout
+				desc = TWO_SPAINS_TRADE_UNIONS_CLOUT_TT
+			}
+			if = {
+				limit = {
+					ig:ig_trade_unions ?= {
+						leader = {
+							OR = {
+								has_conservative_ideology = yes
+								has_reactionary_ideology = yes
+							}
+						}
+					}
+				}
+				subtract = {
+					add = ig:ig_trade_unions.ig_clout
+					divide = 2
+					desc = TWO_SPAINS_CONSERVATIVE_TRADE_UNIONS_TT
+				}
+			}
+			if = {
+				limit = {
+					any_interest_group = {
+						leader = {
+							OR = {
+								has_liberal_ideology = yes
+								has_progressive_ideology = yes
+							}
+						}
+						NOR = {
+							is_interest_group_type = ig_intelligentsia
+							is_interest_group_type = ig_trade_unions
+							is_interest_group_type = ig_landowners
+							is_interest_group_type = ig_devout
+						}
+					}
+				}
+				add = {
+					value = 0
+					desc = TWO_SPAINS_LIBERAL_IGS_CLOUT_TT
+					every_interest_group = {
+						limit = {
+							leader = {
+								OR = {
+									has_liberal_ideology = yes
+									has_progressive_ideology = yes
+								}
+							}
+							NOR = {
+								is_interest_group_type = ig_intelligentsia
+								is_interest_group_type = ig_trade_unions
+								is_interest_group_type = ig_landowners
+								is_interest_group_type = ig_devout
+							}
+						}
+						add = this.ig_clout
+					}
+				}
+			}
+			if = {
+				limit = {
+					any_scope_character = {
+						has_role_of_type = general
+						OR = {
+							is_interest_group_type = ig_intelligentsia
+							is_interest_group_type = ig_trade_unions
+							has_liberal_ideology = yes
+							has_progressive_ideology = yes
+						}
+					}
+				}
+				add = {
+					desc = TWO_SPAINS_ARMY_UNITS_LIBERAL_COMMANDERS_TT
+					every_scope_character = {
+						limit = {
+							has_role_of_type = general
+							OR = {
+								is_interest_group_type = ig_intelligentsia
+								is_interest_group_type = ig_trade_unions
+								has_liberal_ideology = yes
+								has_progressive_ideology = yes
+							}
+						}
+					add = this.num_units_share
+					}
+					divide = 100
+				}
+			}
+			if = {
+				limit = {
+					any_scope_character = {
+						has_role_of_type = admiral
+						OR = {
+							is_interest_group_type = ig_intelligentsia
+							is_interest_group_type = ig_trade_unions
+							has_liberal_ideology = yes
+							has_progressive_ideology = yes
+						}
+					}
+				}
+				add = {
+					desc = TWO_SPAINS_NAVY_UNITS_LIBERAL_COMMANDERS_TT
+					every_scope_character = {
+						limit = {
+							has_role_of_type = admiral
+							OR = {
+								is_interest_group_type = ig_intelligentsia
+								is_interest_group_type = ig_trade_unions
+								has_liberal_ideology = yes
+								has_progressive_ideology = yes
+							}
+						}
+					add = this.num_units_share
+					}
+					divide = 100
+				}
+			}
+			if = {
+				limit = {
+					any_political_movement = {
+						movement_is_liberal = yes
+					}
+				}
+				add = {
+					desc = TWO_SPAINS_LIBERAL_MOVEMENTS_TT
+					every_political_movement = {
+						limit = {
+							movement_is_liberal = yes
+						}
+						add = {
+							value = political_movement_support
+						}
+					}
+				}
+			}
+			if = {
+				limit = {
+					modifier:country_two_spains_liberal_drift_add != 0
+				}
+				add = {
+					desc = TIMED_MODIFIERS
+					value = modifier:country_two_spains_liberal_drift_add
+				}
+			}
+			if = {
+				limit = {
+					country_has_voting_franchise = yes
+				}
+				add = {
+					desc = "earning_recognition_progress_voting_tt"
+					value = 0.5
+				}
+			}
+			if = {
+				limit = {
+					owner = {
+						has_law_or_variant = law_type:law_elected_bureaucrats
+					}
+				}
+				add = {
+					desc = "spain_elected_bureaucrats_tt"
+					value = 0.5
+				}
+			}
+			if = {
+				limit = {
+					owner = {
+						has_law_or_variant = law_type:law_right_of_assembly
+					}
+				}
+				add = {
+					desc = "spain_right_of_assembly_tt"
+					value = 0.5
+				}
+			}
+		min = 0
+	}
+	else = {
+		value = 0
+	}
+}
+
+REPLACE:two_spains_conservative_pivot = {
+	if = {
+		limit = {
+			has_journal_entry = je_the_two_spains
+		}
+			add = {
+				add = ig:ig_landowners.ig_clout
+				desc = TWO_SPAINS_LANDOWNERS_CLOUT_TT
+			}
+			if = {
+				limit = {
+					ig:ig_landowners ?= {
+						leader = {
+							OR = {
+								has_liberal_ideology = yes
+								has_progressive_ideology = yes
+							}
+						}
+					}
+				}
+				subtract = {
+					add = ig:ig_landowners.ig_clout
+					divide = 2
+					desc = TWO_SPAINS_LIBERAL_LANDOWNERS_TT
+				}
+			}
+			add = {
+				value = ig:ig_devout.ig_clout
+				desc = TWO_SPAINS_DEVOUT_CLOUT_TT
+			}
+			if = {
+				limit = {
+					ig:ig_devout = {
+						leader = {
+							OR = {
+								has_liberal_ideology = yes
+								has_progressive_ideology = yes
+							}
+						}
+					}
+				}
+				subtract = {
+					add = ig:ig_devout.ig_clout
+					divide = 2
+					desc = TWO_SPAINS_LIBERAL_DEVOUT_TT
+				}
+			}
+			if = {
+				limit = {
+					any_interest_group = {
+						leader = {
+							OR = {
+								has_conservative_ideology = yes
+								has_reactionary_ideology = yes
+							}
+						}
+						NOR = {
+							is_interest_group_type = ig_intelligentsia
+							is_interest_group_type = ig_trade_unions
+							is_interest_group_type = ig_landowners
+							is_interest_group_type = ig_devout
+						}
+					}
+				}
+				add = {
+					value = 0
+					desc = TWO_SPAINS_CONSERVATIVE_IGS_CLOUT_TT
+					every_interest_group = {
+						limit = {
+							leader = {
+								OR = {
+									has_conservative_ideology = yes
+									has_reactionary_ideology = yes
+								}
+							}
+							NOR = {
+								is_interest_group_type = ig_intelligentsia
+								is_interest_group_type = ig_trade_unions
+								is_interest_group_type = ig_landowners
+								is_interest_group_type = ig_devout
+							}
+						}
+						add = this.ig_clout
+					}
+				}
+			}
+			if = {
+				limit = {
+					any_scope_character = {
+						has_role_of_type = general
+						OR = {
+							is_interest_group_type = ig_devout
+							is_interest_group_type = ig_landowners
+							has_reactionary_ideology = yes
+							has_conservative_ideology = yes
+						}
+					}
+				}
+				add = {
+					desc = TWO_SPAINS_ARMY_UNITS_CONSERVATIVE_COMMANDERS_TT
+					every_scope_character = {
+						limit = {
+							has_role_of_type = general
+							OR = {
+								is_interest_group_type = ig_devout
+								is_interest_group_type = ig_landowners
+								has_reactionary_ideology = yes
+								has_conservative_ideology = yes
+							}
+						}
+					add = this.num_units_share
+					}
+					divide = 100
+				}
+			}
+			if = {
+				limit = {
+					any_scope_character = {
+						has_role_of_type = admiral
+						OR = {
+							is_interest_group_type = ig_devout
+							is_interest_group_type = ig_landowners
+							has_reactionary_ideology = yes
+							has_conservative_ideology = yes
+						}
+					}
+				}
+				add = {
+					desc = TWO_SPAINS_NAVY_UNITS_CONSERVATIVE_COMMANDERS_TT
+					every_scope_character = {
+						limit = {
+							has_role_of_type = admiral
+							OR = {
+								is_interest_group_type = ig_devout
+								is_interest_group_type = ig_landowners
+								has_reactionary_ideology = yes
+								has_conservative_ideology = yes
+							}
+						}
+					add = this.num_units_share
+					}
+					divide = 100
+				}
+			}
+			if = {
+				limit = {
+					any_political_movement = {
+						movement_is_conservative = yes
+					}
+				}
+				add = {
+					desc = TWO_SPAINS_CONSERVATIVE_MOVEMENTS_TT
+					every_political_movement = {
+						limit = {
+							movement_is_conservative = yes
+						}
+						add = {
+							value = political_movement_support
+						}
+					}
+				}
+			}
+			if = {
+				limit = {
+					modifier:country_two_spains_conservative_drift_add != 0
+				}
+				add = {
+					desc = TIMED_MODIFIERS
+					value = modifier:country_two_spains_conservative_drift_add
+				}
+			}
+		min = 0
+	}
+	else = {
+		value = 0
+	}
+}
+
+REPLACE:two_spains_liberal_display = {
+	if = {
+		limit = {
+			has_journal_entry = je_the_two_spains
+		}
+			value = two_spains_liberal_pivot # x/(x+y)
+			divide = {
+				value = two_spains_liberal_pivot
+				add = two_spains_conservative_pivot
+			}
+		multiply = 100
+		round = yes # This is a monument to all of my sins.
+		divide = 100
+		min = 0
+		max = 1
+	}
+	else = {
+		value = 0
+	}
+}
+
+REPLACE:two_spains_conservative_display = {
+	if = {
+		limit = {
+			has_journal_entry = je_the_two_spains
+		}
+			value = two_spains_conservative_pivot  # y/(x+y)
+			divide = {
+				value = two_spains_liberal_pivot
+				add = two_spains_conservative_pivot
+			}
+		multiply = 100
+		round = yes
+		divide = 100
+		min = 0
+		max = 1
+	}
+	else = {
+		value = 0
+	}
+}
+
+REPLACE:two_spains_tension_pivot = {
+	if = {
+		limit = {
+			has_journal_entry = je_the_two_spains
+		}
+			add = {
+				desc = TWO_SPAINS_BASE_VALUE_TT
+				value = 0.25
+			}
+			add = {
+				desc = TWO_SPAINS_LEGITIMACY_TT
+				value = 75
+				subtract = legitimacy # Increases tension if legitimacy is below 75
+				divide = 250
+			}
+			add = {
+				desc = TWO_SPAINS_RADICAL_FRACTION_TT
+				add = radical_fraction
+			}
+			subtract = {
+				desc = TWO_SPAINS_LOYALIST_FRACTION_TT
+				add = loyalist_fraction
+			}
+			subtract = {
+				desc = TWO_SPAINS_CONSERVATIVE_IG_APPROVAL_TT
+				every_interest_group = {
+					limit = {
+						OR = {
+							is_interest_group_type = ig_landowners
+							is_interest_group_type = ig_devout
+							AND = {
+								NOR = {
+									is_interest_group_type = ig_intelligentsia
+									is_interest_group_type = ig_trade_unions
+								}
+								OR = {
+									interest_group_has_conservative_ideology = yes
+									interest_group_has_reactionary_ideology = yes
+								}
+							}
+						}
+					}
+					add = ig_approval
+				}
+				divide = 100
+			}
+			subtract = {
+				desc = TWO_SPAINS_LIBERAL_IG_APPROVAL_TT
+				every_interest_group = {
+					limit = {
+						OR = {
+							is_interest_group_type = ig_intelligentsia
+							is_interest_group_type = ig_trade_unions
+							AND = {
+								NOR = {
+									is_interest_group_type = ig_landowners
+									is_interest_group_type = ig_devout
+								}
+								OR = {
+									interest_group_has_liberal_ideology = yes
+									interest_group_has_progressive_ideology = yes
+								}
+							}
+						}
+					}
+					add = ig_approval
+					max = 10 # Having some very happy IGs and some very angry IGs is the definition of tension
+				}
+				divide = 100
+			}
+		min = 0
+		max = 1
+	}
+	else = {
+		value = 0
+	}
+}
+
+REPLACE:je_devorismo_privatisation_target = 0.9
+
+REPLACE:je_devorismo_election_months = 2
+
+REPLACE:espartero_age = {
+	value = year
+	subtract = 1793
+}
+
+REPLACE:years_since_game_start = {
+	value = year
+	subtract = 1836
+}
+
+REPLACE:yearly_gross_income = {
+	value = fixed_income
+	multiply = 52
+}
+
+REPLACE:country_slave_culture_population = {
+	value = "culture_percent_country(scope:culture)"
+	multiply = total_population
+}
+
+REPLACE:brazil_pedropoints_as_percent = {
+	if = {
+		limit = {
+			exists = c:BRZ
+			c:BRZ ?= {
+				has_journal_entry = je_pedro_brazil
+				has_variable = pedropoints
+			}
+		}
+		value = c:BRZ.var:pedropoints
+		multiply = 0.1
+	}
+}
+
+REPLACE:iberia_shared_law_requirement = 15
+
+REPLACE:commander_coup_strength = {
+	add = {
+		desc = "coup_popularity_tt"
+		value = popularity
+		divide = 10
+	}
+	if = { # Land coups
+		limit = {
+			exists = owner
+			has_role_of_type = general
+			owner.army_size_including_raised_conscripts > 0
+		}
+		add = {
+			desc = "coup_commander_rank_tt"
+			value = this.commander_rank
+			divide = owner.country_collected_army_commander_ranks
+			multiply = 5
+		}
+	}
+	if = { # Boat coups
+		limit = {
+			exists = owner
+			has_role_of_type = admiral
+			owner.navy_size > 0
+		}
+		add = {
+			desc = "coup_commander_rank_tt"
+			value = this.commander_rank
+			divide = owner.country_collected_navy_commander_ranks
+			multiply = 5
+		}
+	}
+	if = {
+		limit = {
+			exists = owner
+			exists = this.commander_military_formation.current_hq
+			this.commander_military_formation.current_hq.region ?= owner.capital.region
+		}
+		add = {
+			desc = "coup_commander_core_location_tt"
+			value = 2
+		}
+	}
+	else_if = {
+		limit = {
+			exists = owner
+			exists = this.commander_military_formation.current_hq
+			this.commander_military_formation.current_hq.region ?= {
+				any_scope_state = {
+					owner = root.owner
+					is_incorporated = yes
+				}
+			}
+		}
+		add = {
+			desc = "coup_commander_periphery_location_tt"
+			value = 1
+		}
+	}
+	else_if = {
+		limit = {
+			exists = owner
+			exists = this.commander_military_formation.current_hq
+			this.commander_military_formation.current_hq.region ?= {
+				any_scope_state = {
+					owner ?= root.owner
+					is_incorporated = no
+				}
+			}
+		}
+		add = {
+			desc = "coup_commander_colony_location_tt"
+			value = -2
+		}
+	}
+	else_if = {
+		limit = {
+			exists = this.commander_military_formation
+			NOT = {
+				exists = this.commander_military_formation.current_hq
+			}
+		}
+		add = {
+			desc = "coup_commander_no_location_tt"
+			value = -1
+		}
+	}
+	else_if = {
+		limit = {
+			NOT = {
+				exists = this.commander_military_formation
+			}
+		}
+		add = {
+			desc = "coup_commander_unassigned_location_tt"
+			value = 2
+		}
+	}
+	add = {
+		desc = "coup_clout_tt"
+		value = this.interest_group.ig_clout
+		multiply = 10
+	}
+	add = {
+		desc = "coup_strength_modifier_add_tt"
+		value = modifier:character_coup_strength_add
+	}
+	multiply = {
+		desc = "coup_strength_modifier_tt"
+		value = 1
+		add = modifier:character_coup_strength_mult
+	}
+}
+
+REPLACE:commander_coup_strength_country_display = { # Note - absolute fraud script value for tooltip purposes. Must equal the above.
+	add = {
+		desc = "coup_popularity_vs_legitimacy_tt"
+		every_scope_character = {
+			limit = {
+				has_variable = golpista_var
+			}
+			value = popularity
+			divide = 10
+		}
+	}
+	if = { # Land coups
+		limit = {
+			army_size_including_raised_conscripts > 0
+			any_scope_character = {
+				has_variable = golpista_var
+				has_role_of_type = general
+			}
+		}
+		add = {
+			desc = "coup_commander_rank_progress_tt"
+			every_scope_character = {
+				limit = {
+					has_variable = golpista_var
+					has_role_of_type = general
+				}
+				value = this.commander_rank
+				divide = owner.country_collected_army_commander_ranks
+				multiply = 5
+			}
+		}
+	}
+	if = { # Boat coups
+		limit = {
+			navy_size > 0
+			any_scope_character = {
+				has_variable = golpista_var
+				has_role_of_type = admiral
+			}
+		}
+		add = {
+			desc = "coup_commander_rank_progress_tt"
+			every_scope_character = {
+				limit = {
+					has_variable = golpista_var
+					has_role_of_type = admiral
+				}
+				value = this.commander_rank
+				divide = owner.country_collected_navy_commander_ranks
+				multiply = 5
+			}
+		}
+	}
+	if = {
+		limit = {
+			any_scope_character = {
+				has_variable = golpista_var
+				exists = this.commander_military_formation.current_hq
+				this.commander_military_formation.current_hq.region ?= owner.capital.region
+			}
+		}
+		add = {
+			desc = "coup_commander_core_location_progress_tt"
+			value = 2
+		}
+	}
+	else_if = {
+		limit = {
+			any_scope_character = {
+				has_variable = golpista_var
+				exists = this.commander_military_formation.current_hq
+				this.commander_military_formation.current_hq.region ?= {
+					any_scope_state = {
+						owner = root.owner
+						is_incorporated = yes
+					}
+				}
+			}
+		}
+		add = {
+			desc = "coup_commander_periphery_location_progress_tt"
+			value = 1
+		}
+	}
+	else_if = {
+		limit = {
+			any_scope_character = {
+				has_variable = golpista_var
+				exists = this.commander_military_formation.current_hq
+				this.commander_military_formation.current_hq.region ?= {
+					any_scope_state = {
+						owner = root.owner
+						is_incorporated = no
+					}
+				}
+			}
+		}
+		add = {
+			desc = "coup_commander_colony_location_progress_tt"
+			value = -2
+		}
+	}
+	else_if = {
+		limit = {
+			any_scope_character = {
+				has_variable = golpista_var
+				exists = this.commander_military_formation
+				NOT = {
+					exists = this.commander_military_formation.current_hq
+				}
+			}
+		}
+		add = {
+			desc = "coup_commander_no_location_progress_tt"
+			value = -1
+		}
+	}
+	else_if = {
+		limit = {
+			any_scope_character = {
+				has_variable = golpista_var
+				NOT = {
+					exists = this.commander_military_formation
+				}
+			}
+		}
+		add = {
+			desc = "coup_commander_unassigned_location_progress_tt"
+			value = 2
+		}
+	}
+	add = {
+		desc = "coup_clout_of_golpista_ig_tt"
+		every_interest_group = {
+			limit = {
+				has_variable = golpista_ig_var
+			}
+			value = ig_clout
+			multiply = 10
+		}
+	}
+	add = {
+		desc = "coup_strength_modifier_add_tt"
+		every_scope_character = {
+			limit = {
+				has_variable = golpista_var
+			}
+			value = 1
+			add = modifier:character_coup_strength_add
+		}
+	}
+	multiply = {
+		desc = "coup_strength_modifier_tt"
+		every_scope_character = {
+			limit = {
+				has_variable = golpista_var
+			}
+			value = 1
+			add = modifier:character_coup_strength_mult
+		}
+	}
+}
+
+REPLACE:country_collected_army_commander_ranks = {
+	if = {
+		limit = {
+			any_scope_character = {
+				has_role_of_type = general
+			}
+		}
+		value = 0
+		every_scope_character = {
+			limit = {
+				has_role_of_type = general
+				exists = commander_rank
+			}
+			add = this.commander_rank
+		}
+	}
+	else = {
+		value = 0
+	}
+}
+
+REPLACE:country_collected_navy_commander_ranks = {
+	if = {
+		limit = {
+			any_scope_character = {
+				has_role_of_type = admiral
+			}
+		}
+		value = 0
+		every_scope_character = {
+			limit = {
+				has_role_of_type = admiral
+				exists = commander_rank
+			}
+			add = this.commander_rank
+		}
+	}
+	else = {
+		value = 0
+	}
+}
+
+REPLACE:country_coup_resistance = {
+	add = {
+		desc = "coup_legitimacy_tt"
+		value = legitimacy
+		divide = 10
+	}
+	add = {
+		desc = "coup_resistance_modifier_add_tt"
+		value = 1
+		add = modifier:country_coup_resistance_add
+	}
+	multiply = {
+		desc = "coup_resistance_modifier_tt"
+		value = 1
+		add = modifier:country_coup_resistance_mult
+	}
+}
+
+REPLACE:country_coup_resistance_reversed = { # Must exactly match country_coup_resistance but reversed. I don't like that this has to exist either.
+	subtract = {
+		desc = "coup_legitimacy_tt"
+		value = legitimacy
+		divide = 10
+	}
+	subtract = {
+		desc = "coup_resistance_modifier_add_tt"
+		value = 1
+		add = modifier:country_coup_resistance_add
+	}
+	multiply = {
+		desc = "coup_resistance_modifier_tt"
+		value = 1
+		add = modifier:country_coup_resistance_mult
+	}
+}
+
+##################
+# General values #
+##################
+
+# Ceiling on a country's Innovation, scaling with literacy. Read by the Tsarpoints JE, its buttons and its scripted effects.
+REPLACE:max_innovation = {
+	value = 150
+	multiply = literacy_rate
+	add = 50
+}
+
+# The literacy rate a country is expected to have reached by the current year, ramping from 20% in 1836. Tsarpoints uses it to judge whether literacy is on track.
+REPLACE:expected_literacy_rate_year = {
+	value = year
+	subtract = 1836
+	multiply = 0.01
+	min = 0.20
+	max = 1
+}
+
+# Plain GDP per capita, guarded against division by zero on countries with no population.
+# Base for five_year_plan_gdp_per_capita_value and read directly by 00_communism.txt.
+REPLACE:country_gdp_per_capita = {
+	value = gdp
+	if = {
+		limit = {
+			total_population > 0
+		}
+		divide = total_population
+	}
+	else = {
+		divide = 1
+	}
+}
+
+#######################################################
+# Socialism strength - shared by both journal entries #
+#######################################################
+
+# Country. How socialist a country is overall: 3x socialist movement support (saturating near 33% support) plus 2x socialist party clout (saturating near 50% clout).
+# The root input of the whole RoR weighting system - feeds normalized_socialism_coefficient, the je_reform_or_revolution map colour, and the Council Republic Confrontation drift factor.
+REPLACE:socialism_coefficient = {
+	value = 0
+	if = { # Max - 33% support
+		limit = {
+			any_political_movement = {
+				is_political_movement_type = movement_socialist
+			}
+		}
+		add = {
+			desc = "socialism_coefficient_movement_support"
+			every_political_movement = {
+				limit = {
+					is_political_movement_type = movement_socialist
+				}
+				value = {
+					value = this.political_movement_support
+					multiply = 3
+				}
+			}
+		}
+	}
+	if = { # Max - 50% clout
+		limit = {
+			any_active_party = {
+				party_counts_as_socialist_party = yes
+				party_has_members = yes
+			}
+		}
+		add = {
+			desc = "socialism_coefficient_party_clout"
+			every_active_party = {
+				limit = {
+					party_counts_as_socialist_party = yes
+					party_has_members = yes
+				}
+				every_member = {
+					add = this.ig_clout
+				}
+			}
+			multiply = 2
+		}
+	}
+}
+
+# Party. Total clout of every interest group that is a member of this party.
+# Read by the reform_or_revolution.1 event options and by loc; not part of the drift maths.
+REPLACE:party_total_clout = { # Party
+	value = 0
+	every_member = {
+		add = this.ig_clout
+	}
+}
+
+# Country. This country's socialism_coefficient relative to the average across involved countries, centred on 1.
+# Above 1 = more socialist than the involved average, below 1 = less. Reads the average_socialism_coefficient variable cached on the JE.
+REPLACE:normalized_socialism_coefficient = {
+	value = 1
+	if = {
+		limit = {
+			exists = je:je_reform_or_revolution
+			je:je_reform_or_revolution = { has_variable = average_socialism_coefficient }
+		}
+		add = {
+			value = this.socialism_coefficient
+			subtract = je:je_reform_or_revolution.var:average_socialism_coefficient
+		}
+	}
+}
+
+# Squared so that countries far from the average dominate the sum rather than merely leading it.
+# This is the term that makes involved_country_percentage_of_total_involved_population_modified socialism-weighted.
+REPLACE:normalized_socialism_coefficient_squared = {
+	value = normalized_socialism_coefficient
+	multiply = normalized_socialism_coefficient
+}
+
+################################################################
+# Reform or Revolution - involved country population weighting #
+################################################################
+
+# JE. Count of countries involved in je_reform_or_revolution.
+# Cached monthly into the num_involved_countries_var JE variable, which everything else reads instead of recomputing this.
+REPLACE:num_involved_countries = {
+	value = 0
+	every_scope_je_involved = {
+		add = 1
+	}
+}
+
+# JE. Summed incorporated population of every involved country - the denominator for all population weighting.
+# Cached monthly into the total_incorporated_population_of_involved_countries_var JE variable.
+REPLACE:total_incorporated_population_of_involved_countries = {
+	value = 0
+	every_scope_je_involved = {
+		add = cached_ai_incorporated_population
+	}
+}
+
+# Country. What fraction of this country's own population is incorporated.
+# Used by the per-country map contribution to scale factors that only apply to incorporated pops.
+REPLACE:percent_incorporated_population = { # country scope
+	value = cached_ai_incorporated_population
+	divide = total_population
+}
+
+# Country. This country's share of the total involved population. The plain population weight.
+# Used by the coverage-style drift factors (institutions, factory councils), which are not socialism-weighted.
+REPLACE:involved_country_percentage_of_total_involved_population = {
+	value = 0
+	if = {
+		limit = {
+			exists = je:je_reform_or_revolution
+			je:je_reform_or_revolution = {
+				has_variable = total_incorporated_population_of_involved_countries_var
+				var:total_incorporated_population_of_involved_countries_var > 0
+			}
+		}
+		value = total_population
+		divide = je:je_reform_or_revolution.var:total_incorporated_population_of_involved_countries_var
+	}
+}
+
+# Country. The same population share, multiplied by normalized_socialism_coefficient_squared.
+# The socialism-weighted population weight, used by the political drift factors (parties in government, movements, trade union stances, Council Republic Confrontation, scripted bonuses).
+REPLACE:involved_country_percentage_of_total_involved_population_modified = {
+	value = involved_country_percentage_of_total_involved_population
+	multiply = normalized_socialism_coefficient_squared
+}
+
+##############################################
+# Reform or Revolution - drift factor inputs #
+##############################################
+
+# JE. Fraction of the involved population living under a Workplace Safety institution.
+# Becomes reform_or_revolution_workplace_safety_var directly, the same way percent_of_population_under_factory_councils does; also shown as the percentage in the bar tooltip.
+REPLACE:journal_entry_workplace_safety_institution_coverage = {
+	every_scope_je_involved = {
+		limit = {
+			NOT = { has_factory_councils_law_or_amendment = yes }
+			has_institution = institution_workplace_safety
+		}
+		add = cached_ai_incorporated_population
+	}
+	divide = var:total_incorporated_population_of_involved_countries_var
+}
+
+# JE. Fraction of the involved population living under a qualifying Social Security institution.
+# Becomes reform_or_revolution_social_security_var directly.
+REPLACE:journal_entry_social_security_institution_coverage = {
+	every_scope_je_involved = {
+		limit = {
+			NOR = {
+				has_factory_councils_law_or_amendment = yes
+				has_law_or_variant = law_type:law_poor_laws
+			}
+			has_institution = institution_social_security
+		}
+		add = cached_ai_incorporated_population
+	}
+	divide = var:total_incorporated_population_of_involved_countries_var
+}
+
+# JE. Fraction of the involved population living under a qualifying Health System institution.
+# Becomes reform_or_revolution_health_var directly.
+REPLACE:journal_entry_public_health_institution_coverage = {
+	every_scope_je_involved = {
+		limit = {
+			NOT = { has_factory_councils_law_or_amendment = yes }
+			has_institution = institution_health_system
+			has_law_or_variant = law_type:law_public_health_insurance
+		}
+		add = cached_ai_incorporated_population
+	}
+	divide = var:total_incorporated_population_of_involved_countries_var
+}
+
+# JE. Fraction of the involved population living under Factory Councils.
+# Scaled by 10 into reform_or_revolution_factory_councils_var - the single largest Revolutionary drift factor.
+# The institution coverage values above are the same calculation with a different limit, but are used unscaled.
+REPLACE:percent_of_population_under_factory_councils = {
+	every_scope_je_involved = {
+		limit = {
+			has_factory_councils_law_or_amendment = yes
+		}
+		add = cached_ai_incorporated_population
+	}
+	divide = var:total_incorporated_population_of_involved_countries_var
+}
+
+################################################
+# Reform or Revolution - output and thresholds #
+################################################
+
+# Country. One country's net push on the RoR bar: positive is Revolutionary, negative is Reformist.
+# Every factor here mirrors a reform_or_revolution_*_var block in journal_entry_update_reform_or_revolution_noninit_variables - keep the two in step when adding a factor.
+# Cached per country into reform_or_revolution_contribution_cache, which drives the map mode tooltip, the communist Pop Attraction modifier and the reform_or_revolution event options.
+REPLACE:reform_or_revolution_map_country_contribution_value = {
+	value = 0 # country scope
+	if = {
+		limit = {
+			NOT = { has_factory_councils_law_or_amendment = yes }
+			any_interest_group = {
+				is_in_government = yes
+				party ?= {
+					is_party_type = socialist_party
+				}
+			}
+		}
+		add = {
+			desc = "REFORM_OR_REVOLUTION_COUNTRY_SOCIALIST_PARTIES_IN_GOVERNMENT_TT"
+			add = {
+				value = -10
+				multiply = involved_country_percentage_of_total_involved_population_modified
+			}
+		}
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_council_republic
+			has_journal_entry = je_state_and_revolution
+		}
+		add = {
+			desc = "REFORM_OR_REVOLUTION_COUNTRY_COUNCIL_REPUBLIC_CONFRONTATION_TT"
+			add = {
+				value = state_and_revolution_average_confrontation # 0-100
+				multiply = {
+					value = 0.1
+					multiply = involved_country_percentage_of_total_involved_population_modified
+				}
+			}
+		}
+	}
+	if = {
+		limit = {
+			any_political_movement = {
+				OR = {
+					is_political_movement_type = movement_socialist
+					is_political_movement_type = movement_labor
+				}
+			}
+		}
+		add = {
+			desc = "REFORM_OR_REVOLUTION_COUNTRY_INSURRECTIONARY_LABOR_OR_SOCIALIST_MOVEMENTS_TT"
+			if = {
+				limit = {
+					any_political_movement = {
+						OR = {
+							is_political_movement_type = movement_socialist
+							is_political_movement_type = movement_labor
+						}
+						is_insurrectionary = yes
+					}
+				}
+				add = {
+					value = 10
+					multiply = involved_country_percentage_of_total_involved_population_modified
+				}
+			}
+		}
+		add = {
+			desc = "REFORM_OR_REVOLUTION_COUNTRY_ACTIVISM_OF_LABOR_OR_SOCIALIST_MOVEMENTS_TT"
+			if = {
+				limit = {
+					NOT = {
+						has_law_or_variant = law_type:law_council_republic
+					}
+					any_political_movement = {
+						OR = {
+							is_political_movement_type = movement_socialist
+							is_political_movement_type = movement_labor
+						}
+						this.political_movement_support >= 0.05
+					}
+				}
+				every_political_movement = {
+					limit = {
+						OR = {
+							is_political_movement_type = movement_socialist
+							is_political_movement_type = movement_labor
+						}
+						this.political_movement_support >= 0.05
+					}
+					add = {
+						value = -0.25
+						add = this.political_movement_radicalism
+						multiply = 10
+					}
+				}
+				multiply = involved_country_percentage_of_total_involved_population_modified
+			}
+		}
+	}
+	if = {
+		limit = {
+			has_factory_councils_law_or_amendment = yes
+		}
+		add = {
+			desc = "REFORM_OR_REVOLUTION_COUNTRY_FACTORY_COUNCILS_TT"
+			add = {
+				value = percent_incorporated_population
+				multiply = involved_country_percentage_of_total_involved_population
+			}
+			multiply = 10
+		}
+	}
+	if = {
+		limit = {
+			NOT = { has_factory_councils_law_or_amendment = yes }
+			has_institution = institution_workplace_safety
+		}
+		subtract = {
+			desc = "REFORM_OR_REVOLUTION_COUNTRY_WORKPLACE_SAFETY_TT"
+			add = {
+				value = percent_incorporated_population
+				multiply = involved_country_percentage_of_total_involved_population
+			}
+		}
+	}
+	if = {
+		limit = {
+			NOR = {
+				has_factory_councils_law_or_amendment = yes
+				has_law_or_variant = law_type:law_poor_laws
+			}
+			has_institution = institution_social_security
+		}
+		subtract = {
+			desc = "REFORM_OR_REVOLUTION_COUNTRY_SOCIAL_SECURITY_TT"
+			add = {
+				value = percent_incorporated_population
+				multiply = involved_country_percentage_of_total_involved_population
+			}
+		}
+	}
+	if = {
+		limit = {
+			NOT = { has_factory_councils_law_or_amendment = yes }
+			has_law = law_type:law_public_health_insurance
+			has_institution = institution_health_system
+		}
+		subtract = {
+			desc = "REFORM_OR_REVOLUTION_COUNTRY_HEALTH_TT"
+			add = {
+				value = percent_incorporated_population
+				multiply = involved_country_percentage_of_total_involved_population
+			}
+		}
+	}
+	if = {
+		limit = {
+			ig:ig_trade_unions ?= {
+				law_stance = {
+					law = law_type:law_factory_councils
+					value > neutral
+				}
+			}
+		}
+		add = {
+			desc = "REFORM_OR_REVOLUTION_COUNTRY_TRADE_UNIONS_FACTORY_COUNCIL_STANCE_PRO_TT"
+			add = {
+				value = ig:ig_trade_unions.ig_clout
+				multiply = {
+					value = 10
+					multiply = involved_country_percentage_of_total_involved_population_modified
+				}
+			}
+		}
+	}
+	if = {
+		limit = {
+			ig:ig_trade_unions ?= {
+				law_stance = {
+					law = law_type:law_factory_councils
+					value < neutral
+				}
+			}
+		}
+		add = {
+			desc = "REFORM_OR_REVOLUTION_COUNTRY_TRADE_UNIONS_FACTORY_COUNCIL_STANCE_ANTI_TT"
+			subtract = {
+				value = ig:ig_trade_unions.ig_clout
+				multiply = {
+					value = 10
+					multiply = involved_country_percentage_of_total_involved_population_modified
+				}
+			}
+		}
+	}
+	if = {
+		limit = {
+			OR = {
+				this.modifier:country_reform_or_revolution_revolution_bonus_add != 0
+				this.modifier:country_reform_or_revolution_reform_bonus_add != 0
+			}
+		}
+		add = {
+			desc = "REFORM_OR_REVOLUTION_COUNTRY_BONUS_VALUES_TT"
+			if = {
+				limit = {
+					this.modifier:country_reform_or_revolution_revolution_bonus_add != 0
+				}
+				add = {
+					value = this.modifier:country_reform_or_revolution_revolution_bonus_add
+					multiply = involved_country_percentage_of_total_involved_population_modified
+				}
+			}
+			if = {
+				limit = {
+					this.modifier:country_reform_or_revolution_reform_bonus_add != 0
+				}
+				subtract = {
+					value = this.modifier:country_reform_or_revolution_reform_bonus_add
+					multiply = involved_country_percentage_of_total_involved_population_modified
+				}
+			}
+		}
+	}
+}
+
+# Fraction of involved countries that must be at war with each other before the RoR bar starts rushing towards its leading outcome (a 25x multiplier on the bar).
+REPLACE:reform_or_revolution_war_threshold = 0.50
+
+# Summed GDP of the countries on the socialist_movement_country_list global list.
+# The monthly on_action activates je_reform_or_revolution once this passes 25% of global GDP.
+REPLACE:reform_or_revolution_countries_gdp = {
+	value = 0
+	every_in_global_list = {
+		variable = socialist_movement_country_list
+		add = this.gdp
+	}
+}
+
+# Movement support needed for Factory Councils to auto-activate as an amendment during a labour revolution. Referenced by loc only.
+REPLACE:factory_council_activation_threshold = 0.75
+
+#################################################
+# State and Revolution - revolutionary bloc GDP #
+#################################################
+
+# The share of global GDP the revolutionary bloc is aiming for. The base constant behind every bloc GDP value below.
+REPLACE:state_and_revolution_bloc_gdp_target = 0.50
+
+# Half the bloc target - the market GDP share required for the Socialist World Republic check in 00_communism.txt.
+REPLACE:state_and_revolution_swr_gdp_target = {
+	value = state_and_revolution_bloc_gdp_target
+	divide = 2
+}
+
+# Summed GDP of every country holding all three revolutionary laws.
+REPLACE:revolutionary_bloc_gdp = {
+	every_country = {
+		limit = {
+			has_all_revolutionary_laws = yes
+		}
+		add = gdp
+	}
+}
+
+# The absolute GDP figure the bloc is aiming for, i.e. global GDP x the bloc target. Display value for the JE.
+REPLACE:revolutionary_bloc_gdp_target = {
+	value = global_gdp
+	multiply = state_and_revolution_bloc_gdp_target
+}
+
+# The bloc's actual share of global GDP, clamped to 0-1.
+# Doubled into both Confrontation pivots - a large revolutionary bloc makes every Council Republic bolder.
+REPLACE:revolutionary_bloc_gdp_fraction = {
+	value = revolutionary_bloc_gdp
+	divide = {
+		value = global_gdp
+		min = 1
+	}
+	min = 0
+	max = 1
+}
+
+############################################
+# State and Revolution - pivot ingredients #
+############################################
+
+# Country. Total lower strata pop size, floored at 1 so it is safe as a denominator.
+REPLACE:state_and_revolution_lower_strata_population = {
+	every_scope_pop = {
+		limit = {
+			strata = lower
+		}
+		add = total_size
+	}
+	min = 1
+}
+
+# Country. Fraction of lower strata pops living below their expected standard of living.
+# Cached into state_and_revolution_lower_strata_below_expected_sol_var and read by the Economic Consolidation pivot.
+REPLACE:state_and_revolution_lower_strata_below_expected_sol_fraction = {
+	every_scope_pop = {
+		limit = {
+			strata = lower
+			standard_of_living < state.average_expected_sol
+		}
+		add = total_size
+	}
+	divide = state_and_revolution_lower_strata_population
+}
+
+# Country. Summed loyalist fraction across lower strata pops.
+REPLACE:state_and_revolution_lower_strata_loyalists = {
+	every_scope_pop = {
+		limit = {
+			strata = lower
+		}
+		add = pop_loyalist_fraction
+	}
+}
+
+# Country. Count of lower strata pops, starting at 1 so it is safe as a denominator.
+REPLACE:state_and_revolution_lower_strata_pops = {
+	value = 1
+	every_scope_pop = {
+		limit = {
+			strata = lower
+		}
+		add = 1
+	}
+}
+
+# Country. Average loyalist fraction among lower strata pops.
+# Cached into state_and_revolution_lower_strata_loyalist_fraction_var and read by the Political Confrontation pivot.
+REPLACE:state_and_revolution_lower_strata_loyalist_fraction = {
+	value = state_and_revolution_lower_strata_loyalists
+	divide = state_and_revolution_lower_strata_pops
+}
+
+# Country. How far average standard of living exceeds expectations, scaled to 0-1 over 10 points of surplus.
+# Economic Confrontation pivot - a comfortable population is willing to export the revolution.
+REPLACE:state_and_revolution_sol_surplus = {
+	value = average_sol
+	subtract = average_expected_sol
+	divide = 10
+	min = 0
+	max = 1
+}
+
+# Country. Fraction of the population that is still peasants.
+# Economic Consolidation pivot; also the base of five_year_plan_peasant_fraction_value.
+REPLACE:state_and_revolution_peasant_fraction = {
+	every_scope_pop = {
+		limit = {
+			is_pop_type = peasants
+		}
+		add = total_size
+	}
+	divide = {
+		value = total_population
+		min = 1
+	}
+}
+
+# Country. Grows as GDP per capita ranking worsens past 10th. Economic Consolidation pivot.
+REPLACE:state_and_revolution_poor_gdp_per_capita_bonus = {
+	if = {
+		limit = {
+			gdp_per_capita_ranking > 20
+		}
+		add = {
+			value = gdp_per_capita_ranking
+			multiply = 0.01
+		}
+	}
+	min = 0
+	max = 1
+}
+
+# Country. Count of owned states currently in famine. Quarter-weighted into the Economic Consolidation pivot.
+REPLACE:state_and_revolution_famine_states = {
+	every_scope_state = {
+		limit = {
+			has_famine = yes
+		}
+		add = 1
+	}
+}
+
+# Country. How many of the three revolutionary laws are absent. Political Consolidation pivot.
+REPLACE:state_and_revolution_missing_revolutionary_laws = {
+	if = {
+		limit = {
+			NOT = { has_law_or_variant = law_type:law_revolutionary_guard }
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			NOT = { has_law_or_variant = law_type:law_communal_administration }
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			NOT = { has_law_or_variant = law_type:law_factory_councils }
+		}
+		add = 1
+	}
+}
+
+# Country. How many of the three revolutionary laws are active. Political Confrontation pivot.
+REPLACE:state_and_revolution_active_revolutionary_laws = {
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_revolutionary_guard
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_communal_administration
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_factory_councils
+		}
+		add = 1
+	}
+}
+
+# Country. Flat bonus for having won je_reform_or_revolution on the Revolutionary side. Feeds both Confrontation pivots.
+REPLACE:state_and_revolution_revolutionary_victory_bonus = {
+	if = {
+		limit = {
+			had_revolutionary_socialism_victory = yes
+		}
+		add = 0.25
+	}
+}
+
+# Country. Grows with each land-adjacent country undergoing a socialist, communist or anarchist revolution. Feeds both Confrontation pivots.
+REPLACE:state_and_revolution_neighbour_communist_revolution_bonus = {
+	every_country = {
+		limit = {
+			has_strategic_land_adjacency = root
+			any_political_movement = {
+				is_revolutionary = yes
+				OR = {
+					is_political_movement_type = movement_socialist
+					is_political_movement_type = movement_communist
+					is_political_movement_type = movement_anarchist
+				}
+			}
+		}
+		add = 0.25
+	}
+	max = 1
+}
+
+# Country. Grows in quarter steps with war support while pressing a liberation wargoal against a neighbour. Feeds both Confrontation pivots.
+REPLACE:state_and_revolution_liberation_war_bonus = {
+	if = {
+		limit = {
+			pressing_liberation_wargoal_against_adjacent_country = yes
+			any_scope_war = {
+				has_war_support = { target = root value > 0 }
+			}
+		}
+		add = 0.25
+		if = {
+			limit = {
+				any_scope_war = {
+					has_war_support = { target = root value >= 25 }
+				}
+			}
+			add = 0.25
+		}
+		if = {
+			limit = {
+				any_scope_war = {
+					has_war_support = { target = root value >= 50 }
+				}
+			}
+			add = 0.25
+		}
+		if = {
+			limit = {
+				any_scope_war = {
+					has_war_support = { target = root value >= 75 }
+				}
+			}
+			add = 0.25
+		}
+	}
+	max = 1
+}
+
+##########################################
+# State and Revolution - the four pivots #
+##########################################
+
+# Country. Raw weight pulling the Economic bar towards Confrontation. Unbounded, and only the ratio against its Consolidation counterpart matters.
+# Its factor breakdown is what the player sees in state_and_revolution_economic_confrontation_pivot_factors_tt.
+REPLACE:state_and_revolution_economic_confrontation_pivot = {
+	if = {
+		limit = {
+			has_journal_entry = je_state_and_revolution
+		}
+		if = {
+			limit = {
+				average_sol > average_expected_sol
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_SOL_SURPLUS_TT"
+				value = state_and_revolution_sol_surplus
+				min = 0
+				max = 1
+			}
+		}
+		if = {
+			limit = {
+				has_law_or_variant = law_type:law_factory_councils
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_HAS_FACTORY_COUNCILS_TT"
+				value = 0.25
+			}
+		}
+		if = {
+			limit = {
+				had_revolutionary_socialism_victory = yes
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_REVOLUTIONARY_VICTORY_TT"
+				value = state_and_revolution_revolutionary_victory_bonus
+			}
+		}
+		if = {
+			limit = {
+				state_and_revolution_neighbour_communist_revolution_bonus > 0
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_NEIGHBOUR_COMMUNIST_REVOLUTION_TT"
+				value = state_and_revolution_neighbour_communist_revolution_bonus
+			}
+		}
+		if = {
+			limit = {
+				state_and_revolution_liberation_war_bonus > 0
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_LIBERATION_WAR_TT"
+				value = state_and_revolution_liberation_war_bonus
+			}
+		}
+		if = {
+			limit = {
+				revolutionary_bloc_gdp_fraction > 0
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_REVOLUTIONARY_BLOC_GDP_TT"
+				value = revolutionary_bloc_gdp_fraction
+				multiply = 2
+			}
+		}
+	}
+	else = {
+		value = 0
+	}
+}
+
+# Country. Raw weight pulling the Economic bar towards Consolidation. Paired with the value above.
+REPLACE:state_and_revolution_economic_consolidation_pivot = {
+	if = {
+		limit = {
+			has_journal_entry = je_state_and_revolution
+		}
+		if = {
+			limit = {
+				has_variable = state_and_revolution_lower_strata_below_expected_sol_var
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_LOWER_STRATA_BELOW_EXPECTED_SOL_TT"
+				value = var:state_and_revolution_lower_strata_below_expected_sol_var
+				min = 0
+				max = 1
+			}
+		}
+		if = {
+			limit = {
+				any_scope_state = {
+					has_famine = yes
+				}
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_FAMINES_TT"
+				value = state_and_revolution_famine_states
+				multiply = 0.25
+				min = 0
+				max = 1
+			}
+		}
+		add = {
+			desc = "STATE_AND_REVOLUTION_PEASANTS_TT"
+			value = state_and_revolution_peasant_fraction
+			min = 0
+			max = 1
+		}
+		if = {
+			limit = {
+				gdp_per_capita_ranking > 20
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_POOR_GDP_PER_CAPITA_TT"
+				value = state_and_revolution_poor_gdp_per_capita_bonus
+				min = 0
+				max = 1
+			}
+		}
+	}
+	else = {
+		value = 0
+	}
+}
+
+# Country. Raw weight pulling the Political bar towards Confrontation.
+# Note it swaps which movement type it measures once a reformist socialism victory has happened.
+REPLACE:state_and_revolution_political_confrontation_pivot = {
+	if = {
+		limit = {
+			has_journal_entry = je_state_and_revolution
+		}
+		if = {
+			limit = {
+				ig:ig_trade_unions ?= {
+					is_powerful = yes
+					law_stance = {
+						law = law_type:law_council_republic
+						value > neutral
+					}
+				}
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_TUS_POWERFUL_AND_PRO_COUNCIL_REPUBLIC_TT"
+				value = ig:ig_trade_unions.ig_clout
+				min = 0
+				max = 1
+			}
+		}
+		if = {
+			limit = {
+				has_variable = state_and_revolution_lower_strata_loyalist_fraction_var
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_LOWER_STRATA_LOYALISTS_TT"
+				value = var:state_and_revolution_lower_strata_loyalist_fraction_var
+				min = 0
+				max = 1
+			}
+		}
+		if = {
+			limit = {
+				had_reformist_socialism_victory = yes
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_COMMUNIST_MOVEMENT_SUPPORT_TT"
+				every_political_movement = {
+					limit = {
+						is_political_movement_type = movement_communist
+					}
+					add = this.political_movement_support
+				}
+				min = 0
+				max = 1
+			}
+		}
+		else = {
+			add = {
+				desc = "STATE_AND_REVOLUTION_SOCIALIST_MOVEMENT_SUPPORT_TT"
+				every_political_movement = {
+					limit = {
+						is_political_movement_type = movement_socialist
+					}
+					add = this.political_movement_support
+				}
+				min = 0
+				max = 1
+			}
+		}
+		if = {
+			limit = {
+				state_and_revolution_active_revolutionary_laws > 0
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_ACTIVE_REVOLUTIONARY_LAWS_TT"
+				value = state_and_revolution_active_revolutionary_laws
+				divide = 4
+				min = 0
+			}
+		}
+		if = {
+			limit = {
+				had_revolutionary_socialism_victory = yes
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_REVOLUTIONARY_VICTORY_TT"
+				value = state_and_revolution_revolutionary_victory_bonus
+			}
+		}
+		if = {
+			limit = {
+				state_and_revolution_neighbour_communist_revolution_bonus > 0
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_NEIGHBOUR_COMMUNIST_REVOLUTION_TT"
+				value = state_and_revolution_neighbour_communist_revolution_bonus
+			}
+		}
+		if = {
+			limit = {
+				state_and_revolution_liberation_war_bonus > 0
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_LIBERATION_WAR_TT"
+				value = state_and_revolution_liberation_war_bonus
+			}
+		}
+		if = {
+			limit = {
+				revolutionary_bloc_gdp_fraction > 0
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_REVOLUTIONARY_BLOC_GDP_TT"
+				value = revolutionary_bloc_gdp_fraction
+				multiply = 2
+			}
+		}
+	}
+	else = {
+		value = 0
+	}
+}
+
+# Country. Raw weight pulling the Political bar towards Consolidation. Paired with the value above.
+REPLACE:state_and_revolution_political_consolidation_pivot = {
+	if = {
+		limit = {
+			has_journal_entry = je_state_and_revolution
+		}
+		if = {
+			limit = {
+				ig:ig_trade_unions ?= {
+					is_powerful = no
+				}
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_TUS_NOT_POWERFUL_TT"
+				value = 0.1
+				divide = {
+					if = {
+						limit = {
+							ig:ig_trade_unions.ig_clout >= 0.01
+						}
+						value = ig:ig_trade_unions.ig_clout
+					}
+					else = {
+						value = 0.01
+					}
+				}
+				min = 0
+				max = 1
+			}
+		}
+		if = {
+			limit = {
+				country_turmoil > 0
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_TURMOIL_TT"
+				value = country_turmoil
+				multiply = 2
+				min = 0
+				max = 2
+			}
+		}
+		if = {
+			limit = {
+				ig:ig_trade_unions ?= {
+					is_in_government = no
+				}
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_TUS_NOT_IN_GOVERNMENT_TT"
+				value = 1
+			}
+		}
+		if = {
+			limit = {
+				state_and_revolution_missing_revolutionary_laws > 0
+			}
+			add = {
+				desc = "STATE_AND_REVOLUTION_MISSING_REVOLUTIONARY_LAWS_TT"
+				value = state_and_revolution_missing_revolutionary_laws
+				divide = 3
+				min = 0
+				max = 1
+			}
+		}
+		add = {
+			desc = "STATE_AND_REVOLUTION_MOVEMENT_ACTIVISM_TT"
+			every_political_movement = {
+				limit = {
+					OR = {
+						political_movement_support >= 0.05
+						political_movement_identity_support >= 0.15
+					}
+					political_movement_radicalism > define:NPolitics|RADICALISM_PROTESTING_THRESHOLD
+				}
+				add = {
+					value = this.political_movement_radicalism
+					multiply = {
+						value = this.political_movement_support
+						multiply = 5
+					}
+				}
+			}
+			min = 0
+			max = 2
+		}
+		add = {
+			desc = "STATE_AND_REVOLUTION_NON_SOCIALIST_IG_CLOUT_TT"
+			every_interest_group = {
+				limit = {
+					is_marginal = no
+					ig_is_socialist = no
+				}
+				add = this.ig_clout
+			}
+			min = 0
+			max = 1
+		}
+		add = {
+			desc = "STATE_AND_REVOLUTION_DEFENSIST_IG_CLOUT_TT"
+			every_interest_group = {
+				limit = {
+					is_marginal = no
+					has_ideology = ideology:ideology_defensist
+				}
+				add = this.ig_clout
+			}
+			min = 0
+			max = 1
+		}
+	}
+	else = {
+		value = 0
+	}
+}
+
+#######################################
+# State and Revolution - bar readouts #
+#######################################
+
+# Country. Consolidation share of each bar required for the consolidation victory, as a 0-1 share.
+REPLACE:state_and_revolution_consolidation_victory_threshold = 0.65
+
+# Country. Consolidation share of each bar required to press the industrialisation plan/specialist buttons, as a 0-1 share.
+REPLACE:state_and_revolution_consolidation_button_threshold = 0.50
+
+# Country. The same threshold as the bar position the victory trigger checks against (bars run 0-100 from the confrontation end).
+REPLACE:state_and_revolution_consolidation_victory_bar_threshold = {
+	value = 1
+	subtract = state_and_revolution_consolidation_victory_threshold
+	multiply = 100
+}
+
+# Country. The Economic bar's drift TARGET as a 0-1 share: confrontation / (confrontation + consolidation), rounded to whole percent.
+# This is where the bar is heading, not where it currently sits - see the _progress values below for that.
+REPLACE:state_and_revolution_economic_confrontation_display = {
+	if = {
+		limit = {
+			has_journal_entry = je_state_and_revolution
+		}
+		value = state_and_revolution_economic_confrontation_pivot # x/(x+y)
+		divide = {
+			value = state_and_revolution_economic_confrontation_pivot
+			add = state_and_revolution_economic_consolidation_pivot
+			min = 0.01
+		}
+		multiply = 100
+		round = yes
+		divide = 100
+		min = 0
+		max = 1
+	}
+	else = {
+		value = 0
+	}
+}
+
+# Country. The complementary drift target for the Economic bar.
+REPLACE:state_and_revolution_economic_consolidation_display = {
+	if = {
+		limit = {
+			has_journal_entry = je_state_and_revolution
+		}
+		value = state_and_revolution_economic_consolidation_pivot # y/(x+y)
+		divide = {
+			value = state_and_revolution_economic_confrontation_pivot
+			add = state_and_revolution_economic_consolidation_pivot
+			min = 0.01
+		}
+		multiply = 100
+		round = yes
+		divide = 100
+		min = 0
+		max = 1
+	}
+	else = {
+		value = 0
+	}
+}
+
+# Country. The Political bar's drift target as a 0-1 share.
+REPLACE:state_and_revolution_political_confrontation_display = {
+	if = {
+		limit = {
+			has_journal_entry = je_state_and_revolution
+		}
+		value = state_and_revolution_political_confrontation_pivot # x/(x+y)
+		divide = {
+			value = state_and_revolution_political_confrontation_pivot
+			add = state_and_revolution_political_consolidation_pivot
+			min = 0.01
+		}
+		multiply = 100
+		round = yes
+		divide = 100
+		min = 0
+		max = 1
+	}
+	else = {
+		value = 0
+	}
+}
+
+# Country. The complementary drift target for the Political bar.
+REPLACE:state_and_revolution_political_consolidation_display = {
+	if = {
+		limit = {
+			has_journal_entry = je_state_and_revolution
+		}
+		value = state_and_revolution_political_consolidation_pivot # y/(x+y)
+		divide = {
+			value = state_and_revolution_political_confrontation_pivot
+			add = state_and_revolution_political_consolidation_pivot
+			min = 0.01
+		}
+		multiply = 100
+		round = yes
+		divide = 100
+		min = 0
+		max = 1
+	}
+	else = {
+		value = 0
+	}
+}
+
+# Country. Mean of where the two Confrontation bars actually sit - one number for how confrontational a Council Republic currently is.
+# On the scripted bars' 0-100 scale, NOT the 0-1 scale of the _display and _progress values. Read by the RoR Council Republic Confrontation drift factor.
+REPLACE:state_and_revolution_average_confrontation = {
+	if = {
+		limit = {
+			has_journal_entry = je_state_and_revolution
+		}
+		value = "je:je_state_and_revolution.scripted_bar_progress(je_state_and_revolution_political_bar)"
+		add = "je:je_state_and_revolution.scripted_bar_progress(je_state_and_revolution_economic_bar)"
+		divide = 2
+	}
+	else = {
+		value = 0
+	}
+}
+
+# Country. Where the Economic bar ACTUALLY sits right now, read straight off the scripted bar and normalised to 0-1.
+# Cheap compared to the _display values, since it reads the stored bar rather than recomputing the pivots.
+REPLACE:state_and_revolution_economic_confrontation_progress = {
+	if = {
+		limit = {
+			has_journal_entry = je_state_and_revolution
+		}
+		value = "je:je_state_and_revolution.scripted_bar_progress(je_state_and_revolution_economic_bar)"
+		divide = 100
+	}
+}
+
+# Country. The remaining share of the Economic bar.
+REPLACE:state_and_revolution_economic_consolidation_progress = {
+	value = 100
+	if = {
+		limit = {
+			has_journal_entry = je_state_and_revolution
+		}
+		subtract = "je:je_state_and_revolution.scripted_bar_progress(je_state_and_revolution_economic_bar)"
+		divide = 100
+	}
+}
+
+# Country. Where the Political bar actually sits. Also read by additional_radicalism_factors in 00_ideological_movements.txt.
+REPLACE:state_and_revolution_political_confrontation_progress = {
+	if = {
+		limit = {
+			has_journal_entry = je_state_and_revolution
+		}
+		value = "je:je_state_and_revolution.scripted_bar_progress(je_state_and_revolution_political_bar)"
+		divide = 100
+	}
+}
+
+# Country. The remaining share of the Political bar.
+REPLACE:state_and_revolution_political_consolidation_progress = {
+	value = 100
+	if = {
+		limit = {
+			has_journal_entry = je_state_and_revolution
+		}
+		subtract = "je:je_state_and_revolution.scripted_bar_progress(je_state_and_revolution_political_bar)"
+		divide = 100
+	}
+}
+
+##################
+# Five Year Plan #
+##################
+
+# Country. Transportation buy orders in the home market, plus a fake half-progress bump while Creative Accounting is running.
+# Every five_year_plan_* value below follows that same pattern: real figure, then a Creative Accounting fudge.
+REPLACE:five_year_plan_transportation_buy_orders_value = {
+	value = 0
+	market ?= {
+		mg:transportation ?= {
+			add = market_goods_buy_orders
+		}
+	}
+	if = {
+		limit = {
+			je:je_five_year_plan ?= {
+				has_variable = five_year_plan_creative_accounting_var
+			}
+		}
+		add = {
+			value = je:je_five_year_plan.var:five_year_plan_transportation_target_var
+			subtract = je:je_five_year_plan.var:five_year_plan_transportation_initial_var
+			multiply = 0.5
+			min = 0
+		}
+	}
+}
+
+# Country. Electricity buy orders in the home market, with the Creative Accounting fudge.
+REPLACE:five_year_plan_electricity_buy_orders_value = {
+	value = 0
+	market ?= {
+		mg:electricity ?= {
+			add = market_goods_buy_orders
+		}
+	}
+	if = {
+		limit = {
+			je:je_five_year_plan ?= {
+				has_variable = five_year_plan_creative_accounting_var
+			}
+		}
+		add = {
+			value = je:je_five_year_plan.var:five_year_plan_electrification_target_var
+			subtract = je:je_five_year_plan.var:five_year_plan_electrification_initial_var
+			multiply = 0.5
+			min = 0
+		}
+	}
+}
+
+# Country. Heavy industry building levels, with the Creative Accounting fudge.
+REPLACE:five_year_plan_heavy_industry_levels_value = {
+	value = "country_has_building_group_levels(bg_heavy_industry)"
+	if = {
+		limit = {
+			je:je_five_year_plan ?= {
+				has_variable = five_year_plan_creative_accounting_var
+			}
+		}
+		add = {
+			value = je:je_five_year_plan.var:five_year_plan_heavy_industry_target_var
+			subtract = je:je_five_year_plan.var:five_year_plan_heavy_industry_initial_var
+			multiply = 0.5
+			min = 0
+		}
+	}
+}
+
+# Country. Light industry building levels, with the Creative Accounting fudge.
+REPLACE:five_year_plan_light_industry_levels_value = {
+	value = "country_has_building_group_levels(bg_light_industry)"
+	if = {
+		limit = {
+			je:je_five_year_plan ?= {
+				has_variable = five_year_plan_creative_accounting_var
+			}
+		}
+		add = {
+			value = je:je_five_year_plan.var:five_year_plan_light_industry_target_var
+			subtract = je:je_five_year_plan.var:five_year_plan_light_industry_initial_var
+			multiply = 0.5
+			min = 0
+		}
+	}
+}
+
+# Country. Urban Centre levels, with the Creative Accounting fudge.
+REPLACE:five_year_plan_urban_centre_levels_value = {
+	value = "country_has_building_type_levels(bt:building_urban_center)"
+	if = {
+		limit = {
+			je:je_five_year_plan ?= {
+				has_variable = five_year_plan_creative_accounting_var
+			}
+		}
+		add = {
+			value = je:je_five_year_plan.var:five_year_plan_urbanization_target_var
+			subtract = je:je_five_year_plan.var:five_year_plan_urbanization_initial_var
+			multiply = 0.5
+			min = 0
+		}
+	}
+}
+
+# Country. Peasant fraction, with the Creative Accounting fudge applied in reverse since a LOWER figure is the goal here.
+REPLACE:five_year_plan_peasant_fraction_value = {
+	value = state_and_revolution_peasant_fraction
+	if = {
+		limit = {
+			je:je_five_year_plan ?= {
+				has_variable = five_year_plan_creative_accounting_var
+			}
+		}
+		subtract = {
+			value = je:je_five_year_plan.var:five_year_plan_agriculture_initial_var
+			subtract = je:je_five_year_plan.var:five_year_plan_agriculture_target_var
+			multiply = 0.5
+			min = 0
+		}
+	}
+	min = 0
+}
+
+# Country. GDP per capita, inflated 10% while Creative Accounting is running.
+REPLACE:five_year_plan_gdp_per_capita_value = {
+	value = country_gdp_per_capita
+	if = {
+		limit = {
+			je:je_five_year_plan ?= {
+				has_variable = five_year_plan_creative_accounting_var
+			}
+		}
+		multiply = 1.10
+	}
+}
+
+# Country. Produced bureaucracy over bureaucracy used. Above 1 means spare capacity to audit the plan.
+REPLACE:five_year_plan_bureaucracy_surplus_ratio_value = {
+	value = produced_bureaucracy
+	divide = {
+		value = bureaucracy_usage
+		min = 1
+	}
+}
+
+# Country. Percent chance the Creative Accounting fraud would be caught right now, taken from the bureaucracy surplus above 100%.
+REPLACE:five_year_plan_fraud_detection_current_chance_value = {
+	value = five_year_plan_bureaucracy_surplus_ratio_value
+	subtract = 1
+	multiply = 100
+	min = 0
+	max = 100
+}
+
+# Country. Records the highest bureaucracy surplus the country had whilst the current plan is active.
+REPLACE:five_year_plan_fraud_detection_chance_value = {
+	value = five_year_plan_fraud_detection_current_chance_value
+	if = {
+		limit = {
+			je:je_five_year_plan ?= {
+				has_variable = five_year_plan_fraud_detection_peak_var
+			}
+		}
+		min = je:je_five_year_plan.var:five_year_plan_fraud_detection_peak_var
+	}
+	max = 100
+}
+
+# The plan's payout, halved if the objectives were reduced when the plan was set.
+REPLACE:five_year_plan_success_reward_value = {
+	value = 0
+	scope:journal_entry ?= {
+		add = var:five_year_plan_reward_var
+	}
+	if = {
+		limit = {
+			scope:journal_entry ?= {
+				has_variable = five_year_plan_reduced_objectives_var
+			}
+		}
+		multiply = 0.5
+	}
+}
+
+REPLACE:red_summer_revolution_progress = {
+	value = "je:je_red_summer.scripted_bar_progress(red_summer_progress_bar)"
+	divide = 100
+}
+
+REPLACE:red_summer_counter_revolution_progress = {
+	value = "je:je_red_summer.scripted_bar_progress(red_summer_counter_revolution_progress_bar)"
+	divide = 100
+}
+
+REPLACE:springtime_total_europe_prestige = {
+	every_country = { # TODO investigate why every_country_in_europe doesn't work here
+		limit = {
+			is_in_geographic_region = geographic_region_europe
+		}
+		add = this.prestige
+	}
+}
+
+REPLACE:springtime_total_europe_revolutionary_prestige = {
+	every_country = { # TODO investigate why every_country_in_europe doesn't work here
+		limit = {
+			is_in_geographic_region = geographic_region_europe
+			country_counts_as_springtime_revolutionary_government = yes
+		}
+		add = this.prestige
+	}
+}
+
+REPLACE:je_tp_tsar_gendarme_of_europe_button_2_rev_prestige_requirement = 0.10
+
+REPLACE:chartering_the_stanitsas_chance = 10
+
+REPLACE:nomenklatura_pol_str_percent_target = 0.05
+
+REPLACE:congress_poland_bar_value = {
+	value = 0
+	if = {
+		limit = {
+			has_journal_entry = je_congress_poland
+		}
+		value = "je:je_congress_poland.scripted_bar_progress(je_congress_poland_progress_bar)"
+	}
+}
+
+REPLACE:congress_poland_bar_span = 480
+
+REPLACE:congress_poland_red_shove = 20
+
+REPLACE:congress_poland_red_shove_large = 40
+
+REPLACE:congress_poland_white_shove = -20
+
+REPLACE:congress_poland_white_shove_large = -30
+
+REPLACE:congress_poland_red_shove_percent = {
+	value = congress_poland_red_shove
+	divide = congress_poland_bar_span
+}
+
+REPLACE:congress_poland_red_shove_large_percent = {
+	value = congress_poland_red_shove_large
+	divide = congress_poland_bar_span
+}
+
+REPLACE:congress_poland_white_shove_percent = {
+	value = congress_poland_white_shove
+	divide = congress_poland_bar_span
+	multiply = -1
+}
+
+REPLACE:congress_poland_white_shove_large_percent = {
+	value = congress_poland_white_shove_large
+	divide = congress_poland_bar_span
+	multiply = -1
+}
+
+REPLACE:congress_poland_viceroy_request_threshold = 0
+
+REPLACE:congress_poland_whites_strong_threshold = -120
+
+REPLACE:congress_poland_viceroy_request_percent = {
+	value = congress_poland_bar_span
+	multiply = 0.5
+	subtract = congress_poland_viceroy_request_threshold
+	divide = congress_poland_bar_span
+}
+
+REPLACE:congress_poland_whites_strong_percent = {
+	value = congress_poland_bar_span
+	multiply = 0.5
+	subtract = congress_poland_whites_strong_threshold
+	divide = congress_poland_bar_span
+}
+
+REPLACE:ai_russia_poland_threat_score = {
+	value = 0
+	if = {
+		limit = {
+			c:GER ?= {
+				ai_russia_poland_is_unfriendly_neighbor = yes
+			}
+		}
+		add = 40
+	}
+	if = {
+		limit = {
+			c:PRU ?= {
+				ai_russia_poland_is_unfriendly_neighbor = yes
+			}
+		}
+		add = 20
+	}
+	if = {
+		limit = {
+			c:AUS ?= {
+				ai_russia_poland_is_unfriendly_neighbor = yes
+			}
+		}
+		add = 20
+	}
+	if = {
+		limit = {
+			any_country_in_europe = {
+				NOR = {
+					c:GER ?= this
+					c:PRU ?= this
+					c:AUS ?= this
+					c:POL ?= this
+					this = root
+				}
+				country_rank >= rank_value:major_power
+				OR = {
+					is_in_geographic_region = geographic_region_central_europe
+					is_in_geographic_region = geographic_region_eastern_europe
+				}
+				ai_russia_poland_is_unfriendly_neighbor = yes
+			}
+		}
+		add = 10
+	}
+	if = {
+		limit = {
+			any_country_in_europe = {
+				is_at_war = yes
+				OR = {
+					c:TUR ?= this
+					is_in_geographic_region = geographic_region_balkans
+				}
+			}
+		}
+		add = 10
+	}
+}
+
+REPLACE:ai_russia_poland_appeasement_threshold = {
+	value = 50
+	subtract = ai_russia_poland_threat_score
+	if = {
+		limit = {
+			ai_russia_poland_threat_score <= 0
+		}
+		add = 20
+	}
+	if = {
+		limit = {
+			ai_russia_poland_has_intransigent_agenda = yes
+		}
+		add = 20
+	}
+	else = {
+		subtract = 15
+	}
+	if = {
+		limit = {
+			ruler ?= {
+				tsar_reactionary_ideology_trigger = yes
+			}
+		}
+		add = 10
+	}
+	if = {
+		limit = {
+			has_journal_entry = je_tp_tsar_crown_of_perfection
+		}
+		add = 20
+	}
+	if = {
+		limit = {
+			OR = {
+				is_at_war = yes
+				has_revolution = yes
+			}
+		}
+		subtract = 15
+	}
+	min = 10
+	max = 90
+}
+
+REPLACE:ai_russia_poland_appeasement_margin = {
+	value = congress_poland_bar_value
+	subtract = var:ai_russia_poland_threshold_var
+}
+
+REPLACE:liberalism_scale_country_value = {
+	value = 0
+	# Bureaucrats law
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_elected_bureaucrats
+		}
+		add = 2
+	}
+	# Suffrage Law
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_universal_suffrage
+				has_law_or_variant = law_type:law_labour_suffrage
+			}
+		}
+		add = 4
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_census_voting
+				has_law_or_variant = law_type:law_single_party_state
+			}
+		}
+		add = 3
+	}
+	else_if = {
+		limit = {
+			has_law_or_variant = law_type:law_wealth_voting
+		}
+		add = 2
+	}
+	else_if = {
+		limit = {
+			country_has_voting_franchise = yes
+		}
+		add = 1
+	}
+	# Women's Rights
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_womens_suffrage
+		}
+		add = 1
+	}
+	multiply = prestige
+}
+
+REPLACE:forest_of_bayonets_radical_fraction_weight = 2
+
+REPLACE:forest_of_bayonets_activism_weight = 1
+
+REPLACE:forest_of_bayonets_ig_clout_weight = 2
+
+REPLACE:forest_of_bayonets_subject_weight = 1
+
+REPLACE:forest_of_bayonets_loyalist_fraction_weight = 2
+
+REPLACE:forest_of_bayonets_institution_weight = 0.25
+
+REPLACE:forest_of_bayonets_conservative_led_ig_clout_weight = 2
+
+REPLACE:forest_of_bayonets_upper_bound = 125
+
+REPLACE:forest_of_bayonets_insurrection_weight = 5
+
+REPLACE:forest_of_bayonets_capital_turmoil_threshold = 0.15
+
+REPLACE:forest_of_bayonets_radicalism = {
+	value = radical_fraction
+}
+
+REPLACE:forest_of_bayonets_loyalism = {
+	value = loyalist_fraction
+}
+
+REPLACE:forest_of_bayonets_movement_is_insurrectionary = {
+	value = 0
+	if = {
+		limit = {
+			any_political_movement = {
+				OR = {
+					movement_is_liberal = yes
+					movement_is_socialist = yes
+					is_political_movement_type = movement_cultural_minority
+				}
+				is_insurrectionary = yes
+			}
+		}
+		add = 1
+		if = {
+			limit = {
+				capital ?= {
+					turmoil >= forest_of_bayonets_capital_turmoil_threshold
+				}
+			}
+			multiply = 2
+		}
+	}
+}
+
+REPLACE:forest_of_bayonets_total_prestige = {
+	value = 0
+	every_scope_je_involved = {
+		add = prestige
+	}
+}
+
+REPLACE:forest_of_bayonets_prestige_weight = {
+	if = {
+		limit = {
+			je:je_forest_of_bayonets ?= {
+				has_variable = forest_of_bayonets_total_prestige_var
+				var:forest_of_bayonets_total_prestige_var > 0
+			}
+		}
+		value = prestige
+		divide = je:je_forest_of_bayonets.var:forest_of_bayonets_total_prestige_var
+	}
+}
+
+REPLACE:forest_of_bayonets_country_radical_fraction = {
+	value = radical_fraction
+	multiply = forest_of_bayonets_radical_fraction_weight
+	multiply = forest_of_bayonets_prestige_weight
+}
+
+REPLACE:forest_of_bayonets_country_activism = {
+	value = 0
+	every_political_movement = {
+		limit = {
+			OR = {
+				movement_is_liberal = yes
+				movement_is_socialist = yes
+				is_political_movement_type = movement_cultural_minority
+			}
+		}
+		add = this.political_movement_radicalism
+	}
+	multiply = forest_of_bayonets_activism_weight
+	multiply = forest_of_bayonets_prestige_weight
+}
+
+REPLACE:forest_of_bayonets_country_ig_clout = {
+	value = 0
+	every_interest_group = {
+		limit = {
+			OR = {
+				has_ideology = ideology:ideology_meritocratic
+				has_ideology = ideology:ideology_liberal
+				has_ideology = ideology:ideology_populist
+			}
+			NOR = {
+				interest_group_has_conservative_ideology = yes
+				interest_group_has_reactionary_ideology = yes
+			}
+		}
+		add = ig_clout
+	}
+	multiply = forest_of_bayonets_ig_clout_weight
+	multiply = forest_of_bayonets_prestige_weight
+}
+
+REPLACE:forest_of_bayonets_country_subjects = {
+	value = 0
+	every_direct_subject = {
+		limit = {
+			liberty_desire > 50
+		}
+		add = {
+			value = prestige
+			divide = overlord.prestige
+		}
+	}
+	multiply = forest_of_bayonets_subject_weight
+	multiply = forest_of_bayonets_prestige_weight
+}
+
+REPLACE:forest_of_bayonets_country_insurrection = {
+	value = forest_of_bayonets_movement_is_insurrectionary
+	multiply = forest_of_bayonets_insurrection_weight
+	multiply = forest_of_bayonets_prestige_weight
+}
+
+REPLACE:forest_of_bayonets_country_loyalist_fraction = {
+	value = loyalist_fraction
+	multiply = forest_of_bayonets_loyalist_fraction_weight
+	multiply = forest_of_bayonets_prestige_weight
+}
+
+REPLACE:forest_of_bayonets_country_institution_levels = {
+	value = 0
+	if = {
+		limit = {
+			has_institution = institution_home_affairs
+			NOT = { has_law_or_variant = law_type:law_guaranteed_liberties }
+		}
+		add = "institution_investment_level(institution_home_affairs)"
+	}
+	if = {
+		limit = {
+			has_institution = institution_police
+		}
+		add = "institution_investment_level(institution_police)"
+	}
+	multiply = forest_of_bayonets_institution_weight
+	multiply = forest_of_bayonets_prestige_weight
+}
+
+REPLACE:forest_of_bayonets_country_conservative_led_ig_clout = {
+	value = 0
+	every_interest_group = {
+		limit = {
+			OR = {
+				has_ideology = ideology:ideology_meritocratic
+				has_ideology = ideology:ideology_liberal
+				has_ideology = ideology:ideology_populist
+			}
+			OR = {
+				interest_group_has_conservative_ideology = yes
+				interest_group_has_reactionary_ideology = yes
+			}
+		}
+		add = ig_clout
+	}
+	multiply = forest_of_bayonets_conservative_led_ig_clout_weight
+	multiply = forest_of_bayonets_prestige_weight
+}
+
+REPLACE:forest_of_bayonets_country_contribution = {
+	value = 0
+	if = {
+		limit = {
+			forest_of_bayonets_country_radical_fraction != 0
+		}
+		add = {
+			desc = "FOREST_OF_BAYONETS_COUNTRY_RADICAL_FRACTION_TT"
+			format = "SCRIPT_VALUE_DESC_ENTRY_FORMAT_NEGATIVE"
+			value = forest_of_bayonets_country_radical_fraction
+		}
+	}
+	if = {
+		limit = {
+			forest_of_bayonets_country_activism != 0
+		}
+		add = {
+			desc = "FOREST_OF_BAYONETS_COUNTRY_ACTIVISM_TT"
+			format = "SCRIPT_VALUE_DESC_ENTRY_FORMAT_NEGATIVE"
+			value = forest_of_bayonets_country_activism
+		}
+	}
+	if = {
+		limit = {
+			forest_of_bayonets_country_ig_clout != 0
+		}
+		add = {
+			desc = "FOREST_OF_BAYONETS_COUNTRY_IG_CLOUT_TT"
+			format = "SCRIPT_VALUE_DESC_ENTRY_FORMAT_NEGATIVE"
+			value = forest_of_bayonets_country_ig_clout
+		}
+	}
+	if = {
+		limit = {
+			forest_of_bayonets_country_subjects != 0
+		}
+		add = {
+			desc = "FOREST_OF_BAYONETS_COUNTRY_SUBJECTS_TT"
+			format = "SCRIPT_VALUE_DESC_ENTRY_FORMAT_NEGATIVE"
+			value = forest_of_bayonets_country_subjects
+		}
+	}
+	if = {
+		limit = {
+			forest_of_bayonets_country_insurrection != 0
+		}
+		add = {
+			desc = "FOREST_OF_BAYONETS_COUNTRY_INSURRECTION_TT"
+			format = "SCRIPT_VALUE_DESC_ENTRY_FORMAT_NEGATIVE"
+			value = forest_of_bayonets_country_insurrection
+		}
+	}
+	if = {
+		limit = {
+			forest_of_bayonets_country_loyalist_fraction != 0
+		}
+		subtract = {
+			desc = "FOREST_OF_BAYONETS_COUNTRY_LOYALIST_FRACTION_TT"
+			format = "SCRIPT_VALUE_DESC_ENTRY_FORMAT_NEGATIVE"
+			value = forest_of_bayonets_country_loyalist_fraction
+		}
+	}
+	if = {
+		limit = {
+			forest_of_bayonets_country_institution_levels != 0
+		}
+		subtract = {
+			desc = "FOREST_OF_BAYONETS_COUNTRY_INSTITUTIONS_TT"
+			format = "SCRIPT_VALUE_DESC_ENTRY_FORMAT_NEGATIVE"
+			value = forest_of_bayonets_country_institution_levels
+		}
+	}
+	if = {
+		limit = {
+			forest_of_bayonets_country_conservative_led_ig_clout != 0
+		}
+		subtract = {
+			desc = "FOREST_OF_BAYONETS_COUNTRY_CONSERVATIVE_LED_IG_CLOUT_TT"
+			format = "SCRIPT_VALUE_DESC_ENTRY_FORMAT_NEGATIVE"
+			value = forest_of_bayonets_country_conservative_led_ig_clout
+		}
+	}
+}
+
+REPLACE:forest_of_bayonets_total_radical_fraction = {
+	value = 0
+	every_scope_je_involved = {
+		add = forest_of_bayonets_country_radical_fraction
+	}
+}
+
+REPLACE:forest_of_bayonets_total_activism = {
+	value = 0
+	every_scope_je_involved = {
+		add = forest_of_bayonets_country_activism
+	}
+}
+
+REPLACE:forest_of_bayonets_total_ig_clout = {
+	value = 0
+	every_scope_je_involved = {
+		add = forest_of_bayonets_country_ig_clout
+	}
+}
+
+REPLACE:forest_of_bayonets_total_subjects = {
+	value = 0
+	every_scope_je_involved = {
+		add = forest_of_bayonets_country_subjects
+	}
+}
+
+REPLACE:forest_of_bayonets_total_insurrection = {
+	value = 0
+	every_scope_je_involved = {
+		add = forest_of_bayonets_country_insurrection
+	}
+}
+
+REPLACE:forest_of_bayonets_total_loyalist_fraction = {
+	value = 0
+	every_scope_je_involved = {
+		add = forest_of_bayonets_country_loyalist_fraction
+	}
+}
+
+REPLACE:forest_of_bayonets_total_institution_levels = {
+	value = 0
+	every_scope_je_involved = {
+		add = forest_of_bayonets_country_institution_levels
+	}
+}
+
+REPLACE:forest_of_bayonets_total_conservative_led_ig_clout = {
+	value = 0
+	every_scope_je_involved = {
+		add = forest_of_bayonets_country_conservative_led_ig_clout
+	}
+}
+
+###
+# Russian Revolution
+###
+
+REPLACE:russian_revolution_radicalism_value = {
+	value = 0
+
+	if = {
+		limit = {
+			has_russian_revolution_alignment_variables = yes
+		}
+		if = {
+			limit = {
+				OR = {
+					country_is_conservative = yes
+					country_is_conservative_and_liberal = yes
+				}
+			}
+			add = russian_total_con_calc
+		}
+		if = {
+			limit = {
+				OR = {
+					country_is_liberal = yes
+					country_is_liberal_and_socialist = yes
+					country_is_a_land_of_contrasts = yes
+				}
+			}
+			add = russian_total_lib_calc
+		}
+		if = {
+			limit = {
+				OR = {
+					country_is_socialist = yes
+					country_is_conservative_and_socialist = yes
+				}
+			}
+			add = russian_total_soc_calc
+		}
+		min = 1
+		divide = 100
+		max = 4
+	}
+}
+
+REPLACE:russian_mandates_refund_value = {
+	value = 0
+
+	if = {
+		limit = {
+			has_variable = russian_power_bloc_mandates
+		}
+		add = var:russian_power_bloc_mandates
+	}
+}
+
+# Federation privy purses: one fifteenth of the vanilla amount.
+REPLACE:privy_purse_value = {
+	value = root.gdp
+	divide = 100000
+	multiply = 0.05
+	round = yes
+	multiply = 100
+	multiply = root.var:indian_states_annexed
+	min = 100
+	divide = 15
+}
+
+# Federation privy purses: one fifteenth of the vanilla amount.
+REPLACE:privy_purse_value_potential = {
+	value = root.gdp
+	divide = 100000
+	multiply = 0.05
+	round = yes
+	multiply = 100
+	multiply = num_princely_state_subjects_eligible_for_federation
+	min = 100
+	divide = 15
+}
+
+REPLACE:control_eastern_crisis_upper_bound = 150
+
+REPLACE:metternich_agenda_value = {
+	value = 0
+	if = {
+		limit = {
+			NOT = {
+				exists = c:ITA
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				c:GER ?= this
+				NOT = {
+					exists = c:GER
+				}
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			leading_producer_of = g:fine_art
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			owns_entire_state_region = STATE_WEST_GALICIA
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			techs_researched >= 52
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			NOT = {
+				any_political_movement = {
+					OR = {
+						movement_is_liberal = yes
+						movement_is_socialist = yes
+					}
+					political_movement_support >= 0.05
+				}
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_autocracy
+			has_law_or_variant = law_type:law_secret_police
+			has_law_or_variant = law_type:law_censorship
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			institution:institution_police.investment >= 2
+			institution:institution_home_affairs.investment >= 2
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			power_bloc ?= {
+				num_power_bloc_members >= metternich_bloc_target
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			power_bloc ?= {
+				current_cohesion_number >= metternich_bloc_cohesion_target
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_variable = ferdinand_I_abdicated_var
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			has_variable = support_metternich_var
+		}
+		add = 4
+	}
+}
+
+REPLACE:legitimacy_to_repeal_amendment = 0
+
+REPLACE:naval_battle_size = {
+	value = 1
+
+	if = {
+		limit = {
+			exists = scope:military_formation
+			scope:military_formation = { is_fleet = yes }
+		}
+		value = {
+			add = scope:military_formation.num_ships_not_in_battle
+			desc = "NAVAL_BATTLE_SIZE_ADMIRAL_SHARE"
+		}
+	}
+	else_if = {
+		limit = {
+			exists = scope:military_formation
+		}
+		value = {
+			add = scope:military_formation.num_assigned_supply_ships
+			desc = "NAVAL_BATTLE_SIZE_ADMIRAL_SHARE"
+		}
+	}
+	else_if = {
+		limit = {
+			exists = scope:enemy_military_formation
+		}
+		value = {
+			add = scope:enemy_military_formation.num_ships
+			desc = "NAVAL_BATTLE_SIZE_ADMIRAL_SHARE"
+		}
+	}
+
+	save_temporary_value_as = pre_max_amount_cap
+
+	if = {
+		limit = {
+			exists = scope:own_commander
+			scope:pre_max_amount_cap > {
+				value = 0
+				scope:own_commander = {
+					add = this.command_limit_num_units
+				}
+				multiply = 0.5
+			}
+		}
+		max = {
+			add = {
+				scope:own_commander = {
+					add = this.command_limit_num_units
+				}
+			}
+			multiply = 0.5
+			desc = "[concept_command_limit]"
+		}
+		min = define:NMilitary|MILITARY_FORMATION_COMMAND_LIMIT_NO_COMMANDER
+	}
+	else_if = {
+		limit = {
+			NOT = { exists = scope:own_commander }
+		}
+		max = define:NMilitary|MILITARY_FORMATION_COMMAND_LIMIT_NO_COMMANDER
+	}
+
+	save_temporary_value_as = post_command_limit_base_amount_cap
+
+	if = {
+		limit = {
+			exists = scope:military_formation
+			exists = scope:enemy_military_formation
+			scope:military_formation = { is_fleet = yes }
+			scope:enemy_military_formation = { is_fleet = yes }
+		}
+		value = scope:post_command_limit_base_amount_cap
+		add = {
+			add = {
+				scope:military_formation = {
+					add = this.detection
+				}
+				divide = {
+					value = scope:military_formation.num_ships_not_in_battle
+					min = 1
+				}
+			}
+			multiply = {
+				scope:enemy_military_formation = {
+					add = this.visibility
+				}
+				divide = {
+					value = scope:enemy_military_formation.num_ships_not_in_battle
+					min = 1
+				}
+			}
+			divide = {
+				add = scope:military_formation.num_ships_not_in_battle
+				add = scope:enemy_military_formation.num_ships_not_in_battle
+				min = 1
+			}
+		}
+	}
+	# Merchant shipping can have a formation but no fleet-only numeric values.
+	else_if = {
+		limit = {
+			exists = scope:military_formation
+			exists = scope:enemy_military_formation
+		}
+		value = scope:post_command_limit_base_amount_cap
+	}
+	else_if = {
+		limit = { scope:military_formation ?= { is_fleet = yes } }
+		value = scope:post_command_limit_base_amount_cap
+		add = scope:military_formation.num_ships_not_in_battle
+	}
+	else_if = {
+		limit = { scope:enemy_military_formation ?= { is_fleet = yes } }
+		value = scope:post_command_limit_base_amount_cap
+		add = scope:enemy_military_formation.num_ships_not_in_battle
+	}
+	else = {
+		value = scope:post_command_limit_base_amount_cap
+	}
+}
+
+REPLACE:annex_subject_prestige_full_impact_fraction = 0.25
+
+# The annexed subject reaching this fraction of its overlord's prestige causes the full liberty desire impact
+REPLACE:annex_subject_prestige_min_fraction = 0.25
+
+# Smallest fraction of the full liberty desire impact an annexation can cause
+REPLACE:annex_subject_liberty_desire_modifier_months = 60
+
+# How long other subjects keep their liberty desire modifier after an annexation
+REPLACE:annex_subject_liberty_desire_weekly_max = 0.4
+
+# Weekly liberty desire other subjects gain from an annexation at full impact, scaled down by annex_subject_prestige_ratio
+REPLACE:interest_tier_effect_can_sign_foreign_investment_rights_min_tier = 2
+
+REPLACE:annex_subject_prestige_ratio = {
+	add = {
+		add = scope:target_country.prestige
+		desc = ANNEX_SUBJECT_TARGET_PRESTIGE
+	}
+	divide = {
+		add = scope:annexing_overlord.prestige
+		min = 1
+		desc = ANNEX_SUBJECT_OVERLORD_PRESTIGE
+	}
+	divide = annex_subject_prestige_full_impact_fraction
+	min = annex_subject_prestige_min_fraction
+	max = 1
+}
+
+REPLACE:annex_subject_liberty_desire_weekly_change = {
+	add = annex_subject_liberty_desire_weekly_max
+	multiply = annex_subject_prestige_ratio
+}
+
+REPLACE:treaty_binding_period_commitment_acceptance = {
+	value = 0
+
+	if = {
+		limit = {
+			NOT = { exists = scope:is_treaty_active }
+			scope:treaty.binding_period > 1825
+		}
+
+		if = {
+			limit = {
+				scope:source_country ?= this
+			}
+			value = scope:treaty.binding_period
+			subtract = 1825
+			divide = 365
+			multiply = -2
+			min = -50
+		}
+		else = {
+			value = scope:treaty.binding_period
+			subtract = 1825
+			divide = 365
+			max = 25
+		}
+	}
+}

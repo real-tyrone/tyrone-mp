@@ -129,3 +129,27 @@
 ## Eccezione: political_movements
 
 - In `common/political_movements` mantenere soltanto `vanilla_political_movements.txt` per gli override e le iniezioni sulle chiavi del database vanilla e `tyrone_political_movements.txt` per quelle custom. Preservare ideologie associate, condizioni di creazione e scioglimento e ordine delle direttive, inclusi gli override successivi di `movement_fascist` e `movement_pro_slavery`. Usare `*_OR_CREATE` se il target non e definito.
+
+## Eccezione: categorie power bloc
+
+- In `power_bloc_coa_pieces`, `power_bloc_identities`, `power_bloc_map_textures`, `power_bloc_principle_groups` e `power_bloc_principles` usare un solo file `tyrone_<categoria>.txt` per cartella. Applicare `REPLACE:` alle chiavi gia presenti nel rispettivo database vanilla; lasciare senza prefisso le nuove definizioni. Preservare contenuti e ordine e verificare che la rinomina non ripristini voci vanilla precedentemente escluse dal file originale.
+
+## Eccezione: production_method_groups
+
+- In `common/production_method_groups` mantenere soltanto `vanilla_production_method_groups.txt` per gli override vanilla e `tyrone_production_method_groups.txt` per le definizioni custom. Usare `REPLACE:` per le sostituzioni integrali vanilla, preservare gli `INJECT:` mirati e le direttive `*_OR_CREATE` delle chiavi custom quando gia presenti. Prima di rinominare vecchi override di file interi, verificare che non vengano ripristinate voci vanilla precedentemente escluse. Preservare contenuti e ordine dei metodi produttivi.
+
+## Eccezione: production_methods
+
+- In `common/production_methods` mantenere soltanto `vanilla_production_methods.txt` per gli override vanilla e `tyrone_production_methods.txt` per le definizioni custom. Usare `REPLACE:` per le sostituzioni integrali vanilla, preservare gli `INJECT:` mirati e le direttive `*_OR_CREATE` delle chiavi custom quando gia presenti. Prima di rinominare vecchi override di file interi, verificare che non vengano ripristinate voci vanilla precedentemente escluse. Preservare contenuti e ordine delle definizioni.
+
+## Eccezione: script_values
+
+- In `common/script_values` usare `vanilla_script_values.txt` per gli override vanilla con direttive esplicite, `tyrone_<nazione>_script_values.txt` per i valori nazionali custom e `00_tyrone_script_values.txt` per quelli generici o condivisi. Preservare formule, costanti, chiavi e ordine. La rinomina del vecchio file infamy rende disponibili i due helper vanilla `state_infamy_gdp_share_uncapped` e `state_infamy_population_share_uncapped`, non richiamati dalle formule mod mantenute.
+
+## Eccezione: scripted_buttons
+
+- In `common/scripted_buttons` usare `00_vanilla_scripted_buttons.txt` per gli override vanilla, `tyrone_<nazione>_scripted_buttons.txt` per i pulsanti nazionali custom e `00_tyrone_scripted_buttons.txt` per quelli generici. Preservare chiavi, visibilita, condizioni, effetti e ordine delle direttive sulla stessa chiave. Eliminare soltanto duplicati identici e verificare eventuali pulsanti vanilla esclusi dai vecchi override di file interi.
+
+## Eccezione: scripted_effects
+
+- In `common/scripted_effects` usare `00_vanilla_scripted_effects.txt` per gli override vanilla con `REPLACE:`, `tyrone_<nazione>_scripted_effects.txt` per gli effetti nazionali custom e `00_tyrone_scripted_effects.txt` per quelli generici o condivisi. Non usare `INJECT:` per aggiungere istruzioni a scripted effects: la sostituzione del corpo deve essere integrale. Preservare nomi, parametri, scope, corpi degli effetti e ordine; verificare duplicati e voci vanilla prima escluse.

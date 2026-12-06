@@ -1,0 +1,760 @@
+﻿### American Exceptionalism
+
+je_american_exceptionalism_button = {
+	name = "je_american_exceptionalism_button"
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = {
+					american_exceptionalism_agenda_value >= 1
+				}
+				desc = je_american_exceptionalism_button_desc_agendas
+			}
+			triggered_desc = {
+				desc = je_american_exceptionalism_button_desc
+			}
+		}
+	}
+
+	visible = {
+		NOT = { has_variable = je_american_exceptionalism_declared }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = je_american_exceptionalism_agendas_tt
+			american_exceptionalism_agenda_value >= 5
+		}
+	}
+
+	effect = {
+		set_variable = je_american_exceptionalism_declared
+		add_modifier = {
+			name = land_of_the_free_home_of_the_brave
+			years = 10
+			multiplier = american_exceptionalism_agenda_value
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+### Spanish-American War
+
+je_spanish_american_war_start_button = {
+	name = "je_spanish_american_war_start_button"
+	desc = "je_spanish_american_war_start_button_desc"
+
+	visible = {
+		c:USA ?= THIS
+		is_involved_in_journal_entry = je_spanish_american_war
+	}
+
+	possible = {
+		tyr_resolve_spanish_content_trigger = yes
+		hidden_trigger = {
+			exists = scope:tyr_spanish_content_scope
+			exists = c:CUB
+		}
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		c:CUB = {
+			is_subject_of = scope:tyr_spanish_content_scope
+		}
+		scope:tyr_spanish_content_scope = {
+			naval_power_projection < ROOT.naval_power_projection
+		}
+		NOT = { has_truce_with = scope:tyr_spanish_content_scope }
+	}
+
+	effect = {
+		tyr_resolve_spanish_content_effect = yes
+		create_diplomatic_play = {
+			name = spanish_american_war
+			type = dp_spanish_american_war
+			target_country = c:CUB
+		}
+		hidden_effect = {
+			random_diplomatic_play = {
+				limit = { is_diplomatic_play_type = dp_spanish_american_war }
+				add_target_backers = { scope:tyr_spanish_content_scope }
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+### Ostend Manifesto
+
+je_ostend_usa_rejects_button = {
+	name = "je_ostend_usa_rejects_button"
+	desc = "je_ostend_usa_rejects_button_desc"
+
+	visible = {
+		c:USA ?= THIS
+		is_involved_in_journal_entry = je_ostend_manifesto
+		NOT = { has_variable = ostend_usa_rejected }
+	}
+
+	possible = {
+		tyr_resolve_spanish_content_trigger = yes
+		hidden_trigger = {
+			NOT = { has_variable = ostend_usa_rejected }
+			NOT = {
+				OR = {
+					c:CUB = {
+						OR = {
+							is_subject_of = c:USA
+							NOT = { is_subject_of = scope:tyr_spanish_content_scope }
+						}
+					}
+					c:PCO = {
+						OR = {
+							is_subject_of = c:USA
+							NOT = { is_subject_of = scope:tyr_spanish_content_scope }
+						}
+					}
+				}
+			}
+		}
+		custom_tooltip = {
+			text = ostend_rejection_cooldown_tt
+			NOT = { has_variable = ostend_rejection_cooldown }
+		}
+		custom_tooltip = {
+			text = ostend_conclude_blocks_rejection_tt
+			NOT = {
+				OR = {
+					c:CUB = {
+						OR = {
+							is_subject_of = c:USA
+							NOT = { is_subject_of = scope:tyr_spanish_content_scope }
+						}
+					}
+					c:PCO = {
+						OR = {
+							is_subject_of = c:USA
+							NOT = { is_subject_of = scope:tyr_spanish_content_scope }
+						}
+					}
+				}
+			}
+		}
+	}
+
+	effect = {
+		custom_tooltip = ostend_break_negotiations_fail_tt
+		set_variable = ostend_usa_rejected
+		set_variable = ostend_negotiations_failed
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				"relations(scope:tyr_spanish_content_scope)" < relations_threshold:cordial
+			}
+			add = 100
+		}
+	}
+}
+
+je_ostend_offer_cuba_button = {
+	name = "je_ostend_offer_cuba_button"
+	desc = "je_ostend_offer_cuba_button_desc"
+
+	visible = {
+		c:USA ?= THIS
+		is_involved_in_journal_entry = je_ostend_manifesto
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = ostend_offer_already_made_tt
+			NOT = { has_variable = ostend_cuba_offer_made }
+		}
+		custom_tooltip = {
+			text = ostend_offer_taking_loans_tt
+			taking_loans = no
+		}
+		custom_tooltip = {
+			text = ostend_cuba_already_subject_tt
+			NOT = { c:CUB = { is_subject_of = c:USA } }
+		}
+	}
+
+	effect = {
+		tyr_resolve_spanish_content_effect = yes
+		set_variable = ostend_cuba_offer_made
+		scope:tyr_spanish_content_scope = { trigger_event = { id = ostend_manifesto.1 days = 7} }
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				taking_loans = no
+				net_fixed_income > 28846
+			}
+			add = 50
+		}
+	}
+}
+
+je_ostend_offer_pco_button = {
+	name = "je_ostend_offer_pco_button"
+	desc = "je_ostend_offer_pco_button_desc"
+
+	visible = {
+		c:USA ?= THIS
+		is_involved_in_journal_entry = je_ostend_manifesto
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = ostend_pco_offer_already_made_tt
+			NOT = { has_variable = ostend_pco_offer_made }
+		}
+		custom_tooltip = {
+			text = ostend_offer_taking_loans_tt
+			taking_loans = no
+		}
+		custom_tooltip = {
+			text = ostend_pco_already_subject_tt
+			NOT = { c:PCO = { is_subject_of = c:USA } }
+		}
+	}
+
+	effect = {
+		tyr_resolve_spanish_content_effect = yes
+		set_variable = ostend_pco_offer_made
+		scope:tyr_spanish_content_scope = { trigger_event = { id = ostend_manifesto.4 } }
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				taking_loans = no
+				net_fixed_income > 4808
+			}
+			add = 50
+		}
+	}
+}
+
+je_ostend_cuba_liberation_button = {
+	name = "je_ostend_cuba_liberation_button"
+	desc = "je_ostend_cuba_liberation_button_desc"
+
+	visible = {
+		c:CUB ?= THIS
+		is_involved_in_journal_entry = je_ostend_manifesto
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = ostend_cuba_alignment_chosen }
+		}
+		custom_tooltip = {
+			text = ostend_cuba_already_chose_tt
+			NOT = { has_variable = ostend_cuba_alignment_chosen }
+		}
+	}
+
+	effect = {
+		set_variable = ostend_cuba_alignment_chosen
+		set_variable = ostend_cuba_supports_liberation
+		c:USA = { set_variable = ostend_cuba_supports_liberation }
+		add_modifier = { name = ostend_liberation_alignment }
+		add_radicals = { value = 0.05 }
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				"relations(scope:tyr_spanish_content_scope)" <= relations_threshold:cold
+			}
+			add = 100
+		}
+	}
+}
+
+je_ostend_cuba_spain_button = {
+	name = "je_ostend_cuba_spain_button"
+	desc = "je_ostend_cuba_spain_button_desc"
+
+	visible = {
+		c:CUB ?= THIS
+		is_involved_in_journal_entry = je_ostend_manifesto
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = ostend_cuba_alignment_chosen }
+		}
+		custom_tooltip = {
+			text = ostend_cuba_already_chose_tt
+			NOT = { has_variable = ostend_cuba_alignment_chosen }
+		}
+	}
+
+	effect = {
+		set_variable = ostend_cuba_alignment_chosen
+		set_variable = ostend_cuba_supports_spain
+		c:USA = { set_variable = ostend_cuba_supports_spain }
+		add_modifier = { name = ostend_spain_alignment }
+		add_loyalists = { value = 0.05 }
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				"relations(scope:tyr_spanish_content_scope)" >= relations_threshold:cordial
+			}
+			add = 100
+		}
+	}
+}
+
+je_ostend_pco_liberation_button = {
+	name = "je_ostend_pco_liberation_button"
+	desc = "je_ostend_pco_liberation_button_desc"
+
+	visible = {
+		c:PCO ?= THIS
+		is_involved_in_journal_entry = je_ostend_manifesto
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = ostend_pco_alignment_chosen }
+		}
+		custom_tooltip = {
+			text = ostend_pco_already_chose_tt
+			NOT = { has_variable = ostend_pco_alignment_chosen }
+		}
+	}
+
+	effect = {
+		set_variable = ostend_pco_alignment_chosen
+		set_variable = ostend_pco_supports_liberation
+		c:USA = { set_variable = ostend_pco_supports_liberation }
+		add_modifier = { name = ostend_liberation_alignment }
+		add_radicals = { value = 0.05 }
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				"relations(scope:tyr_spanish_content_scope)" <= relations_threshold:cold
+			}
+			add = 100
+		}
+	}
+}
+
+je_ostend_pco_spain_button = {
+	name = "je_ostend_pco_spain_button"
+	desc = "je_ostend_pco_spain_button_desc"
+
+	visible = {
+		c:PCO ?= THIS
+		is_involved_in_journal_entry = je_ostend_manifesto
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = ostend_pco_alignment_chosen }
+		}
+		custom_tooltip = {
+			text = ostend_pco_already_chose_tt
+			NOT = { has_variable = ostend_pco_alignment_chosen }
+		}
+	}
+
+	effect = {
+		set_variable = ostend_pco_alignment_chosen
+		set_variable = ostend_pco_supports_spain
+		c:USA = { set_variable = ostend_pco_supports_spain }
+		add_modifier = { name = ostend_spain_alignment }
+		add_loyalists = { value = 0.05 }
+	}
+
+	ai_chance = {
+		value = 0
+		if = {
+			limit = {
+				"relations(scope:tyr_spanish_content_scope)" >= relations_threshold:cordial
+			}
+			add = 100
+		}
+	}
+}
+
+je_ostend_conclude_negotiations_button = {
+	name = "je_ostend_conclude_negotiations_button"
+	desc = "je_ostend_conclude_negotiations_button_desc"
+
+	visible = {
+		c:USA ?= THIS
+		is_involved_in_journal_entry = je_ostend_manifesto
+	}
+
+	possible = {
+		tyr_resolve_spanish_content_trigger = yes
+		hidden_trigger = {
+			NOT = { has_variable = ostend_usa_negotiations_concluded }
+			OR = {
+				c:CUB = {
+					OR = {
+						is_subject_of = c:USA
+						NOT = { is_subject_of = scope:tyr_spanish_content_scope }
+					}
+				}
+				c:PCO = {
+					OR = {
+						is_subject_of = c:USA
+						NOT = { is_subject_of = scope:tyr_spanish_content_scope }
+					}
+				}
+			}
+		}
+	}
+
+	effect = {
+		custom_tooltip = ostend_conclude_negotiations_complete_tt
+		set_variable = ostend_usa_negotiations_concluded
+	}
+
+	ai_chance = {
+		value = 1
+	}
+}
+
+tyr_us_action_jingoist = {
+ name = tyr_us_action_jingoist
+ desc = tyr_us_action_jingoist_desc
+ visible = { tyr_monroe_usa = yes }
+ possible = {
+  ruler = { has_ideology = ideology:ideology_jingoist_leader }
+  custom_tooltip = { text = tyr_us_cd_jingoist_tt NOT = { has_variable = tyr_us_cd_jingoist } }
+  custom_tooltip = { text = tyr_us_bar_room_up_tt var:america_interventionism_points_var < 10 }
+ }
+ effect = {
+  custom_tooltip = tyr_us_gain_point_tt
+  hidden_effect = { change_variable = { name = america_interventionism_points_var add = 1 } set_variable = { name = tyr_us_cd_jingoist years = 10 } }
+  add_modifier = { name = tyr_us_cost_jingoist years = 5 }
+ }
+ ai_chance = { value = 10 }
+}
+
+tyr_us_action_market_liberal = {
+ name = tyr_us_action_market_liberal
+ desc = tyr_us_action_market_liberal_desc
+ visible = { tyr_monroe_usa = yes }
+ possible = {
+  ruler = { has_ideology = ideology:ideology_market_liberal }
+  custom_tooltip = { text = tyr_us_cd_market_liberal_tt NOT = { has_variable = tyr_us_cd_market_liberal } }
+  custom_tooltip = { text = tyr_us_bar_room_up_tt var:america_interventionism_points_var < 10 }
+ }
+ effect = {
+  custom_tooltip = tyr_us_gain_point_tt
+  hidden_effect = { change_variable = { name = america_interventionism_points_var add = 1 } set_variable = { name = tyr_us_cd_market_liberal years = 10 } }
+  add_modifier = { name = tyr_us_cost_market_liberal years = 5 }
+ }
+ ai_chance = { value = 10 }
+}
+
+tyr_us_action_pacifist = {
+ name = tyr_us_action_pacifist
+ desc = tyr_us_action_pacifist_desc
+ visible = { tyr_monroe_usa = yes }
+ possible = {
+  ruler = { has_ideology = ideology:ideology_pacifist }
+  custom_tooltip = { text = tyr_us_cd_pacifist_tt NOT = { has_variable = tyr_us_cd_pacifist } }
+  custom_tooltip = { text = tyr_us_bar_room_down_tt var:america_interventionism_points_var > 1 }
+ }
+ effect = {
+  custom_tooltip = tyr_us_lose_point_tt
+  hidden_effect = { change_variable = { name = america_interventionism_points_var add = -1 } set_variable = { name = tyr_us_cd_pacifist years = 10 } }
+  add_modifier = { name = tyr_us_cost_pacifist years = 5 }
+ }
+ ai_chance = { value = 0 }
+}
+
+tyr_us_action_protectionist = {
+ name = tyr_us_action_protectionist
+ desc = tyr_us_action_protectionist_desc
+ visible = { tyr_monroe_usa = yes }
+ possible = {
+  ruler = { has_ideology = ideology:ideology_protectionist }
+  custom_tooltip = { text = tyr_us_cd_protectionist_tt NOT = { has_variable = tyr_us_cd_protectionist } }
+  custom_tooltip = { text = tyr_us_bar_room_down_tt var:america_interventionism_points_var > 1 }
+ }
+ effect = {
+  custom_tooltip = tyr_us_lose_point_tt
+  hidden_effect = { change_variable = { name = america_interventionism_points_var add = -1 } set_variable = { name = tyr_us_cd_protectionist years = 10 } }
+  add_modifier = { name = tyr_us_cost_protectionist years = 5 }
+ }
+ ai_chance = { value = 0 }
+}
+
+tyr_us_open_japan = {
+ name = tyr_us_open_japan
+ desc = tyr_us_open_japan_desc
+ visible = { always = yes }
+ possible = {
+  exists = c:JAP
+  c:JAP = { has_law_or_variant = law_type:law_isolationism }
+  any_scope_ship = { tyr_us_ship_is_capital = yes count >= 25 }
+  naval_power_projection > c:JAP.naval_power_projection
+  has_strategic_region_interest_tier = { strategic_region = sr:region_northeast_asia value >= 3 }
+  is_at_war = no
+  NOT = { has_truce_with = c:JAP }
+  custom_tooltip = { text = tyr_us_japan_no_pending_tt NOT = { has_variable = tyr_us_japan_mission_pending } }
+ }
+ effect = {
+  hidden_effect = { set_variable = { name = tyr_us_japan_mission_pending days = 30 } save_scope_as = tyr_us_asian_sender }
+  c:JAP = { trigger_event = { id = tyr_us_asian_markets.1 days = 0 popup = yes } }
+ }
+ ai_chance = { value = 10 }
+}
+
+tyr_us_open_china = {
+ name = tyr_us_open_china
+ desc = tyr_us_open_china_desc
+ visible = { always = yes }
+ possible = {
+  exists = c:CHI
+  c:CHI = { has_law_or_variant = law_type:law_isolationism }
+  any_scope_ship = { tyr_us_ship_is_capital = yes count >= 50 }
+  naval_power_projection > c:CHI.naval_power_projection
+  has_strategic_region_interest_tier = { strategic_region = sr:region_north_china value >= 3 }
+  is_at_war = no
+  NOT = { has_truce_with = c:CHI }
+  custom_tooltip = { text = tyr_us_china_no_pending_tt NOT = { has_variable = tyr_us_china_mission_pending } }
+ }
+ effect = {
+  hidden_effect = { set_variable = { name = tyr_us_china_mission_pending days = 30 } save_scope_as = tyr_us_asian_sender }
+  c:CHI = { trigger_event = { id = tyr_us_asian_markets.2 days = 0 popup = yes } }
+ }
+ ai_chance = { value = 10 }
+}
+
+tyr_us_globalism_annex_mexico = {
+ name = tyr_us_globalism_annex_mexico
+ desc = tyr_us_globalism_annex_mexico_desc
+ visible = { always = yes }
+ possible = {
+  is_at_war = no
+  custom_tooltip = { text = tyr_us_globalism_mexico_annex_unused_tt NOT = { has_variable = tyr_us_globalism_mexico_annexed } }
+  exists = c:MEX
+  c:MEX = { is_subject_of = ROOT tyr_us_puppet_or_lower = yes }
+ }
+ effect = {
+  hidden_effect = { set_variable = tyr_us_globalism_mexico_annexed }
+  change_infamy = 25
+  annex = c:MEX
+ }
+ ai_chance = { value = 100 }
+}
+
+tyr_us_globalism_annex_canada = {
+ name = tyr_us_globalism_annex_canada
+ desc = tyr_us_globalism_annex_canada_desc
+ visible = { always = yes }
+ possible = {
+  is_at_war = no
+  custom_tooltip = { text = tyr_us_globalism_canada_annex_unused_tt NOT = { has_variable = tyr_us_globalism_canada_annexed } }
+  any_subject_or_below = { is_subject_of = ROOT tyr_us_puppet_or_lower = yes capital = { tyr_us_state_in_canada = yes } }
+ }
+ effect = {
+  hidden_effect = { set_variable = tyr_us_globalism_canada_annexed }
+  change_infamy = 25
+  every_subject_or_below = {
+   limit = { is_subject_of = ROOT tyr_us_puppet_or_lower = yes capital = { tyr_us_state_in_canada = yes } }
+   save_scope_as = tyr_us_globalism_annex_target
+   ROOT = { annex = scope:tyr_us_globalism_annex_target }
+  }
+ }
+ ai_chance = { value = 100 }
+}
+
+tyr_dream_migration = {
+ name = tyr_dream_migration desc = tyr_dream_migration_desc
+ possible = {
+  custom_tooltip = { text = tyr_dream_requires_25_points_tt scope:journal_entry = { "scripted_bar_progress(tyr_dream_bar)" >= 25 } }
+  custom_tooltip = { text = tyr_dream_has_migration_target_tt any_country = { has_variable = tyr_dream_target } }
+  any_scope_state = { state_is_eligible_as_mass_migration_target = yes }
+  hidden_trigger = { NOT = { has_variable = tyr_dream_pending } }
+ }
+ effect = {
+  scope:journal_entry = { add_progress = { name = tyr_dream_bar value = -25 } }
+  hidden_effect = { set_variable = tyr_dream_pending }
+  trigger_event = { id = tyr_dream.1 days = 0 popup = yes }
+ }
+ ai_chance = { value = 100 }
+}
+
+je_mexican_cession_button = {
+	name = "je_mexican_cession_button"
+	desc = "je_mexican_cession_button_desc"
+
+	visible = {
+		has_journal_entry = je_manifest_destiny_mexico
+		exists = c:MEX
+		c:MEX = {
+			any_scope_state = {
+				has_claim_by = c:USA
+			}
+		}
+	}
+
+	possible = {
+		hidden_trigger = {
+			NOT = { has_variable = je_mexican_cession_started }
+		}
+		is_at_war = no
+		NOT = { exists = c:TEX }
+		NOT = { has_truce_with = c:MEX }
+	}
+
+	effect = {
+		set_variable = je_mexican_cession_started
+        if = {
+            limit = { has_modifier = tyr_us_isolationism }
+            add_modifier = { name = tyr_us_mexican_war_mobilization years = 1 }
+        }
+		create_incident = {
+			country = c:MEX
+			value = 15
+		}
+		create_diplomatic_play = {
+			name = mexican_cession_war
+			type = dp_mexican_cession
+			target_country = c:MEX
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
+intervene_in_hawaii_button = { # je_hawaiian_interest
+	name = "intervene_in_hawaii_button"
+	desc = "intervene_in_hawaii_button_desc"
+
+	visible = {
+		NOT = {
+			has_variable = hawaii_annexed
+		}
+	}
+
+	possible = {
+		je:je_hawaiian_interest = {
+			has_modifier = influence_over_hawaii
+		}
+		custom_tooltip = {
+			text = annex_hawaii_possible_tt
+			var:hawaii_var >= 12
+		}
+	}
+
+	selected = {
+	}
+
+	effect = {
+		set_variable = hawaii_annexed
+		trigger_event = {
+			id = hawaii_events.4
+		}
+	}
+
+	ai_chance = {
+        value = 0
+
+		if = {
+			limit = {
+				is_in_geographic_region = geographic_region_north_america
+			}
+			add = 2
+
+			if = {
+				limit = {
+					c:USA ?= this
+					sr:region_pacific_coast = {
+						any_scope_state = {
+							owner = c:USA
+						}
+					}
+				}
+				add = 10
+			}
+		}
+
+		if = { # Hawaii would be a great place for some sort of hypothetical missile related confrontation, a crisis if you will!
+			limit = {
+				is_in_geographic_region = geographic_region_east_asia
+			}
+			add = 1
+
+			if = {
+				limit = {
+					c:JAP ?= this
+					has_variable = meiji_restoration_complete
+				}
+				add = 10
+			}
+		}
+
+		if = {
+			limit = {
+				capital ?= {
+					region = sr:region_oceania
+				}
+			}
+			add = 1
+		}
+
+		if = {
+			limit = {
+				is_in_geographic_region = geographic_region_south_america
+			}
+			add = 1
+		}
+
+		if = {
+			limit = {
+				is_in_geographic_region = geographic_region_europe
+			}
+			add = 1
+		}
+
+		if = {
+			limit = {
+				has_strategy = ai_strategy_armed_isolationism
+			}
+			multiply = 0
+		}
+
+		if = {
+			limit = {
+				OR = {
+					is_diplomatic_play_committed_participant = yes
+					is_at_war = yes
+				}
+			}
+			multiply = 0
+		}
+    }
+}
