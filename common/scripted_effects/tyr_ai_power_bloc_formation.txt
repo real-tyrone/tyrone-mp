@@ -1,0 +1,77 @@
+# Country scope. National profiles require scripted creation. The native
+# AI rank floor is Major Power, so unrecognized majors also use script.
+tyr_pb_begin_formation = {
+	if = {
+		limit = {
+			country_rank >= rank_value:major_power
+			tyr_pb_has_national_profile = no
+		}
+		# The next country pulse closes the window before running the fallback.
+		set_variable = { name = tyr_pb_native_window days = 60 }
+	}
+	else = {
+		tyr_pb_found_bloc = yes
+	}
+}
+
+# Called synchronously from the country pulse after checking eligibility.
+tyr_pb_found_bloc = {
+	if = {
+		limit = { tyr_pb_has_national_profile = yes }
+		tyr_pb_create_national_bloc = yes
+	}
+	else_if = {
+		limit = {
+			has_dlc_feature = power_bloc_features
+			has_law_or_variant = law_type:law_isolationism
+			country_has_monarchy_law = yes
+		}
+		create_power_bloc = {
+			name = imperial_circle
+			map_color = { 89 113 124 }
+			identity = identity_sovereign_empire
+			principle = principle_vassalization_1
+		}
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_free_trade }
+		create_power_bloc = {
+			name = council_of_nations
+			map_color = { 89 113 124 }
+			identity = identity_trade_league
+			principle = principle_external_trade_1
+		}
+	}
+	else = {
+		create_power_bloc = {
+			name = council_of_nations
+			map_color = { 89 113 124 }
+			identity = identity_trade_league
+			principle = principle_internal_trade_1
+		}
+	}
+	if = {
+		limit = { is_power_bloc_leader = yes }
+		tyr_pb_record_formation_cooldown = yes
+		if = {
+			limit = { country_rank = rank_value:unrecognized_major_power }
+			power_bloc = {
+				set_variable = { name = tyr_pb_unrecognized_founder value = root }
+			}
+		}
+		# The intro effect is idempotent and still checks the founder's policy.
+		tyr_lap_offer_intro = yes
+	}
+}
+
+# The native cooldown date has no country trigger. Mirror the define for
+# formations observed after this update, using the timed variable's day units.
+tyr_pb_record_formation_cooldown = {
+	set_variable = {
+		name = tyr_pb_formation_cooldown
+		days = {
+			value = define:NPowerBlocs|FORMATION_COOLDOWN_MONTHS
+			multiply = 30.416667
+		}
+	}
+}
