@@ -1,4 +1,4 @@
-# Country scope. Also used by discretionary historical formation options.
+﻿# Country scope. Also used by discretionary historical formation options.
 tyr_pb_ai_formation_allowed = {
 	NOT = { has_game_rule = tyr_pb_formation_disabled }
 	OR = {
@@ -22,7 +22,13 @@ tyr_pb_ai_can_form = {
 	NOT = { has_variable = tyr_pb_formation_cooldown }
 	influence >= define:NPowerBlocs|POWER_BLOC_INFLUENCE_COST
 	trigger_if = {
-		limit = { tyr_pb_has_national_profile = yes }
+		limit = { country_rank < rank_value:great_power }
+		global_country_ranking <= 24
+		gdp >= 8000000
+		OR = { army_size >= 30 navy_size >= 15 }
+	}
+	trigger_if = {
+		limit = { tyr_pb_has_original_national_profile = yes }
 		is_at_war = no
 		# Tyrone explicitly permits Japan to form under Sakoku/Isolationism.
 		# Preserve the trade-policy gate from the other national paths.
@@ -33,7 +39,44 @@ tyr_pb_ai_can_form = {
 	}
 }
 
+# Only evaluated after a successful lower-rank roll or during a native window.
+tyr_pb_prefers_independent_sphere = {
+	OR = {
+		country_rank >= rank_value:great_power
+		NOR = {
+			any_scope_ally = { tyr_pb_is_attractive_join_target = yes }
+			capital ?= {
+				any_neighbouring_state = {
+					owner ?= { tyr_pb_is_attractive_join_target = yes }
+				}
+			}
+		}
+	}
+}
+
+# Country scope: the ally or neighbor. Root is the prospective founder.
+tyr_pb_is_attractive_join_target = {
+	power_bloc ?= {
+		leverage_advantage = { target = root value >= leverage_threshold_to_invite }
+		power_bloc_leader ?= {
+			country_rank > root.country_rank
+			relations:root >= 25
+			NOT = { has_war_with = root }
+		}
+	}
+}
+
 tyr_pb_has_national_profile = {
+	OR = {
+		tyr_pb_has_original_national_profile = yes
+		c:BEL ?= this
+		c:MEX ?= this
+		c:SAR ?= this
+		c:SIC ?= this
+	}
+}
+
+tyr_pb_has_original_national_profile = {
 	OR = {
 		c:BRZ ?= this
 		c:FRA ?= this
