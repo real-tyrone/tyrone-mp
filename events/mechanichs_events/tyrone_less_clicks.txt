@@ -1,0 +1,729 @@
+﻿namespace = build_administrations_events
+namespace = build_powerplants_events
+namespace = build_railways_events
+
+# From zz_gora_build_administrations_events.txt
+
+build_administrations_events.1 = {
+    type = country_event
+    hidden = yes
+    trigger = {
+        always = yes
+    }
+    immediate = {
+        # ── 1) Bina başı vergi kapasitesini teknolojiye göre belirle ──
+        # PM'ler bina türüne göre global atanır — ülke düzeyinde 1 kez hesapla
+        if = {
+            limit = { has_technology_researched = central_planning }
+            set_variable = { name = effective_tcp  value = 30 }
+        }
+        else_if = {
+            limit = { has_technology_researched = central_archives }
+            set_variable = { name = effective_tcp  value = 15 }
+        }
+        else_if = {
+            limit = { has_technology_researched = centralization }
+            set_variable = { name = effective_tcp  value = 10 }
+        }
+        else = {
+            set_variable = { name = effective_tcp  value = 2 }
+        }
+        # ── 2) Appointed Bureaucrats bonusu (%25) kapasiteye uygula ──
+        # Böylece bölme işlemi TEK SEFERDE doğru yapılır
+        if = {
+            limit = { has_law = law_type:law_appointed_bureaucrats }
+            change_variable = { name = effective_tcp  multiply = 1.25 }
+        }
+        # ── 3) Ülke düzeyi inşaat sayacı (tick başına maks 10) ──
+        set_variable = { name = country_build_count  value = 0 }
+        # ── 4) Eyalet bazında işlem ──
+        every_scope_state = {
+            limit = {
+                is_incorporated = yes
+            }
+            # Ülke kotası dolduysa bu eyaleti atla
+            if = {
+                limit = {
+                    NOT = { prev.var:country_build_count >= 10 }
+                }
+                # Vergi açığını hesapla (pozitif = açık var)
+                set_variable = { name = tax_deficit  value = tax_capacity_usage }
+                change_variable = { name = tax_deficit  subtract = tax_capacity }
+                if = {
+                    limit = {
+                        var:tax_deficit > 0
+                        OR = {
+                            any_scope_building = {
+                                is_building_type = building_government_administration
+                                occupancy > 0.85
+                            }
+                            NOT = {
+                                any_scope_building = {
+                                    is_building_type = building_government_administration
+                                }
+                            }
+                        }
+                    }
+                    # ── 5) Eksik bina sayısı: ⌈açık / etkin_tcp⌉ = (a + b - 1) / b ──
+                    set_variable = { name = missing_buildings  value = var:tax_deficit }
+                    change_variable = { name = missing_buildings  add = prev.var:effective_tcp }
+                    change_variable = { name = missing_buildings  subtract = 1 }
+                    change_variable = { name = missing_buildings  divide = prev.var:effective_tcp }
+                    # ── 6) SINIR: Eyalet başına maks 3 bina ──
+                    if = {
+                        limit = { var:missing_buildings > 3 }
+                        set_variable = { name = missing_buildings  value = 3 }
+                    }
+                    # ── 7) SINIR: Ülke kotasından kalan ──
+                    set_variable = { name = country_remaining  value = 10 }
+                    change_variable = { name = country_remaining  subtract = prev.var:country_build_count }
+                    if = {
+                        limit = { var:missing_buildings > var:country_remaining }
+                        set_variable = { name = missing_buildings  value = var:country_remaining }
+                    }
+                    # ── 8) İnşaat başlat (çift sınırlı miktar) ──
+                    if = {
+                        limit = { var:missing_buildings > 0 }
+                        while = {
+                            count = var:missing_buildings
+                            start_building_construction = building_government_administration
+                        }
+                        # Ülke sayacını güncelle
+                        prev = {
+                            change_variable = {
+                                name = country_build_count
+                                add = prev.var:missing_buildings
+                            }
+                        }
+                    }
+                    # Eyalet değişkenlerini temizle
+                    remove_variable = tax_deficit
+                    remove_variable = missing_buildings
+                    remove_variable = country_remaining
+                }
+                else = {
+                    remove_variable = tax_deficit
+                }
+            }
+        }
+        # Ülke değişkenlerini temizle
+        remove_variable = effective_tcp
+        remove_variable = country_build_count
+    }
+}
+
+# From zz_gora_build_administrations_events.txt
+
+
+build_administrations_events.2 = {
+    type = country_event
+    hidden = yes
+    trigger = {
+        always = yes
+    }
+    immediate = {
+        if = {
+            limit = { has_technology_researched = central_planning }
+            set_variable = { name = effective_tcp value = 30 }
+            set_variable = { name = effective_bureaucracy value = 100 }
+        }
+        else_if = {
+            limit = { has_technology_researched = central_archives }
+            set_variable = { name = effective_tcp value = 15 }
+            set_variable = { name = effective_bureaucracy value = 65 }
+        }
+        else_if = {
+            limit = { has_technology_researched = centralization }
+            set_variable = { name = effective_tcp value = 10 }
+            set_variable = { name = effective_bureaucracy value = 50 }
+        }
+        else = {
+            set_variable = { name = effective_tcp value = 2 }
+            set_variable = { name = effective_bureaucracy value = 10 }
+        }
+
+        set_variable = { name = country_bureaucracy_buffer value = bureaucracy }
+        change_variable = { name = country_bureaucracy_buffer subtract = 200 }
+
+        every_scope_state = {
+            limit = {
+                is_incorporated = yes
+                any_scope_building = {
+                    is_building_type = building_government_administration
+                }
+            }
+
+            set_variable = { name = tax_surplus value = tax_capacity }
+            change_variable = { name = tax_surplus subtract = tax_capacity_usage }
+
+            if = {
+                limit = {
+                    var:tax_surplus >= root.var:effective_tcp
+                    root.var:country_bureaucracy_buffer >= root.var:effective_bureaucracy
+                }
+
+                set_variable = { name = levels_here value = 0 }
+                every_scope_building = {
+                    limit = {
+                        is_building_type = building_government_administration
+                    }
+                    prev = {
+                        change_variable = { name = levels_here add = prev.level }
+                    }
+                }
+
+                set_variable = { name = tax_safety_floor value = root.var:effective_tcp }
+                change_variable = { name = tax_safety_floor multiply = 2 }
+
+                set_variable = { name = levels_to_remove value = 0 }
+                if = {
+                    limit = {
+                        var:tax_surplus >= var:tax_safety_floor
+                        var:levels_here > 0
+                        root.var:country_bureaucracy_buffer >= root.var:effective_bureaucracy
+                    }
+                    set_variable = { name = levels_to_remove value = 1 }
+                }
+
+                if = {
+                    limit = { var:levels_to_remove > 0 }
+                    set_variable = { name = new_level value = var:levels_here }
+                    change_variable = { name = new_level subtract = var:levels_to_remove }
+
+                    if = {
+                        limit = { var:new_level > 0 }
+                        remove_building = building_government_administration
+                        create_building = {
+                            building = "building_government_administration"
+                            level = var:new_level
+                        }
+                    }
+                    else = {
+                        remove_building = building_government_administration
+                    }
+
+                    set_variable = { name = bureaucracy_to_remove value = var:levels_to_remove }
+                    change_variable = { name = bureaucracy_to_remove multiply = root.var:effective_bureaucracy }
+
+                    root = {
+                        change_variable = {
+                            name = country_bureaucracy_buffer
+                            subtract = prev.var:bureaucracy_to_remove
+                        }
+                    }
+                }
+
+                remove_variable = levels_here
+                remove_variable = tax_safety_floor
+                remove_variable = levels_to_remove
+                remove_variable = new_level
+                remove_variable = bureaucracy_to_remove
+            }
+
+            remove_variable = tax_surplus
+        }
+
+        remove_variable = effective_tcp
+        remove_variable = effective_bureaucracy
+        remove_variable = country_bureaucracy_buffer
+    }
+}
+
+# From zz_gora_build_powerplants_events.txt
+
+
+# ═══════════════════════════════════════════════════════
+#  İyileştirilmiş Otomatik Elektrik Santrali Mod
+#  Değişiklikler:
+#   ★ Sadece entegre vilayetler taranır (performans)
+#   ★ İş gücü (labor) kontrolü eklendi
+#   ★ Devam eden inşaat kontrolü eklendi
+#   - trigger = { always = yes } korunuyor
+# ═══════════════════════════════════════════════════════
+
+build_powerplants_events.1 = {
+    type = country_event
+    hidden = yes
+    trigger = { always = yes }  # DEĞİŞMEDİ
+
+    immediate = {
+        set_variable = { name = total_queued value = 0 }
+
+        # ═══════════════════════════════════════════
+        # ★ PERFORMANS: Sadece entegre vilayetler
+        #   Entegre olmayan koloniler/protektoralar
+        #   atlanır → daha az hesaplama
+        # ═══════════════════════════════════════════
+        every_scope_state = {
+            limit = {
+                is_incorporated = yes
+            }
+
+            if = {
+                limit = {
+                    # ── Temel koşullar (orijinal) ──
+                    sg:electricity = { state_goods_delta < 0 }
+                    sg:electricity = { state_goods_pricier > 0.20 }
+
+                    OR = {
+                        any_scope_building = {
+                            is_building_type = building_power_plant
+                            occupancy > 0.75
+                        }
+                        NOT = {
+                            any_scope_building = {
+                                is_building_type = building_power_plant
+                            }
+                        }
+                    }
+
+                    # Kârlılık kontrolü (orijinal)
+                    OR = {
+                        any_scope_building = {
+                            is_building_type = building_power_plant
+                            weekly_profit >= 0
+                        }
+                        any_scope_building = {
+                            is_building_type = building_power_plant
+                            is_subsidized = yes
+                        }
+                        NOT = {
+                            any_scope_building = {
+                                is_building_type = building_power_plant
+                            }
+                        }
+                    }
+
+                    # ═══════════════════════════════
+                    # ★ YENİ: Devam eden inşaat yok
+                    # ═══════════════════════════════
+                    NOT = {
+                        any_scope_building = {
+                            is_building_type = building_power_plant
+                            is_under_construction = yes
+                        }
+                    }
+
+                    # ═══════════════════════════════
+                    # ★ YENİ: İş gücü kontrolü
+                    #   Bir power plant seviyesi
+                    #   ~3.000-5.000 laborer çeker.
+                    #   Eyalette en az 10.000 laborer
+                    #   nüfusu olmalı ki hem santral
+                    #   çalışsın hem mevcut sanayi
+                    #   işçisiz kalmasın.
+                    # ═══════════════════════════════
+                    state_population >= 10000
+                }
+
+                # ── Teknolojiye göre üretim (orijinal) ──
+                set_variable = {
+                    name = electricity_per_plant
+                    value = {
+                        value = 25
+                        if = {
+                            limit = {
+                                owner = {
+                                    has_technology_researched = oil_turbine
+                                }
+                            }
+                            value = 80
+                        }
+                        else_if = {
+                            limit = {
+                                owner = {
+                                    has_technology_researched = steam_turbine
+                                }
+                            }
+                            value = 50
+                        }
+                    }
+                }
+
+                # ── Ceiling hesaplama (orijinal) ──
+                set_variable = {
+                    name = levels_to_build
+                    value = {
+                        value = sg:electricity.state_goods_delta
+                        multiply = -1
+                        add = var:electricity_per_plant
+                        subtract = 1
+                        divide = var:electricity_per_plant
+                    }
+                }
+
+                # ── Eyalet sınırı (orijinal) ──
+                if = {
+                    limit = { var:levels_to_build > 3 }
+                    set_variable = {
+                        name = levels_to_build value = 3
+                    }
+                }
+
+                # ── Ülke sınırı (orijinal) ──
+                if = {
+                    limit = {
+                        var:levels_to_build > 0
+                        owner.var:total_queued < 10
+                    }
+                    set_variable = {
+                        name = remaining_quota
+                        value = {
+                            value = 10
+                            subtract = owner.var:total_queued
+                        }
+                    }
+                    if = {
+                        limit = {
+                            var:levels_to_build
+                                > var:remaining_quota
+                        }
+                        set_variable = {
+                            name = levels_to_build
+                            value = var:remaining_quota
+                        }
+                    }
+
+                    while = {
+                        count = var:levels_to_build
+                        start_building_construction
+                            = building_power_plant
+                    }
+
+                    owner = {
+                        change_variable = {
+                            name = total_queued
+                            add = prev.var:levels_to_build
+                        }
+                    }
+                }
+
+                # ── Temizlik ──
+                remove_variable = electricity_per_plant
+                remove_variable = levels_to_build
+                remove_variable = remaining_quota
+            }
+        }
+
+        remove_variable = total_queued
+    }
+}
+
+# From zz_gora_build_railways_events.txt
+
+
+# ═══════════════════════════════════════════════════════════════
+# Altyapı Açığı Demiryolu İnşaat Event'i
+# ═══════════════════════════════════════════════════════════════
+# Amaç: Altyapı açığını kapatmak için demiryolu inşaat emri verir.
+# Not: Ulaşım açığı ayrı bir buton/event (Event 2) ile yönetilir.
+# ═══════════════════════════════════════════════════════════════
+
+build_railways_events.1 = {
+    type = country_event
+    hidden = yes
+    trigger = { always = yes }
+
+    immediate = {
+        # ── Ülke Geneli Kuyruk Sayacı ──
+        set_variable = { name = total_queued value = 0 }
+
+        every_scope_state = {
+            # ── Sadece entegre edilmiş eyaletleri tara (performans) ──
+            limit = { is_incorporated = yes }
+
+            if = {
+                limit = {
+                    # ── Altyapı Açığı Kontrolü ──
+                    state_infrastructure_balance < 0
+
+                    # Motor kıtlığı yoksa devam et
+                    sg:engines = { state_goods_has_local_goods_shortage = no }
+
+                    # Mevcut demiryolu doluluk kontrolü
+                    OR = {
+                        any_scope_building = {
+                            is_building_type = building_railway
+                            occupancy > 0.80
+                        }
+                        NOT = {
+                            any_scope_building = {
+                                is_building_type = building_railway
+                            }
+                        }
+                    }
+                }
+
+                # ────────────────────────────────────────
+                # Üretim Yöntemi Tespiti (Ülke Teknolojisi)
+                # ────────────────────────────────────────
+                set_variable = {
+                    name = infra_per_level
+                    value = {
+                        value = 20
+                        if = {
+                            limit = { owner = { has_technology_researched = compression_ignition } }
+                            add = 20
+                        }
+                        else_if = {
+                            limit = { owner = { has_technology_researched = electric_railway } }
+                            add = 10
+                        }
+                        else_if = {
+                            limit = { owner = { has_technology_researched = steel_railway_cars } }
+                            add = 5
+                        }
+                    }
+                }
+
+                # ────────────────────────────────────────
+                # İhtiyaç Hesaplama (Ceiling Formülü)
+                # ────────────────────────────────────────
+                # ⌈a / b⌉ = (a + b - 1) / b
+
+                set_variable = {
+                    name = levels_to_build
+                    value = {
+                        value = state_infrastructure_balance
+                        multiply = -1
+                        add = var:infra_per_level
+                        subtract = 1
+                        divide = var:infra_per_level
+                    }
+                }
+
+                # ── Minimum 1 seviye garanti ──
+                if = {
+                    limit = { var:levels_to_build < 1 }
+                    set_variable = { name = levels_to_build value = 1 }
+                }
+
+                # ── Eyalet Sınırı: Maks 5 ──
+                if = {
+                    limit = { var:levels_to_build > 5 }
+                    set_variable = { name = levels_to_build value = 5 }
+                }
+
+                # ── Ülke Sınırı: Maks 15 ──
+                if = {
+                    limit = {
+                        var:levels_to_build > 0
+                        owner.var:total_queued < 15
+                    }
+
+                    set_variable = {
+                        name = remaining_quota
+                        value = {
+                            value = 15
+                            subtract = owner.var:total_queued
+                        }
+                    }
+
+                    if = {
+                        limit = { var:levels_to_build > var:remaining_quota }
+                        set_variable = { name = levels_to_build value = var:remaining_quota }
+                    }
+
+                    # ── İnşaat ──
+                    while = {
+                        count = var:levels_to_build
+                        start_building_construction = building_railway
+                    }
+
+                    # ── Ülke Sayacını Güncelle ──
+                    owner = {
+                        change_variable = {
+                            name = total_queued
+                            add = prev.var:levels_to_build
+                        }
+                    }
+                }
+
+                # ── Eyalet Değişkenlerini Temizle ──
+                remove_variable = infra_per_level
+                remove_variable = levels_to_build
+                remove_variable = remaining_quota
+            }
+        }
+
+        # ── Ülke Değişkenini Temizle ──
+        remove_variable = total_queued
+    }
+}
+
+# From zz_gora_build_railways_events.txt
+
+
+# ═══════════════════════════════════════════════════════════════
+# Ulaşım Açığı Demiryolu İnşaat Event'i (Optimize Edilmiş)
+# ═══════════════════════════════════════════════════════════════
+# Değişiklikler (Eski versiyona göre):
+#   1. create_building/remove_building hilesi kaldırıldı
+#   2. has_unlocked_production_method ile teknoloji tespiti
+#   3. is_incorporated filtresi eklendi (performans)
+#   4. Ülke sınırı eklendi (maks 15)
+#   5. Eyalet sınırı eklendi (maks 5)
+#   6. Kullanılmayan neg_transportation_per_train kaldırıldı
+#   7. Değişken temizleme eklendi
+#   8. Doğru ceiling formülü: (a + b - 1) / b
+# ═══════════════════════════════════════════════════════════════
+
+build_railways_events.2 = {
+    type = country_event
+    hidden = yes
+    trigger = { always = yes }
+
+    immediate = {
+        # ── Ülke Geneli Kuyruk Sayacı ──
+        set_variable = { name = total_queued value = 0 }
+
+        every_scope_state = {
+            # ── Sadece entegre edilmiş eyaletleri tara (performans) ──
+            limit = { is_incorporated = yes }
+
+            if = {
+                limit = {
+                    # ── Ulaşım Açığı Kontrolü ──
+                    sg:transportation = { state_goods_delta < 0 }
+                    sg:transportation = { state_goods_pricier > 0.25 }
+
+                    # Motor kıtlığı yoksa devam et
+                    sg:engines = { state_goods_has_local_goods_shortage = no }
+
+                    # Mevcut demiryolu doluluk kontrolü
+                    OR = {
+                        any_scope_building = {
+                            is_building_type = building_railway
+                            occupancy > 0.90
+                        }
+                        NOT = {
+                            any_scope_building = {
+                                is_building_type = building_railway
+                            }
+                        }
+                    }
+
+                    # Kârlılık kontrolü
+                    OR = {
+                        any_scope_building = {
+                            is_building_type = building_railway
+                            weekly_profit >= 0
+                        }
+                        any_scope_building = {
+                            is_building_type = building_railway
+                            is_subsidized = yes
+                        }
+                        NOT = {
+                            any_scope_building = {
+                                is_building_type = building_railway
+                            }
+                        }
+                    }
+                }
+
+                # ────────────────────────────────────────
+                # Üretim Yöntemi Tespiti (Ülke Teknolojisi)
+                # ────────────────────────────────────────
+                set_variable = {
+                    name = transport_per_level
+                    value = {
+                        value = 20
+                        # Tren Teknolojisi
+                        if = {
+                            limit = { owner = { has_technology_researched = compression_ignition } }
+                            add = 20
+                        }
+                        else_if = {
+                            limit = { owner = { has_technology_researched = electric_railway } }
+                            add = 15
+                        }
+                        else_if = {
+                            limit = { owner = { has_technology_researched = steel_railway_cars } }
+                            add = 5
+                        }
+                        # Vagon Teknolojisi (tren bonusundan bağımsız)
+                        if = {
+                            limit = { owner = { has_technology_researched = steel_railway_cars } }
+                            add = 15
+                        }
+                        else = {
+                            # Ahşap yolcu vagonları teknoloji gerektirmez, her zaman mevcut
+                            add = 10
+                        }
+                    }
+                }
+
+                # ────────────────────────────────────────
+                # İhtiyaç Hesaplama (Ceiling Formülü)
+                # ────────────────────────────────────────
+                # ⌈a / b⌉ = (a + b - 1) / b (integer division)
+
+                set_variable = {
+                    name = levels_to_build
+                    value = {
+                        value = sg:transportation.state_goods_delta
+                        multiply = -1
+                        add = var:transport_per_level
+                        subtract = 1
+                        divide = var:transport_per_level
+                    }
+                }
+
+                # ── Minimum 1 seviye garanti ──
+                if = {
+                    limit = { var:levels_to_build < 1 }
+                    set_variable = { name = levels_to_build value = 1 }
+                }
+
+                # ── Eyalet Sınırı: Maks 5 ──
+                if = {
+                    limit = { var:levels_to_build > 5 }
+                    set_variable = { name = levels_to_build value = 5 }
+                }
+
+                # ── Ülke Sınırı: Maks 15 ──
+                if = {
+                    limit = {
+                        var:levels_to_build > 0
+                        owner.var:total_queued < 15
+                    }
+
+                    set_variable = {
+                        name = remaining_quota
+                        value = {
+                            value = 15
+                            subtract = owner.var:total_queued
+                        }
+                    }
+
+                    if = {
+                        limit = { var:levels_to_build > var:remaining_quota }
+                        set_variable = { name = levels_to_build value = var:remaining_quota }
+                    }
+
+                    # ── İnşaat ──
+                    while = {
+                        count = var:levels_to_build
+                        start_building_construction = building_railway
+                    }
+
+                    # ── Ülke Sayacını Güncelle ──
+                    owner = {
+                        change_variable = {
+                            name = total_queued
+                            add = prev.var:levels_to_build
+                        }
+                    }
+                }
+
+                # ── Eyalet Değişkenlerini Temizle ──
+                remove_variable = transport_per_level
+                remove_variable = levels_to_build
+                remove_variable = remaining_quota
+            }
+        }
+
+        # ── Ülke Değişkenini Temizle ──
+        remove_variable = total_queued
+    }
+}

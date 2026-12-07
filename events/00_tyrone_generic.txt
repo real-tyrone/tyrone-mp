@@ -1,0 +1,850 @@
+﻿namespace = API_ev
+namespace = assign_company
+namespace = homeland_development
+namespace = transfer_fleet
+namespace = economic_reform
+namespace = regency
+namespace = flag_events
+namespace = laissez_faire_subject
+namespace = company_events
+namespace = tyr_foreign_law_cleanup
+namespace = tyrone_secession
+
+# From API_events.txt
+# This event only exists because for *some reason*, trying to set and use a local variable in a character interaction
+# causes an error, but having it fire an event that sets and uses the same local variable is perfectly fine.
+# It also works fine if the character interaction sets the variable and only the event uses it.
+# Least bizarre Clausewitz behavior
+
+
+
+# Update authority cost
+API_ev.1 = {
+    type = country_event
+    hidden = yes
+    
+    immediate = {
+        API_update_authority_use_with_checking = { auth_cost = local_var:auth_cost }
+    }
+}
+
+# From API_events.txt
+
+
+# Character bolster authority cost handling
+API_ev.2 = {
+    type = country_event
+    hidden = yes
+    
+    immediate = {
+        if = {
+            limit = {
+                NOT = {
+                    has_variable = API_character_bolster_qty
+                }
+            }
+            set_variable = {
+                name  = API_character_bolster_qty
+                value = 0
+            }
+        }
+        change_variable = {
+            name = API_character_bolster_qty
+            add  = local_var:qty_delta
+        }
+        
+        if = {
+            limit = {
+                has_modifier = API_bolstering_career
+            }
+            remove_modifier = API_bolstering_career
+        }
+        if = {
+            limit = {
+                var:API_character_bolster_qty > 0
+            }
+            add_modifier = {
+                name       = API_bolstering_career
+                multiplier = var:API_character_bolster_qty
+            }
+        }
+        
+        set_local_variable = {
+            name  = auth_cost
+            value = {
+                add      = 25
+                multiply = local_var:qty_delta
+            }
+        }
+        trigger_event = {
+            id = API_ev.1
+        }
+    }
+}
+
+# From API_events.txt
+
+
+# Character suppress authority cost handling
+API_ev.3 = {
+    type = country_event
+    hidden = yes
+    
+    immediate = {
+        if = {
+            limit = {
+                NOT = {
+                    has_variable = API_character_suppress_qty
+                }
+            }
+            set_variable = {
+                name  = API_character_suppress_qty
+                value = 0
+            }
+        }
+        change_variable = {
+            name = API_character_suppress_qty
+            add  = local_var:qty_delta
+        }
+        
+        if = {
+            limit = {
+                has_modifier = API_suppressing_career
+            }
+            remove_modifier = API_suppressing_career
+        }
+        if = {
+            limit = {
+                var:API_character_suppress_qty > 0
+            }
+            add_modifier = {
+                name       = API_suppressing_career
+                multiplier = var:API_character_suppress_qty
+            }
+        }
+        
+        set_local_variable = {
+            name  = auth_cost
+            value = {
+                add      = 25
+                multiply = local_var:qty_delta
+            }
+        }
+        trigger_event = {
+            id = API_ev.1
+        }
+    }
+}
+
+# From assign_company_events.txt
+
+
+assign_company.1 = {
+	type = country_event
+
+	event_image = { video = "unspecific_signed_contract" }
+	duration = 3
+	placement = ROOT
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	title = assign_company.1.t
+	desc = assign_company.1.d
+	flavor = assign_company.1.f
+
+	immediate = {
+		clear_saved_scope = assign_company_1
+		clear_saved_scope = assign_company_2
+		clear_saved_scope = assign_company_3
+		clear_saved_scope = assign_company_4
+		clear_saved_scope = assign_company_5
+		clear_saved_scope = assign_company_next
+
+		ordered_company = { order_by = company_owned_levels position = 0 save_scope_as = assign_company_1 }
+		if = { limit = { any_company = { count >= 2 } } ordered_company = { order_by = company_owned_levels position = 1 save_scope_as = assign_company_2 } }
+		if = { limit = { any_company = { count >= 3 } } ordered_company = { order_by = company_owned_levels position = 2 save_scope_as = assign_company_3 } }
+		if = { limit = { any_company = { count >= 4 } } ordered_company = { order_by = company_owned_levels position = 3 save_scope_as = assign_company_4 } }
+		if = { limit = { any_company = { count >= 5 } } ordered_company = { order_by = company_owned_levels position = 4 save_scope_as = assign_company_5 } }
+		if = { limit = { any_company = { count >= 6 } } ordered_company = { order_by = company_owned_levels position = 5 save_scope_as = assign_company_next } }
+	}
+
+	option = { name = assign_company.1.a trigger = { exists = scope:assign_company_1 } assign_company_clear_subject_companies = yes scope:assign_company_1 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.1.b trigger = { exists = scope:assign_company_2 } assign_company_clear_subject_companies = yes scope:assign_company_2 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.1.c trigger = { exists = scope:assign_company_3 } assign_company_clear_subject_companies = yes scope:assign_company_3 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.1.d_option trigger = { exists = scope:assign_company_4 } assign_company_clear_subject_companies = yes scope:assign_company_4 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.1.e trigger = { exists = scope:assign_company_5 } assign_company_clear_subject_companies = yes scope:assign_company_5 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.next trigger = { exists = scope:assign_company_next } ROOT = { trigger_event = { id = assign_company.2 days = 0 popup = yes } } }
+	option = { name = assign_company.cancel default_option = yes }
+}
+
+# From assign_company_events.txt
+
+
+assign_company.2 = {
+	type = country_event
+
+	event_image = { video = "unspecific_signed_contract" }
+	duration = 3
+	placement = ROOT
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	title = assign_company.1.t
+	desc = assign_company.1.d
+	flavor = assign_company.1.f
+
+	immediate = {
+		clear_saved_scope = assign_company_1
+		clear_saved_scope = assign_company_2
+		clear_saved_scope = assign_company_3
+		clear_saved_scope = assign_company_4
+		clear_saved_scope = assign_company_5
+		clear_saved_scope = assign_company_next
+
+		if = { limit = { any_company = { count >= 6 } } ordered_company = { order_by = company_owned_levels position = 5 save_scope_as = assign_company_1 } }
+		if = { limit = { any_company = { count >= 7 } } ordered_company = { order_by = company_owned_levels position = 6 save_scope_as = assign_company_2 } }
+		if = { limit = { any_company = { count >= 8 } } ordered_company = { order_by = company_owned_levels position = 7 save_scope_as = assign_company_3 } }
+		if = { limit = { any_company = { count >= 9 } } ordered_company = { order_by = company_owned_levels position = 8 save_scope_as = assign_company_4 } }
+		if = { limit = { any_company = { count >= 10 } } ordered_company = { order_by = company_owned_levels position = 9 save_scope_as = assign_company_5 } }
+		if = { limit = { any_company = { count >= 11 } } ordered_company = { order_by = company_owned_levels position = 10 save_scope_as = assign_company_next } }
+	}
+
+	option = { name = assign_company.1.a trigger = { exists = scope:assign_company_1 } assign_company_clear_subject_companies = yes scope:assign_company_1 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.1.b trigger = { exists = scope:assign_company_2 } assign_company_clear_subject_companies = yes scope:assign_company_2 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.1.c trigger = { exists = scope:assign_company_3 } assign_company_clear_subject_companies = yes scope:assign_company_3 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.1.d_option trigger = { exists = scope:assign_company_4 } assign_company_clear_subject_companies = yes scope:assign_company_4 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.1.e trigger = { exists = scope:assign_company_5 } assign_company_clear_subject_companies = yes scope:assign_company_5 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.next trigger = { exists = scope:assign_company_next } ROOT = { trigger_event = { id = assign_company.3 days = 0 popup = yes } } }
+	option = { name = assign_company.cancel default_option = yes }
+}
+
+# From assign_company_events.txt
+
+
+assign_company.3 = {
+	type = country_event
+
+	event_image = { video = "unspecific_signed_contract" }
+	duration = 3
+	placement = ROOT
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	title = assign_company.1.t
+	desc = assign_company.1.d
+	flavor = assign_company.1.f
+
+	immediate = {
+		clear_saved_scope = assign_company_1
+		clear_saved_scope = assign_company_2
+		clear_saved_scope = assign_company_3
+		clear_saved_scope = assign_company_4
+		clear_saved_scope = assign_company_5
+		clear_saved_scope = assign_company_next
+
+		if = { limit = { any_company = { count >= 11 } } ordered_company = { order_by = company_owned_levels position = 10 save_scope_as = assign_company_1 } }
+		if = { limit = { any_company = { count >= 12 } } ordered_company = { order_by = company_owned_levels position = 11 save_scope_as = assign_company_2 } }
+		if = { limit = { any_company = { count >= 13 } } ordered_company = { order_by = company_owned_levels position = 12 save_scope_as = assign_company_3 } }
+		if = { limit = { any_company = { count >= 14 } } ordered_company = { order_by = company_owned_levels position = 13 save_scope_as = assign_company_4 } }
+		if = { limit = { any_company = { count >= 15 } } ordered_company = { order_by = company_owned_levels position = 14 save_scope_as = assign_company_5 } }
+		if = { limit = { any_company = { count >= 16 } } ordered_company = { order_by = company_owned_levels position = 15 save_scope_as = assign_company_next } }
+	}
+
+	option = { name = assign_company.1.a trigger = { exists = scope:assign_company_1 } assign_company_clear_subject_companies = yes scope:assign_company_1 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.1.b trigger = { exists = scope:assign_company_2 } assign_company_clear_subject_companies = yes scope:assign_company_2 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.1.c trigger = { exists = scope:assign_company_3 } assign_company_clear_subject_companies = yes scope:assign_company_3 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.1.d_option trigger = { exists = scope:assign_company_4 } assign_company_clear_subject_companies = yes scope:assign_company_4 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.1.e trigger = { exists = scope:assign_company_5 } assign_company_clear_subject_companies = yes scope:assign_company_5 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.next trigger = { exists = scope:assign_company_next } ROOT = { trigger_event = { id = assign_company.4 days = 0 popup = yes } } }
+	option = { name = assign_company.cancel default_option = yes }
+}
+
+# From assign_company_events.txt
+
+
+assign_company.4 = {
+	type = country_event
+
+	event_image = { video = "unspecific_signed_contract" }
+	duration = 3
+	placement = ROOT
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_trade.dds"
+
+	title = assign_company.1.t
+	desc = assign_company.1.d
+	flavor = assign_company.1.f
+
+	immediate = {
+		clear_saved_scope = assign_company_1
+		clear_saved_scope = assign_company_2
+		clear_saved_scope = assign_company_3
+		clear_saved_scope = assign_company_4
+		clear_saved_scope = assign_company_5
+		clear_saved_scope = assign_company_next
+
+		if = { limit = { any_company = { count >= 16 } } ordered_company = { order_by = company_owned_levels position = 15 save_scope_as = assign_company_1 } }
+		if = { limit = { any_company = { count >= 17 } } ordered_company = { order_by = company_owned_levels position = 16 save_scope_as = assign_company_2 } }
+		if = { limit = { any_company = { count >= 18 } } ordered_company = { order_by = company_owned_levels position = 17 save_scope_as = assign_company_3 } }
+		if = { limit = { any_company = { count >= 19 } } ordered_company = { order_by = company_owned_levels position = 18 save_scope_as = assign_company_4 } }
+		if = { limit = { any_company = { count >= 20 } } ordered_company = { order_by = company_owned_levels position = 19 save_scope_as = assign_company_5 } }
+	}
+
+	option = { name = assign_company.1.a trigger = { exists = scope:assign_company_1 } assign_company_clear_subject_companies = yes scope:assign_company_1 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.1.b trigger = { exists = scope:assign_company_2 } assign_company_clear_subject_companies = yes scope:assign_company_2 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.1.c trigger = { exists = scope:assign_company_3 } assign_company_clear_subject_companies = yes scope:assign_company_3 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.1.d_option trigger = { exists = scope:assign_company_4 } assign_company_clear_subject_companies = yes scope:assign_company_4 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.1.e trigger = { exists = scope:assign_company_5 } assign_company_clear_subject_companies = yes scope:assign_company_5 = { add_owned_country = scope:assign_company_subject if = { limit = { scope:assign_company_subject = { country_definition = cd:TCAA } } tyr_ca_company_identity = yes } } }
+	option = { name = assign_company.cancel default_option = yes }
+}
+
+# From homeland_development_events.txt
+
+
+homeland_development.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = homeland_development.1.t
+	desc = homeland_development.1.d
+	flavor = homeland_development.1.f
+
+	event_image = {
+		video = "asia_union_leader"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	trigger = {
+		has_journal_entry = je_homeland_development
+	}
+
+	immediate = {
+		every_state = {
+			limit = { chi_qing_story_state = yes 
+				OR = { owner = root AND = { root = { c:CHI ?= this } owner = { chi_qing_realm = yes } } }
+				OR = {
+					state_region = s:STATE_NORTHERN_MANCHURIA
+					state_region = s:STATE_SOUTHERN_MANCHURIA
+					state_region = s:STATE_OUTER_MANCHURIA
+					state_region = s:STATE_SHANDONG
+				}
+			}
+			add_modifier = homeland_development_state
+		}
+		add_modifier = homeland_development_national_debuff
+	}
+
+	option = {
+		name = homeland_development.1.a
+		default_option = yes
+	}
+}
+
+# From transfer_fleet_events.txt
+
+
+transfer_fleet.1 = {
+	type = country_event
+
+	event_image = { video = "unspecific_naval_battle" }
+	duration = 3
+	placement = ROOT
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	title = transfer_fleet.1.t
+	desc = transfer_fleet.1.d
+	flavor = transfer_fleet.1.f
+
+	immediate = {
+		clear_saved_scope = transfer_fleet_formation_1
+		clear_saved_scope = transfer_fleet_formation_2
+		clear_saved_scope = transfer_fleet_formation_3
+		clear_saved_scope = transfer_fleet_formation_4
+		clear_saved_scope = transfer_fleet_formation_5
+		clear_saved_scope = transfer_fleet_next_formation
+
+		ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 0 save_scope_as = transfer_fleet_formation_1 }
+		if = { limit = { any_scope_fleet = { count >= 2 num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } } ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 1 save_scope_as = transfer_fleet_formation_2 } }
+		if = { limit = { any_scope_fleet = { count >= 3 num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } } ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 2 save_scope_as = transfer_fleet_formation_3 } }
+		if = { limit = { any_scope_fleet = { count >= 4 num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } } ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 3 save_scope_as = transfer_fleet_formation_4 } }
+		if = { limit = { any_scope_fleet = { count >= 5 num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } } ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 4 save_scope_as = transfer_fleet_formation_5 } }
+		if = { limit = { any_scope_fleet = { count >= 6 num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } } ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 5 save_scope_as = transfer_fleet_next_formation } }
+	}
+
+	option = { name = transfer_fleet.1.a trigger = { exists = scope:transfer_fleet_formation_1 } scope:transfer_fleet_formation_1 = { every_scope_ship = { set_ship_owner_multiple = scope:transfer_fleet_recipient } } }
+	option = { name = transfer_fleet.1.b trigger = { exists = scope:transfer_fleet_formation_2 } scope:transfer_fleet_formation_2 = { every_scope_ship = { set_ship_owner_multiple = scope:transfer_fleet_recipient } } }
+	option = { name = transfer_fleet.1.c trigger = { exists = scope:transfer_fleet_formation_3 } scope:transfer_fleet_formation_3 = { every_scope_ship = { set_ship_owner_multiple = scope:transfer_fleet_recipient } } }
+	option = { name = transfer_fleet.1.d_option trigger = { exists = scope:transfer_fleet_formation_4 } scope:transfer_fleet_formation_4 = { every_scope_ship = { set_ship_owner_multiple = scope:transfer_fleet_recipient } } }
+	option = { name = transfer_fleet.1.e trigger = { exists = scope:transfer_fleet_formation_5 } scope:transfer_fleet_formation_5 = { every_scope_ship = { set_ship_owner_multiple = scope:transfer_fleet_recipient } } }
+	option = { name = transfer_fleet.next trigger = { exists = scope:transfer_fleet_next_formation } ROOT = { trigger_event = { id = transfer_fleet.2 days = 0 popup = yes } } }
+	option = { name = transfer_fleet.cancel default_option = yes }
+}
+
+# From transfer_fleet_events.txt
+
+
+transfer_fleet.2 = {
+	type = country_event
+
+	event_image = { video = "unspecific_naval_battle" }
+	duration = 3
+	placement = ROOT
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	title = transfer_fleet.1.t
+	desc = transfer_fleet.1.d
+	flavor = transfer_fleet.1.f
+
+	immediate = {
+		clear_saved_scope = transfer_fleet_formation_1
+		clear_saved_scope = transfer_fleet_formation_2
+		clear_saved_scope = transfer_fleet_formation_3
+		clear_saved_scope = transfer_fleet_formation_4
+		clear_saved_scope = transfer_fleet_formation_5
+		clear_saved_scope = transfer_fleet_next_formation
+
+		if = { limit = { any_scope_fleet = { count >= 6 num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } } ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 5 save_scope_as = transfer_fleet_formation_1 } }
+		if = { limit = { any_scope_fleet = { count >= 7 num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } } ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 6 save_scope_as = transfer_fleet_formation_2 } }
+		if = { limit = { any_scope_fleet = { count >= 8 num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } } ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 7 save_scope_as = transfer_fleet_formation_3 } }
+		if = { limit = { any_scope_fleet = { count >= 9 num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } } ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 8 save_scope_as = transfer_fleet_formation_4 } }
+		if = { limit = { any_scope_fleet = { count >= 10 num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } } ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 9 save_scope_as = transfer_fleet_formation_5 } }
+		if = { limit = { any_scope_fleet = { count >= 11 num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } } ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 10 save_scope_as = transfer_fleet_next_formation } }
+	}
+
+	option = { name = transfer_fleet.1.a trigger = { exists = scope:transfer_fleet_formation_1 } scope:transfer_fleet_formation_1 = { every_scope_ship = { set_ship_owner_multiple = scope:transfer_fleet_recipient } } }
+	option = { name = transfer_fleet.1.b trigger = { exists = scope:transfer_fleet_formation_2 } scope:transfer_fleet_formation_2 = { every_scope_ship = { set_ship_owner_multiple = scope:transfer_fleet_recipient } } }
+	option = { name = transfer_fleet.1.c trigger = { exists = scope:transfer_fleet_formation_3 } scope:transfer_fleet_formation_3 = { every_scope_ship = { set_ship_owner_multiple = scope:transfer_fleet_recipient } } }
+	option = { name = transfer_fleet.1.d_option trigger = { exists = scope:transfer_fleet_formation_4 } scope:transfer_fleet_formation_4 = { every_scope_ship = { set_ship_owner_multiple = scope:transfer_fleet_recipient } } }
+	option = { name = transfer_fleet.1.e trigger = { exists = scope:transfer_fleet_formation_5 } scope:transfer_fleet_formation_5 = { every_scope_ship = { set_ship_owner_multiple = scope:transfer_fleet_recipient } } }
+	option = { name = transfer_fleet.next trigger = { exists = scope:transfer_fleet_next_formation } ROOT = { trigger_event = { id = transfer_fleet.3 days = 0 popup = yes } } }
+	option = { name = transfer_fleet.cancel default_option = yes }
+}
+
+# From transfer_fleet_events.txt
+
+
+transfer_fleet.3 = {
+	type = country_event
+
+	event_image = { video = "unspecific_naval_battle" }
+	duration = 3
+	placement = ROOT
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/event_military.dds"
+
+	title = transfer_fleet.1.t
+	desc = transfer_fleet.1.d
+	flavor = transfer_fleet.1.f
+
+	immediate = {
+		clear_saved_scope = transfer_fleet_formation_1
+		clear_saved_scope = transfer_fleet_formation_2
+		clear_saved_scope = transfer_fleet_formation_3
+		clear_saved_scope = transfer_fleet_formation_4
+		clear_saved_scope = transfer_fleet_formation_5
+		clear_saved_scope = transfer_fleet_next_formation
+
+		if = { limit = { any_scope_fleet = { count >= 11 num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } } ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 10 save_scope_as = transfer_fleet_formation_1 } }
+		if = { limit = { any_scope_fleet = { count >= 12 num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } } ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 11 save_scope_as = transfer_fleet_formation_2 } }
+		if = { limit = { any_scope_fleet = { count >= 13 num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } } ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 12 save_scope_as = transfer_fleet_formation_3 } }
+		if = { limit = { any_scope_fleet = { count >= 14 num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } } ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 13 save_scope_as = transfer_fleet_formation_4 } }
+		if = { limit = { any_scope_fleet = { count >= 15 num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } } ordered_scope_fleet = { limit = { num_ships > 0 NOT = { any_scope_ship = { is_in_battle = yes } } } order_by = { add = num_ships } position = 14 save_scope_as = transfer_fleet_formation_5 } }
+	}
+
+	option = { name = transfer_fleet.1.a trigger = { exists = scope:transfer_fleet_formation_1 } scope:transfer_fleet_formation_1 = { every_scope_ship = { set_ship_owner_multiple = scope:transfer_fleet_recipient } } }
+	option = { name = transfer_fleet.1.b trigger = { exists = scope:transfer_fleet_formation_2 } scope:transfer_fleet_formation_2 = { every_scope_ship = { set_ship_owner_multiple = scope:transfer_fleet_recipient } } }
+	option = { name = transfer_fleet.1.c trigger = { exists = scope:transfer_fleet_formation_3 } scope:transfer_fleet_formation_3 = { every_scope_ship = { set_ship_owner_multiple = scope:transfer_fleet_recipient } } }
+	option = { name = transfer_fleet.1.d_option trigger = { exists = scope:transfer_fleet_formation_4 } scope:transfer_fleet_formation_4 = { every_scope_ship = { set_ship_owner_multiple = scope:transfer_fleet_recipient } } }
+	option = { name = transfer_fleet.1.e trigger = { exists = scope:transfer_fleet_formation_5 } scope:transfer_fleet_formation_5 = { every_scope_ship = { set_ship_owner_multiple = scope:transfer_fleet_recipient } } }
+	option = { name = transfer_fleet.cancel default_option = yes }
+}
+
+# From tyrone_events.txt
+
+
+economic_reform.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = economic_reform.1.t
+	desc = economic_reform.1.d
+	flavor = economic_reform.1.f	
+
+	event_image = {
+		video = "unspecific_gears_pistons"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	on_opened_soundeffect = "event:/SFX/Events/misc/1Character_Banner"
+
+	icon = "gfx/interface/icons/event_icons/event_industry.dds"
+
+	trigger = {
+		# Triggered by JE
+	}
+
+	immediate = {
+	}
+
+	option = {
+		name = economic_reform.1.a
+		default_option = yes
+		trigger = {
+			has_law_or_variant = law_type:law_laissez_faire
+		}
+		if = {
+			limit = {
+				NOT = {
+					OR = {
+						has_variable = je_spa_economic_regeneration_master_completed_var
+						has_variable = regeneration_complete
+					}
+				}
+			}
+			tyrone_activate_reformed_economic_law = { LAW = law_laissez_faire_plus }
+		}
+		if = {
+			limit = {
+				OR = {
+					has_variable = je_spa_economic_regeneration_master_completed_var
+					has_variable = regeneration_complete
+				}
+			}
+			tyrone_activate_reformed_economic_law = { LAW = law_laissez_faire_plus }
+			tyrone_grant_economic_regeneration_amendment = yes
+		}
+		set_variable = laissez_faire_expanded_var
+	}
+
+	option = {
+		name = economic_reform.1.b
+		trigger = {
+			has_law_or_variant = law_type:law_interventionism
+		}
+		if = {
+			limit = {
+				NOT = {
+					has_law = law_type:law_state_capitalism
+				}
+			}
+			tyrone_activate_reformed_economic_law = { LAW = law_state_capitalism }
+		}
+	}	
+
+}
+
+# From tyrone_events.txt
+
+
+
+
+
+regency.99 = {
+	type = country_event
+    hidden = yes
+
+	trigger = {
+        NOT = {
+			has_law_or_variant = law_type:law_monarchy
+        }
+		has_modifier = modifier_regency
+	}
+
+	immediate = {
+		remove_modifier = modifier_regency
+	}
+}
+
+# From tyrone_events.txt
+
+
+
+
+flag_events.1 = {
+	type = country_event
+	placement = ROOT
+
+	title = flag_events.1.t
+	desc = flag_events.1.d
+	flavor = flag_events.1.f
+
+	event_image = {
+		video = "unspecific_military_parade"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/ig_icons/armed_forces.dds"
+
+	duration = 3
+
+    trigger = {
+        is_subject = no
+		has_law = law_type:law_corporate_state
+		has_law = law_type:law_technocracy
+		NOT = {
+			has_variable = fascist_technocracy_event
+		}
+    }
+
+    option = {
+        name = flag_events.1.a
+		set_variable = fascist_technocracy_event
+		set_variable = technocratic_oligarchy
+	}
+
+    option = {
+        name = flag_events.1.b
+		set_variable = fascist_technocracy_event
+		default_option = yes
+	}
+}
+
+# From tyrone_events.txt
+
+
+flag_events.2 = {
+	type = country_event
+	placement = ROOT
+
+	title = flag_events.2.t
+	desc = flag_events.2.d
+	flavor = flag_events.2.f
+
+	event_image = {
+		video = "votp_conspiring"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	duration = 3
+
+    trigger = {
+        is_subject = no
+		has_law_or_variant = law_type:law_state_atheism
+		NOR = {
+			has_law_or_variant = law_type:law_theocracy
+			has_law = law_type:law_monarchy
+			has_law_or_variant = law_type:law_council_republic
+		}
+		ruler ?= {
+			has_ideology = ideology:ideology_nihilist
+		}
+		NOT = {
+			has_variable = nihilist_flag_event
+		}
+    }
+
+    option = {
+        name = flag_events.2.a
+		set_variable = nihilist_flag_event
+		set_variable = pure_nilist
+	}
+
+    option = {
+        name = flag_events.2.b
+		set_variable = nihilist_flag_event
+		default_option = yes
+	}
+}
+
+# From tyrone_events.txt
+
+
+
+
+laissez_faire_subject.1 = {
+	type = country_event
+    hidden = yes
+
+    trigger = {
+        is_subject = no
+		has_law = law_type:law_laissez_faire_subject
+		NOT = {
+			has_variable = lf_subject
+		}
+    }
+	immediate = {
+        activate_law = law_type:law_laissez_faire
+		set_variable = lf_subject
+    }
+}
+
+# From tyrone_events.txt
+
+
+
+
+company_events.1 = {
+	type = country_event
+    hidden = yes
+
+	trigger = {
+		any_company = {
+			is_company_type = company_type:company_maison_worth
+            company_is_prosperous = yes
+		}
+	    is_in_power_bloc = yes
+	    is_power_bloc_leader = yes
+		root.power_bloc ?= {
+			NOT = { has_modifier = company_maison_worth_power_bloc_modifier }
+		}
+	}
+
+	immediate = {
+		root.power_bloc ?= {
+			add_modifier = {
+				name = company_maison_worth_power_bloc_modifier
+			}
+		}
+	}
+}
+
+# From tyrone_events.txt
+
+
+company_events.2 = {
+	type = country_event
+    hidden = yes
+
+	trigger = {
+		any_company = {
+			is_company_type = company_type:company_ludwig_moser_and_sons
+            company_is_prosperous = yes
+		}
+	    is_in_power_bloc = yes
+	    is_power_bloc_leader = yes
+		root.power_bloc ?= {
+			NOT = { has_modifier = company_ludwig_moser_and_sons_power_bloc_modifier }
+		}
+	}
+
+	immediate = {
+		root.power_bloc ?= {
+			add_modifier = {
+				name = company_ludwig_moser_and_sons_power_bloc_modifier
+			}
+		}
+	}
+}
+
+# From tyrone_events.txt
+
+
+company_events.3 = {
+	type = country_event
+    hidden = yes
+
+	trigger = {
+		any_company = {
+			is_company_type = company_type:company_kinkozan_sobei
+            company_is_prosperous = yes
+		}
+	    is_in_power_bloc = yes
+	    is_power_bloc_leader = yes
+		root.power_bloc ?= {
+			NOT = { has_modifier = company_kinkozan_sobei_power_bloc_modifier }
+		}
+	}
+
+	immediate = {
+		root.power_bloc ?= {
+			add_modifier = {
+				name = company_kinkozan_sobei_power_bloc_modifier
+			}
+		}
+	}
+}
+
+# From tyrone_events.txt
+
+
+company_events.4 = {
+	type = country_event
+    hidden = yes
+
+	trigger = {
+		any_company = {
+			is_company_type = company_type:company_pedro_domecq
+            company_is_prosperous = yes
+		}
+	    is_in_power_bloc = yes
+	    is_power_bloc_leader = yes
+		root.power_bloc ?= {
+			NOT = { has_modifier = company_pedro_domecq_power_bloc_modifier }
+		}
+	}
+
+	immediate = {
+		root.power_bloc ?= {
+			add_modifier = {
+				name = company_pedro_domecq_power_bloc_modifier
+			}
+		}
+	}
+}
+
+# From tyrone_foreign_law_cleanup.txt
+
+
+tyr_foreign_law_cleanup.1 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		tyr_reconcile_exclusive_regime_laws = yes
+		remove_variable = tyr_foreign_law_cleanup_pending
+	}
+}
+
+# From tyrone_secession_events.txt
+
+
+tyrone_secession.1 = {
+	type = country_event
+	placement = root
+
+	event_image = {
+		video = "votp_hostile_court"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	title = tyrone_secession.1.t
+	desc = tyrone_secession.1.d
+	flavor = tyrone_secession.1.f
+
+	duration = 3
+
+	trigger = {
+		NOT = { has_variable = tyrone_recently_defeated_secession }
+	}
+
+	option = {
+		name = tyrone_secession.1.a
+		default_option = yes
+
+		set_variable = {
+			name = tyrone_recently_defeated_secession
+			years = 10
+		}
+
+		every_political_movement = {
+			limit = {
+				is_political_movement_type = movement_cultural_minority
+			}
+			add_modifier = {
+				name = secession_defeated_cultural_minority_activism
+				days = 3650
+				is_decaying = yes
+			}
+		}
+	}
+}
