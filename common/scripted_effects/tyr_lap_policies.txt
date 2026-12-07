@@ -23,6 +23,26 @@ tyr_lap_policy_resolve = {
 
 tyr_lap_policy_dispatch = {
  if = {
+  limit = { var:tyr_lap_dev_pending_$MISSION$ ?= { is_ai = yes is_player = no } }
+  var:tyr_lap_dev_pending_$MISSION$ = { save_temporary_scope_as = tyr_lap_policy_patron }
+  # Legacy pending records may predate request revisions.
+  if = {
+   limit = { NOT = { has_variable = tyr_lap_dev_revision_$MISSION$ } }
+   set_variable = { name = tyr_lap_dev_revision_$MISSION$ value = 1 }
+  }
+  save_temporary_scope_value_as = { name = tyr_lap_dev_request_revision value = var:tyr_lap_dev_revision_$MISSION$ }
+  if = {
+   limit = {
+    tyr_lap_dev_can_approve = { MISSION = $MISSION$ REQUIREMENTS = $REQUIREMENTS$ FRACTION = $FRACTION$ RECURRING = $RECURRING$ }
+    NOT = { has_modifier = tyr_lap_dev_$MISSION$ }
+    tyr_lap_ai_patron_can_fund = { FRACTION = $FRACTION$ }
+    tyr_lap_ai_patron_values_mission = { MISSION = $MISSION$ }
+   }
+   $ACTION$ = { MISSION = $MISSION$ FRACTION = $FRACTION$ }
+  }
+  else = { tyr_lap_policy_reject = { MISSION = $MISSION$ } }
+ }
+ else_if = {
   limit = { var:tyr_lap_dev_pending_$MISSION$ ?= { is_player = yes } }
   var:tyr_lap_dev_pending_$MISSION$ = { save_temporary_scope_as = tyr_lap_policy_patron }
   tyr_lap_policy_resolve = { KIND = approval MISSION = $MISSION$ }
@@ -48,12 +68,26 @@ tyr_lap_policy_commit = {
 
 tyr_lap_policy_reject = {
  remove_variable = tyr_lap_dev_pending_$MISSION$
+ if = {
+  limit = { is_ai = yes is_player = no }
+  set_variable = { name = tyr_lap_ai_retry_$MISSION$ months = 6 }
+ }
  if = { limit = { is_player = yes } trigger_event = { id = tyr_lap_dev.2 popup = yes } }
 }
 
 # Called only after the native timed modifier expires and the old cost is released.
 tyr_lap_policy_renew = {
  if = {
+  limit = {
+   tyr_lap_policy_member = { PATRON = scope:tyr_lap_policy_patron }
+   $REQUIREMENTS$ = yes
+   NOT = { has_variable = tyr_lap_dev_termination_cooldown_$MISSION$ }
+   tyr_lap_ai_patron_can_fund = { FRACTION = $FRACTION$ }
+   tyr_lap_ai_patron_values_mission = { MISSION = $MISSION$ }
+  }
+  tyr_lap_dev_start_mission = { MISSION = $MISSION$ FRACTION = $FRACTION$ }
+ }
+ else_if = {
   limit = {
    scope:tyr_lap_policy_patron ?= { is_player = yes tyr_lap_foreign_rank = yes }
    tyr_lap_policy_member = { PATRON = scope:tyr_lap_policy_patron }

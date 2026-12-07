@@ -16,8 +16,7 @@ tyr_lap_dev_send_request = {
  }
 }
 
-# Pending requests to AI patrons wait for a human. Record delivery by request
-# revision so the monthly check cannot open a second copy of the approval event.
+# Record human delivery by revision so the monthly check cannot reopen it.
 tyr_lap_dev_deliver_request = {
  if = {
   limit = {
@@ -39,6 +38,7 @@ tyr_lap_dev_start_mission = {
   if = {
    limit = { scope:tyr_lap_policy_patron ?= { always = yes } }
    remove_variable = tyr_lap_dev_pending_$MISSION$
+   set_variable = tyr_lap_dev_tracked
    set_variable = { name = tyr_lap_policy_completed_$MISSION$ value = scope:tyr_lap_policy_patron }
    set_variable = { name = tyr_lap_dev_sponsor_$MISSION$ value = scope:tyr_lap_policy_patron }
    set_variable = {
@@ -93,7 +93,11 @@ tyr_lap_dev_accumulate = {
  if = {
   limit = {
    has_variable = tyr_lap_dev_sponsor_$MISSION$
-   has_modifier = tyr_lap_dev_$MISSION$
+   OR = {
+    has_modifier = tyr_lap_dev_$MISSION$
+    # Keep the expired AI cost in the recount until expiry releases it.
+    var:tyr_lap_dev_sponsor_$MISSION$ ?= { is_ai = yes is_player = no has_variable = tyr_lap_dev_recount }
+   }
    tyr_lap_dev_recipient = yes
    power_bloc = { power_bloc_leader = prev.var:tyr_lap_dev_sponsor_$MISSION$ }
   }
@@ -135,6 +139,10 @@ tyr_lap_dev_pending_maintenance = {
     power_bloc = { power_bloc_leader = prev.var:tyr_lap_dev_pending_$MISSION$ }
    }
    set_variable = tyr_lap_dev_keep_tracking
+  }
+  else_if = {
+   limit = { var:tyr_lap_dev_pending_$MISSION$ ?= { is_ai = yes is_player = no } }
+   tyr_lap_policy_reject = { MISSION = $MISSION$ }
   }
   else = { remove_variable = tyr_lap_dev_pending_$MISSION$ }
  }
@@ -254,6 +262,9 @@ tyr_lap_dev_expire_one = {
   limit = {
    has_variable = tyr_lap_dev_sponsor_$MISSION$
    NOT = { has_modifier = tyr_lap_dev_$MISSION$ }
+   # Monthly AI renewals must use the reconciled total. Scheduled expiry
+   # normally runs outside the recount and can resolve immediately.
+   NOT = { var:tyr_lap_dev_sponsor_$MISSION$ ?= { is_ai = yes is_player = no has_variable = tyr_lap_dev_recount } }
    trigger_if = {
     limit = { always = $LEGACY$ }
     NOT = { has_variable = tyr_lap_dev_term_revision_$MISSION$ }

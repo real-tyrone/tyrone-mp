@@ -6,3 +6,57 @@ tyr_lap_ai_foreign_patron = {
  tyr_lap_active_foreign_patron = yes
  tyr_lap_foreign_rank = yes
 }
+
+# Recipient scope. Inspect only the country's own states for economic needs.
+tyr_lap_ai_security_need = {
+ OR = { is_at_war = yes is_diplomatic_play_committed_participant = yes }
+}
+tyr_lap_ai_labor_need = {
+ any_scope_state = {
+  is_incorporated = yes
+  state_unemployment_rate < 0.02
+  OR = { has_building = building_textile_mill has_building = building_coffee_plantation has_building = building_iron_mine }
+ }
+}
+tyr_lap_ai_transport_need = {
+ any_scope_state = {
+  is_incorporated = yes
+  OR = { infrastructure_delta < 0 market_access < 0.9 }
+ }
+}
+tyr_lap_ai_financial_need = {
+ OR = { in_default = yes taking_loans = yes principal > 0 }
+}
+tyr_lap_ai_farm_potential = {
+ any_scope_state = { free_arable_land > 20 }
+}
+
+# Recipient scope, with the actual patron selected by dispatch or expiry.
+tyr_lap_ai_patron_can_fund = {
+ scope:tyr_lap_policy_patron ?= {
+  tyr_lap_ai_foreign_patron = yes
+  tyr_lap_policy_income > 0
+  in_default = no
+  principal <= { value = credit multiply = 0.25 }
+  OR = { taking_loans = no scaled_gold_reserves >= 0.05 }
+  tyr_lap_policy_current_total <= {
+   value = tyr_lap_ai_budget_limit
+   subtract = { value = tyr_lap_policy_income multiply = $FRACTION$ }
+  }
+ }
+}
+
+tyr_lap_ai_patron_values_mission = {
+ "relations(scope:tyr_lap_policy_patron)" > relations_threshold:poor
+ tyr_lap_ai_priority_$MISSION$ >= {
+  value = 5
+  if = { limit = { "relations(scope:tyr_lap_policy_patron)" >= relations_threshold:friendly } subtract = 2 }
+  if = { limit = { country_rank >= rank_value:major_power } subtract = 2 }
+  if = {
+   limit = {
+    tyr_lap_policy_recipient_spend >= { value = scope:tyr_lap_policy_patron.tyr_lap_policy_income multiply = 0.05 }
+   }
+   add = 3
+  }
+ }
+}
