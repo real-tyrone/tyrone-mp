@@ -2501,12 +2501,15 @@ tyr_intervention_announce = {
 }
 # Caller binds ROOT country, scope:target_country (supported leader) and selected play.
 tyr_intervention_join_selected = {
- scope:tyr_intervention_play = { save_scope_as = tyr_awg_grant_play }
- tyr_awg_grant = yes
- trigger_event = { id = tyr_concert.24 days = 1 popup = no }
- scope:tyr_intervention_play = {
-  if = { limit = { initiator_is = scope:target_country } add_initiator_backers = { root } }
-  else_if = { limit = { target_is = scope:target_country } add_target_backers = { root } }
+ if = {
+  limit = { scope:tyr_intervention_play ?= { tyr_lap_play_allows_participant = { COUNTRY = root } } }
+  scope:tyr_intervention_play = { save_scope_as = tyr_awg_grant_play }
+  tyr_awg_grant = yes
+  trigger_event = { id = tyr_concert.24 days = 1 popup = no }
+  scope:tyr_intervention_play = {
+   if = { limit = { initiator_is = scope:target_country } add_initiator_backers = { root } }
+   else_if = { limit = { target_is = scope:target_country } add_target_backers = { root } }
+  }
  }
 }
 tyr_intervention_offer_rivals = {
@@ -2526,8 +2529,13 @@ tyr_intervention_tick = {
  var:tyr_intervention_play ?= { save_scope_as = tyr_intervention_play }
  var:tyr_intervention_partner ?= { save_scope_as = target_country }
  if = {
-  limit = { tyr_intervention_live_war = no }
-  debug_log = "TYR_INTERVENTION: closing notice because its saved war is no longer active."
+  limit = {
+   OR = {
+    tyr_intervention_live_war = no
+    NOT = { scope:tyr_intervention_play ?= { tyr_lap_play_allows_participant = { COUNTRY = root } } }
+   }
+  }
+  debug_log = "TYR_INTERVENTION: closing notice because the saved war no longer permits intervention."
   tyr_intervention_clear_notice = yes
  }
  else_if = {

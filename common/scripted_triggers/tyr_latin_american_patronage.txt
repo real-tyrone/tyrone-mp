@@ -203,3 +203,58 @@ tyr_lap_should_pin = {
   tyr_lap_foreign_patron = yes
  }
 }
+
+# Country scope. A real foreign overlord is distinct from a foreign bloc leader.
+tyr_lap_regional_belligerent = {
+ tyr_lap_latin_american = yes
+ NOT = { top_overlord ?= { tyr_lap_latin_american = no } }
+}
+
+# Country scopes for the initial belligerents. Neither side's backers are consulted.
+tyr_lap_internal_conflict = {
+ $ATTACKER$ ?= { tyr_lap_regional_belligerent = yes }
+ $DEFENDER$ ?= { tyr_lap_regional_belligerent = yes }
+}
+
+# Diplomatic play scope. Older saves fall back to their play leaders and subject ties.
+tyr_lap_internal_play = {
+ trigger_if = {
+  limit = { has_variable = tyr_lap_initial_internal_play }
+  var:tyr_lap_initial_internal_play = 1
+ }
+ trigger_else = { tyr_lap_internal_conflict = { ATTACKER = initiator DEFENDER = target } }
+}
+
+# Diplomatic play scope. Use on both scripted validation and participant effects.
+tyr_lap_play_allows_participant = {
+ custom_tooltip = {
+  text = tyr_lap_foreign_intervention_blocked_tt
+  hidden_trigger = {
+   OR = {
+    $COUNTRY$ ?= { tyr_lap_latin_american = yes }
+    tyr_lap_internal_play = no
+   }
+  }
+ }
+}
+
+# Native country rule. The side being joined can be either the attacker or defender.
+tyr_lap_native_play_allows_join = {
+ custom_tooltip = {
+  text = tyr_lap_foreign_intervention_blocked_tt
+  hidden_trigger = {
+   OR = {
+    tyr_lap_latin_american = yes
+    NOT = {
+     trigger_if = {
+      limit = { scope:initiator ?= scope:target_country }
+      tyr_lap_internal_conflict = { ATTACKER = scope:initiator DEFENDER = scope:enemy_country }
+     }
+     trigger_else = {
+      tyr_lap_internal_conflict = { ATTACKER = scope:initiator DEFENDER = scope:target_country }
+     }
+    }
+   }
+  }
+ }
+}
