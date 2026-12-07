@@ -30860,6 +30860,7 @@ pc_regime_change_action = { save_scope_as = pc_action_root
 				OR = {
 				has_variable = pc_conference_regime_change
 				AND = {
+				tyr_regime_change_source_allowed = yes
 				var:pc_conference_remaining >= var:pc_conference_regime_cost
 				var:pc_conference_target ?= {
 				OR = {
@@ -31361,8 +31362,17 @@ if = {
 				if = { limit = { has_variable = pc_treaty_abandon_piracy } create_treaty = { first_country = scope:pc_action_root second_country = scope:pc_conference_loser is_draft = no binding_period = { years = 5 } articles_to_create = { { article = pc_enforced_abandon_piracy source_country = scope:pc_conference_loser target_country = scope:pc_action_root } } } }
 				if = {
 					limit = { has_variable = pc_conference_regime_change }
-					regime_change = scope:pc_conference_loser
-					tyr_reconcile_regime_change_effect = { TARGET = scope:pc_conference_loser }
+					if = {
+						limit = { tyr_regime_change_source_allowed = yes }
+						regime_change = scope:pc_conference_loser
+						tyr_reconcile_regime_change_effect = { TARGET = scope:pc_conference_loser }
+					}
+					else = {
+						change_variable = { name = pc_conference_remaining add = var:pc_conference_regime_cost }
+						change_variable = { name = pc_conference_spent subtract = var:pc_conference_regime_cost }
+						change_variable = { name = pc_conference_infamy subtract = var:pc_conference_regime_infamy }
+						remove_variable = pc_conference_regime_change
+					}
 				}
 				if = {
 					limit = { has_variable = pc_conference_humiliation }
