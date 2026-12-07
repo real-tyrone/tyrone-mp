@@ -1,0 +1,144 @@
+﻿# Keep territorial protection separate from the five-region Patronage ledger.
+tyr_lap_sovereignty_state = {
+ OR = {
+  tyr_lap_state_in_area = yes
+  tyr_lap_manifest_mexico_state = yes
+  state_region = s:STATE_OKLAHOMA
+  state_region = s:STATE_COLORADO
+ }
+}
+
+tyr_lap_sovereignty_country = {
+ capital ?= { tyr_lap_sovereignty_state = yes }
+ tyr_lap_usa_identity = no
+}
+
+# State scope. Lists follow the two actual scripted claim grants.
+tyr_lap_manifest_mexico_state = {
+ state_region = {
+  OR = {
+   this = s:STATE_CALIFORNIA
+   this = s:STATE_NEVADA
+   this = s:STATE_UTAH
+   this = s:STATE_ARIZONA
+   this = s:STATE_NEW_MEXICO
+   this = s:STATE_TEXAS
+  }
+ }
+}
+
+tyr_lap_globalism_mexico_state = {
+ state_region = {
+  OR = {
+   this = s:STATE_BAJA_CALIFORNIA
+   this = s:STATE_SONORA
+   this = s:STATE_CHIHUAHUA
+   this = s:STATE_RIO_GRANDE
+   this = s:STATE_DURANGO
+   this = s:STATE_SINALOA
+   this = s:STATE_BAJIO
+   this = s:STATE_YUCATAN
+   this = s:STATE_MEXICO
+   this = s:STATE_VERACRUZ
+   this = s:STATE_GUERRERO
+   this = s:STATE_OAXACA
+   this = s:STATE_JALISCO
+   this = s:STATE_ZACATECAS
+   this = s:STATE_CHIAPAS
+  }
+ }
+}
+
+# State scope. Full-region baselines are safe only if one portion covered
+# the entire region in 1836. Other grants belong to a bounded state portion.
+tyr_lap_historical_territory_for = {
+ OR = {
+  state_region = { var:tyr_lap_historical_controller ?= $HOLDER$ }
+  AND = {
+   var:tyr_lap_historical_controller ?= $HOLDER$
+   trigger_if = {
+    limit = { has_variable = tyr_lap_historical_size }
+    num_provinces = var:tyr_lap_historical_size
+   }
+   trigger_else = { always = no }
+  }
+ }
+}
+
+tyr_lap_authorized_territory_for = {
+ OR = {
+  state_region = { var:tyr_lap_authorized_holder ?= $HOLDER$ }
+  AND = {
+   var:tyr_lap_authorized_holder ?= $HOLDER$
+   trigger_if = {
+    limit = { has_variable = tyr_lap_authorized_size }
+    num_provinces = var:tyr_lap_authorized_size
+   }
+   trigger_else = { always = no }
+  }
+ }
+}
+
+# Holder root. A regional rival or beneficiary of a sway uses its own scope.
+tyr_lap_foreign_subjugation_goal = {
+ tyr_lap_regional_country = no
+ scope:target_country ?= { tyr_lap_sovereignty_country = yes }
+}
+
+tyr_lap_mexico_cession_goal = {
+ tyr_monroe_usa = yes
+ scope:target_state ?= {
+  OR = {
+   AND = {
+    tyr_lap_manifest_mexico_state = yes
+    root = { has_journal_entry = je_manifest_destiny_mexico }
+    scope:target_country ?= { OR = { c:MEX ?= this c:TEX ?= this c:SEQ ?= this } }
+   }
+   AND = {
+    tyr_lap_globalism_mexico_state = yes
+    root = { has_journal_entry = je_tyr_us_globalism_mexico has_modifier = tyr_us_globalism }
+    scope:target_country ?= { c:MEX ?= this }
+   }
+  }
+ }
+}
+
+tyr_lap_foreign_state_conquest_goal = {
+ tyr_lap_regional_country = no
+ scope:target_state ?= {
+  OR = {
+   tyr_lap_state_in_area = yes
+   AND = {
+    tyr_lap_sovereignty_state = yes
+    scope:target_country ?= { tyr_lap_sovereignty_country = yes }
+   }
+  }
+  NOT = { tyr_lap_historical_territory_for = { HOLDER = root } }
+ }
+ tyr_lap_mexico_cession_goal = no
+}
+
+tyr_lap_foreign_annexation_goal = {
+ tyr_lap_foreign_subjugation_goal = yes
+ NOT = {
+  scope:target_country ?= {
+   any_scope_state = { always = yes }
+   NOT = {
+    any_scope_state = {
+     NOT = { tyr_lap_historical_territory_for = { HOLDER = root } }
+    }
+   }
+  }
+ }
+}
+
+tyr_lap_foreign_transfer_goal = {
+ tyr_lap_foreign_subjugation_goal = yes
+ scope:target_country ?= {
+  is_subject = yes
+  overlord ?= {
+   this = scope:stakeholder
+   tyr_lap_sovereignty_country = yes
+  }
+ }
+}

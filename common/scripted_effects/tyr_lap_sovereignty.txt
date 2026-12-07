@@ -1,0 +1,47 @@
+﻿# State scope. Record a stable country object and the starting portion size.
+# Only a single portion covering the entire region can seed a region record.
+tyr_lap_record_historical_portion = {
+ set_variable = { name = tyr_lap_historical_controller value = $CONTROLLER$ }
+ set_variable = { name = tyr_lap_historical_size value = num_provinces }
+ if = {
+  limit = { num_provinces = state_region.num_provinces }
+  state_region = {
+   set_variable = { name = tyr_lap_historical_controller value = prev.var:tyr_lap_historical_controller }
+  }
+ }
+}
+
+tyr_lap_seed_spanish_islands = {
+ s:STATE_WESTERN_CUBA = { set_variable = { name = tyr_lap_historical_controller value = $CONTROLLER$ } }
+ s:STATE_EASTERN_CUBA = { set_variable = { name = tyr_lap_historical_controller value = $CONTROLLER$ } }
+ s:STATE_CENTRAL_CUBA = { set_variable = { name = tyr_lap_historical_controller value = $CONTROLLER$ } }
+ s:STATE_PUERTO_RICO = { set_variable = { name = tyr_lap_historical_controller value = $CONTROLLER$ } }
+}
+
+tyr_lap_reconcile_occupation_once = {
+ every_state = {
+  limit = { OR = { tyr_lap_sovereignty_state = yes has_modifier = tyr_lap_occupation } }
+  tyr_lap_sync_occupation = yes
+ }
+}
+
+# Called by the specific acquisition, never by an ordinary claim or puppet transfer.
+tyr_lap_record_authorized_portion = {
+ set_variable = { name = tyr_lap_authorized_holder value = $HOLDER$ }
+ set_variable = { name = tyr_lap_authorized_size value = num_provinces }
+ if = {
+  limit = { num_provinces = state_region.num_provinces }
+  state_region = {
+   set_variable = { name = tyr_lap_authorized_holder value = prev.var:tyr_lap_authorized_holder }
+  }
+ }
+ if = { limit = { owner = $HOLDER$ } tyr_lap_sync_occupation = yes }
+}
+
+# Conquer State and Return State resolve against the exact state and holder.
+tyr_lap_record_mexican_goal_acquisition = {
+ if = {
+  limit = { tyr_lap_mexico_cession_goal = yes }
+  scope:target_state ?= { tyr_lap_record_authorized_portion = { HOLDER = root } }
+ }
+}

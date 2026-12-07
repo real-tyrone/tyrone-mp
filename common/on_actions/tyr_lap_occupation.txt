@@ -1,35 +1,78 @@
 ﻿on_game_started_after_lobby = { on_actions = { tyr_lap_record_1836_territory } }
 tyr_lap_record_1836_territory = {
- trigger = { game_date <= 1836.1.1 NOT = { has_global_variable = tyr_lap_occupation_baseline } }
+ trigger = { game_date <= 1836.1.1 NOT = { has_global_variable = tyr_lap_occupation_owner_baseline } }
  effect = {
   every_state = {
-   limit = { tyr_lap_state_in_area = yes exists = owner }
-   save_temporary_scope_as = tyr_lap_baseline_portion
-   state_region = {
-    if = {
-     limit = {
-      any_scope_state = {
-       NOT = { this = scope:tyr_lap_baseline_portion }
-       exists = owner
-       NOR = {
-        AND = { owner = { tyr_lap_regional_country = yes } scope:tyr_lap_baseline_portion.owner = { tyr_lap_regional_country = yes } }
-        AND = { owner = { tyr_lap_regional_country = no } scope:tyr_lap_baseline_portion.owner = { tyr_lap_regional_country = no } }
-       }
+   limit = { tyr_lap_sovereignty_state = yes exists = owner }
+   if = {
+    limit = {
+     owner ?= {
+      is_subject = yes
+      top_overlord ?= {
+       tyr_lap_sovereignty_country = no
+       NOT = { is_country_type = decentralized }
       }
      }
-     set_variable = tyr_lap_mixed_1836_ownership
     }
-    else_if = {
-     limit = { scope:tyr_lap_baseline_portion.owner = { tyr_lap_regional_country = no } }
-     set_variable = tyr_lap_foreign_1836_region
+    tyr_lap_record_historical_portion = { CONTROLLER = owner.top_overlord }
+   }
+   else_if = {
+    limit = {
+     owner ?= {
+      tyr_lap_sovereignty_country = no
+      NOT = { is_country_type = decentralized }
+     }
     }
+    tyr_lap_record_historical_portion = { CONTROLLER = owner }
    }
   }
-  set_global_variable = tyr_lap_occupation_baseline
+  set_global_variable = tyr_lap_occupation_owner_baseline
+  tyr_lap_reconcile_occupation_once = yes
  }
 }
+
+# The legacy baseline did not record owners. On a later save, restore only
+# known whole historical regions, irrespective of who currently owns them.
+on_monthly_pulse = { on_actions = { tyr_lap_migrate_occupation_baseline } }
+tyr_lap_migrate_occupation_baseline = {
+ trigger = { NOT = { has_global_variable = tyr_lap_occupation_owner_baseline } }
+ effect = {
+  if = {
+   limit = { exists = c:SPA }
+   tyr_lap_seed_spanish_islands = { CONTROLLER = c:SPA }
+  }
+  else_if = {
+   limit = { c:IBE ?= { was_formed_from = SPA } }
+   tyr_lap_seed_spanish_islands = { CONTROLLER = c:IBE }
+  }
+  if = {
+   limit = { exists = c:GBR }
+   s:STATE_JAMAICA = { set_variable = { name = tyr_lap_historical_controller value = c:GBR } }
+   s:STATE_BAHAMAS = { set_variable = { name = tyr_lap_historical_controller value = c:GBR } }
+  }
+  set_global_variable = tyr_lap_occupation_owner_baseline
+  tyr_lap_reconcile_occupation_once = yes
+ }
+}
+
 on_state_owner_change = { on_actions = { tyr_lap_occupation_owner_change } }
+on_state_created = { on_actions = { tyr_lap_occupation_owner_change } }
 tyr_lap_occupation_owner_change = {
- trigger = { tyr_lap_state_in_area = yes }
+ trigger = {
+  has_global_variable = tyr_lap_occupation_owner_baseline
+  OR = { tyr_lap_sovereignty_state = yes has_modifier = tyr_lap_occupation }
+ }
  effect = { tyr_lap_sync_occupation = yes }
+}
+
+# A formable can change its regional identity without changing state owner.
+on_country_formed = { on_actions = { tyr_lap_occupation_country_formed } }
+tyr_lap_occupation_country_formed = {
+ trigger = { has_global_variable = tyr_lap_occupation_owner_baseline }
+ effect = {
+  every_scope_state = {
+   limit = { OR = { tyr_lap_sovereignty_state = yes has_modifier = tyr_lap_occupation } }
+   tyr_lap_sync_occupation = yes
+  }
+ }
 }

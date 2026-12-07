@@ -1,11 +1,46 @@
 ﻿# Takes all Mexican-owned provinces in the historical Mexican Cession states
 usa_take_mexican_cession_territories = {
-	transfer_state = { STATE = s:STATE_CALIFORNIA GIVER = c:MEX TAKER = ROOT }
-	transfer_state = { STATE = s:STATE_NEVADA GIVER = c:MEX TAKER = ROOT }
-	transfer_state = { STATE = s:STATE_UTAH GIVER = c:MEX TAKER = ROOT }
-	transfer_state = { STATE = s:STATE_ARIZONA GIVER = c:MEX TAKER = ROOT }
-	transfer_state = { STATE = s:STATE_NEW_MEXICO GIVER = c:MEX TAKER = ROOT }
-	transfer_state = { STATE = s:STATE_TEXAS GIVER = c:MEX TAKER = ROOT }
-	transfer_state = { STATE = s:STATE_COLORADO GIVER = c:MEX TAKER = ROOT }
-	transfer_state = { STATE = s:STATE_OKLAHOMA GIVER = c:MEX TAKER = ROOT }
+	tyr_lap_transfer_mexican_cession = { REGION = s:STATE_CALIFORNIA }
+	tyr_lap_transfer_mexican_cession = { REGION = s:STATE_NEVADA }
+	tyr_lap_transfer_mexican_cession = { REGION = s:STATE_UTAH }
+	tyr_lap_transfer_mexican_cession = { REGION = s:STATE_ARIZONA }
+	tyr_lap_transfer_mexican_cession = { REGION = s:STATE_NEW_MEXICO }
+	tyr_lap_transfer_mexican_cession = { REGION = s:STATE_TEXAS }
+	tyr_lap_transfer_mexican_cession = { REGION = s:STATE_COLORADO }
+	tyr_lap_transfer_mexican_cession = { REGION = s:STATE_OKLAHOMA }
+}
+
+# The scripted cession transfers the whole Mexican portion. If that
+# portion merges, only certify a merged result when its existing US part
+# was already exempt.
+tyr_lap_transfer_mexican_cession = {
+	if = {
+		limit = {
+			$REGION$ = {
+				any_scope_state = { owner = c:MEX }
+				NOT = {
+					any_scope_state = {
+						owner = root
+						NOR = {
+							tyr_lap_historical_territory_for = { HOLDER = root }
+							tyr_lap_authorized_territory_for = { HOLDER = root }
+						}
+					}
+				}
+			}
+		}
+		transfer_state = { STATE = $REGION$ GIVER = c:MEX TAKER = ROOT }
+		$REGION$ = {
+			if = {
+				limit = { NOT = { any_scope_state = { owner = c:MEX } } }
+				every_scope_state = {
+					limit = { owner = root }
+					tyr_lap_record_authorized_portion = { HOLDER = root }
+				}
+			}
+		}
+	}
+	else = {
+		transfer_state = { STATE = $REGION$ GIVER = c:MEX TAKER = ROOT }
+	}
 }
