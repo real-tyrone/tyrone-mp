@@ -26,10 +26,78 @@ tyr_lap_dashboard_rank_region = {
    add_to_variable_list = { name = tyr_lap_dashboard_$REGION$ target = prev }
    change_variable = { name = tyr_lap_dashboard_rank_counter add = 1 }
   }
+  tyr_lap_sort_contributions = { REGION = $REGION$ }
   set_variable = { name = tyr_lap_$REGION$_rank value = scope:journal_entry.var:tyr_lap_dashboard_rank_counter }
   if = {
    limit = { var:tyr_lap_$REGION$_rank = 1 }
    set_global_variable = { name = tyr_lap_dashboard_leader_$REGION$ value = this }
   }
+ }
+}
+
+
+# Clear presentation data inside the existing country pass before reattribution.
+tyr_lap_clear_contributions = {
+ if = {
+  limit = { has_variable = tyr_lap_contribution_role }
+  remove_variable = tyr_lap_contribution_role
+  remove_variable = tyr_lap_contribution_overall_gdp
+  remove_variable = tyr_lap_contribution_central_america_gdp
+  remove_variable = tyr_lap_contribution_gran_colombia_gdp
+  remove_variable = tyr_lap_contribution_andes_gdp
+  remove_variable = tyr_lap_contribution_brazil_gdp
+  remove_variable = tyr_lap_contribution_la_plata_gdp
+ }
+ if = {
+  limit = { has_variable = tyr_lap_has_contributors }
+  remove_variable = tyr_lap_has_contributors
+  clear_variable_list = tyr_lap_contributors
+  clear_variable_list = tyr_lap_contributors_overall
+  clear_variable_list = tyr_lap_contributors_central_america
+  clear_variable_list = tyr_lap_contributors_gran_colombia
+  clear_variable_list = tyr_lap_contributors_andes
+  clear_variable_list = tyr_lap_contributors_brazil
+  clear_variable_list = tyr_lap_contributors_la_plata
+ }
+}
+
+# Country scope: credited patron. The existing state accounting chooses exactly
+# one patron per owner, so the first credited state registers the owner once.
+tyr_lap_credit_contribution = {
+ save_temporary_scope_as = tyr_lap_contribution_patron
+ scope:tyr_lap_accounted_state.owner = {
+  if = {
+   limit = { NOT = { has_variable = tyr_lap_contribution_role } }
+   set_variable = { name = tyr_lap_contribution_role value = $RELATION$ }
+   if = {
+    limit = { var:tyr_lap_contribution_role = 2 is_in_same_power_bloc = scope:tyr_lap_contribution_patron }
+    set_variable = { name = tyr_lap_contribution_role value = 4 }
+   }
+   scope:tyr_lap_contribution_patron = {
+    set_variable = tyr_lap_has_contributors
+    add_to_variable_list = { name = tyr_lap_contributors target = prev }
+   }
+  }
+  if = {
+   limit = { NOT = { has_variable = tyr_lap_contribution_$REGION$_gdp } }
+   set_variable = { name = tyr_lap_contribution_$REGION$_gdp value = 0 }
+  }
+  if = {
+   limit = { NOT = { has_variable = tyr_lap_contribution_overall_gdp } }
+   set_variable = { name = tyr_lap_contribution_overall_gdp value = 0 }
+  }
+  change_variable = { name = tyr_lap_contribution_$REGION$_gdp add = scope:tyr_lap_accounted_state.gdp }
+  change_variable = { name = tyr_lap_contribution_overall_gdp add = scope:tyr_lap_accounted_state.gdp }
+ }
+}
+
+# Country scope: credited patron. Sort only this patron's contributing owners.
+tyr_lap_sort_contributions = {
+ ordered_in_list = {
+  variable = tyr_lap_contributors
+  limit = { has_variable = tyr_lap_contribution_$REGION$_gdp var:tyr_lap_contribution_$REGION$_gdp > 0 }
+  order_by = var:tyr_lap_contribution_$REGION$_gdp
+  min = 0
+  prev = { add_to_variable_list = { name = tyr_lap_contributors_$REGION$ target = prev } }
  }
 }

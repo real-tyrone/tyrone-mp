@@ -1,4 +1,60 @@
-﻿# German Industrial Revolution framing and Concert ranking controls.
+﻿types tyr_lap_leaderboard_types {
+ type tyr_lap_contribution_toggle = button {
+  size = { 24 30 }
+  position = { 3 5 }
+  using = clean_button
+  onclick = "[GetVariableSystem.Toggle(Concatenate(Concatenate('tyr_lap_contributions_', Country.GetIDString), GetPlayer.GetIDString))]"
+  tooltip = "[SelectLocalization(GetVariableSystem.Exists(Concatenate(Concatenate('tyr_lap_contributions_', Country.GetIDString), GetPlayer.GetIDString)), 'tyr_lap_contribution_hide', 'tyr_lap_contribution_show')]"
+  icon = {
+   size = { 14 14 }
+   parentanchor = center
+   alwaystransparent = yes
+   visible = "[Not(GetVariableSystem.Exists(Concatenate(Concatenate('tyr_lap_contributions_', Country.GetIDString), GetPlayer.GetIDString)))]"
+   texture = "gfx/interface/buttons/expand_arrow.dds"
+  }
+  icon = {
+   size = { 14 14 }
+   parentanchor = center
+   alwaystransparent = yes
+   visible = "[GetVariableSystem.Exists(Concatenate(Concatenate('tyr_lap_contributions_', Country.GetIDString), GetPlayer.GetIDString))]"
+   texture = "gfx/interface/buttons/expand_arrow_expanded.dds"
+  }
+ }
+ type tyr_lap_contribution_list = flowcontainer {
+  direction = vertical
+  spacing = 2
+  margin = { 8 4 }
+  ignoreinvisible = yes
+  visible = "[GetVariableSystem.Exists(Concatenate(Concatenate('tyr_lap_contributions_', Country.GetIDString), GetPlayer.GetIDString))]"
+  background = { using = dark_area }
+  flowcontainer = {
+   direction = horizontal
+   spacing = 4
+   textbox = { size = { 265 20 } text = "tyr_lap_contribution_heading" fontsize = 13 }
+   textbox = { size = { 96 20 } text = "tyr_lap_contribution_gdp_heading" fontsize = 13 align = right|nobaseline }
+  }
+  block "contribution_contents" {}
+ }
+ type tyr_lap_contribution_row = button {
+  using = clean_button
+  size = { 365 26 }
+  datacontext = "[Scope.GetCountry]"
+  onclick = "[InformationPanelBar.OpenCountryPanel(Country.Self)]"
+  tooltipwidget = { FancyTooltip_Country = {} }
+  flowcontainer = {
+   direction = horizontal
+   spacing = 4
+   parentanchor = center
+   alwaystransparent = yes
+   small_flag_no_interact = { size = { 31 21 } }
+   textbox = { size = { 122 24 } text = "[Country.GetNameNoFormatting]" fontsize = 14 elide = right }
+   textbox = { size = { 104 24 } text = "tyr_lap_contribution_role" fontsize = 12 fontsize_min = 10 elide = right }
+   textbox = { size = { 96 24 } fontsize = 14 fontsize_min = 11 align = right|nobaseline block "contribution_value" {} }
+  }
+ }
+}
+
+# German Industrial Revolution framing and Concert ranking controls.
 flowcontainer = { direction = vertical spacing = 6 ignoreinvisible = yes name = "tyr_lap_dashboard" parentanchor = hcenter
  flowcontainer = { direction = vertical spacing = 6 ignoreinvisible = yes
   flowcontainer = { direction = horizontal spacing = 6 ignoreinvisible = yes
@@ -57,36 +113,58 @@ flowcontainer = { direction = vertical spacing = 6 ignoreinvisible = yes name = 
     visible = "[Not(IsDataModelEmpty(JournalEntry.MakeScope.GetList('tyr_lap_dashboard_overall')))]"
     scrollwidget = {
      flowcontainer = { direction = vertical spacing = 2 ignoreinvisible = yes datamodel = "[JournalEntry.MakeScope.GetList('tyr_lap_dashboard_overall')]"
-      item = { button = { size = { 390 40 } using = clean_button datacontext = "[Scope.GetCountry]" onclick = "[InformationPanelBar.OpenCountryPanel(Country.Self)]" tooltipwidget = { FancyTooltip_Country = {} }
-       icon = {
-         texture = "gfx/interface/map_list/map_list_status_bg.dds" framesize = { 600 80 }
-         frame = "[Select_int32(Country.IsLocalPlayer, '(int32)1', '(int32)5')]"
-         size = { 390 40 } alpha = 0.35 alwaystransparent = yes
-        }
-       flowcontainer = { direction = horizontal spacing = 4 ignoreinvisible = yes parentanchor = center
-        icon = { size = { 10 31 } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
-        rank_badge = { size = { 38 36 } blockoverride "rank_text" { raw_text = "[Country.MakeScope.Var('tyr_lap_overall_rank').GetValueWithDefault('(CFixedPoint)0')|0]" visible = yes } blockoverride "rank_text_2" { visible = no } }
-        small_flag_no_interact = { size = { 44 30 } }
-        textbox = { size = { 140 32 } fontsize = 16 text = "[Country.GetNameNoFormatting]" align = left|nobaseline elide = right alwaystransparent = yes }
-        flowcontainer = { direction = horizontal spacing = 2 alwaystransparent = yes
-         textbox = { size = { 60 24 } fontsize = 14 text = "tyr_lap_rank_gdp_overall" align = right|nobaseline alwaystransparent = yes }
-         textbox = { size = { 56 24 } fontsize = 13 fontsize_min = 10 text = "tyr_lap_rank_share_overall" align = right|nobaseline alwaystransparent = yes }
-        }
-       }
+      item = {
        flowcontainer = {
-        position = { 263 32 } minimumsize = { 116 5 } maximumsize = { 116 5 } direction = horizontal spacing = 0 ignoreinvisible = yes
-        alwaystransparent = yes background = { using = dark_area }
+        direction = vertical
+        spacing = 2
+        ignoreinvisible = yes
+        datacontext = "[Scope.GetCountry]"
         widget = {
-         layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_overall_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))]"
-         size = { 0 5 } visible = "[GreaterThan_int32(FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_overall_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')), '(int32)0')]" alwaystransparent = yes
-         icon = { size = { 100% 100% } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+         size = { 390 40 }
+         button = { size = { 390 40 } using = clean_button onclick = "[InformationPanelBar.OpenCountryPanel(Country.Self)]" tooltipwidget = { FancyTooltip_Country = {} }
+          icon = {
+            texture = "gfx/interface/map_list/map_list_status_bg.dds" framesize = { 600 80 }
+            frame = "[Select_int32(Country.IsLocalPlayer, '(int32)1', '(int32)5')]"
+            size = { 390 40 } alpha = 0.35 alwaystransparent = yes
+           }
+          flowcontainer = { direction = horizontal spacing = 4 ignoreinvisible = yes parentanchor = center position = { 6 0 }
+           icon = { size = { 10 31 } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+           rank_badge = { size = { 38 36 } blockoverride "rank_text" { raw_text = "[Country.MakeScope.Var('tyr_lap_overall_rank').GetValueWithDefault('(CFixedPoint)0')|0]" visible = yes } blockoverride "rank_text_2" { visible = no } }
+           small_flag_no_interact = { size = { 44 30 } }
+           textbox = { size = { 112 32 } fontsize = 16 text = "[Country.GetNameNoFormatting]" align = left|nobaseline elide = right alwaystransparent = yes }
+           flowcontainer = { direction = horizontal spacing = 2 alwaystransparent = yes
+            textbox = { size = { 60 24 } fontsize = 14 text = "tyr_lap_rank_gdp_overall" align = right|nobaseline alwaystransparent = yes }
+            textbox = { size = { 56 24 } fontsize = 13 fontsize_min = 10 text = "tyr_lap_rank_share_overall" align = right|nobaseline alwaystransparent = yes }
+           }
+          }
+          flowcontainer = {
+           position = { 263 32 } minimumsize = { 116 5 } maximumsize = { 116 5 } direction = horizontal spacing = 0 ignoreinvisible = yes
+           alwaystransparent = yes background = { using = dark_area }
+           widget = {
+            layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_overall_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))]"
+            size = { 0 5 } visible = "[GreaterThan_int32(FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_overall_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')), '(int32)0')]" alwaystransparent = yes
+            icon = { size = { 100% 100% } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+           }
+           widget = {
+            layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_overall_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')))]"
+            size = { 0 5 } visible = "[GreaterThan_int32(Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_overall_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))), '(int32)0')]" alwaystransparent = yes
+           }
+          }
+         }
+         tyr_lap_contribution_toggle = {}
         }
-        widget = {
-         layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_overall_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')))]"
-         size = { 0 5 } visible = "[GreaterThan_int32(Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_overall_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))), '(int32)0')]" alwaystransparent = yes
+        tyr_lap_contribution_list = {
+         blockoverride "contribution_contents" {
+          textbox = { size = { 365 22 } text = "tyr_lap_contribution_empty" fontsize = 13 visible = "[IsDataModelEmpty(Country.MakeScope.GetList('tyr_lap_contributors_overall'))]" }
+          flowcontainer = {
+           direction = vertical spacing = 2 ignoreinvisible = yes
+           datamodel = "[Country.MakeScope.GetList('tyr_lap_contributors_overall')]"
+           item = { tyr_lap_contribution_row = { blockoverride "contribution_value" { text = "tyr_lap_contribution_gdp_overall" } } }
+          }
+         }
         }
        }
-      } }
+      }
      }
     }
     scrollbar_vertical = { using = vertical_scrollbar }
@@ -126,36 +204,58 @@ flowcontainer = { direction = vertical spacing = 6 ignoreinvisible = yes name = 
     visible = "[Not(IsDataModelEmpty(JournalEntry.MakeScope.GetList('tyr_lap_dashboard_central_america')))]"
     scrollwidget = {
      flowcontainer = { direction = vertical spacing = 2 ignoreinvisible = yes datamodel = "[JournalEntry.MakeScope.GetList('tyr_lap_dashboard_central_america')]"
-      item = { button = { size = { 390 40 } using = clean_button datacontext = "[Scope.GetCountry]" onclick = "[InformationPanelBar.OpenCountryPanel(Country.Self)]" tooltipwidget = { FancyTooltip_Country = {} }
-       icon = {
-         texture = "gfx/interface/map_list/map_list_status_bg.dds" framesize = { 600 80 }
-         frame = "[Select_int32(Country.IsLocalPlayer, '(int32)1', '(int32)5')]"
-         size = { 390 40 } alpha = 0.35 alwaystransparent = yes
-        }
-       flowcontainer = { direction = horizontal spacing = 4 ignoreinvisible = yes parentanchor = center
-        icon = { size = { 10 31 } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
-        rank_badge = { size = { 38 36 } blockoverride "rank_text" { raw_text = "[Country.MakeScope.Var('tyr_lap_central_america_rank').GetValueWithDefault('(CFixedPoint)0')|0]" visible = yes } blockoverride "rank_text_2" { visible = no } }
-        small_flag_no_interact = { size = { 44 30 } }
-        textbox = { size = { 140 32 } fontsize = 16 text = "[Country.GetNameNoFormatting]" align = left|nobaseline elide = right alwaystransparent = yes }
-        flowcontainer = { direction = horizontal spacing = 2 alwaystransparent = yes
-         textbox = { size = { 60 24 } fontsize = 14 text = "tyr_lap_rank_gdp_central_america" align = right|nobaseline alwaystransparent = yes }
-         textbox = { size = { 56 24 } fontsize = 13 fontsize_min = 10 text = "tyr_lap_rank_share_central_america" align = right|nobaseline alwaystransparent = yes }
-        }
-       }
+      item = {
        flowcontainer = {
-        position = { 263 32 } minimumsize = { 116 5 } maximumsize = { 116 5 } direction = horizontal spacing = 0 ignoreinvisible = yes
-        alwaystransparent = yes background = { using = dark_area }
+        direction = vertical
+        spacing = 2
+        ignoreinvisible = yes
+        datacontext = "[Scope.GetCountry]"
         widget = {
-         layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_central_america_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))]"
-         size = { 0 5 } visible = "[GreaterThan_int32(FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_central_america_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')), '(int32)0')]" alwaystransparent = yes
-         icon = { size = { 100% 100% } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+         size = { 390 40 }
+         button = { size = { 390 40 } using = clean_button onclick = "[InformationPanelBar.OpenCountryPanel(Country.Self)]" tooltipwidget = { FancyTooltip_Country = {} }
+          icon = {
+            texture = "gfx/interface/map_list/map_list_status_bg.dds" framesize = { 600 80 }
+            frame = "[Select_int32(Country.IsLocalPlayer, '(int32)1', '(int32)5')]"
+            size = { 390 40 } alpha = 0.35 alwaystransparent = yes
+           }
+          flowcontainer = { direction = horizontal spacing = 4 ignoreinvisible = yes parentanchor = center position = { 6 0 }
+           icon = { size = { 10 31 } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+           rank_badge = { size = { 38 36 } blockoverride "rank_text" { raw_text = "[Country.MakeScope.Var('tyr_lap_central_america_rank').GetValueWithDefault('(CFixedPoint)0')|0]" visible = yes } blockoverride "rank_text_2" { visible = no } }
+           small_flag_no_interact = { size = { 44 30 } }
+           textbox = { size = { 112 32 } fontsize = 16 text = "[Country.GetNameNoFormatting]" align = left|nobaseline elide = right alwaystransparent = yes }
+           flowcontainer = { direction = horizontal spacing = 2 alwaystransparent = yes
+            textbox = { size = { 60 24 } fontsize = 14 text = "tyr_lap_rank_gdp_central_america" align = right|nobaseline alwaystransparent = yes }
+            textbox = { size = { 56 24 } fontsize = 13 fontsize_min = 10 text = "tyr_lap_rank_share_central_america" align = right|nobaseline alwaystransparent = yes }
+           }
+          }
+          flowcontainer = {
+           position = { 263 32 } minimumsize = { 116 5 } maximumsize = { 116 5 } direction = horizontal spacing = 0 ignoreinvisible = yes
+           alwaystransparent = yes background = { using = dark_area }
+           widget = {
+            layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_central_america_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))]"
+            size = { 0 5 } visible = "[GreaterThan_int32(FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_central_america_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')), '(int32)0')]" alwaystransparent = yes
+            icon = { size = { 100% 100% } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+           }
+           widget = {
+            layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_central_america_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')))]"
+            size = { 0 5 } visible = "[GreaterThan_int32(Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_central_america_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))), '(int32)0')]" alwaystransparent = yes
+           }
+          }
+         }
+         tyr_lap_contribution_toggle = {}
         }
-        widget = {
-         layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_central_america_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')))]"
-         size = { 0 5 } visible = "[GreaterThan_int32(Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_central_america_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))), '(int32)0')]" alwaystransparent = yes
+        tyr_lap_contribution_list = {
+         blockoverride "contribution_contents" {
+          textbox = { size = { 365 22 } text = "tyr_lap_contribution_empty" fontsize = 13 visible = "[IsDataModelEmpty(Country.MakeScope.GetList('tyr_lap_contributors_central_america'))]" }
+          flowcontainer = {
+           direction = vertical spacing = 2 ignoreinvisible = yes
+           datamodel = "[Country.MakeScope.GetList('tyr_lap_contributors_central_america')]"
+           item = { tyr_lap_contribution_row = { blockoverride "contribution_value" { text = "tyr_lap_contribution_gdp_central_america" } } }
+          }
+         }
         }
        }
-      } }
+      }
      }
     }
     scrollbar_vertical = { using = vertical_scrollbar }
@@ -195,36 +295,58 @@ flowcontainer = { direction = vertical spacing = 6 ignoreinvisible = yes name = 
     visible = "[Not(IsDataModelEmpty(JournalEntry.MakeScope.GetList('tyr_lap_dashboard_gran_colombia')))]"
     scrollwidget = {
      flowcontainer = { direction = vertical spacing = 2 ignoreinvisible = yes datamodel = "[JournalEntry.MakeScope.GetList('tyr_lap_dashboard_gran_colombia')]"
-      item = { button = { size = { 390 40 } using = clean_button datacontext = "[Scope.GetCountry]" onclick = "[InformationPanelBar.OpenCountryPanel(Country.Self)]" tooltipwidget = { FancyTooltip_Country = {} }
-       icon = {
-         texture = "gfx/interface/map_list/map_list_status_bg.dds" framesize = { 600 80 }
-         frame = "[Select_int32(Country.IsLocalPlayer, '(int32)1', '(int32)5')]"
-         size = { 390 40 } alpha = 0.35 alwaystransparent = yes
-        }
-       flowcontainer = { direction = horizontal spacing = 4 ignoreinvisible = yes parentanchor = center
-        icon = { size = { 10 31 } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
-        rank_badge = { size = { 38 36 } blockoverride "rank_text" { raw_text = "[Country.MakeScope.Var('tyr_lap_gran_colombia_rank').GetValueWithDefault('(CFixedPoint)0')|0]" visible = yes } blockoverride "rank_text_2" { visible = no } }
-        small_flag_no_interact = { size = { 44 30 } }
-        textbox = { size = { 140 32 } fontsize = 16 text = "[Country.GetNameNoFormatting]" align = left|nobaseline elide = right alwaystransparent = yes }
-        flowcontainer = { direction = horizontal spacing = 2 alwaystransparent = yes
-         textbox = { size = { 60 24 } fontsize = 14 text = "tyr_lap_rank_gdp_gran_colombia" align = right|nobaseline alwaystransparent = yes }
-         textbox = { size = { 56 24 } fontsize = 13 fontsize_min = 10 text = "tyr_lap_rank_share_gran_colombia" align = right|nobaseline alwaystransparent = yes }
-        }
-       }
+      item = {
        flowcontainer = {
-        position = { 263 32 } minimumsize = { 116 5 } maximumsize = { 116 5 } direction = horizontal spacing = 0 ignoreinvisible = yes
-        alwaystransparent = yes background = { using = dark_area }
+        direction = vertical
+        spacing = 2
+        ignoreinvisible = yes
+        datacontext = "[Scope.GetCountry]"
         widget = {
-         layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_gran_colombia_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))]"
-         size = { 0 5 } visible = "[GreaterThan_int32(FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_gran_colombia_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')), '(int32)0')]" alwaystransparent = yes
-         icon = { size = { 100% 100% } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+         size = { 390 40 }
+         button = { size = { 390 40 } using = clean_button onclick = "[InformationPanelBar.OpenCountryPanel(Country.Self)]" tooltipwidget = { FancyTooltip_Country = {} }
+          icon = {
+            texture = "gfx/interface/map_list/map_list_status_bg.dds" framesize = { 600 80 }
+            frame = "[Select_int32(Country.IsLocalPlayer, '(int32)1', '(int32)5')]"
+            size = { 390 40 } alpha = 0.35 alwaystransparent = yes
+           }
+          flowcontainer = { direction = horizontal spacing = 4 ignoreinvisible = yes parentanchor = center position = { 6 0 }
+           icon = { size = { 10 31 } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+           rank_badge = { size = { 38 36 } blockoverride "rank_text" { raw_text = "[Country.MakeScope.Var('tyr_lap_gran_colombia_rank').GetValueWithDefault('(CFixedPoint)0')|0]" visible = yes } blockoverride "rank_text_2" { visible = no } }
+           small_flag_no_interact = { size = { 44 30 } }
+           textbox = { size = { 112 32 } fontsize = 16 text = "[Country.GetNameNoFormatting]" align = left|nobaseline elide = right alwaystransparent = yes }
+           flowcontainer = { direction = horizontal spacing = 2 alwaystransparent = yes
+            textbox = { size = { 60 24 } fontsize = 14 text = "tyr_lap_rank_gdp_gran_colombia" align = right|nobaseline alwaystransparent = yes }
+            textbox = { size = { 56 24 } fontsize = 13 fontsize_min = 10 text = "tyr_lap_rank_share_gran_colombia" align = right|nobaseline alwaystransparent = yes }
+           }
+          }
+          flowcontainer = {
+           position = { 263 32 } minimumsize = { 116 5 } maximumsize = { 116 5 } direction = horizontal spacing = 0 ignoreinvisible = yes
+           alwaystransparent = yes background = { using = dark_area }
+           widget = {
+            layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_gran_colombia_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))]"
+            size = { 0 5 } visible = "[GreaterThan_int32(FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_gran_colombia_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')), '(int32)0')]" alwaystransparent = yes
+            icon = { size = { 100% 100% } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+           }
+           widget = {
+            layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_gran_colombia_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')))]"
+            size = { 0 5 } visible = "[GreaterThan_int32(Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_gran_colombia_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))), '(int32)0')]" alwaystransparent = yes
+           }
+          }
+         }
+         tyr_lap_contribution_toggle = {}
         }
-        widget = {
-         layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_gran_colombia_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')))]"
-         size = { 0 5 } visible = "[GreaterThan_int32(Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_gran_colombia_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))), '(int32)0')]" alwaystransparent = yes
+        tyr_lap_contribution_list = {
+         blockoverride "contribution_contents" {
+          textbox = { size = { 365 22 } text = "tyr_lap_contribution_empty" fontsize = 13 visible = "[IsDataModelEmpty(Country.MakeScope.GetList('tyr_lap_contributors_gran_colombia'))]" }
+          flowcontainer = {
+           direction = vertical spacing = 2 ignoreinvisible = yes
+           datamodel = "[Country.MakeScope.GetList('tyr_lap_contributors_gran_colombia')]"
+           item = { tyr_lap_contribution_row = { blockoverride "contribution_value" { text = "tyr_lap_contribution_gdp_gran_colombia" } } }
+          }
+         }
         }
        }
-      } }
+      }
      }
     }
     scrollbar_vertical = { using = vertical_scrollbar }
@@ -264,36 +386,58 @@ flowcontainer = { direction = vertical spacing = 6 ignoreinvisible = yes name = 
     visible = "[Not(IsDataModelEmpty(JournalEntry.MakeScope.GetList('tyr_lap_dashboard_andes')))]"
     scrollwidget = {
      flowcontainer = { direction = vertical spacing = 2 ignoreinvisible = yes datamodel = "[JournalEntry.MakeScope.GetList('tyr_lap_dashboard_andes')]"
-      item = { button = { size = { 390 40 } using = clean_button datacontext = "[Scope.GetCountry]" onclick = "[InformationPanelBar.OpenCountryPanel(Country.Self)]" tooltipwidget = { FancyTooltip_Country = {} }
-       icon = {
-         texture = "gfx/interface/map_list/map_list_status_bg.dds" framesize = { 600 80 }
-         frame = "[Select_int32(Country.IsLocalPlayer, '(int32)1', '(int32)5')]"
-         size = { 390 40 } alpha = 0.35 alwaystransparent = yes
-        }
-       flowcontainer = { direction = horizontal spacing = 4 ignoreinvisible = yes parentanchor = center
-        icon = { size = { 10 31 } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
-        rank_badge = { size = { 38 36 } blockoverride "rank_text" { raw_text = "[Country.MakeScope.Var('tyr_lap_andes_rank').GetValueWithDefault('(CFixedPoint)0')|0]" visible = yes } blockoverride "rank_text_2" { visible = no } }
-        small_flag_no_interact = { size = { 44 30 } }
-        textbox = { size = { 140 32 } fontsize = 16 text = "[Country.GetNameNoFormatting]" align = left|nobaseline elide = right alwaystransparent = yes }
-        flowcontainer = { direction = horizontal spacing = 2 alwaystransparent = yes
-         textbox = { size = { 60 24 } fontsize = 14 text = "tyr_lap_rank_gdp_andes" align = right|nobaseline alwaystransparent = yes }
-         textbox = { size = { 56 24 } fontsize = 13 fontsize_min = 10 text = "tyr_lap_rank_share_andes" align = right|nobaseline alwaystransparent = yes }
-        }
-       }
+      item = {
        flowcontainer = {
-        position = { 263 32 } minimumsize = { 116 5 } maximumsize = { 116 5 } direction = horizontal spacing = 0 ignoreinvisible = yes
-        alwaystransparent = yes background = { using = dark_area }
+        direction = vertical
+        spacing = 2
+        ignoreinvisible = yes
+        datacontext = "[Scope.GetCountry]"
         widget = {
-         layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_andes_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))]"
-         size = { 0 5 } visible = "[GreaterThan_int32(FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_andes_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')), '(int32)0')]" alwaystransparent = yes
-         icon = { size = { 100% 100% } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+         size = { 390 40 }
+         button = { size = { 390 40 } using = clean_button onclick = "[InformationPanelBar.OpenCountryPanel(Country.Self)]" tooltipwidget = { FancyTooltip_Country = {} }
+          icon = {
+            texture = "gfx/interface/map_list/map_list_status_bg.dds" framesize = { 600 80 }
+            frame = "[Select_int32(Country.IsLocalPlayer, '(int32)1', '(int32)5')]"
+            size = { 390 40 } alpha = 0.35 alwaystransparent = yes
+           }
+          flowcontainer = { direction = horizontal spacing = 4 ignoreinvisible = yes parentanchor = center position = { 6 0 }
+           icon = { size = { 10 31 } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+           rank_badge = { size = { 38 36 } blockoverride "rank_text" { raw_text = "[Country.MakeScope.Var('tyr_lap_andes_rank').GetValueWithDefault('(CFixedPoint)0')|0]" visible = yes } blockoverride "rank_text_2" { visible = no } }
+           small_flag_no_interact = { size = { 44 30 } }
+           textbox = { size = { 112 32 } fontsize = 16 text = "[Country.GetNameNoFormatting]" align = left|nobaseline elide = right alwaystransparent = yes }
+           flowcontainer = { direction = horizontal spacing = 2 alwaystransparent = yes
+            textbox = { size = { 60 24 } fontsize = 14 text = "tyr_lap_rank_gdp_andes" align = right|nobaseline alwaystransparent = yes }
+            textbox = { size = { 56 24 } fontsize = 13 fontsize_min = 10 text = "tyr_lap_rank_share_andes" align = right|nobaseline alwaystransparent = yes }
+           }
+          }
+          flowcontainer = {
+           position = { 263 32 } minimumsize = { 116 5 } maximumsize = { 116 5 } direction = horizontal spacing = 0 ignoreinvisible = yes
+           alwaystransparent = yes background = { using = dark_area }
+           widget = {
+            layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_andes_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))]"
+            size = { 0 5 } visible = "[GreaterThan_int32(FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_andes_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')), '(int32)0')]" alwaystransparent = yes
+            icon = { size = { 100% 100% } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+           }
+           widget = {
+            layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_andes_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')))]"
+            size = { 0 5 } visible = "[GreaterThan_int32(Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_andes_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))), '(int32)0')]" alwaystransparent = yes
+           }
+          }
+         }
+         tyr_lap_contribution_toggle = {}
         }
-        widget = {
-         layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_andes_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')))]"
-         size = { 0 5 } visible = "[GreaterThan_int32(Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_andes_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))), '(int32)0')]" alwaystransparent = yes
+        tyr_lap_contribution_list = {
+         blockoverride "contribution_contents" {
+          textbox = { size = { 365 22 } text = "tyr_lap_contribution_empty" fontsize = 13 visible = "[IsDataModelEmpty(Country.MakeScope.GetList('tyr_lap_contributors_andes'))]" }
+          flowcontainer = {
+           direction = vertical spacing = 2 ignoreinvisible = yes
+           datamodel = "[Country.MakeScope.GetList('tyr_lap_contributors_andes')]"
+           item = { tyr_lap_contribution_row = { blockoverride "contribution_value" { text = "tyr_lap_contribution_gdp_andes" } } }
+          }
+         }
         }
        }
-      } }
+      }
      }
     }
     scrollbar_vertical = { using = vertical_scrollbar }
@@ -333,36 +477,58 @@ flowcontainer = { direction = vertical spacing = 6 ignoreinvisible = yes name = 
     visible = "[Not(IsDataModelEmpty(JournalEntry.MakeScope.GetList('tyr_lap_dashboard_brazil')))]"
     scrollwidget = {
      flowcontainer = { direction = vertical spacing = 2 ignoreinvisible = yes datamodel = "[JournalEntry.MakeScope.GetList('tyr_lap_dashboard_brazil')]"
-      item = { button = { size = { 390 40 } using = clean_button datacontext = "[Scope.GetCountry]" onclick = "[InformationPanelBar.OpenCountryPanel(Country.Self)]" tooltipwidget = { FancyTooltip_Country = {} }
-       icon = {
-         texture = "gfx/interface/map_list/map_list_status_bg.dds" framesize = { 600 80 }
-         frame = "[Select_int32(Country.IsLocalPlayer, '(int32)1', '(int32)5')]"
-         size = { 390 40 } alpha = 0.35 alwaystransparent = yes
-        }
-       flowcontainer = { direction = horizontal spacing = 4 ignoreinvisible = yes parentanchor = center
-        icon = { size = { 10 31 } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
-        rank_badge = { size = { 38 36 } blockoverride "rank_text" { raw_text = "[Country.MakeScope.Var('tyr_lap_brazil_rank').GetValueWithDefault('(CFixedPoint)0')|0]" visible = yes } blockoverride "rank_text_2" { visible = no } }
-        small_flag_no_interact = { size = { 44 30 } }
-        textbox = { size = { 140 32 } fontsize = 16 text = "[Country.GetNameNoFormatting]" align = left|nobaseline elide = right alwaystransparent = yes }
-        flowcontainer = { direction = horizontal spacing = 2 alwaystransparent = yes
-         textbox = { size = { 60 24 } fontsize = 14 text = "tyr_lap_rank_gdp_brazil" align = right|nobaseline alwaystransparent = yes }
-         textbox = { size = { 56 24 } fontsize = 13 fontsize_min = 10 text = "tyr_lap_rank_share_brazil" align = right|nobaseline alwaystransparent = yes }
-        }
-       }
+      item = {
        flowcontainer = {
-        position = { 263 32 } minimumsize = { 116 5 } maximumsize = { 116 5 } direction = horizontal spacing = 0 ignoreinvisible = yes
-        alwaystransparent = yes background = { using = dark_area }
+        direction = vertical
+        spacing = 2
+        ignoreinvisible = yes
+        datacontext = "[Scope.GetCountry]"
         widget = {
-         layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_brazil_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))]"
-         size = { 0 5 } visible = "[GreaterThan_int32(FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_brazil_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')), '(int32)0')]" alwaystransparent = yes
-         icon = { size = { 100% 100% } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+         size = { 390 40 }
+         button = { size = { 390 40 } using = clean_button onclick = "[InformationPanelBar.OpenCountryPanel(Country.Self)]" tooltipwidget = { FancyTooltip_Country = {} }
+          icon = {
+            texture = "gfx/interface/map_list/map_list_status_bg.dds" framesize = { 600 80 }
+            frame = "[Select_int32(Country.IsLocalPlayer, '(int32)1', '(int32)5')]"
+            size = { 390 40 } alpha = 0.35 alwaystransparent = yes
+           }
+          flowcontainer = { direction = horizontal spacing = 4 ignoreinvisible = yes parentanchor = center position = { 6 0 }
+           icon = { size = { 10 31 } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+           rank_badge = { size = { 38 36 } blockoverride "rank_text" { raw_text = "[Country.MakeScope.Var('tyr_lap_brazil_rank').GetValueWithDefault('(CFixedPoint)0')|0]" visible = yes } blockoverride "rank_text_2" { visible = no } }
+           small_flag_no_interact = { size = { 44 30 } }
+           textbox = { size = { 112 32 } fontsize = 16 text = "[Country.GetNameNoFormatting]" align = left|nobaseline elide = right alwaystransparent = yes }
+           flowcontainer = { direction = horizontal spacing = 2 alwaystransparent = yes
+            textbox = { size = { 60 24 } fontsize = 14 text = "tyr_lap_rank_gdp_brazil" align = right|nobaseline alwaystransparent = yes }
+            textbox = { size = { 56 24 } fontsize = 13 fontsize_min = 10 text = "tyr_lap_rank_share_brazil" align = right|nobaseline alwaystransparent = yes }
+           }
+          }
+          flowcontainer = {
+           position = { 263 32 } minimumsize = { 116 5 } maximumsize = { 116 5 } direction = horizontal spacing = 0 ignoreinvisible = yes
+           alwaystransparent = yes background = { using = dark_area }
+           widget = {
+            layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_brazil_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))]"
+            size = { 0 5 } visible = "[GreaterThan_int32(FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_brazil_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')), '(int32)0')]" alwaystransparent = yes
+            icon = { size = { 100% 100% } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+           }
+           widget = {
+            layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_brazil_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')))]"
+            size = { 0 5 } visible = "[GreaterThan_int32(Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_brazil_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))), '(int32)0')]" alwaystransparent = yes
+           }
+          }
+         }
+         tyr_lap_contribution_toggle = {}
         }
-        widget = {
-         layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_brazil_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')))]"
-         size = { 0 5 } visible = "[GreaterThan_int32(Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_brazil_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))), '(int32)0')]" alwaystransparent = yes
+        tyr_lap_contribution_list = {
+         blockoverride "contribution_contents" {
+          textbox = { size = { 365 22 } text = "tyr_lap_contribution_empty" fontsize = 13 visible = "[IsDataModelEmpty(Country.MakeScope.GetList('tyr_lap_contributors_brazil'))]" }
+          flowcontainer = {
+           direction = vertical spacing = 2 ignoreinvisible = yes
+           datamodel = "[Country.MakeScope.GetList('tyr_lap_contributors_brazil')]"
+           item = { tyr_lap_contribution_row = { blockoverride "contribution_value" { text = "tyr_lap_contribution_gdp_brazil" } } }
+          }
+         }
         }
        }
-      } }
+      }
      }
     }
     scrollbar_vertical = { using = vertical_scrollbar }
@@ -402,36 +568,58 @@ flowcontainer = { direction = vertical spacing = 6 ignoreinvisible = yes name = 
     visible = "[Not(IsDataModelEmpty(JournalEntry.MakeScope.GetList('tyr_lap_dashboard_la_plata')))]"
     scrollwidget = {
      flowcontainer = { direction = vertical spacing = 2 ignoreinvisible = yes datamodel = "[JournalEntry.MakeScope.GetList('tyr_lap_dashboard_la_plata')]"
-      item = { button = { size = { 390 40 } using = clean_button datacontext = "[Scope.GetCountry]" onclick = "[InformationPanelBar.OpenCountryPanel(Country.Self)]" tooltipwidget = { FancyTooltip_Country = {} }
-       icon = {
-         texture = "gfx/interface/map_list/map_list_status_bg.dds" framesize = { 600 80 }
-         frame = "[Select_int32(Country.IsLocalPlayer, '(int32)1', '(int32)5')]"
-         size = { 390 40 } alpha = 0.35 alwaystransparent = yes
-        }
-       flowcontainer = { direction = horizontal spacing = 4 ignoreinvisible = yes parentanchor = center
-        icon = { size = { 10 31 } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
-        rank_badge = { size = { 38 36 } blockoverride "rank_text" { raw_text = "[Country.MakeScope.Var('tyr_lap_la_plata_rank').GetValueWithDefault('(CFixedPoint)0')|0]" visible = yes } blockoverride "rank_text_2" { visible = no } }
-        small_flag_no_interact = { size = { 44 30 } }
-        textbox = { size = { 140 32 } fontsize = 16 text = "[Country.GetNameNoFormatting]" align = left|nobaseline elide = right alwaystransparent = yes }
-        flowcontainer = { direction = horizontal spacing = 2 alwaystransparent = yes
-         textbox = { size = { 60 24 } fontsize = 14 text = "tyr_lap_rank_gdp_la_plata" align = right|nobaseline alwaystransparent = yes }
-         textbox = { size = { 56 24 } fontsize = 13 fontsize_min = 10 text = "tyr_lap_rank_share_la_plata" align = right|nobaseline alwaystransparent = yes }
-        }
-       }
+      item = {
        flowcontainer = {
-        position = { 263 32 } minimumsize = { 116 5 } maximumsize = { 116 5 } direction = horizontal spacing = 0 ignoreinvisible = yes
-        alwaystransparent = yes background = { using = dark_area }
+        direction = vertical
+        spacing = 2
+        ignoreinvisible = yes
+        datacontext = "[Scope.GetCountry]"
         widget = {
-         layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_la_plata_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))]"
-         size = { 0 5 } visible = "[GreaterThan_int32(FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_la_plata_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')), '(int32)0')]" alwaystransparent = yes
-         icon = { size = { 100% 100% } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+         size = { 390 40 }
+         button = { size = { 390 40 } using = clean_button onclick = "[InformationPanelBar.OpenCountryPanel(Country.Self)]" tooltipwidget = { FancyTooltip_Country = {} }
+          icon = {
+            texture = "gfx/interface/map_list/map_list_status_bg.dds" framesize = { 600 80 }
+            frame = "[Select_int32(Country.IsLocalPlayer, '(int32)1', '(int32)5')]"
+            size = { 390 40 } alpha = 0.35 alwaystransparent = yes
+           }
+          flowcontainer = { direction = horizontal spacing = 4 ignoreinvisible = yes parentanchor = center position = { 6 0 }
+           icon = { size = { 10 31 } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+           rank_badge = { size = { 38 36 } blockoverride "rank_text" { raw_text = "[Country.MakeScope.Var('tyr_lap_la_plata_rank').GetValueWithDefault('(CFixedPoint)0')|0]" visible = yes } blockoverride "rank_text_2" { visible = no } }
+           small_flag_no_interact = { size = { 44 30 } }
+           textbox = { size = { 112 32 } fontsize = 16 text = "[Country.GetNameNoFormatting]" align = left|nobaseline elide = right alwaystransparent = yes }
+           flowcontainer = { direction = horizontal spacing = 2 alwaystransparent = yes
+            textbox = { size = { 60 24 } fontsize = 14 text = "tyr_lap_rank_gdp_la_plata" align = right|nobaseline alwaystransparent = yes }
+            textbox = { size = { 56 24 } fontsize = 13 fontsize_min = 10 text = "tyr_lap_rank_share_la_plata" align = right|nobaseline alwaystransparent = yes }
+           }
+          }
+          flowcontainer = {
+           position = { 263 32 } minimumsize = { 116 5 } maximumsize = { 116 5 } direction = horizontal spacing = 0 ignoreinvisible = yes
+           alwaystransparent = yes background = { using = dark_area }
+           widget = {
+            layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_la_plata_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))]"
+            size = { 0 5 } visible = "[GreaterThan_int32(FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_la_plata_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')), '(int32)0')]" alwaystransparent = yes
+            icon = { size = { 100% 100% } texture = "gfx/interface/gui_elements/tyr_lap_national_swatches.dds" framesize = { 8 8 } frame = "[Add_int32(FixedPointToInt(Country.MakeScope.Var('tyr_concert_country_color').GetValueWithDefault('(CFixedPoint)0')), '(int32)1')]" alwaystransparent = yes }
+           }
+           widget = {
+            layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_la_plata_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')))]"
+            size = { 0 5 } visible = "[GreaterThan_int32(Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_la_plata_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))), '(int32)0')]" alwaystransparent = yes
+           }
+          }
+         }
+         tyr_lap_contribution_toggle = {}
         }
-        widget = {
-         layoutpolicy_horizontal = expanding layoutstretchfactor_horizontal = "[Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_la_plata_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100')))]"
-         size = { 0 5 } visible = "[GreaterThan_int32(Subtract_int32('(int32)10000', FixedPointToInt(Multiply_CFixedPoint(Country.MakeScope.Var('tyr_lap_la_plata_share').GetValueWithDefault('(CFixedPoint)0'), '(CFixedPoint)100'))), '(int32)0')]" alwaystransparent = yes
+        tyr_lap_contribution_list = {
+         blockoverride "contribution_contents" {
+          textbox = { size = { 365 22 } text = "tyr_lap_contribution_empty" fontsize = 13 visible = "[IsDataModelEmpty(Country.MakeScope.GetList('tyr_lap_contributors_la_plata'))]" }
+          flowcontainer = {
+           direction = vertical spacing = 2 ignoreinvisible = yes
+           datamodel = "[Country.MakeScope.GetList('tyr_lap_contributors_la_plata')]"
+           item = { tyr_lap_contribution_row = { blockoverride "contribution_value" { text = "tyr_lap_contribution_gdp_la_plata" } } }
+          }
+         }
         }
        }
-      } }
+      }
      }
     }
     scrollbar_vertical = { using = vertical_scrollbar }
