@@ -1,6 +1,7 @@
 ﻿# Root = War
 # scope:target_country = target of violate sovereignty
 violate_sovereignty_war_check_rule = {
+	NOT = { diplomatic_play ?= { NOT = { tyr_lap_play_allows_participant = { COUNTRY = scope:target_country } } } }
 	violate_sovereignty_war_check = yes
 }
 
@@ -16,7 +17,16 @@ can_form_power_bloc = {
 
 # Root = Country
 can_lead_power_bloc = {
-	country_rank >= rank_value:major_power
+	OR = {
+		country_rank >= rank_value:major_power
+		# Permit an unrecognized AI founder to retain its own new bloc.
+		# Succession and leadership of existing blocs use the normal rank floor.
+		AND = {
+			country_rank = rank_value:unrecognized_major_power
+			is_power_bloc_leader = yes
+			power_bloc ?= { var:tyr_pb_unrecognized_founder ?= prev }
+		}
+	}
 }
 
 # Root = Power Bloc
@@ -98,6 +108,7 @@ can_start_diplomatic_plays_against = {
 # scope:initiator = country that started the play (i.e the attacker)
 # scope:region = strategic region of the initial war goal
 can_join_side_in_diplomatic_play = {
+	tyr_lap_native_play_allows_join = yes
 	# Countries covered by a Non-Aggression Pact cannot join opposing sides.
 	NOT = {
 		custom_tooltip = {

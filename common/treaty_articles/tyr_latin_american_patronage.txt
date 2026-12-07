@@ -65,10 +65,97 @@
   article_ai_usage = { offer }
   evaluation_chance = {
    value = 0
-   if = { limit = { tyr_lap_ai_foreign_patron = yes } value = 0.05 }
+   if = {
+    limit = {
+     is_ai = yes
+     is_player = no
+     tyr_lap_agreement_patron = yes
+     OR = { tyr_lap_local_leader = yes tyr_lap_foreign_rank = yes }
+     influence >= 100
+    }
+    value = 0.30
+    if = { limit = { influence >= 150 } add = 0.15 }
+   }
   }
   inherent_accept_score = {
    value = 0
+   # Offer-side score: native evaluation_chance has only the proposing country.
+   if = {
+    limit = { is_ai = yes is_player = no scope:source_country ?= this }
+    if = {
+     limit = { scope:target_country ?= { is_in_power_bloc = no is_subject = no } }
+     add = { desc = tyr_lap_ai_unaligned_opportunity value = 30 }
+    }
+    else = { add = { desc = tyr_lap_ai_existing_alignment value = -30 } }
+    if = {
+     limit = { "relations(scope:target_country)" >= relations_threshold:cordial }
+     add = { desc = tyr_lap_ai_cooperative_relations value = 25 }
+    }
+    if = {
+     limit = {
+      OR = {
+       has_attitude = { who = scope:target_country attitude = cooperative }
+       has_attitude = { who = scope:target_country attitude = genial }
+       has_attitude = { who = scope:target_country attitude = protective }
+      }
+     }
+     add = { desc = tyr_lap_ai_cooperative_attitude value = 25 }
+    }
+    if = { limit = { influence < 150 } add = { desc = tyr_lap_ai_diplomatic_capacity value = -25 } }
+   }
+   if = {
+    limit = { is_ai = yes is_player = no scope:target_country ?= this }
+    if = {
+     limit = { "relations(scope:source_country)" >= relations_threshold:cordial }
+     add = { desc = tyr_lap_ai_cooperative_relations value = 20 }
+    }
+    if = {
+     limit = {
+      OR = {
+       has_attitude = { who = scope:source_country attitude = cooperative }
+       has_attitude = { who = scope:source_country attitude = genial }
+       has_attitude = { who = scope:source_country attitude = protective }
+       has_attitude = { who = scope:source_country attitude = conciliatory }
+      }
+     }
+     add = { desc = tyr_lap_ai_cooperative_attitude value = 25 }
+    }
+    if = {
+     limit = { scope:source_country.gdp >= { value = gdp multiply = 2 } }
+     add = { desc = tyr_lap_ai_economic_strength value = 20 }
+    }
+    if = { limit = { is_in_power_bloc = yes } add = { desc = tyr_lap_ai_existing_alignment value = -25 } }
+    if = { limit = { scope:source_country ?= { tyr_lap_usa_identity = yes } } add = { desc = tyr_lap_american_agreement_resistance value = -25 } }
+   }
+   if = {
+    limit = {
+     is_ai = yes
+     is_player = no
+     OR = {
+      AND = {
+       scope:target_country ?= this
+       OR = {
+        "relations(scope:source_country)" <= relations_threshold:hostile
+        has_attitude = { who = scope:source_country attitude = antagonistic }
+        has_attitude = { who = scope:source_country attitude = belligerent }
+        has_diplomatic_pact = { who = scope:source_country type = rivalry }
+        scope:source_country ?= { has_diplomatic_pact = { who = scope:target_country type = rivalry } }
+       }
+      }
+      AND = {
+       scope:source_country ?= this
+       OR = {
+        "relations(scope:target_country)" <= relations_threshold:hostile
+        has_attitude = { who = scope:target_country attitude = antagonistic }
+        has_attitude = { who = scope:target_country attitude = belligerent }
+        has_diplomatic_pact = { who = scope:target_country type = rivalry }
+        scope:target_country ?= { has_diplomatic_pact = { who = scope:source_country type = rivalry } }
+       }
+      }
+     }
+    }
+    add = { desc = tyr_lap_ai_hostile_patronage value = -80 }
+   }
    if = {
     limit = {
      is_ai = yes

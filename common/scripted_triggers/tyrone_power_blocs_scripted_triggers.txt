@@ -1,10 +1,118 @@
 ﻿# Country scope: AI principle evaluator (bloc leader).
 tyr_bloc_already_shares_market = {
- power_bloc = {
-  NOT = {
-   any_power_bloc_member = {
-    NOT = { market = root.market }
-   }
-  }
- }
+	NOT = {
+		power_bloc ?= {
+			any_power_bloc_member = {
+				market != prev.power_bloc_leader.market
+			}
+		}
+	}
+}
+
+tyr_pb_ai_formation_allowed = {
+	NOT = { has_game_rule = tyr_pb_formation_disabled }
+	OR = {
+		has_game_rule = tyr_pb_formation_enabled
+		country_rank >= rank_value:great_power
+	}
+}
+
+tyr_pb_ai_can_form = {
+	is_ai = yes
+	is_player = no
+	tyr_pb_ai_formation_allowed = yes
+	country_rank >= rank_value:unrecognized_major_power
+	is_in_power_bloc = no
+	is_subject = no
+	is_revolutionary = no
+	is_country_alive = yes
+	NOT = { is_country_type = decentralized }
+	NOT = { has_variable = tyr_pb_formation_cooldown }
+	influence >= define:NPowerBlocs|POWER_BLOC_INFLUENCE_COST
+	trigger_if = {
+		limit = { country_rank < rank_value:great_power }
+		global_country_ranking <= 24
+		gdp >= 8000000
+		OR = { army_size >= 30 navy_size >= 15 }
+	}
+	trigger_if = {
+		limit = { tyr_pb_has_original_national_profile = yes }
+		is_at_war = no
+		# Tyrone explicitly permits Japan to form under Sakoku/Isolationism.
+		# Preserve the trade-policy gate from the other national paths.
+		OR = {
+			c:JAP ?= this
+			NOT = { has_law_or_variant = law_type:law_isolationism }
+		}
+	}
+}
+
+tyr_pb_prefers_independent_sphere = {
+	OR = {
+		country_rank >= rank_value:great_power
+		NOR = {
+			any_scope_ally = { tyr_pb_is_attractive_join_target = yes }
+			capital ?= {
+				any_neighbouring_state = {
+					owner ?= { tyr_pb_is_attractive_join_target = yes }
+				}
+			}
+		}
+	}
+}
+
+tyr_pb_is_attractive_join_target = {
+	power_bloc ?= {
+		leverage_advantage = { target = root value >= leverage_threshold_to_invite }
+		power_bloc_leader ?= {
+			country_rank > root.country_rank
+			relations:root >= 25
+			NOT = { has_war_with = root }
+		}
+	}
+}
+
+tyr_pb_has_national_profile = {
+	OR = {
+		tyr_pb_has_original_national_profile = yes
+		c:BEL ?= this
+		c:MEX ?= this
+		c:SAR ?= this
+		c:SIC ?= this
+	}
+}
+
+tyr_pb_has_original_national_profile = {
+	OR = {
+		c:BRZ ?= this
+		c:FRA ?= this
+		c:IBE ?= this
+		c:ITA ?= this
+		c:JAP ?= this
+		c:NET ?= this
+		c:POR ?= this
+		c:SCA ?= this
+		c:SPA ?= this
+		c:SWE ?= this
+		c:USA ?= this
+	}
+}
+
+tyr_pb_prefers_religious_identity = {
+	has_dlc_feature = power_bloc_features
+	has_law_or_variant = law_type:law_theocracy
+	OR = {
+		has_law_or_variant = law_type:law_state_religion
+		has_law_or_variant = law_type:law_freedom_of_conscience
+	}
+}
+
+tyr_pb_can_choose_military_identity = {
+	has_dlc_feature = power_bloc_features
+	NOT = { has_law_or_variant = law_type:law_national_militia }
+}
+
+tyr_pb_can_choose_cultural_identity = {
+	has_dlc_feature = ip4_content
+	NOT = { has_law_or_variant = law_type:law_multicultural }
 }

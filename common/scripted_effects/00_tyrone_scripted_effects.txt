@@ -6143,7 +6143,7 @@ tyr_bt_initialize = {
 		}
 	}
 
-	tyr_bt_gdp = yes
+	hidden_effect = { tyr_bt_gdp = yes }
 
 	if = {
 		limit = {
@@ -6816,7 +6816,7 @@ tyr_bt_tick = {
 		value = global_var:tyr_bt_tur_current
 	}
 
-	tyr_bt_gdp = yes
+	hidden_effect = { tyr_bt_gdp = yes }
 
 	set_global_variable = {
 		name = tyr_bt_active_points
@@ -6898,7 +6898,11 @@ tyr_bt_tick = {
 	if = {
 		limit = {
 			tyr_bt_active_aus = yes
-			global_var:tyr_bt_total_gdp > 0
+			trigger_if = {
+				limit = { has_global_variable = tyr_bt_total_gdp }
+				global_var:tyr_bt_total_gdp > 0
+			}
+			trigger_else = { always = no }
 		}
 		change_global_variable = {
 			name = tyr_bt_aus_influence
@@ -6913,7 +6917,11 @@ tyr_bt_tick = {
 	if = {
 		limit = {
 			tyr_bt_active_rus = yes
-			global_var:tyr_bt_total_gdp > 0
+			trigger_if = {
+				limit = { has_global_variable = tyr_bt_total_gdp }
+				global_var:tyr_bt_total_gdp > 0
+			}
+			trigger_else = { always = no }
 		}
 		change_global_variable = {
 			name = tyr_bt_rus_influence
@@ -6928,7 +6936,11 @@ tyr_bt_tick = {
 	if = {
 		limit = {
 			tyr_bt_active_tur = yes
-			global_var:tyr_bt_total_gdp > 0
+			trigger_if = {
+				limit = { has_global_variable = tyr_bt_total_gdp }
+				global_var:tyr_bt_total_gdp > 0
+			}
+			trigger_else = { always = no }
 		}
 		change_global_variable = {
 			name = tyr_bt_tur_influence
@@ -12875,8 +12887,8 @@ tyr_concert_introduce_great_powers = {
 # All countries receive active map entries before player selection; repeated calls add only missing entries.
 tyr_concert_bootstrap_map_entries = {
  every_country = {
-  if = { limit = { NOT = { has_journal_entry = je_tyr_concert_relations } } add_journal_entry = { type = je_tyr_concert_relations } }
-  if = { limit = { NOT = { has_journal_entry = je_tyr_concert_defensive_pacts } } add_journal_entry = { type = je_tyr_concert_defensive_pacts } }
+  if = { limit = { NOR = { has_journal_entry = je_tyr_concert_relations has_variable = tyr_concert_relations_je_pending } } set_variable = { name = tyr_concert_relations_je_pending days = 1 } add_journal_entry = { type = je_tyr_concert_relations } }
+  if = { limit = { NOR = { has_journal_entry = je_tyr_concert_defensive_pacts has_variable = tyr_concert_defensive_pacts_je_pending } } set_variable = { name = tyr_concert_defensive_pacts_je_pending days = 1 } add_journal_entry = { type = je_tyr_concert_defensive_pacts } }
  }
 }
 
@@ -13005,12 +13017,15 @@ tyr_intervention_announce = {
 
 # Caller binds ROOT country, scope:target_country (supported leader) and selected play.
 tyr_intervention_join_selected = {
- scope:tyr_intervention_play = { save_scope_as = tyr_awg_grant_play }
- tyr_awg_grant = yes
- trigger_event = { id = tyr_concert.24 days = 1 popup = no }
- scope:tyr_intervention_play = {
-  if = { limit = { initiator_is = scope:target_country } add_initiator_backers = { root } }
-  else_if = { limit = { target_is = scope:target_country } add_target_backers = { root } }
+ if = {
+  limit = { scope:tyr_intervention_play ?= { tyr_lap_play_allows_participant = { COUNTRY = root } } }
+  scope:tyr_intervention_play = { save_scope_as = tyr_awg_grant_play }
+  tyr_awg_grant = yes
+  trigger_event = { id = tyr_concert.24 days = 1 popup = no }
+  scope:tyr_intervention_play = {
+   if = { limit = { initiator_is = scope:target_country } add_initiator_backers = { root } }
+   else_if = { limit = { target_is = scope:target_country } add_target_backers = { root } }
+  }
  }
 }
 
@@ -13032,8 +13047,13 @@ tyr_intervention_tick = {
  var:tyr_intervention_play ?= { save_scope_as = tyr_intervention_play }
  var:tyr_intervention_partner ?= { save_scope_as = target_country }
  if = {
-  limit = { tyr_intervention_live_war = no }
-  debug_log = "TYR_INTERVENTION: closing notice because its saved war is no longer active."
+  limit = {
+   OR = {
+    tyr_intervention_live_war = no
+    NOT = { scope:tyr_intervention_play ?= { tyr_lap_play_allows_participant = { COUNTRY = root } } }
+   }
+  }
+  debug_log = "TYR_INTERVENTION: closing notice because the saved war no longer permits intervention."
   tyr_intervention_clear_notice = yes
  }
  else_if = {
@@ -44216,6 +44236,7 @@ pc_regime_change_action = { save_scope_as = pc_action_root
 				OR = {
 				has_variable = pc_conference_regime_change
 				AND = {
+				tyr_regime_change_source_allowed = yes
 				var:pc_conference_remaining >= var:pc_conference_regime_cost
 				var:pc_conference_target ?= {
 				OR = {
@@ -44717,7 +44738,17 @@ if = {
 				if = { limit = { has_variable = pc_treaty_abandon_piracy } create_treaty = { first_country = scope:pc_action_root second_country = scope:pc_conference_loser is_draft = no binding_period = { years = 5 } articles_to_create = { { article = pc_enforced_abandon_piracy source_country = scope:pc_conference_loser target_country = scope:pc_action_root } } } }
 				if = {
 					limit = { has_variable = pc_conference_regime_change }
-					regime_change = scope:pc_conference_loser
+					if = {
+						limit = { tyr_regime_change_source_allowed = yes }
+						regime_change = scope:pc_conference_loser
+						tyr_reconcile_regime_change_effect = { TARGET = scope:pc_conference_loser }
+					}
+					else = {
+						change_variable = { name = pc_conference_remaining add = var:pc_conference_regime_cost }
+						change_variable = { name = pc_conference_spent subtract = var:pc_conference_regime_cost }
+						change_variable = { name = pc_conference_infamy subtract = var:pc_conference_regime_infamy }
+						remove_variable = pc_conference_regime_change
+					}
 				}
 				if = {
 					limit = { has_variable = pc_conference_humiliation }
@@ -102144,7 +102175,7 @@ tyr_gw_join_bound_play = {
  if = { limit = { exists = global_var:tyr_gw_play has_variable = tyr_gw_side }
   save_scope_as = tyr_gw_actor_country
   global_var:tyr_gw_play = {
-   if = { limit = { NOT = { tyr_gw_play_member = yes } }
+   if = { limit = { NOT = { tyr_gw_play_member = yes } tyr_lap_play_allows_participant = { COUNTRY = scope:tyr_gw_actor_country } }
     if = { limit = { initiator = { var:tyr_gw_side = scope:tyr_gw_actor_country.var:tyr_gw_side } }
      add_initiator_backers = { scope:tyr_gw_actor_country }
     }
@@ -102791,48 +102822,12 @@ tyr_lap_ai_regional_involvement = {
 
 # Called once per refresh after calculating the cached participant shares.
 tyr_lap_dashboard_rankings = {
- scope:journal_entry = { clear_variable_list = tyr_lap_dashboard_overall }
- ordered_in_global_list = {
-  variable = tyr_lap_participants
-  order_by = var:tyr_lap_overall_gdp
-  min = 0
-  scope:journal_entry = { add_to_variable_list = { name = tyr_lap_dashboard_overall target = prev } }
- }
- scope:journal_entry = { clear_variable_list = tyr_lap_dashboard_central_america }
- ordered_in_global_list = {
-  variable = tyr_lap_participants
-  order_by = var:tyr_lap_central_america_gdp
-  min = 0
-  scope:journal_entry = { add_to_variable_list = { name = tyr_lap_dashboard_central_america target = prev } }
- }
- scope:journal_entry = { clear_variable_list = tyr_lap_dashboard_gran_colombia }
- ordered_in_global_list = {
-  variable = tyr_lap_participants
-  order_by = var:tyr_lap_gran_colombia_gdp
-  min = 0
-  scope:journal_entry = { add_to_variable_list = { name = tyr_lap_dashboard_gran_colombia target = prev } }
- }
- scope:journal_entry = { clear_variable_list = tyr_lap_dashboard_andes }
- ordered_in_global_list = {
-  variable = tyr_lap_participants
-  order_by = var:tyr_lap_andes_gdp
-  min = 0
-  scope:journal_entry = { add_to_variable_list = { name = tyr_lap_dashboard_andes target = prev } }
- }
- scope:journal_entry = { clear_variable_list = tyr_lap_dashboard_brazil }
- ordered_in_global_list = {
-  variable = tyr_lap_participants
-  order_by = var:tyr_lap_brazil_gdp
-  min = 0
-  scope:journal_entry = { add_to_variable_list = { name = tyr_lap_dashboard_brazil target = prev } }
- }
- scope:journal_entry = { clear_variable_list = tyr_lap_dashboard_la_plata }
- ordered_in_global_list = {
-  variable = tyr_lap_participants
-  order_by = var:tyr_lap_la_plata_gdp
-  min = 0
-  scope:journal_entry = { add_to_variable_list = { name = tyr_lap_dashboard_la_plata target = prev } }
- }
+ tyr_lap_dashboard_rank_region = { REGION = overall }
+ tyr_lap_dashboard_rank_region = { REGION = central_america }
+ tyr_lap_dashboard_rank_region = { REGION = gran_colombia }
+ tyr_lap_dashboard_rank_region = { REGION = andes }
+ tyr_lap_dashboard_rank_region = { REGION = brazil }
+ tyr_lap_dashboard_rank_region = { REGION = la_plata }
 }
 
 # Recipient scope. Requests carry a revision so stale event windows cannot
@@ -102870,35 +102865,49 @@ tyr_lap_dev_deliver_request = {
 
 # Recipient scope in the patron's approval event.
 tyr_lap_dev_start_mission = {
- remove_variable = tyr_lap_dev_pending_$MISSION$
- set_variable = { name = tyr_lap_policy_completed_$MISSION$ value = scope:tyr_lap_policy_patron }
- set_variable = { name = tyr_lap_dev_sponsor_$MISSION$ value = scope:tyr_lap_policy_patron }
- set_variable = {
-  name = tyr_lap_dev_cost_$MISSION$
-  value = { value = scope:tyr_lap_policy_patron.fixed_income min = 0 multiply = $FRACTION$ }
- }
- set_variable = { name = tyr_lap_dev_months_$MISSION$ value = 60 }
- set_variable = { name = tyr_lap_policy_term_$MISSION$ years = 5 }
- add_modifier = { name = tyr_lap_dev_$MISSION$ years = 5 }
- save_temporary_scope_value_as = { name = tyr_lap_dev_new_cost value = var:tyr_lap_dev_cost_$MISSION$ }
- scope:tyr_lap_policy_patron = {
+ # Approval tooltips describe the mission separately. Preview must not read
+ # funding written by an earlier effect in this transaction.
+ hidden_effect = {
   if = {
-   limit = { NOT = { has_variable = tyr_lap_dev_total } }
-   set_variable = { name = tyr_lap_dev_total value = 0 }
+   limit = { scope:tyr_lap_policy_patron ?= { always = yes } }
+   remove_variable = tyr_lap_dev_pending_$MISSION$
+   set_variable = tyr_lap_dev_tracked
+   set_variable = { name = tyr_lap_policy_completed_$MISSION$ value = scope:tyr_lap_policy_patron }
+   set_variable = { name = tyr_lap_dev_sponsor_$MISSION$ value = scope:tyr_lap_policy_patron }
+   set_variable = {
+    name = tyr_lap_dev_cost_$MISSION$
+    value = { value = scope:tyr_lap_policy_patron.fixed_income min = 0 multiply = $FRACTION$ }
+   }
+   set_variable = { name = tyr_lap_dev_months_$MISSION$ value = 60 }
+   set_variable = { name = tyr_lap_policy_term_$MISSION$ years = 5 }
+   add_modifier = { name = tyr_lap_dev_$MISSION$ years = 5 }
+   scope:tyr_lap_policy_patron = {
+    if = {
+     limit = { NOT = { has_variable = tyr_lap_dev_total } }
+     set_variable = { name = tyr_lap_dev_total value = 0 }
+    }
+    change_variable = { name = tyr_lap_dev_total add = prev.var:tyr_lap_dev_cost_$MISSION$ }
+    tyr_lap_dev_sync_expense = yes
+   }
+   if = {
+    limit = { NOT = { has_variable = tyr_lap_dev_term_counter } }
+    set_variable = { name = tyr_lap_dev_term_counter value = 0 }
+   }
+   change_variable = { name = tyr_lap_dev_term_counter add = 1 }
+   set_variable = { name = tyr_lap_dev_term_revision_$MISSION$ value = var:tyr_lap_dev_term_counter }
+   save_scope_value_as = { name = tyr_lap_dev_expiring_revision value = var:tyr_lap_dev_term_counter }
+   trigger_event = { id = tyr_lap_dev.4 days = 1826 }
+   if = { limit = { is_player = yes } trigger_event = { id = tyr_lap_dev.1 popup = yes } }
   }
-  change_variable = { name = tyr_lap_dev_total add = scope:tyr_lap_dev_new_cost }
-  tyr_lap_dev_sync_expense = yes
  }
- trigger_event = { id = tyr_lap_dev.3 days = 1826 }
- if = { limit = { is_player = yes } trigger_event = { id = tyr_lap_dev.1 popup = yes } }
 }
 
 # Patron scope. The expense is independent of all other economic modifiers.
 tyr_lap_dev_sync_expense = {
  if = {
-  limit = { var:tyr_lap_dev_total ?= 0 }
+  limit = { OR = { NOT = { has_variable = tyr_lap_dev_total } var:tyr_lap_dev_total ?= 0 } }
   if = { limit = { has_modifier = tyr_lap_dev_expense } remove_modifier = tyr_lap_dev_expense }
-  remove_variable = tyr_lap_dev_total
+  if = { limit = { has_variable = tyr_lap_dev_total } remove_variable = tyr_lap_dev_total }
   if = { limit = { has_variable = tyr_lap_dev_applied } remove_variable = tyr_lap_dev_applied }
  }
  else_if = {
@@ -102917,7 +102926,11 @@ tyr_lap_dev_accumulate = {
  if = {
   limit = {
    has_variable = tyr_lap_dev_sponsor_$MISSION$
-   has_modifier = tyr_lap_dev_$MISSION$
+   OR = {
+    has_modifier = tyr_lap_dev_$MISSION$
+    # Keep the expired AI cost in the recount until expiry releases it.
+    var:tyr_lap_dev_sponsor_$MISSION$ ?= { is_ai = yes is_player = no has_variable = tyr_lap_dev_recount }
+   }
    tyr_lap_dev_recipient = yes
    power_bloc = { power_bloc_leader = prev.var:tyr_lap_dev_sponsor_$MISSION$ }
   }
@@ -102947,6 +102960,7 @@ tyr_lap_dev_clear_mission = {
  remove_variable = tyr_lap_dev_sponsor_$MISSION$
  remove_variable = tyr_lap_dev_cost_$MISSION$
  remove_variable = tyr_lap_dev_months_$MISSION$
+ if = { limit = { has_variable = tyr_lap_dev_term_revision_$MISSION$ } remove_variable = tyr_lap_dev_term_revision_$MISSION$ }
 }
 
 tyr_lap_dev_pending_maintenance = {
@@ -102958,6 +102972,10 @@ tyr_lap_dev_pending_maintenance = {
     power_bloc = { power_bloc_leader = prev.var:tyr_lap_dev_pending_$MISSION$ }
    }
    set_variable = tyr_lap_dev_keep_tracking
+  }
+  else_if = {
+   limit = { var:tyr_lap_dev_pending_$MISSION$ ?= { is_ai = yes is_player = no } }
+   tyr_lap_policy_reject = { MISSION = $MISSION$ }
   }
   else = { remove_variable = tyr_lap_dev_pending_$MISSION$ }
  }
@@ -103038,57 +103056,63 @@ tyr_lap_dev_reconcile_recipient = {
 # Called by a timed callback shortly after the native modifier expiry. The
 # presence of a renewed modifier protects a newer record from older callbacks.
 tyr_lap_dev_expire = {
- tyr_lap_dev_expire_one = { MISSION = technical_military REQUIREMENTS = tyr_lap_dev_technical_military_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = technical_production REQUIREMENTS = tyr_lap_dev_technical_production_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = technical_society REQUIREMENTS = tyr_lap_dev_technical_society_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = legal REQUIREMENTS = tyr_lap_dev_legal_requirements FRACTION = 0.01 }
- tyr_lap_dev_expire_one = { MISSION = immigration REQUIREMENTS = tyr_lap_dev_immigration_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = financial REQUIREMENTS = tyr_lap_dev_financial_requirements FRACTION = 0.01 }
- tyr_lap_dev_expire_one = { MISSION = construction REQUIREMENTS = tyr_lap_dev_construction_requirements FRACTION = 0.05 }
- tyr_lap_dev_expire_one = { MISSION = infrastructure REQUIREMENTS = tyr_lap_dev_infrastructure_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = military REQUIREMENTS = tyr_lap_dev_military_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = agriculture REQUIREMENTS = tyr_lap_dev_agriculture_requirements FRACTION = 0.01 }
- tyr_lap_dev_expire_one = { MISSION = british_resource REQUIREMENTS = tyr_lap_dev_british_resource_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = british_maritime REQUIREMENTS = tyr_lap_dev_british_maritime_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = french_industrial REQUIREMENTS = tyr_lap_dev_french_industrial_requirements FRACTION = 0.05 }
- tyr_lap_dev_expire_one = { MISSION = french_science REQUIREMENTS = tyr_lap_dev_french_science_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = russian_agrarian REQUIREMENTS = tyr_lap_dev_russian_agrarian_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = russian_settlement REQUIREMENTS = tyr_lap_dev_russian_settlement_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = austrian_education REQUIREMENTS = tyr_lap_dev_austrian_education_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = austrian_reform REQUIREMENTS = tyr_lap_dev_austrian_reform_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = ottoman_plantations REQUIREMENTS = tyr_lap_dev_ottoman_plantations_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = ottoman_exports REQUIREMENTS = tyr_lap_dev_ottoman_exports_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = spanish_resettlement REQUIREMENTS = tyr_lap_dev_spanish_resettlement_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = spanish_institutions REQUIREMENTS = tyr_lap_dev_spanish_institutions_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = german_industrial REQUIREMENTS = tyr_lap_dev_german_industrial_requirements FRACTION = 0.05 }
- tyr_lap_dev_expire_one = { MISSION = german_military REQUIREMENTS = tyr_lap_dev_german_military_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = italian_settlement REQUIREMENTS = tyr_lap_dev_italian_settlement_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = italian_consumer REQUIREMENTS = tyr_lap_dev_italian_consumer_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = japanese_military REQUIREMENTS = tyr_lap_dev_japanese_military_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = japanese_naval REQUIREMENTS = tyr_lap_dev_japanese_naval_requirements FRACTION = 0.025 }
- tyr_lap_dev_expire_one = { MISSION = american_commercial REQUIREMENTS = tyr_lap_dev_american_commercial_requirements FRACTION = 0.05 }
- tyr_lap_dev_expire_one = { MISSION = american_financial REQUIREMENTS = tyr_lap_dev_american_financial_requirements FRACTION = 0.01 }
- tyr_lap_dev_expire_one = { MISSION = chinese_infrastructure REQUIREMENTS = tyr_lap_dev_chinese_infrastructure_requirements FRACTION = 0.05 }
- tyr_lap_dev_expire_one = { MISSION = chinese_industry REQUIREMENTS = tyr_lap_dev_chinese_industry_requirements FRACTION = 0.025 }
+ tyr_lap_dev_expire_one = { MISSION = technical_military REQUIREMENTS = tyr_lap_dev_technical_military_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = technical_production REQUIREMENTS = tyr_lap_dev_technical_production_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = technical_society REQUIREMENTS = tyr_lap_dev_technical_society_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = legal REQUIREMENTS = tyr_lap_dev_legal_requirements FRACTION = 0.01 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = immigration REQUIREMENTS = tyr_lap_dev_immigration_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = financial REQUIREMENTS = tyr_lap_dev_financial_requirements FRACTION = 0.01 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = construction REQUIREMENTS = tyr_lap_dev_construction_requirements FRACTION = 0.05 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = infrastructure REQUIREMENTS = tyr_lap_dev_infrastructure_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = military REQUIREMENTS = tyr_lap_dev_military_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = agriculture REQUIREMENTS = tyr_lap_dev_agriculture_requirements FRACTION = 0.01 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = british_resource REQUIREMENTS = tyr_lap_dev_british_resource_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = british_maritime REQUIREMENTS = tyr_lap_dev_british_maritime_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = french_industrial REQUIREMENTS = tyr_lap_dev_french_industrial_requirements FRACTION = 0.05 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = french_science REQUIREMENTS = tyr_lap_dev_french_science_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = russian_agrarian REQUIREMENTS = tyr_lap_dev_russian_agrarian_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = russian_settlement REQUIREMENTS = tyr_lap_dev_russian_settlement_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = austrian_education REQUIREMENTS = tyr_lap_dev_austrian_education_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = austrian_reform REQUIREMENTS = tyr_lap_dev_austrian_reform_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = ottoman_plantations REQUIREMENTS = tyr_lap_dev_ottoman_plantations_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = ottoman_exports REQUIREMENTS = tyr_lap_dev_ottoman_exports_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = spanish_resettlement REQUIREMENTS = tyr_lap_dev_spanish_resettlement_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = spanish_institutions REQUIREMENTS = tyr_lap_dev_spanish_institutions_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = german_industrial REQUIREMENTS = tyr_lap_dev_german_industrial_requirements FRACTION = 0.05 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = german_military REQUIREMENTS = tyr_lap_dev_german_military_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = italian_settlement REQUIREMENTS = tyr_lap_dev_italian_settlement_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = italian_consumer REQUIREMENTS = tyr_lap_dev_italian_consumer_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = japanese_military REQUIREMENTS = tyr_lap_dev_japanese_military_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = japanese_naval REQUIREMENTS = tyr_lap_dev_japanese_naval_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = american_commercial REQUIREMENTS = tyr_lap_dev_american_commercial_requirements FRACTION = 0.05 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = american_financial REQUIREMENTS = tyr_lap_dev_american_financial_requirements FRACTION = 0.01 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = chinese_infrastructure REQUIREMENTS = tyr_lap_dev_chinese_infrastructure_requirements FRACTION = 0.05 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = chinese_industry REQUIREMENTS = tyr_lap_dev_chinese_industry_requirements FRACTION = 0.025 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
 }
 
 tyr_lap_dev_expire_one = {
  if = {
-  limit = { has_variable = tyr_lap_dev_sponsor_$MISSION$ NOT = { has_modifier = tyr_lap_dev_$MISSION$ } }
+  limit = {
+   has_variable = tyr_lap_dev_sponsor_$MISSION$
+   NOT = { has_modifier = tyr_lap_dev_$MISSION$ }
+   # Monthly AI renewals must use the reconciled total. Scheduled expiry
+   # normally runs outside the recount and can resolve immediately.
+   NOT = { var:tyr_lap_dev_sponsor_$MISSION$ ?= { is_ai = yes is_player = no has_variable = tyr_lap_dev_recount } }
+   trigger_if = {
+    limit = { always = $LEGACY$ }
+    NOT = { has_variable = tyr_lap_dev_term_revision_$MISSION$ }
+   }
+   trigger_if = {
+    limit = { always = $SCHEDULED$ }
+    var:tyr_lap_dev_term_revision_$MISSION$ ?= scope:tyr_lap_dev_expiring_revision
+   }
+  }
   if = {
    limit = { var:tyr_lap_dev_sponsor_$MISSION$ ?= { always = yes } }
    var:tyr_lap_dev_sponsor_$MISSION$ = { save_temporary_scope_as = tyr_lap_policy_patron }
   }
   if = { limit = { exists = var:tyr_lap_dev_sponsor_$MISSION$ } set_variable = { name = tyr_lap_policy_completed_$MISSION$ value = var:tyr_lap_dev_sponsor_$MISSION$ } }
-  save_temporary_scope_value_as = { name = tyr_lap_dev_expired_cost value = var:tyr_lap_dev_cost_$MISSION$ }
-  var:tyr_lap_dev_sponsor_$MISSION$ ?= {
-   if = {
-    limit = { has_variable = tyr_lap_dev_total }
-    change_variable = { name = tyr_lap_dev_total subtract = scope:tyr_lap_dev_expired_cost }
-    if = { limit = { var:tyr_lap_dev_total < 0 } set_variable = { name = tyr_lap_dev_total value = 0 } }
-    tyr_lap_dev_sync_expense = yes
-   }
-  }
+  tyr_lap_dev_release_expense = { MISSION = $MISSION$ }
   tyr_lap_dev_clear_mission = { MISSION = $MISSION$ }
   if = {
    limit = { var:tyr_lap_policy_completed_$MISSION$ ?= scope:tyr_lap_policy_patron NOT = { has_variable = tyr_lap_policy_term_$MISSION$ } }
@@ -103183,20 +103207,23 @@ tyr_lap_clear_retired_railway_financing = {
 
 tyr_lap_complete_achievements = {
  if = {
-  limit = { NOT = { has_variable = tyr_lap_foreign_achievement } tyr_lap_foreign_hegemony = yes }
-  set_variable = tyr_lap_foreign_achievement
-  if = { limit = { var:tyr_lap_identity ?= flag:britain } add_modifier = { name = tyr_lap_hegemony_britain } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:france } add_modifier = { name = tyr_lap_hegemony_france } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:russia } add_modifier = { name = tyr_lap_hegemony_russia } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:austria } add_modifier = { name = tyr_lap_hegemony_austria } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:ottomans } add_modifier = { name = tyr_lap_hegemony_ottomans } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:spain } add_modifier = { name = tyr_lap_hegemony_spain } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:germany } add_modifier = { name = tyr_lap_hegemony_germany } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:italy } add_modifier = { name = tyr_lap_hegemony_italy } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:japan } add_modifier = { name = tyr_lap_hegemony_japan } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:usa } add_modifier = { name = tyr_lap_hegemony_usa } }
-  else_if = { limit = { var:tyr_lap_identity ?= flag:china } add_modifier = { name = tyr_lap_hegemony_china } }
-  else = { add_modifier = { name = tyr_lap_hegemony_foreign } }
+  limit = { tyr_lap_foreign_hegemony = yes }
+  if = { limit = { var:tyr_lap_identity ?= flag:britain } tyr_lap_apply_foreign_hegemony = { FAMILY = britain } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:france } tyr_lap_apply_foreign_hegemony = { FAMILY = france } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:russia } tyr_lap_apply_foreign_hegemony = { FAMILY = russia } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:austria } tyr_lap_apply_foreign_hegemony = { FAMILY = austria } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:ottomans } tyr_lap_apply_foreign_hegemony = { FAMILY = ottomans } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:spain } tyr_lap_apply_foreign_hegemony = { FAMILY = spain } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:germany } tyr_lap_apply_foreign_hegemony = { FAMILY = germany } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:italy } tyr_lap_apply_foreign_hegemony = { FAMILY = italy } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:japan } tyr_lap_apply_foreign_hegemony = { FAMILY = japan } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:usa } tyr_lap_apply_foreign_hegemony = { FAMILY = usa } }
+  else_if = { limit = { var:tyr_lap_identity ?= flag:china } tyr_lap_apply_foreign_hegemony = { FAMILY = china } }
+  else = { tyr_lap_apply_foreign_hegemony = { FAMILY = foreign } }
+ }
+ else_if = {
+  limit = { has_variable = tyr_lap_foreign_reward_family }
+  tyr_lap_clear_foreign_hegemony = yes
  }
  tyr_lap_complete_local = yes
 }
@@ -103286,15 +103313,21 @@ tyr_lap_sync_american_rivalry = {
 }
 
 tyr_lap_sync_unsa_rivalry = {
- c:UNSA ?= {
-  if = {
-   limit = { any_country = { tyr_lap_american_rivalry = yes } NOT = { has_modifier = tyr_lap_rival_unsa } }
-   add_modifier = { name = tyr_lap_rival_unsa }
+ if = {
+  limit = {
+   tyr_lap_independent_american_formation = yes
+   is_country_alive = yes
+   is_subject = no
+   any_in_list = {
+    list = tyr_lap_american_rivalry_sources
+    NOT = { is_in_same_power_bloc = prev }
+   }
   }
-  else_if = {
-   limit = { has_modifier = tyr_lap_rival_unsa NOT = { any_country = { tyr_lap_american_rivalry = yes } } }
-   remove_modifier = tyr_lap_rival_unsa
-  }
+  if = { limit = { NOT = { has_modifier = tyr_lap_rival_unsa } } add_modifier = { name = tyr_lap_rival_unsa } }
+ }
+ else_if = {
+  limit = { has_modifier = tyr_lap_rival_unsa }
+  remove_modifier = tyr_lap_rival_unsa
  }
 }
 
@@ -103302,21 +103335,8 @@ tyr_lap_sync_unsa_rivalry = {
 tyr_lap_voluntary_american_puppet = {
  if = {
   limit = {
-   tyr_lap_foreign_recipient_eligible = yes
-   is_subject = no
-   is_power_bloc_leader = no
-   is_country_type = recognized
-   is_at_war = no
-   is_diplomatic_play_committed_participant = no
-   country_rank < rank_value:unrecognized_major_power
-   NOT = { has_variable = tyr_lap_voluntary_puppet_done }
+   tyr_lap_american_entry_risk = { PATRON = scope:tyr_lap_join_leader }
    is_in_same_power_bloc = scope:tyr_lap_join_leader
-   scope:tyr_lap_join_leader = {
-    tyr_lap_usa_identity = yes
-    tyr_lap_active_foreign_patron = yes
-    is_country_type = recognized
-    is_at_war = no
-   }
   }
   scope:tyr_lap_join_leader = {
    create_diplomatic_pact = { country = scope:tyr_lap_join_member type = puppet }
@@ -103340,9 +103360,17 @@ tyr_lap_sync_occupation = {
 }
 
 tyr_lap_grant_claim = {
- set_variable = { name = tyr_lap_claim_cooldown days = 1825 }
- scope:tyr_lap_claim_state.state_region = { add_claim = scope:tyr_lap_claimant }
- create_incident = { country = scope:tyr_lap_claim_target value = 10 }
+ # Claimant must be ROOT, including when the bloc leader approved the request.
+ # Use the live state-value formula before adding the claim: this mod's
+ # override does not honor vanilla's infamy_ignores_claim scope.
+ scope:tyr_lap_claim_state = { save_temporary_scope_as = target_state }
+ set_local_variable = {
+  name = tyr_lap_claim_infamy
+  value = { value = scope:tyr_lap_claim_state.state_infamy_value multiply = 0.5 }
+ }
+ create_incident = { country = scope:tyr_lap_claim_target value = local_var:tyr_lap_claim_infamy }
+ scope:tyr_lap_claim_state.state_region = { add_claim = root }
+ hidden_effect = { set_variable = { name = tyr_lap_claim_cooldown days = 730 } }
 }
 
 # Resolve mission, recipient, then global values. Missing values are inherited;
@@ -103370,6 +103398,26 @@ tyr_lap_policy_resolve = {
 
 tyr_lap_policy_dispatch = {
  if = {
+  limit = { var:tyr_lap_dev_pending_$MISSION$ ?= { is_ai = yes is_player = no } }
+  var:tyr_lap_dev_pending_$MISSION$ = { save_temporary_scope_as = tyr_lap_policy_patron }
+  # Legacy pending records may predate request revisions.
+  if = {
+   limit = { NOT = { has_variable = tyr_lap_dev_revision_$MISSION$ } }
+   set_variable = { name = tyr_lap_dev_revision_$MISSION$ value = 1 }
+  }
+  save_temporary_scope_value_as = { name = tyr_lap_dev_request_revision value = var:tyr_lap_dev_revision_$MISSION$ }
+  if = {
+   limit = {
+    tyr_lap_dev_can_approve = { MISSION = $MISSION$ REQUIREMENTS = $REQUIREMENTS$ FRACTION = $FRACTION$ RECURRING = $RECURRING$ }
+    NOT = { has_modifier = tyr_lap_dev_$MISSION$ }
+    tyr_lap_ai_patron_can_fund = { FRACTION = $FRACTION$ }
+    tyr_lap_ai_patron_values_mission = { MISSION = $MISSION$ }
+   }
+   $ACTION$ = { MISSION = $MISSION$ FRACTION = $FRACTION$ }
+  }
+  else = { tyr_lap_policy_reject = { MISSION = $MISSION$ } }
+ }
+ else_if = {
   limit = { var:tyr_lap_dev_pending_$MISSION$ ?= { is_player = yes } }
   var:tyr_lap_dev_pending_$MISSION$ = { save_temporary_scope_as = tyr_lap_policy_patron }
   tyr_lap_policy_resolve = { KIND = approval MISSION = $MISSION$ }
@@ -103382,7 +103430,11 @@ tyr_lap_policy_dispatch = {
    save_temporary_scope_value_as = { name = tyr_lap_dev_request_revision value = var:tyr_lap_dev_revision_$MISSION$ }
    tyr_lap_policy_commit = { MISSION = $MISSION$ REQUIREMENTS = $REQUIREMENTS$ FRACTION = $FRACTION$ RECURRING = $RECURRING$ ACTION = $ACTION$ }
   }
-  else = { tyr_lap_dev_deliver_request = { MISSION = $MISSION$ EVENT = $EVENT$ } }
+  else_if = {
+   limit = { scope:tyr_lap_policy_result = 0 }
+   tyr_lap_dev_deliver_request = { MISSION = $MISSION$ EVENT = $EVENT$ }
+  }
+  # Policy 3: retain the existing pending record, without a popup or funding.
  }
 }
 
@@ -103395,12 +103447,26 @@ tyr_lap_policy_commit = {
 
 tyr_lap_policy_reject = {
  remove_variable = tyr_lap_dev_pending_$MISSION$
+ if = {
+  limit = { is_ai = yes is_player = no }
+  set_variable = { name = tyr_lap_ai_retry_$MISSION$ months = 6 }
+ }
  if = { limit = { is_player = yes } trigger_event = { id = tyr_lap_dev.2 popup = yes } }
 }
 
 # Called only after the native timed modifier expires and the old cost is released.
 tyr_lap_policy_renew = {
  if = {
+  limit = {
+   tyr_lap_policy_member = { PATRON = scope:tyr_lap_policy_patron }
+   $REQUIREMENTS$ = yes
+   NOT = { has_variable = tyr_lap_dev_termination_cooldown_$MISSION$ }
+   tyr_lap_ai_patron_can_fund = { FRACTION = $FRACTION$ }
+   tyr_lap_ai_patron_values_mission = { MISSION = $MISSION$ }
+  }
+  tyr_lap_dev_start_mission = { MISSION = $MISSION$ FRACTION = $FRACTION$ }
+ }
+ else_if = {
   limit = {
    scope:tyr_lap_policy_patron ?= { is_player = yes tyr_lap_foreign_rank = yes }
    tyr_lap_policy_member = { PATRON = scope:tyr_lap_policy_patron }
@@ -103529,14 +103595,22 @@ tyr_lap_policy_claim_settings = {
 }
 
 tyr_lap_policy_cycle_enum = {
- if = { limit = { NOT = { has_variable = $VAR$ } } set_variable = { name = $VAR$ value = 0 } }
+ if = {
+  limit = { NOT = { has_variable = $VAR$ } }
+  if = { limit = { always = $INHERIT$ } set_variable = { name = $VAR$ value = 0 } }
+  else = { set_variable = { name = $VAR$ value = 1 } }
+ }
  else_if = { limit = { var:$VAR$ < 2 } change_variable = { name = $VAR$ add = 1 } }
  else_if = { limit = { always = $INHERIT$ } remove_variable = $VAR$ }
  else = { set_variable = { name = $VAR$ value = 0 } }
 }
 
 tyr_lap_policy_cycle_cap = {
- if = { limit = { NOT = { has_variable = $VAR$ } } set_variable = { name = $VAR$ value = -1 } }
+ if = {
+  limit = { NOT = { has_variable = $VAR$ } }
+  if = { limit = { always = $INHERIT$ } set_variable = { name = $VAR$ value = -1 } }
+  else = { set_variable = { name = $VAR$ value = 0 } }
+ }
  else_if = { limit = { var:$VAR$ ?= -1 } set_variable = { name = $VAR$ value = 0 } }
  else_if = { limit = { var:$VAR$ ?= 0 } set_variable = { name = $VAR$ value = 1 } }
  else_if = { limit = { var:$VAR$ ?= 1 } set_variable = { name = $VAR$ value = 2.5 } }
@@ -103564,7 +103638,6 @@ tyr_lap_refresh = {
  clear_global_variable_list = tyr_lap_membership_candidates
  clear_global_variable_list = tyr_lap_dev_monthly_recipients
  clear_global_variable_list = tyr_lap_dev_monthly_payers
- set_global_variable = { name = tyr_lap_map_counter value = 0 }
  tyr_lap_reset_region = { REGION = overall }
  tyr_lap_reset_region = { REGION = gran_colombia }
  tyr_lap_reset_region = { REGION = andes }
@@ -103573,15 +103646,29 @@ tyr_lap_refresh = {
  tyr_lap_reset_region = { REGION = central_america }
 
  every_country = {
+  tyr_lap_clear_contributions = yes
+  # Retire legacy permanent rewards, including countries outside the current ledger.
+  if = {
+   limit = { NOT = { has_global_variable = tyr_lap_conditional_hegemony_migrated } }
+   tyr_lap_clear_foreign_hegemony = yes
+  }
   if = {
    limit = { NOT = { has_global_variable = tyr_lap_railway_financing_retired } }
    tyr_lap_clear_retired_railway_financing = yes
+  }
+  if = {
+   limit = { is_player = yes NOT = { has_variable = tyr_lap_admitted_foreign } }
+   tyr_lap_offer_intro = yes
   }
   if = { limit = { tyr_lap_independent_american_formation = yes } tyr_lap_complete_local = yes }
   if = { limit = { OR = { tyr_lap_usa_identity = yes has_modifier = tyr_lap_rival_usa } } tyr_lap_sync_american_rivalry = yes }
   if = { limit = { has_modifier = tyr_monroe_trade } remove_modifier = tyr_monroe_trade }
   if = { limit = { has_modifier = tyr_monroe_withdrawal_penalty } remove_modifier = tyr_monroe_withdrawal_penalty }
-  if = { limit = { has_modifier = tyr_lap_rival_unsa NOT = { country_definition = cd:UNSA } } remove_modifier = tyr_lap_rival_unsa }
+  if = { limit = { tyr_lap_american_rivalry_policy = yes } add_to_temporary_list = tyr_lap_american_rivalry_sources }
+  if = {
+   limit = { OR = { tyr_lap_independent_american_formation = yes has_modifier = tyr_lap_rival_unsa } }
+   add_to_temporary_list = tyr_lap_american_rivalry_targets
+  }
 
   if = {
    limit = { OR = { tyr_lap_latin_american = yes has_variable = tyr_lap_valid_patronage_treaty } }
@@ -103629,6 +103716,10 @@ tyr_lap_refresh = {
    tyr_lap_clear_participant_region = { REGION = central_america }
   }
 
+  if = {
+   limit = { has_variable = tyr_lap_foreign_reward_family tyr_lap_active_foreign_patron = no }
+   tyr_lap_clear_foreign_hegemony = yes
+  }
   if = {
    limit = { has_variable = tyr_lap_reward_family NOT = { has_variable = tyr_lap_active } }
    tyr_lap_clear_influence_reward = yes
@@ -103678,7 +103769,6 @@ tyr_lap_refresh = {
  # every_state visits actual owned state parts. A split state enters once per owner.
  every_state = {
   limit = { tyr_lap_state_in_area = yes exists = owner }
-  tyr_lap_sync_occupation = yes
   save_temporary_scope_as = tyr_lap_accounted_state
   if = {
    limit = { tyr_lap_state_in_gran_colombia = yes }
@@ -103708,7 +103798,7 @@ tyr_lap_refresh = {
  tyr_lap_calculate_neutral_share = { REGION = brazil }
  tyr_lap_calculate_neutral_share = { REGION = la_plata }
  tyr_lap_calculate_neutral_share = { REGION = central_america }
- tyr_lap_sync_unsa_rivalry = yes
+ every_in_list = { list = tyr_lap_american_rivalry_targets tyr_lap_sync_unsa_rivalry = yes }
  every_in_global_list = {
   variable = tyr_lap_participants
   limit = { tyr_lap_foreign_patron = yes }
@@ -103735,7 +103825,7 @@ tyr_lap_refresh = {
  }
  every_in_global_list = {
   variable = tyr_lap_dev_monthly_recipients
-  tyr_lap_dev_expire = yes
+  tyr_lap_dev_expire = { LEGACY = no SCHEDULED = no }
   tyr_lap_dev_reconcile_recipient = yes
  }
  every_in_global_list = {
@@ -103748,10 +103838,7 @@ tyr_lap_refresh = {
   }
   remove_variable = tyr_lap_dev_recount
  }
- every_in_global_list = {
-  variable = tyr_lap_dev_monthly_recipients
-  tyr_lap_policy_process_requests = yes
- }
+ tyr_lap_ai_process_assistance = yes
  clear_global_variable_list = tyr_lap_membership_candidates
  clear_global_variable_list = tyr_lap_dev_monthly_recipients
  clear_global_variable_list = tyr_lap_dev_monthly_payers
@@ -103760,6 +103847,10 @@ tyr_lap_refresh = {
   set_global_variable = tyr_lap_railway_financing_retired
  }
  set_global_variable = tyr_lap_five_region_cache
+ if = {
+  limit = { NOT = { has_global_variable = tyr_lap_conditional_hegemony_migrated } }
+  set_global_variable = tyr_lap_conditional_hegemony_migrated
+ }
  set_global_variable = tyr_lap_cache_ready
 }
 
@@ -103767,8 +103858,7 @@ tyr_lap_refresh = {
 tyr_lap_register_participant = {
  set_variable = tyr_lap_active
  add_to_global_variable_list = { name = tyr_lap_participants target = this }
- set_variable = { name = tyr_lap_map_slot value = { value = global_var:tyr_lap_map_counter modulo = 32 } }
- change_global_variable = { name = tyr_lap_map_counter add = 1 }
+ tyr_concert_cache_country_color = yes
  tyr_lap_reset_participant_region = { REGION = overall }
  tyr_lap_reset_participant_region = { REGION = gran_colombia }
  tyr_lap_reset_participant_region = { REGION = andes }
@@ -103868,6 +103958,7 @@ tyr_lap_account_state = {
    scope:tyr_lap_accounted_state = {
     set_variable = { name = tyr_lap_map_relation value = 0 }
     if = { limit = { has_variable = tyr_lap_map_patron } remove_variable = tyr_lap_map_patron }
+    if = { limit = { has_variable = tyr_lap_map_color } remove_variable = tyr_lap_map_color }
    }
    change_global_variable = { name = tyr_lap_$REGION$_neutral_gdp add = scope:tyr_lap_accounted_state.gdp }
    change_global_variable = { name = tyr_lap_overall_neutral_gdp add = scope:tyr_lap_accounted_state.gdp }
@@ -103879,11 +103970,16 @@ tyr_lap_account_state = {
 tyr_lap_credit_participant = {
  scope:tyr_lap_accounted_state = {
   set_variable = { name = tyr_lap_map_patron value = prev }
+  set_variable = { name = tyr_lap_map_color value = prev.var:tyr_concert_country_color }
   set_variable = { name = tyr_lap_map_relation value = $RELATION$ }
  }
  change_variable = { name = tyr_lap_$REGION$_gdp add = scope:tyr_lap_accounted_state.gdp }
  change_variable = { name = tyr_lap_overall_gdp add = scope:tyr_lap_accounted_state.gdp }
  change_variable = { name = tyr_lap_$REGION$_states add = 1 }
+ if = {
+  limit = { scope:tyr_lap_accounted_state.gdp > 0 }
+  tyr_lap_credit_contribution = { REGION = $REGION$ RELATION = $RELATION$ }
+ }
 }
 
 tyr_lap_calculate_neutral_share = {
@@ -108487,4 +108583,1577 @@ tyr_lag_refresh_state_effect = {
         if = { limit = { has_modifier = tyr_lag_ai_sol_boost } remove_modifier = tyr_lag_ai_sol_boost }
     }
     else = { tyr_lag_clean_state_effect = yes }
+}
+
+tyr_pb_begin_formation = {
+	if = {
+		limit = {
+			country_rank >= rank_value:major_power
+			tyr_pb_has_national_profile = no
+		}
+		# The next country pulse closes the window before running the fallback.
+		set_variable = { name = tyr_pb_native_window days = 60 }
+	}
+	else = {
+		tyr_pb_found_bloc = yes
+	}
+}
+
+tyr_pb_found_bloc = {
+	if = {
+		limit = { tyr_pb_has_national_profile = yes }
+		tyr_pb_create_national_bloc = yes
+	}
+	else_if = {
+		limit = {
+			has_dlc_feature = power_bloc_features
+			has_law_or_variant = law_type:law_isolationism
+			country_has_monarchy_law = yes
+		}
+		random_list = {
+			1 = { tyr_pb_create_generic_bloc = { NAME = imperial_circle IDENTITY = identity_sovereign_empire PRINCIPLE = principle_vassalization_1 } }
+			1 = { tyr_pb_create_generic_bloc = { NAME = imperial_conference IDENTITY = identity_sovereign_empire PRINCIPLE = principle_vassalization_1 } }
+		}
+	}
+	else_if = {
+		limit = { has_law_or_variant = law_type:law_free_trade }
+		tyr_pb_generic_trade_bloc = { PRINCIPLE = principle_external_trade_1 }
+	}
+	else = {
+		tyr_pb_generic_trade_bloc = { PRINCIPLE = principle_internal_trade_1 }
+	}
+	if = {
+		limit = { is_power_bloc_leader = yes }
+		tyr_pb_record_formation_cooldown = yes
+		if = {
+			limit = { country_rank = rank_value:unrecognized_major_power }
+			power_bloc = {
+				set_variable = { name = tyr_pb_unrecognized_founder value = root }
+			}
+		}
+		# The intro effect is idempotent and still checks the founder's policy.
+		tyr_lap_offer_intro = yes
+	}
+}
+
+tyr_pb_record_formation_cooldown = {
+	set_variable = { name = tyr_pb_formation_cooldown months = 12 }
+}
+
+tyr_pb_generic_trade_bloc = {
+	random_list = {
+		1 = { tyr_pb_create_generic_bloc = { NAME = universal_league IDENTITY = identity_trade_league PRINCIPLE = $PRINCIPLE$ } }
+		1 = { tyr_pb_create_generic_bloc = { NAME = steadfast_union IDENTITY = identity_trade_league PRINCIPLE = $PRINCIPLE$ } }
+		1 = { tyr_pb_create_generic_bloc = { NAME = unity_league IDENTITY = identity_trade_league PRINCIPLE = $PRINCIPLE$ } }
+		1 = { tyr_pb_create_generic_bloc = { NAME = coalition_of_states IDENTITY = identity_trade_league PRINCIPLE = $PRINCIPLE$ } }
+		1 = { tyr_pb_create_generic_bloc = { NAME = glorious_union IDENTITY = identity_trade_league PRINCIPLE = $PRINCIPLE$ } }
+		1 = { tyr_pb_create_generic_bloc = { NAME = grand_coalition IDENTITY = identity_trade_league PRINCIPLE = $PRINCIPLE$ } }
+		4 = {
+			trigger = { capital ?= { is_in_geographic_region = geographic_region_ethiopia_old } }
+			tyr_pb_create_generic_bloc = { NAME = ethiopian_league IDENTITY = identity_trade_league PRINCIPLE = $PRINCIPLE$ }
+		}
+		4 = {
+			trigger = { capital ?= { region = sr:region_east_africa } }
+			tyr_pb_create_generic_bloc = { NAME = league_of_the_zanj IDENTITY = identity_trade_league PRINCIPLE = $PRINCIPLE$ }
+		}
+		4 = {
+			trigger = { capital ?= { region = sr:region_nile_basin } }
+			tyr_pb_create_generic_bloc = { NAME = league_of_the_nile IDENTITY = identity_trade_league PRINCIPLE = $PRINCIPLE$ }
+		}
+		4 = {
+			trigger = { capital ?= { is_in_geographic_region = geographic_region_india } }
+			tyr_pb_create_generic_bloc = { NAME = league_of_india IDENTITY = identity_trade_league PRINCIPLE = $PRINCIPLE$ }
+		}
+	}
+}
+
+tyr_pb_create_generic_bloc = {
+	create_power_bloc = {
+		name = $NAME$
+		map_color = { 89 113 124 }
+		identity = $IDENTITY$
+		principle = $PRINCIPLE$
+	}
+}
+
+tyr_pb_create_national_bloc = {
+	if = {
+		limit = { c:BRZ ?= this }
+		tyr_pb_choose_national_profile = {
+			PREFIX = BRASIL
+			BASE_R = 8 BASE_G = 89 BASE_B = 54
+			VASSAL_R = 8 VASSAL_G = 89 VASSAL_B = 54
+			EXPLOIT_R = 8 EXPLOIT_G = 89 EXPLOIT_B = 54
+			LIBERAL_R = 8 LIBERAL_G = 89 LIBERAL_B = 54
+			COMMUNIST_R = 171 COMMUNIST_G = 0 COMMUNIST_B = 0
+			FASCIST_R = 0 FASCIST_G = 33 FASCIST_B = 79
+			TECHNOCRATIC_R = 8 TECHNOCRATIC_G = 89 TECHNOCRATIC_B = 54
+			DIVINE_R = 8 DIVINE_G = 89 DIVINE_B = 54
+			SACRED_R = 8 SACRED_G = 89 SACRED_B = 54
+			ATHEIST_R = 8 ATHEIST_G = 89 ATHEIST_B = 54
+			CULTURAL_R = 8 CULTURAL_G = 89 CULTURAL_B = 54
+			MIGRATION_R = 8 MIGRATION_G = 89 MIGRATION_B = 54
+			ANARCHIST_R = 28 ANARCHIST_G = 28 ANARCHIST_B = 28
+		}
+	}
+	else_if = {
+		limit = { c:FRA ?= this }
+		tyr_pb_choose_national_profile = {
+			PREFIX = FRANCE
+			BASE_R = 16 BASE_G = 95 BASE_B = 128
+			VASSAL_R = 16 VASSAL_G = 95 VASSAL_B = 128
+			EXPLOIT_R = 16 EXPLOIT_G = 95 EXPLOIT_B = 128
+			LIBERAL_R = 16 LIBERAL_G = 95 LIBERAL_B = 128
+			COMMUNIST_R = 182 COMMUNIST_G = 0 COMMUNIST_B = 0
+			FASCIST_R = 48 FASCIST_G = 85 FASCIST_B = 100
+			TECHNOCRATIC_R = 106 TECHNOCRATIC_G = 124 TECHNOCRATIC_B = 131
+			DIVINE_R = 16 DIVINE_G = 95 DIVINE_B = 128
+			SACRED_R = 49 SACRED_G = 61 SACRED_B = 79
+			ATHEIST_R = 49 ATHEIST_G = 61 ATHEIST_B = 79
+			CULTURAL_R = 59 CULTURAL_G = 110 CULTURAL_B = 185
+			MIGRATION_R = 59 MIGRATION_G = 110 MIGRATION_B = 185
+			ANARCHIST_R = 112 ANARCHIST_G = 112 ANARCHIST_B = 112
+		}
+	}
+	else_if = {
+		limit = { c:IBE ?= this }
+		tyr_pb_choose_national_profile = {
+			PREFIX = IBERIA
+			BASE_R = 255 BASE_G = 255 BASE_B = 141
+			VASSAL_R = 255 VASSAL_G = 255 VASSAL_B = 141
+			EXPLOIT_R = 255 EXPLOIT_G = 255 EXPLOIT_B = 141
+			LIBERAL_R = 255 LIBERAL_G = 255 LIBERAL_B = 141
+			COMMUNIST_R = 255 COMMUNIST_G = 141 COMMUNIST_B = 141
+			FASCIST_R = 255 FASCIST_G = 203 FASCIST_B = 141
+			TECHNOCRATIC_R = 255 TECHNOCRATIC_G = 255 TECHNOCRATIC_B = 141
+			DIVINE_R = 255 DIVINE_G = 255 DIVINE_B = 141
+			SACRED_R = 255 SACRED_G = 255 SACRED_B = 141
+			ATHEIST_R = 255 ATHEIST_G = 255 ATHEIST_B = 141
+			CULTURAL_R = 255 CULTURAL_G = 255 CULTURAL_B = 141
+			MIGRATION_R = 255 MIGRATION_G = 255 MIGRATION_B = 141
+			ANARCHIST_R = 155 ANARCHIST_G = 155 ANARCHIST_B = 155
+		}
+	}
+	else_if = {
+		limit = { c:ITA ?= this }
+		tyr_pb_choose_national_profile = {
+			PREFIX = ITALY
+			BASE_R = 73 BASE_G = 118 BASE_B = 71
+			VASSAL_R = 73 VASSAL_G = 118 VASSAL_B = 71
+			EXPLOIT_R = 73 EXPLOIT_G = 118 EXPLOIT_B = 71
+			LIBERAL_R = 73 LIBERAL_G = 118 LIBERAL_B = 71
+			COMMUNIST_R = 190 COMMUNIST_G = 83 COMMUNIST_B = 83
+			FASCIST_R = 73 FASCIST_G = 118 FASCIST_B = 71
+			TECHNOCRATIC_R = 73 TECHNOCRATIC_G = 118 TECHNOCRATIC_B = 71
+			DIVINE_R = 73 DIVINE_G = 118 DIVINE_B = 71
+			SACRED_R = 73 SACRED_G = 118 SACRED_B = 71
+			ATHEIST_R = 73 ATHEIST_G = 118 ATHEIST_B = 71
+			CULTURAL_R = 73 CULTURAL_G = 118 CULTURAL_B = 71
+			MIGRATION_R = 73 MIGRATION_G = 118 MIGRATION_B = 71
+			ANARCHIST_R = 109 ANARCHIST_G = 132 ANARCHIST_B = 122
+		}
+	}
+	else_if = {
+		limit = { c:JAP ?= this }
+		tyr_pb_choose_national_profile = {
+			PREFIX = JAPAN
+			BASE_R = 194 BASE_G = 53 BASE_B = 60
+			VASSAL_R = 194 VASSAL_G = 53 VASSAL_B = 60
+			EXPLOIT_R = 194 EXPLOIT_G = 53 EXPLOIT_B = 60
+			LIBERAL_R = 194 LIBERAL_G = 53 LIBERAL_B = 60
+			COMMUNIST_R = 194 COMMUNIST_G = 53 COMMUNIST_B = 60
+			FASCIST_R = 194 FASCIST_G = 53 FASCIST_B = 60
+			TECHNOCRATIC_R = 194 TECHNOCRATIC_G = 53 TECHNOCRATIC_B = 60
+			DIVINE_R = 194 DIVINE_G = 53 DIVINE_B = 60
+			SACRED_R = 194 SACRED_G = 53 SACRED_B = 60
+			ATHEIST_R = 194 ATHEIST_G = 53 ATHEIST_B = 60
+			CULTURAL_R = 194 CULTURAL_G = 53 CULTURAL_B = 60
+			MIGRATION_R = 194 MIGRATION_G = 53 MIGRATION_B = 60
+			ANARCHIST_R = 194 ANARCHIST_G = 53 ANARCHIST_B = 60
+		}
+	}
+	else_if = {
+		limit = { c:NET ?= this }
+		tyr_pb_choose_national_profile = {
+			PREFIX = NETHERLANDS
+			BASE_R = 178 BASE_G = 68 BASE_B = 0
+			VASSAL_R = 178 VASSAL_G = 68 VASSAL_B = 0
+			EXPLOIT_R = 178 EXPLOIT_G = 68 EXPLOIT_B = 0
+			LIBERAL_R = 178 LIBERAL_G = 68 LIBERAL_B = 0
+			COMMUNIST_R = 178 COMMUNIST_G = 34 COMMUNIST_B = 0
+			FASCIST_R = 178 FASCIST_G = 68 FASCIST_B = 0
+			TECHNOCRATIC_R = 178 TECHNOCRATIC_G = 68 TECHNOCRATIC_B = 0
+			DIVINE_R = 178 DIVINE_G = 68 DIVINE_B = 0
+			SACRED_R = 178 SACRED_G = 68 SACRED_B = 0
+			ATHEIST_R = 178 ATHEIST_G = 68 ATHEIST_B = 0
+			CULTURAL_R = 178 CULTURAL_G = 68 CULTURAL_B = 0
+			MIGRATION_R = 178 MIGRATION_G = 68 MIGRATION_B = 0
+			ANARCHIST_R = 161 ANARCHIST_G = 117 ANARCHIST_B = 90
+		}
+	}
+	else_if = {
+		limit = { c:POR ?= this }
+		tyr_pb_choose_national_profile = {
+			PREFIX = PORTUGAL
+			BASE_R = 65 BASE_G = 70 BASE_B = 85
+			VASSAL_R = 65 VASSAL_G = 70 VASSAL_B = 85
+			EXPLOIT_R = 65 EXPLOIT_G = 70 EXPLOIT_B = 85
+			LIBERAL_R = 65 LIBERAL_G = 70 LIBERAL_B = 85
+			COMMUNIST_R = 96 COMMUNIST_G = 69 COMMUNIST_B = 69
+			FASCIST_R = 65 FASCIST_G = 70 FASCIST_B = 85
+			TECHNOCRATIC_R = 65 TECHNOCRATIC_G = 70 TECHNOCRATIC_B = 85
+			DIVINE_R = 65 DIVINE_G = 70 DIVINE_B = 85
+			SACRED_R = 65 SACRED_G = 70 SACRED_B = 85
+			ATHEIST_R = 65 ATHEIST_G = 70 ATHEIST_B = 85
+			CULTURAL_R = 65 CULTURAL_G = 70 CULTURAL_B = 85
+			MIGRATION_R = 65 MIGRATION_G = 70 MIGRATION_B = 85
+			ANARCHIST_R = 96 ANARCHIST_G = 69 ANARCHIST_B = 69
+		}
+	}
+	else_if = {
+		limit = { c:SCA ?= this }
+		tyr_pb_choose_national_profile = {
+			PREFIX = SCANDINAVIA
+			BASE_R = 108 BASE_G = 146 BASE_B = 155
+			VASSAL_R = 108 VASSAL_G = 146 VASSAL_B = 155
+			EXPLOIT_R = 108 EXPLOIT_G = 146 EXPLOIT_B = 155
+			LIBERAL_R = 108 LIBERAL_G = 146 LIBERAL_B = 155
+			COMMUNIST_R = 155 COMMUNIST_G = 108 COMMUNIST_B = 108
+			FASCIST_R = 108 FASCIST_G = 146 FASCIST_B = 155
+			TECHNOCRATIC_R = 108 TECHNOCRATIC_G = 146 TECHNOCRATIC_B = 155
+			DIVINE_R = 108 DIVINE_G = 146 DIVINE_B = 155
+			SACRED_R = 108 SACRED_G = 146 SACRED_B = 155
+			ATHEIST_R = 108 ATHEIST_G = 146 ATHEIST_B = 155
+			CULTURAL_R = 108 CULTURAL_G = 146 CULTURAL_B = 155
+			MIGRATION_R = 108 MIGRATION_G = 146 MIGRATION_B = 155
+			ANARCHIST_R = 155 ANARCHIST_G = 155 ANARCHIST_B = 155
+		}
+	}
+	else_if = {
+		limit = { c:SPA ?= this }
+		tyr_pb_choose_national_profile = {
+			PREFIX = SPAIN
+			BASE_R = 216 BASE_G = 168 BASE_B = 36
+			VASSAL_R = 216 VASSAL_G = 168 VASSAL_B = 36
+			EXPLOIT_R = 216 EXPLOIT_G = 168 EXPLOIT_B = 36
+			LIBERAL_R = 208 LIBERAL_G = 106 LIBERAL_B = 194
+			COMMUNIST_R = 174 COMMUNIST_G = 50 COMMUNIST_B = 47
+			FASCIST_R = 123 FASCIST_G = 28 FASCIST_B = 28
+			TECHNOCRATIC_R = 216 TECHNOCRATIC_G = 168 TECHNOCRATIC_B = 36
+			DIVINE_R = 216 DIVINE_G = 168 DIVINE_B = 36
+			SACRED_R = 216 SACRED_G = 168 SACRED_B = 36
+			ATHEIST_R = 216 ATHEIST_G = 168 ATHEIST_B = 36
+			CULTURAL_R = 216 CULTURAL_G = 168 CULTURAL_B = 36
+			MIGRATION_R = 216 MIGRATION_G = 168 MIGRATION_B = 36
+			ANARCHIST_R = 155 ANARCHIST_G = 155 ANARCHIST_B = 155
+		}
+	}
+	else_if = {
+		limit = { c:SWE ?= this }
+		tyr_pb_choose_national_profile = {
+			PREFIX = SWEDEN
+			BASE_R = 108 BASE_G = 146 BASE_B = 155
+			VASSAL_R = 108 VASSAL_G = 146 VASSAL_B = 155
+			EXPLOIT_R = 108 EXPLOIT_G = 146 EXPLOIT_B = 155
+			LIBERAL_R = 108 LIBERAL_G = 146 LIBERAL_B = 155
+			COMMUNIST_R = 155 COMMUNIST_G = 108 COMMUNIST_B = 108
+			FASCIST_R = 108 FASCIST_G = 146 FASCIST_B = 155
+			TECHNOCRATIC_R = 108 TECHNOCRATIC_G = 146 TECHNOCRATIC_B = 155
+			DIVINE_R = 108 DIVINE_G = 146 DIVINE_B = 155
+			SACRED_R = 108 SACRED_G = 146 SACRED_B = 155
+			ATHEIST_R = 108 ATHEIST_G = 146 ATHEIST_B = 155
+			CULTURAL_R = 108 CULTURAL_G = 146 CULTURAL_B = 155
+			MIGRATION_R = 108 MIGRATION_G = 146 MIGRATION_B = 155
+			ANARCHIST_R = 155 ANARCHIST_G = 155 ANARCHIST_B = 155
+		}
+	}
+	else_if = {
+		limit = { c:USA ?= this }
+		tyr_pb_choose_national_profile = {
+			PREFIX = USA
+			BASE_R = 10 BASE_G = 32 BASE_B = 79
+			VASSAL_R = 10 VASSAL_G = 32 VASSAL_B = 79
+			EXPLOIT_R = 10 EXPLOIT_G = 32 EXPLOIT_B = 79
+			LIBERAL_R = 10 LIBERAL_G = 32 LIBERAL_B = 79
+			COMMUNIST_R = 63 COMMUNIST_G = 92 COMMUNIST_B = 122
+			FASCIST_R = 10 FASCIST_G = 32 FASCIST_B = 79
+			TECHNOCRATIC_R = 155 TECHNOCRATIC_G = 151 TECHNOCRATIC_B = 156
+			DIVINE_R = 49 DIVINE_G = 61 DIVINE_B = 79
+			SACRED_R = 49 SACRED_G = 61 SACRED_B = 79
+			ATHEIST_R = 49 ATHEIST_G = 61 ATHEIST_B = 79
+			CULTURAL_R = 59 CULTURAL_G = 110 CULTURAL_B = 185
+			MIGRATION_R = 59 MIGRATION_G = 110 MIGRATION_B = 185
+			ANARCHIST_R = 112 ANARCHIST_G = 112 ANARCHIST_B = 112
+		}
+	}
+	else_if = {
+		limit = { c:BEL ?= this }
+		create_power_bloc = {
+			name = tyr_pb_brussels_commercial_union
+			map_color = { 235 200 127 }
+			identity = identity_trade_league
+			principle = principle_internal_trade_1
+		}
+	}
+	else_if = {
+		limit = { c:MEX ?= this has_dlc_feature = power_bloc_features country_has_monarchy_law = yes }
+		create_power_bloc = {
+			name = tyr_pb_mexican_imperial_union
+			map_color = { 56 143 53 }
+			identity = identity_sovereign_empire
+			principle = principle_vassalization_1
+		}
+	}
+	else_if = {
+		limit = { c:MEX ?= this }
+		create_power_bloc = {
+			name = tyr_pb_american_republics
+			map_color = { 56 143 53 }
+			identity = identity_trade_league
+			principle = principle_internal_trade_1
+		}
+	}
+	else_if = {
+		limit = { c:SAR ?= this }
+		create_power_bloc = {
+			name = tyr_pb_sardinian_trade_league
+			map_color = { 117 146 167 }
+			identity = identity_trade_league
+			principle = principle_internal_trade_1
+		}
+	}
+	else_if = {
+		limit = { c:SIC ?= this }
+		create_power_bloc = {
+			name = tyr_pb_sicilian_trade_league
+			map_color = { 73 152 76 }
+			identity = identity_trade_league
+			principle = principle_internal_trade_1
+		}
+	}
+}
+
+tyr_pb_choose_national_profile = {
+	if = {
+		limit = {
+			has_dlc_feature = power_bloc_features
+			has_law_or_variant = law_type:law_anarchy
+		}
+		create_power_bloc = {
+			name = $PREFIX$_ANARCHISM
+			map_color = { $ANARCHIST_R$ $ANARCHIST_G$ $ANARCHIST_B$ }
+			identity = identity_ideological_union
+			principle = principle_ideological_truth_1
+		}
+	}
+	else_if = {
+		limit = {
+			tyr_pb_prefers_religious_identity = yes
+			num_subjects >= 3
+		}
+		create_power_bloc = {
+			name = $PREFIX$_DIVINE_ECONOMICS
+			map_color = { $DIVINE_R$ $DIVINE_G$ $DIVINE_B$ }
+			identity = identity_religious
+			principle = principle_divine_economics_1
+		}
+	}
+	else_if = {
+		limit = {
+			tyr_pb_prefers_religious_identity = yes
+		}
+		create_power_bloc = {
+			name = $PREFIX$_SACRED_CIVICS
+			map_color = { $SACRED_R$ $SACRED_G$ $SACRED_B$ }
+			identity = identity_religious
+			principle = principle_sacred_civics_1
+		}
+	}
+	else_if = {
+		limit = {
+			has_dlc_feature = power_bloc_features
+			has_law_or_variant = law_type:law_corporate_state
+		}
+		create_power_bloc = {
+			name = $PREFIX$_FASCIST_IDEOLOGY
+			map_color = { $FASCIST_R$ $FASCIST_G$ $FASCIST_B$ }
+			identity = identity_ideological_union
+			principle = principle_ideological_truth_1
+		}
+	}
+	else_if = {
+		limit = {
+			has_dlc_feature = power_bloc_features
+			has_law_or_variant = law_type:law_technocracy
+		}
+		create_power_bloc = {
+			name = $PREFIX$_TECHNOCRATIC_IDEOLOGY
+			map_color = { $TECHNOCRATIC_R$ $TECHNOCRATIC_G$ $TECHNOCRATIC_B$ }
+			identity = identity_ideological_union
+			principle = principle_creative_legislature_1
+		}
+	}
+	else_if = {
+		limit = {
+			has_dlc_feature = power_bloc_features
+			has_radical_leftist_government = yes
+		}
+		create_power_bloc = {
+			name = $PREFIX$_COMMUNIST_IDEOLOGY
+			map_color = { $COMMUNIST_R$ $COMMUNIST_G$ $COMMUNIST_B$ }
+			identity = identity_ideological_union
+			principle = principle_ideological_truth_1
+		}
+	}
+	else_if = {
+		limit = {
+			has_dlc_feature = power_bloc_features
+			has_law_or_variant = law_type:law_state_atheism
+		}
+		create_power_bloc = {
+			name = $PREFIX$_ATHEIST_IDEOLOGY
+			map_color = { $ATHEIST_R$ $ATHEIST_G$ $ATHEIST_B$ }
+			identity = identity_ideological_union
+			principle = principle_ideological_truth_1
+		}
+	}
+	else_if = {
+		limit = {
+			has_law_or_variant = law_type:law_free_trade
+		}
+		create_power_bloc = {
+			name = $PREFIX$_EXTERNAL_TRADE
+			map_color = { $BASE_R$ $BASE_G$ $BASE_B$ }
+			identity = identity_trade_league
+			principle = principle_external_trade_1
+		}
+	}
+	else_if = {
+		limit = {
+			has_dlc_feature = power_bloc_features
+			country_has_monarchy_law = yes
+			OR = {
+				num_subjects >= 2
+				has_law_or_variant = law_type:law_isolationism
+			}
+		}
+		create_power_bloc = {
+			name = $PREFIX$_VASSALIZATION
+			map_color = { $VASSAL_R$ $VASSAL_G$ $VASSAL_B$ }
+			identity = identity_sovereign_empire
+			principle = principle_vassalization_1
+		}
+	}
+	else_if = {
+		limit = {
+			has_dlc_feature = power_bloc_features
+			country_has_monarchy_law = yes
+			has_strategy = ai_strategy_territorial_expansion
+		}
+		create_power_bloc = {
+			name = $PREFIX$_EXPLOITATION
+			map_color = { $EXPLOIT_R$ $EXPLOIT_G$ $EXPLOIT_B$ }
+			identity = identity_sovereign_empire
+			principle = principle_exploit_members_1
+		}
+	}
+	else_if = {
+		limit = {
+			has_dlc_feature = power_bloc_features
+			OR = {
+				has_law_or_variant = law_type:law_presidential_republic
+				has_law_or_variant = law_type:law_parliamentary_republic
+			}
+			ig:ig_intelligentsia ?= { is_in_government = yes }
+		}
+		create_power_bloc = {
+			name = $PREFIX$_LIBERAL_IDEOLOGY
+			map_color = { $LIBERAL_R$ $LIBERAL_G$ $LIBERAL_B$ }
+			identity = identity_ideological_union
+			principle = principle_ideological_truth_1
+		}
+	}
+	else_if = {
+		limit = {
+			tyr_pb_can_choose_military_identity = yes
+			has_strategy = ai_strategy_territorial_expansion
+		}
+		create_power_bloc = {
+			name = $PREFIX$_EXPANSION
+			map_color = { $BASE_R$ $BASE_G$ $BASE_B$ }
+			identity = identity_military_treaty_organization
+			principle = principle_aggressive_coordination_1
+		}
+	}
+	else_if = {
+		limit = {
+			tyr_pb_can_choose_military_identity = yes
+			num_rivals >= 1
+			any_rivaling_country = { num_alliances_and_defensive_pacts_with_rivals:root >= 1 }
+		}
+		create_power_bloc = {
+			name = $PREFIX$_DEFENSIVE_PACT
+			map_color = { $BASE_R$ $BASE_G$ $BASE_B$ }
+			identity = identity_military_treaty_organization
+			principle = principle_defensive_cooperation_1
+		}
+	}
+	else_if = {
+		limit = {
+			has_dlc_feature = power_bloc_features
+			tyr_pb_can_choose_cultural_identity = yes
+			has_strategy = ai_strategy_progressive_agenda
+			NOT = { has_law_or_variant = law_type:law_closed_borders }
+		}
+		create_power_bloc = {
+			name = $PREFIX$_MIGRATION
+			map_color = { $MIGRATION_R$ $MIGRATION_G$ $MIGRATION_B$ }
+			identity = identity_cultural
+			principle = principle_freedom_of_movement_1
+		}
+	}
+	else_if = {
+		limit = {
+			tyr_pb_can_choose_cultural_identity = yes
+			OR = {
+				has_law_or_variant = law_type:law_national_supremacy
+				has_law_or_variant = law_type:law_ethnostate
+			}
+		}
+		create_power_bloc = {
+			name = $PREFIX$_CULTURAL_UNION
+			map_color = { $CULTURAL_R$ $CULTURAL_G$ $CULTURAL_B$ }
+			identity = identity_cultural
+			principle = principle_shared_canon_1
+		}
+	}
+	else = {
+		create_power_bloc = {
+			name = $PREFIX$_INTERNAL_TRADE
+			map_color = { $BASE_R$ $BASE_G$ $BASE_B$ }
+			identity = identity_trade_league
+			principle = principle_internal_trade_1
+		}
+	}
+}
+
+tyr_lap_ai_request_assistance = {
+ random_list = {
+
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_technical_military }
+    tyr_lap_dev_can_request = { MISSION = technical_military REQUIREMENTS = tyr_lap_dev_technical_military_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_technical_military }
+   tyr_lap_dev_send_request = { MISSION = technical_military REQUIREMENTS = tyr_lap_dev_technical_military_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.10 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_technical_production }
+    tyr_lap_dev_can_request = { MISSION = technical_production REQUIREMENTS = tyr_lap_dev_technical_production_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_technical_production }
+   tyr_lap_dev_send_request = { MISSION = technical_production REQUIREMENTS = tyr_lap_dev_technical_production_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.11 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_technical_society }
+    tyr_lap_dev_can_request = { MISSION = technical_society REQUIREMENTS = tyr_lap_dev_technical_society_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_technical_society }
+   tyr_lap_dev_send_request = { MISSION = technical_society REQUIREMENTS = tyr_lap_dev_technical_society_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.12 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_legal }
+    tyr_lap_dev_can_request = { MISSION = legal REQUIREMENTS = tyr_lap_dev_legal_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_legal }
+   tyr_lap_dev_send_request = { MISSION = legal REQUIREMENTS = tyr_lap_dev_legal_requirements FRACTION = 0.01 RECURRING = yes EVENT = tyr_lap_dev.13 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_immigration }
+    tyr_lap_dev_can_request = { MISSION = immigration REQUIREMENTS = tyr_lap_dev_immigration_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_immigration }
+   tyr_lap_dev_send_request = { MISSION = immigration REQUIREMENTS = tyr_lap_dev_immigration_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.14 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_financial }
+    tyr_lap_dev_can_request = { MISSION = financial REQUIREMENTS = tyr_lap_dev_financial_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_financial }
+   tyr_lap_dev_send_request = { MISSION = financial REQUIREMENTS = tyr_lap_dev_financial_requirements FRACTION = 0.01 RECURRING = yes EVENT = tyr_lap_dev.15 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_construction }
+    tyr_lap_dev_can_request = { MISSION = construction REQUIREMENTS = tyr_lap_dev_construction_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_construction }
+   tyr_lap_dev_send_request = { MISSION = construction REQUIREMENTS = tyr_lap_dev_construction_requirements FRACTION = 0.05 RECURRING = yes EVENT = tyr_lap_dev.16 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_infrastructure }
+    tyr_lap_dev_can_request = { MISSION = infrastructure REQUIREMENTS = tyr_lap_dev_infrastructure_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_infrastructure }
+   tyr_lap_dev_send_request = { MISSION = infrastructure REQUIREMENTS = tyr_lap_dev_infrastructure_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.17 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_military }
+    tyr_lap_dev_can_request = { MISSION = military REQUIREMENTS = tyr_lap_dev_military_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_military }
+   tyr_lap_dev_send_request = { MISSION = military REQUIREMENTS = tyr_lap_dev_military_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.19 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_agriculture }
+    tyr_lap_dev_can_request = { MISSION = agriculture REQUIREMENTS = tyr_lap_dev_agriculture_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_agriculture }
+   tyr_lap_dev_send_request = { MISSION = agriculture REQUIREMENTS = tyr_lap_dev_agriculture_requirements FRACTION = 0.01 RECURRING = yes EVENT = tyr_lap_dev.20 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_british_resource }
+    tyr_lap_dev_can_request = { MISSION = british_resource REQUIREMENTS = tyr_lap_dev_british_resource_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_british_resource }
+   tyr_lap_dev_send_request = { MISSION = british_resource REQUIREMENTS = tyr_lap_dev_british_resource_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.21 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_british_maritime }
+    tyr_lap_dev_can_request = { MISSION = british_maritime REQUIREMENTS = tyr_lap_dev_british_maritime_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_british_maritime }
+   tyr_lap_dev_send_request = { MISSION = british_maritime REQUIREMENTS = tyr_lap_dev_british_maritime_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.22 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_french_industrial }
+    tyr_lap_dev_can_request = { MISSION = french_industrial REQUIREMENTS = tyr_lap_dev_french_industrial_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_french_industrial }
+   tyr_lap_dev_send_request = { MISSION = french_industrial REQUIREMENTS = tyr_lap_dev_french_industrial_requirements FRACTION = 0.05 RECURRING = yes EVENT = tyr_lap_dev.23 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_french_science }
+    tyr_lap_dev_can_request = { MISSION = french_science REQUIREMENTS = tyr_lap_dev_french_science_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_french_science }
+   tyr_lap_dev_send_request = { MISSION = french_science REQUIREMENTS = tyr_lap_dev_french_science_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.24 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_russian_agrarian }
+    tyr_lap_dev_can_request = { MISSION = russian_agrarian REQUIREMENTS = tyr_lap_dev_russian_agrarian_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_russian_agrarian }
+   tyr_lap_dev_send_request = { MISSION = russian_agrarian REQUIREMENTS = tyr_lap_dev_russian_agrarian_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.25 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_russian_settlement }
+    tyr_lap_dev_can_request = { MISSION = russian_settlement REQUIREMENTS = tyr_lap_dev_russian_settlement_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_russian_settlement }
+   tyr_lap_dev_send_request = { MISSION = russian_settlement REQUIREMENTS = tyr_lap_dev_russian_settlement_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.26 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_austrian_education }
+    tyr_lap_dev_can_request = { MISSION = austrian_education REQUIREMENTS = tyr_lap_dev_austrian_education_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_austrian_education }
+   tyr_lap_dev_send_request = { MISSION = austrian_education REQUIREMENTS = tyr_lap_dev_austrian_education_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.27 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_austrian_reform }
+    tyr_lap_dev_can_request = { MISSION = austrian_reform REQUIREMENTS = tyr_lap_dev_austrian_reform_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_austrian_reform }
+   tyr_lap_dev_send_request = { MISSION = austrian_reform REQUIREMENTS = tyr_lap_dev_austrian_reform_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.28 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_ottoman_plantations }
+    tyr_lap_dev_can_request = { MISSION = ottoman_plantations REQUIREMENTS = tyr_lap_dev_ottoman_plantations_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_ottoman_plantations }
+   tyr_lap_dev_send_request = { MISSION = ottoman_plantations REQUIREMENTS = tyr_lap_dev_ottoman_plantations_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.29 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_ottoman_exports }
+    tyr_lap_dev_can_request = { MISSION = ottoman_exports REQUIREMENTS = tyr_lap_dev_ottoman_exports_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_ottoman_exports }
+   tyr_lap_dev_send_request = { MISSION = ottoman_exports REQUIREMENTS = tyr_lap_dev_ottoman_exports_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.30 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_spanish_resettlement }
+    tyr_lap_dev_can_request = { MISSION = spanish_resettlement REQUIREMENTS = tyr_lap_dev_spanish_resettlement_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_spanish_resettlement }
+   tyr_lap_dev_send_request = { MISSION = spanish_resettlement REQUIREMENTS = tyr_lap_dev_spanish_resettlement_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.31 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_spanish_institutions }
+    tyr_lap_dev_can_request = { MISSION = spanish_institutions REQUIREMENTS = tyr_lap_dev_spanish_institutions_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_spanish_institutions }
+   tyr_lap_dev_send_request = { MISSION = spanish_institutions REQUIREMENTS = tyr_lap_dev_spanish_institutions_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.32 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_german_industrial }
+    tyr_lap_dev_can_request = { MISSION = german_industrial REQUIREMENTS = tyr_lap_dev_german_industrial_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_german_industrial }
+   tyr_lap_dev_send_request = { MISSION = german_industrial REQUIREMENTS = tyr_lap_dev_german_industrial_requirements FRACTION = 0.05 RECURRING = yes EVENT = tyr_lap_dev.33 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_german_military }
+    tyr_lap_dev_can_request = { MISSION = german_military REQUIREMENTS = tyr_lap_dev_german_military_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_german_military }
+   tyr_lap_dev_send_request = { MISSION = german_military REQUIREMENTS = tyr_lap_dev_german_military_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.34 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_italian_settlement }
+    tyr_lap_dev_can_request = { MISSION = italian_settlement REQUIREMENTS = tyr_lap_dev_italian_settlement_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_italian_settlement }
+   tyr_lap_dev_send_request = { MISSION = italian_settlement REQUIREMENTS = tyr_lap_dev_italian_settlement_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.35 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_italian_consumer }
+    tyr_lap_dev_can_request = { MISSION = italian_consumer REQUIREMENTS = tyr_lap_dev_italian_consumer_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_italian_consumer }
+   tyr_lap_dev_send_request = { MISSION = italian_consumer REQUIREMENTS = tyr_lap_dev_italian_consumer_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.36 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_japanese_military }
+    tyr_lap_dev_can_request = { MISSION = japanese_military REQUIREMENTS = tyr_lap_dev_japanese_military_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_japanese_military }
+   tyr_lap_dev_send_request = { MISSION = japanese_military REQUIREMENTS = tyr_lap_dev_japanese_military_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.37 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_japanese_naval }
+    tyr_lap_dev_can_request = { MISSION = japanese_naval REQUIREMENTS = tyr_lap_dev_japanese_naval_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_japanese_naval }
+   tyr_lap_dev_send_request = { MISSION = japanese_naval REQUIREMENTS = tyr_lap_dev_japanese_naval_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.38 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_american_commercial }
+    tyr_lap_dev_can_request = { MISSION = american_commercial REQUIREMENTS = tyr_lap_dev_american_commercial_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_american_commercial }
+   tyr_lap_dev_send_request = { MISSION = american_commercial REQUIREMENTS = tyr_lap_dev_american_commercial_requirements FRACTION = 0.05 RECURRING = yes EVENT = tyr_lap_dev.39 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_american_financial }
+    tyr_lap_dev_can_request = { MISSION = american_financial REQUIREMENTS = tyr_lap_dev_american_financial_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_american_financial }
+   tyr_lap_dev_send_request = { MISSION = american_financial REQUIREMENTS = tyr_lap_dev_american_financial_requirements FRACTION = 0.01 RECURRING = yes EVENT = tyr_lap_dev.40 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_chinese_infrastructure }
+    tyr_lap_dev_can_request = { MISSION = chinese_infrastructure REQUIREMENTS = tyr_lap_dev_chinese_infrastructure_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_chinese_infrastructure }
+   tyr_lap_dev_send_request = { MISSION = chinese_infrastructure REQUIREMENTS = tyr_lap_dev_chinese_infrastructure_requirements FRACTION = 0.05 RECURRING = yes EVENT = tyr_lap_dev.41 ACTION = tyr_lap_dev_start_mission }
+  }
+  0 = {
+   trigger = {
+    NOT = { has_variable = tyr_lap_ai_retry_chinese_industry }
+    tyr_lap_dev_can_request = { MISSION = chinese_industry REQUIREMENTS = tyr_lap_dev_chinese_industry_requirements }
+   }
+   modifier = { add = tyr_lap_ai_priority_chinese_industry }
+   tyr_lap_dev_send_request = { MISSION = chinese_industry REQUIREMENTS = tyr_lap_dev_chinese_industry_requirements FRACTION = 0.025 RECURRING = yes EVENT = tyr_lap_dev.42 ACTION = tyr_lap_dev_start_mission }
+  }
+  # Let the lottery do nothing when all eligible missions have low priority.
+  1 = { }
+ }
+}
+
+tyr_lap_ai_process_assistance = {
+ every_in_global_list = {
+  variable = tyr_lap_dev_monthly_recipients
+  set_variable = tyr_lap_ai_assistance_queued
+ }
+ every_in_global_list = {
+  variable = tyr_lap_membership_candidates
+  limit = {
+   is_ai = yes
+   is_player = no
+   tyr_lap_dev_recipient = yes
+   NOT = { has_variable = tyr_lap_ai_assistance_queued }
+  }
+  add_to_global_variable_list = { name = tyr_lap_dev_monthly_recipients target = this }
+  set_variable = tyr_lap_ai_assistance_queued
+ }
+ while = {
+  limit = {
+   any_in_global_list = {
+    variable = tyr_lap_dev_monthly_recipients
+    has_variable = tyr_lap_ai_assistance_queued
+   }
+  }
+  random_in_global_list = {
+   variable = tyr_lap_dev_monthly_recipients
+   limit = { has_variable = tyr_lap_ai_assistance_queued }
+   remove_variable = tyr_lap_ai_assistance_queued
+   if = {
+    limit = { has_variable = tyr_lap_dev_tracked }
+    tyr_lap_dev_expire = { LEGACY = no SCHEDULED = no }
+    tyr_lap_policy_process_requests = yes
+   }
+   if = {
+    limit = { is_ai = yes is_player = no tyr_lap_dev_recipient = yes }
+    tyr_lap_ai_request_assistance = yes
+   }
+  }
+ }
+}
+
+tyr_lap_dashboard_rank_region = {
+ if = {
+  limit = { has_global_variable = tyr_lap_dashboard_leader_$REGION$ }
+  remove_global_variable = tyr_lap_dashboard_leader_$REGION$
+ }
+ scope:journal_entry = {
+  clear_variable_list = tyr_lap_dashboard_$REGION$
+  set_variable = { name = tyr_lap_dashboard_rank_counter value = 0 }
+ }
+ ordered_in_global_list = {
+  variable = tyr_lap_participants
+  limit = { var:tyr_lap_$REGION$_gdp > 0 }
+  order_by = var:tyr_lap_$REGION$_gdp
+  min = 0
+  scope:journal_entry = {
+   add_to_variable_list = { name = tyr_lap_dashboard_$REGION$ target = prev }
+   change_variable = { name = tyr_lap_dashboard_rank_counter add = 1 }
+  }
+  tyr_lap_sort_contributions = { REGION = $REGION$ }
+  set_variable = { name = tyr_lap_$REGION$_rank value = scope:journal_entry.var:tyr_lap_dashboard_rank_counter }
+  if = {
+   limit = { var:tyr_lap_$REGION$_rank = 1 }
+   set_global_variable = { name = tyr_lap_dashboard_leader_$REGION$ value = this }
+  }
+ }
+}
+
+tyr_lap_clear_contributions = {
+ if = {
+  limit = { has_variable = tyr_lap_contribution_role }
+  remove_variable = tyr_lap_contribution_role
+  remove_variable = tyr_lap_contribution_overall_gdp
+  remove_variable = tyr_lap_contribution_central_america_gdp
+  remove_variable = tyr_lap_contribution_gran_colombia_gdp
+  remove_variable = tyr_lap_contribution_andes_gdp
+  remove_variable = tyr_lap_contribution_brazil_gdp
+  remove_variable = tyr_lap_contribution_la_plata_gdp
+ }
+ if = {
+  limit = { has_variable = tyr_lap_has_contributors }
+  remove_variable = tyr_lap_has_contributors
+  clear_variable_list = tyr_lap_contributors
+  clear_variable_list = tyr_lap_contributors_overall
+  clear_variable_list = tyr_lap_contributors_central_america
+  clear_variable_list = tyr_lap_contributors_gran_colombia
+  clear_variable_list = tyr_lap_contributors_andes
+  clear_variable_list = tyr_lap_contributors_brazil
+  clear_variable_list = tyr_lap_contributors_la_plata
+ }
+}
+
+tyr_lap_credit_contribution = {
+ save_temporary_scope_as = tyr_lap_contribution_patron
+ scope:tyr_lap_accounted_state.owner = {
+  if = {
+   limit = { NOT = { has_variable = tyr_lap_contribution_role } }
+   set_variable = { name = tyr_lap_contribution_role value = $RELATION$ }
+   if = {
+    limit = { var:tyr_lap_contribution_role = 2 is_in_same_power_bloc = scope:tyr_lap_contribution_patron }
+    set_variable = { name = tyr_lap_contribution_role value = 4 }
+   }
+   scope:tyr_lap_contribution_patron = {
+    set_variable = tyr_lap_has_contributors
+    add_to_variable_list = { name = tyr_lap_contributors target = prev }
+   }
+  }
+  if = {
+   limit = { NOT = { has_variable = tyr_lap_contribution_$REGION$_gdp } }
+   set_variable = { name = tyr_lap_contribution_$REGION$_gdp value = 0 }
+  }
+  if = {
+   limit = { NOT = { has_variable = tyr_lap_contribution_overall_gdp } }
+   set_variable = { name = tyr_lap_contribution_overall_gdp value = 0 }
+  }
+  change_variable = { name = tyr_lap_contribution_$REGION$_gdp add = scope:tyr_lap_accounted_state.gdp }
+  change_variable = { name = tyr_lap_contribution_overall_gdp add = scope:tyr_lap_accounted_state.gdp }
+ }
+}
+
+tyr_lap_sort_contributions = {
+ ordered_in_list = {
+  variable = tyr_lap_contributors
+  limit = { has_variable = tyr_lap_contribution_$REGION$_gdp var:tyr_lap_contribution_$REGION$_gdp > 0 }
+  order_by = var:tyr_lap_contribution_$REGION$_gdp
+  min = 0
+  prev = { add_to_variable_list = { name = tyr_lap_contributors_$REGION$ target = prev } }
+ }
+}
+
+tyr_lap_dev_release_expense = {
+ if = {
+  limit = { has_variable = tyr_lap_dev_cost_$MISSION$ }
+  var:tyr_lap_dev_sponsor_$MISSION$ ?= {
+   if = {
+    limit = { has_variable = tyr_lap_dev_total }
+    change_variable = { name = tyr_lap_dev_total subtract = prev.var:tyr_lap_dev_cost_$MISSION$ }
+    if = { limit = { var:tyr_lap_dev_total < 0 } set_variable = { name = tyr_lap_dev_total value = 0 } }
+    tyr_lap_dev_sync_expense = yes
+   }
+  }
+ }
+}
+
+tyr_lap_dev_open_termination = {
+ if = {
+  limit = { scope:tyr_lap_policy_target ?= { tyr_lap_dev_can_terminate = { MISSION = $MISSION$ PATRON = root } } }
+  save_scope_as = tyr_lap_dev_terminating_patron
+  scope:tyr_lap_policy_target = {
+   save_scope_as = tyr_lap_dev_terminated_recipient
+   save_scope_value_as = { name = tyr_lap_dev_termination_cost value = var:tyr_lap_dev_cost_$MISSION$ }
+   save_scope_value_as = {
+    name = tyr_lap_dev_termination_revision
+    value = {
+     value = 0
+     if = {
+      limit = { has_variable = tyr_lap_dev_term_revision_$MISSION$ }
+      value = var:tyr_lap_dev_term_revision_$MISSION$
+     }
+    }
+   }
+  }
+  save_scope_value_as = { name = tyr_lap_dev_termination_mission value = $ID$ }
+  trigger_event = { id = tyr_lap_dev.5 popup = yes }
+ }
+}
+
+tyr_lap_dev_terminate = {
+ if = {
+  limit = {
+   tyr_lap_dev_can_terminate = { MISSION = $MISSION$ PATRON = scope:tyr_lap_dev_terminating_patron }
+   OR = {
+    var:tyr_lap_dev_term_revision_$MISSION$ ?= scope:tyr_lap_dev_termination_revision
+    AND = { NOT = { has_variable = tyr_lap_dev_term_revision_$MISSION$ } scope:tyr_lap_dev_termination_revision = 0 }
+   }
+  }
+  tyr_lap_dev_release_expense = { MISSION = $MISSION$ }
+  tyr_lap_dev_clear_mission = { MISSION = $MISSION$ }
+  if = { limit = { has_variable = tyr_lap_policy_term_$MISSION$ } remove_variable = tyr_lap_policy_term_$MISSION$ }
+  if = { limit = { has_variable = tyr_lap_policy_completed_$MISSION$ } remove_variable = tyr_lap_policy_completed_$MISSION$ }
+  set_variable = { name = tyr_lap_dev_termination_cooldown_$MISSION$ months = 6 }
+  if = { limit = { is_player = yes } trigger_event = { id = tyr_lap_dev.6 popup = yes } }
+ }
+}
+
+tyr_lap_apply_foreign_hegemony = {
+ if = {
+  limit = { NOT = { var:tyr_lap_foreign_reward_family ?= flag:$FAMILY$ } }
+  tyr_lap_clear_foreign_hegemony = yes
+  set_variable = { name = tyr_lap_foreign_reward_family value = flag:$FAMILY$ }
+ }
+ if = { limit = { NOT = { has_modifier = tyr_lap_hegemony_$FAMILY$ } } add_modifier = { name = tyr_lap_hegemony_$FAMILY$ } }
+}
+
+tyr_lap_clear_foreign_hegemony = {
+ if = { limit = { has_variable = tyr_lap_foreign_achievement } remove_variable = tyr_lap_foreign_achievement }
+ if = { limit = { has_variable = tyr_lap_foreign_reward_family } remove_variable = tyr_lap_foreign_reward_family }
+ if = { limit = { has_modifier = tyr_lap_hegemony_britain } remove_modifier = tyr_lap_hegemony_britain }
+ if = { limit = { has_modifier = tyr_lap_hegemony_france } remove_modifier = tyr_lap_hegemony_france }
+ if = { limit = { has_modifier = tyr_lap_hegemony_russia } remove_modifier = tyr_lap_hegemony_russia }
+ if = { limit = { has_modifier = tyr_lap_hegemony_austria } remove_modifier = tyr_lap_hegemony_austria }
+ if = { limit = { has_modifier = tyr_lap_hegemony_ottomans } remove_modifier = tyr_lap_hegemony_ottomans }
+ if = { limit = { has_modifier = tyr_lap_hegemony_spain } remove_modifier = tyr_lap_hegemony_spain }
+ if = { limit = { has_modifier = tyr_lap_hegemony_germany } remove_modifier = tyr_lap_hegemony_germany }
+ if = { limit = { has_modifier = tyr_lap_hegemony_italy } remove_modifier = tyr_lap_hegemony_italy }
+ if = { limit = { has_modifier = tyr_lap_hegemony_japan } remove_modifier = tyr_lap_hegemony_japan }
+ if = { limit = { has_modifier = tyr_lap_hegemony_usa } remove_modifier = tyr_lap_hegemony_usa }
+ if = { limit = { has_modifier = tyr_lap_hegemony_china } remove_modifier = tyr_lap_hegemony_china }
+ if = { limit = { has_modifier = tyr_lap_hegemony_foreign } remove_modifier = tyr_lap_hegemony_foreign }
+}
+
+tyr_lap_offer_intro = {
+ if = {
+  limit = {
+   NOT = { has_variable = tyr_lap_intro_offered }
+   OR = { game_date <= 1836.1.1 NOT = { has_variable = tyr_lap_admitted_foreign } }
+   tyr_lap_intro_eligible = yes
+  }
+  set_variable = tyr_lap_intro_offered
+  trigger_event = { id = tyr_lap_intro.1 popup = yes }
+ }
+}
+
+tyr_lap_policy_retry_bloc = {
+ save_temporary_scope_as = tyr_lap_policy_retry_patron
+ power_bloc ?= {
+  every_power_bloc_member = {
+   limit = {
+    has_variable = tyr_lap_dev_tracked
+    tyr_lap_policy_member = { PATRON = scope:tyr_lap_policy_retry_patron }
+   }
+   tyr_lap_policy_process_requests = yes
+  }
+ }
+}
+
+tyr_lap_policy_commit_override = {
+ if = {
+  limit = { tyr_lap_dev_can_override = { MISSION = $MISSION$ REQUIREMENTS = $REQUIREMENTS$ FRACTION = $FRACTION$ } }
+  tyr_lap_policy_commit = { MISSION = $MISSION$ REQUIREMENTS = $REQUIREMENTS$ FRACTION = $FRACTION$ RECURRING = no ACTION = tyr_lap_dev_start_mission }
+ }
+}
+
+tyr_lap_policy_open_override = {
+ save_temporary_scope_as = tyr_lap_policy_patron
+ if = {
+  limit = { scope:tyr_lap_policy_target ?= { tyr_lap_dev_can_override = { MISSION = $MISSION$ REQUIREMENTS = $REQUIREMENTS$ FRACTION = $FRACTION$ } } }
+  scope:tyr_lap_policy_target = { save_scope_as = tyr_lap_dev_requester }
+  save_scope_value_as = { name = tyr_lap_dev_request_revision value = scope:tyr_lap_dev_request_revision }
+  trigger_event = { id = $EVENT$ popup = yes }
+ }
+}
+
+tyr_lap_policy_cycle_approval = {
+ if = {
+  limit = { NOT = { has_variable = $VAR$ } }
+  if = { limit = { always = $INHERIT$ } set_variable = { name = $VAR$ value = 0 } }
+  else = { set_variable = { name = $VAR$ value = 3 } }
+ }
+ else_if = { limit = { var:$VAR$ ?= 0 } set_variable = { name = $VAR$ value = 3 } }
+ else_if = { limit = { var:$VAR$ ?= 3 } set_variable = { name = $VAR$ value = 1 } }
+ else_if = { limit = { var:$VAR$ ?= 1 } set_variable = { name = $VAR$ value = 2 } }
+ else_if = { limit = { always = $INHERIT$ } remove_variable = $VAR$ }
+ else = { set_variable = { name = $VAR$ value = 0 } }
+}
+
+tyr_lap_record_historical_portion = {
+ set_variable = { name = tyr_lap_historical_controller value = $CONTROLLER$ }
+ set_variable = { name = tyr_lap_historical_size value = num_provinces }
+ if = {
+  limit = { num_provinces = state_region.num_provinces }
+  state_region = {
+   set_variable = { name = tyr_lap_historical_controller value = prev.var:tyr_lap_historical_controller }
+  }
+ }
+}
+
+tyr_lap_seed_spanish_islands = {
+ s:STATE_WESTERN_CUBA = { set_variable = { name = tyr_lap_historical_controller value = $CONTROLLER$ } }
+ s:STATE_EASTERN_CUBA = { set_variable = { name = tyr_lap_historical_controller value = $CONTROLLER$ } }
+ s:STATE_CENTRAL_CUBA = { set_variable = { name = tyr_lap_historical_controller value = $CONTROLLER$ } }
+ s:STATE_PUERTO_RICO = { set_variable = { name = tyr_lap_historical_controller value = $CONTROLLER$ } }
+}
+
+tyr_lap_reconcile_occupation_once = {
+ every_state = {
+  limit = { OR = { tyr_lap_sovereignty_state = yes has_modifier = tyr_lap_occupation } }
+  tyr_lap_sync_occupation = yes
+ }
+}
+
+tyr_lap_record_authorized_portion = {
+ set_variable = { name = tyr_lap_authorized_holder value = $HOLDER$ }
+ set_variable = { name = tyr_lap_authorized_size value = num_provinces }
+ if = {
+  limit = { num_provinces = state_region.num_provinces }
+  state_region = {
+   set_variable = { name = tyr_lap_authorized_holder value = prev.var:tyr_lap_authorized_holder }
+  }
+ }
+ if = { limit = { owner = $HOLDER$ } tyr_lap_sync_occupation = yes }
+}
+
+tyr_lap_record_mexican_goal_acquisition = {
+ if = {
+  limit = { tyr_lap_mexico_cession_goal = yes }
+  scope:target_state ?= { tyr_lap_record_authorized_portion = { HOLDER = root } }
+ }
+}
+
+tyr_lap_apply_1836_balance_effect = {
+	add_modifier = { name = tyr_lap_post_independence_modernization years = 20 is_decaying = yes }
+	add_modifier = { name = tyr_lap_demographic_development years = 20 is_decaying = yes }
+	add_modifier = { name = tyr_lap_labor_efficiency years = 20 is_decaying = yes }
+}
+
+tyr_lap_starting_technology_preset = {
+	if = { limit = { NOT = { has_technology_researched = enclosure } } add_technology_researched = enclosure }
+	if = { limit = { NOT = { has_technology_researched = manufacturies } } add_technology_researched = manufacturies }
+	if = { limit = { NOT = { has_technology_researched = shaft_mining } } add_technology_researched = shaft_mining }
+	if = { limit = { NOT = { has_technology_researched = distillation } } add_technology_researched = distillation }
+	if = { limit = { NOT = { has_technology_researched = steelworking } } add_technology_researched = steelworking }
+	if = { limit = { NOT = { has_technology_researched = prospecting } } add_technology_researched = prospecting }
+	if = { limit = { NOT = { has_technology_researched = cotton_gin } } add_technology_researched = cotton_gin }
+	if = { limit = { NOT = { has_technology_researched = military_drill } } add_technology_researched = military_drill }
+	if = { limit = { NOT = { has_technology_researched = standing_army } } add_technology_researched = standing_army }
+	if = { limit = { NOT = { has_technology_researched = navigation } } add_technology_researched = navigation }
+	if = { limit = { NOT = { has_technology_researched = gunsmithing } } add_technology_researched = gunsmithing }
+	if = { limit = { NOT = { has_technology_researched = admiralty } } add_technology_researched = admiralty }
+	if = { limit = { NOT = { has_technology_researched = artillery } } add_technology_researched = artillery }
+	if = { limit = { NOT = { has_technology_researched = drydocks } } add_technology_researched = drydocks }
+	if = { limit = { NOT = { has_technology_researched = mandatory_service } } add_technology_researched = mandatory_service }
+	if = { limit = { NOT = { has_technology_researched = army_reserves } } add_technology_researched = army_reserves }
+	if = { limit = { NOT = { has_technology_researched = line_infantry } } add_technology_researched = line_infantry }
+	if = { limit = { NOT = { has_technology_researched = urbanization } } add_technology_researched = urbanization }
+	if = { limit = { NOT = { has_technology_researched = rationalism } } add_technology_researched = rationalism }
+	if = { limit = { NOT = { has_technology_researched = tech_bureaucracy } } add_technology_researched = tech_bureaucracy }
+	if = { limit = { NOT = { has_technology_researched = democracy } } add_technology_researched = democracy }
+	if = { limit = { NOT = { has_technology_researched = romanticism } } add_technology_researched = romanticism }
+	if = { limit = { NOT = { has_technology_researched = academia } } add_technology_researched = academia }
+	if = { limit = { NOT = { has_technology_researched = international_trade } } add_technology_researched = international_trade }
+	if = { limit = { NOT = { has_technology_researched = international_relations } } add_technology_researched = international_relations }
+	if = { limit = { NOT = { has_technology_researched = centralization } } add_technology_researched = centralization }
+	if = { limit = { NOT = { has_technology_researched = currency_standards } } add_technology_researched = currency_standards }
+	if = { limit = { NOT = { has_technology_researched = colonization } } add_technology_researched = colonization }
+	if = { limit = { NOT = { has_technology_researched = urban_planning } } add_technology_researched = urban_planning }
+	if = { limit = { NOT = { has_technology_researched = law_enforcement } } add_technology_researched = law_enforcement }
+	if = { limit = { NOT = { has_technology_researched = medical_degrees } } add_technology_researched = medical_degrees }
+	if = { limit = { NOT = { has_technology_researched = lathe } } add_technology_researched = lathe }
+	if = { limit = { NOT = { has_technology_researched = banking } } add_technology_researched = banking }
+	if = { limit = { NOT = { has_technology_researched = stock_exchange } } add_technology_researched = stock_exchange }
+	if = { limit = { NOT = { has_technology_researched = empiricism } } add_technology_researched = empiricism }
+	if = { limit = { NOT = { has_technology_researched = mass_communication } } add_technology_researched = mass_communication }
+	if = { limit = { NOT = { has_technology_researched = paddle_steamer } } add_technology_researched = paddle_steamer }
+	if = { limit = { NOT = { has_technology_researched = napoleonic_warfare } } add_technology_researched = napoleonic_warfare }
+	if = { limit = { NOT = { has_technology_researched = atmospheric_engine } } add_technology_researched = atmospheric_engine }
+	if = { limit = { NOT = { has_technology_researched = mechanical_tools } } add_technology_researched = mechanical_tools }
+	if = { limit = { NOT = { has_technology_researched = intensive_agriculture } } add_technology_researched = intensive_agriculture }
+}
+
+tyr_reconcile_regime_change_effect = {
+	save_temporary_scope_as = tyr_forced_law_source
+	$TARGET$ ?= {
+		# Native copying may finish after on_enforced. Recheck once on the next day.
+		if = {
+			limit = { scope:tyr_forced_law_source ?= { OR = { is_india_tag_trigger = yes is_china_tag_trigger = yes } } }
+			tyr_schedule_foreign_law_cleanup = yes
+		}
+		tyr_reconcile_exclusive_regime_laws = yes
+		tyr_reconcile_regime_variant_effect = { GROUP = governance_principles BASE = monarchy }
+		tyr_reconcile_regime_variant_effect = { GROUP = distribution_of_power BASE = autocracy }
+		tyr_reconcile_regime_variant_effect = { GROUP = distribution_of_power BASE = oligarchy }
+		tyr_reconcile_regime_variant_effect = { GROUP = distribution_of_power BASE = technocracy }
+		tyr_reconcile_regime_variant_effect = { GROUP = distribution_of_power BASE = wealth_voting }
+		tyr_reconcile_regime_variant_effect = { GROUP = citizenship BASE = subjecthood }
+		tyr_reconcile_regime_variant_effect = { GROUP = citizenship BASE = national_supremacy }
+		tyr_reconcile_regime_variant_effect = { GROUP = citizenship BASE = cultural_exclusion }
+		tyr_reconcile_regime_variant_effect = { GROUP = citizenship BASE = multicultural }
+		tyr_reconcile_regime_variant_effect = { GROUP = bureaucracy BASE = hereditary_bureaucrats }
+		tyr_reconcile_regime_variant_effect = { GROUP = bureaucracy BASE = appointed_bureaucrats }
+		tyr_reconcile_regime_variant_effect = { GROUP = bureaucracy BASE = elected_bureaucrats }
+		tyr_reconcile_regime_variant_effect = { GROUP = bureaucracy BASE = communal_administration }
+		tyr_reconcile_regime_variant_effect = { GROUP = bureaucracy BASE = military_bureaucrats }
+		tyr_reconcile_regime_variant_effect = { GROUP = internal_security BASE = secret_police }
+		tyr_settle_regime_church_law_effect = yes
+	}
+}
+
+tyr_reconcile_regime_variant_effect = {
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_$BASE$
+			NOT = { has_law = law_type:law_$BASE$ }
+			has_law = scope:tyr_forced_law_source.active_law:lawgroup_$GROUP$.type
+			NOT = {
+				any_law = {
+					type = scope:tyr_forced_law_source.active_law:lawgroup_$GROUP$.type
+					law_is_available = yes
+				}
+			}
+		}
+		# Where Tyrone replaces the base policy, prefer the recipient's equivalent.
+		if = {
+			limit = { has_law_or_variant = law_type:law_subjecthood }
+			if = { limit = { is_india_tag_trigger = yes } activate_law = law_type:law_india_subjecthood }
+			else = { activate_law = law_type:law_subjecthood }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_national_supremacy }
+			if = { limit = { is_india_tag_trigger = yes } activate_law = law_type:law_india_national_supremacy }
+			else = { activate_law = law_type:law_national_supremacy }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_cultural_exclusion }
+			if = { limit = { is_india_tag_trigger = yes } activate_law = law_type:law_india_cultural_exclusion }
+			else_if = { limit = { tyr_monroe_usa = yes } activate_law = law_type:law_tyr_us_european_pluralism }
+			else = { activate_law = law_type:law_cultural_exclusion }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_multicultural }
+			if = { limit = { is_india_tag_trigger = yes } activate_law = law_type:law_india_multicultural }
+			else_if = { limit = { tyr_monroe_usa = yes } activate_law = law_type:law_tyr_us_cosmopolitanism }
+			else = { activate_law = law_type:law_multicultural }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_hereditary_bureaucrats }
+			if = { limit = { is_india_tag_trigger = yes } activate_law = law_type:law_chartered_hereditary_bureaucrats }
+			else_if = { limit = { tyrone_law_is_available = { LAW = law_chi_yinpriv } } activate_law = law_type:law_chi_yinpriv }
+			else_if = { limit = { tyrone_law_is_available = { LAW = law_chi_republic_corruption } } activate_law = law_type:law_chi_republic_corruption }
+			else_if = { limit = { tyrone_law_is_available = { LAW = law_crownland_diets } } activate_law = law_type:law_crownland_diets }
+			else = { activate_law = law_type:law_hereditary_bureaucrats }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_appointed_bureaucrats }
+			if = { limit = { is_india_tag_trigger = yes } activate_law = law_type:law_chartered_appointed_bureaucrats }
+			else_if = { limit = { is_china_tag_trigger = yes } activate_law = law_type:law_chi_purchaseof_office }
+			else = { activate_law = law_type:law_appointed_bureaucrats }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_elected_bureaucrats }
+			if = { limit = { is_india_tag_trigger = yes } activate_law = law_type:law_chartered_elected_bureaucrats }
+			else = { activate_law = law_type:law_elected_bureaucrats }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_communal_administration }
+			if = { limit = { is_india_tag_trigger = yes has_law_or_variant = law_type:law_council_republic } activate_law = law_type:law_india_communal_administration }
+			else_if = { limit = { is_china_tag_trigger = yes } activate_law = law_type:law_chi_cadres }
+			else = { activate_law = law_type:law_communal_administration }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_secret_police }
+			if = { limit = { tyrone_law_is_available = { LAW = law_okhrana } } activate_law = law_type:law_okhrana }
+			else = { activate_law = law_type:law_secret_police }
+		}
+		else = { activate_law = law_type:law_$BASE$ }
+	}
+}
+
+tyr_settle_regime_church_law_effect = {
+	if = {
+		limit = {
+			scope:tyr_forced_law_source = { NOT = { has_law_or_variant = law_type:law_state_atheism } }
+			50 <= {
+				add = scope:tyr_forced_law_source.active_law:lawgroup_church_and_state.type.progressiveness
+				subtract = active_law:lawgroup_church_and_state.type.progressiveness
+				abs = yes
+			}
+		}
+		religion = { save_temporary_scope_as = tyr_regime_recipient_religion }
+		tyr_apply_forced_church_law_effect = yes
+		if = {
+			limit = { religion != scope:tyr_regime_recipient_religion }
+			set_state_religion = scope:tyr_regime_recipient_religion
+			state_religion_switch_effect = yes
+			recalculate_pop_ig_support = yes
+		}
+	}
+}
+
+tyr_apply_forced_church_law_effect = {
+	if = {
+		limit = {
+			any_law = {
+				type = scope:tyr_forced_law_source.active_law:lawgroup_church_and_state.type
+				law_is_available = yes
+			}
+		}
+		activate_law = scope:tyr_forced_law_source.active_law:lawgroup_church_and_state.type
+	}
+	else_if = {
+		limit = { scope:tyr_forced_law_source = { has_law_or_variant = law_type:law_state_religion } }
+		tyr_apply_state_religion_law_effect = yes
+	}
+	else_if = {
+		limit = {
+			scope:tyr_forced_law_source = { has_law_or_variant = law_type:law_freedom_of_conscience }
+			tyrone_law_is_available = { LAW = law_freedom_of_conscience }
+		}
+		activate_law = law_type:law_freedom_of_conscience
+	}
+	else_if = {
+		limit = { scope:tyr_forced_law_source = { has_law_or_variant = law_type:law_total_separation } }
+		if = {
+			limit = { tyrone_law_is_available = { LAW = law_total_separation } }
+			activate_law = law_type:law_total_separation
+		}
+		else_if = {
+			limit = { tyrone_law_is_available = { LAW = law_india_colonial_religious_neutrality } }
+			activate_law = law_type:law_india_colonial_religious_neutrality
+		}
+	}
+}
+
+tyr_apply_state_religion_law_effect = {
+	active_law:lawgroup_church_and_state = { save_temporary_scope_as = tyr_recipient_church_law }
+	if = {
+		limit = {
+			NAND = {
+				has_law_or_variant = law_type:law_state_religion
+				any_law = {
+					type = scope:tyr_recipient_church_law.type
+					law_is_available = yes
+				}
+			}
+		}
+		tyr_select_recipient_state_religion_law_effect = yes
+	}
+}
+
+tyr_select_recipient_state_religion_law_effect = {
+	if = {
+		limit = { tyrone_law_is_available = { LAW = law_tyr_heavenly_religion } }
+		activate_law = law_type:law_tyr_heavenly_religion
+	}
+	else_if = {
+		limit = { is_china_tag_trigger = yes }
+		activate_law = law_type:law_chi_confucius
+	}
+	else_if = {
+		limit = { tyrone_law_is_available = { LAW = law_millet_system } }
+		activate_law = law_type:law_millet_system
+	}
+	else_if = {
+		limit = { tyrone_law_is_available = { LAW = law_people_of_the_book } }
+		activate_law = law_type:law_people_of_the_book
+	}
+	else_if = {
+		limit = { tyrone_law_is_available = { LAW = law_caesaropapism } }
+		activate_law = law_type:law_caesaropapism
+	}
+	else_if = {
+		limit = { tyrone_law_is_available = { LAW = law_india_muslim_favored } }
+		activate_law = law_type:law_india_muslim_favored
+	}
+	else_if = {
+		limit = { NOT = { is_india_tag_trigger = yes } }
+		# The standard law hides itself while some variants are active.
+		activate_law = law_type:law_state_religion
+	}
+}
+
+tyr_finish_forced_religion_effect = {
+	if = {
+		limit = { religion != scope:tyr_forced_law_source.religion }
+		set_state_religion = scope:tyr_forced_law_source.religion
+	}
+	state_religion_switch_effect = yes
+	recalculate_pop_ig_support = yes
+}
+
+tyr_reconcile_exclusive_regime_laws = {
+	if = {
+		limit = { is_india_tag_trigger = no }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_internal_colonization BASE = law_frontier_colonization }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_land_administration BASE = law_agrarianism }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_no_health_system BASE = law_no_health_system }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_charitable_health_system BASE = law_charitable_health_system }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_caste_charitable_health_system BASE = law_charitable_health_system }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_caste_private_health_insurance BASE = law_private_health_insurance }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_private_health_insurance BASE = law_private_health_insurance }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_caste_public_health_insurance BASE = law_public_health_insurance }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_public_health_insurance BASE = law_public_health_insurance }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_industrialization BASE = law_interventionism }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_industry_banned BASE = law_industry_banned }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_hereditary_bureaucrats BASE = law_hereditary_bureaucrats }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_appointed_bureaucrats BASE = law_appointed_bureaucrats }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_crown_administration BASE = law_appointed_bureaucrats }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_imperial_provincial_administration BASE = law_appointed_bureaucrats }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_company_directorate BASE = law_appointed_bureaucrats }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_national_secretariat BASE = law_appointed_bureaucrats }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_elected_bureaucrats BASE = law_elected_bureaucrats }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_federal_administration BASE = law_elected_bureaucrats }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_company_governors BASE = law_elected_bureaucrats }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_federal_secretariats BASE = law_elected_bureaucrats }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_communal_administration BASE = law_communal_administration }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_no_schools BASE = law_no_schools }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_religious_schools BASE = law_religious_schools }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_orientalist_schools BASE = law_religious_schools }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_private_schools BASE = law_private_schools }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_imperial_public_schools BASE = law_public_schools }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_public_schools BASE = law_public_schools }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_no_social_security BASE = law_no_social_security }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_poor_laws BASE = law_poor_laws }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_caste_relief_rolls BASE = law_poor_laws }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_wage_subsidies BASE = law_wage_subsidies }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_caste_labour_boards BASE = law_wage_subsidies }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chartered_old_age_pension BASE = law_old_age_pension }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_princely_garrison BASE = law_peasant_levies }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_company_corps BASE = law_peasant_levies }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_early_standing_army BASE = law_professional_army }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_company_army BASE = law_professional_army }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_great_indian_army BASE = law_mass_conscription }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_command_economy BASE = law_command_economy }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_laissez_faire BASE = law_laissez_faire }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_cooperative_ownership BASE = law_cooperative_ownership }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_chartered_excise BASE = law_consumption_based_taxation }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_company_assessment BASE = law_per_capita_based_taxation }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_subjecthood BASE = law_subjecthood }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_national_supremacy BASE = law_national_supremacy }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_cultural_exclusion BASE = law_cultural_exclusion }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_multicultural BASE = law_multicultural }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_imperial_citizenship BASE = law_multicultural }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_company_citizenship BASE = law_multicultural }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_crown_constabulary BASE = law_militarized_police }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_imperial_factory_inspectorate BASE = law_regulatory_bodies }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_imperial_labour_protections BASE = law_worker_protections }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_company_technocracy BASE = law_technocracy }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_shareholder_voting BASE = law_wealth_voting }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_company_free_trade BASE = law_free_trade }
+	}
+	if = {
+		limit = { is_china_tag_trigger = no }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chi_yinpriv BASE = law_hereditary_bureaucrats }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chi_republic_corruption BASE = law_hereditary_bureaucrats }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chi_purchaseof_office BASE = law_appointed_bureaucrats }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chi_cadres BASE = law_communal_administration }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chi_state_directorate BASE = law_military_bureaucrats }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chi_industry_banned BASE = law_industry_banned }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chi_mixed_economic_policy BASE = law_agrarianism }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chi_offical_supervision BASE = law_interventionism }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chi_national_resources_commission BASE = law_command_economy }
+		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_chi_cooperative_ownership BASE = law_cooperative_ownership }
+	}
+	# Defensive cleanup for a Company law introduced by another forced path.
+	if = {
+		limit = { is_india_tag_trigger = no has_law = law_type:law_company_exploitation }
+		# Extraction Economy is subject-only and destructive as well; never impose it on an independent country.
+		if = { limit = { is_china_tag_trigger = yes } activate_law = law_type:law_chi_mixed_economic_policy }
+		else = { activate_law = law_type:law_traditionalism }
+	}
+}
+
+tyr_reconcile_exact_exclusive_regime_law = {
+	if = {
+		limit = {
+			has_law = law_type:$FOREIGN$
+		}
+		if = {
+			limit = { has_law_or_variant = law_type:law_hereditary_bureaucrats is_china_tag_trigger = yes }
+			if = { limit = { tyrone_law_is_available = { LAW = law_chi_yinpriv } } activate_law = law_type:law_chi_yinpriv }
+			else = { activate_law = law_type:law_chi_republic_corruption }
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_hereditary_bureaucrats OR = { c:AUS ?= this AND = { exists = c:AUS is_subject_of = c:AUS } } }
+			activate_law = law_type:law_crownland_diets
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_appointed_bureaucrats is_china_tag_trigger = yes }
+			activate_law = law_type:law_chi_purchaseof_office
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_communal_administration is_china_tag_trigger = yes }
+			activate_law = law_type:law_chi_cadres
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_military_bureaucrats is_china_tag_trigger = yes }
+			activate_law = law_type:law_chi_state_directorate
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_cultural_exclusion tyr_monroe_usa = yes }
+			activate_law = law_type:law_tyr_us_european_pluralism
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_multicultural tyr_monroe_usa = yes }
+			activate_law = law_type:law_tyr_us_cosmopolitanism
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_agrarianism is_china_tag_trigger = yes }
+			activate_law = law_type:law_chi_mixed_economic_policy
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_interventionism is_china_tag_trigger = yes }
+			activate_law = law_type:law_chi_offical_supervision
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_industry_banned is_china_tag_trigger = yes }
+			activate_law = law_type:law_chi_industry_banned
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_command_economy is_china_tag_trigger = yes }
+			activate_law = law_type:law_chi_national_resources_commission
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_cooperative_ownership is_china_tag_trigger = yes }
+			activate_law = law_type:law_chi_cooperative_ownership
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_hereditary_bureaucrats is_india_tag_trigger = yes }
+			activate_law = law_type:law_chartered_hereditary_bureaucrats
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_appointed_bureaucrats is_india_tag_trigger = yes }
+			activate_law = law_type:law_chartered_appointed_bureaucrats
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_communal_administration is_india_tag_trigger = yes }
+			activate_law = law_type:law_india_communal_administration
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_agrarianism is_india_tag_trigger = yes }
+			activate_law = law_type:law_chartered_land_administration
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_interventionism is_india_tag_trigger = yes }
+			activate_law = law_type:law_chartered_industrialization
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_industry_banned is_india_tag_trigger = yes }
+			activate_law = law_type:law_india_industry_banned
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_command_economy is_india_tag_trigger = yes }
+			activate_law = law_type:law_india_command_economy
+		}
+		else_if = {
+			limit = { has_law_or_variant = law_type:law_cooperative_ownership is_india_tag_trigger = yes }
+			activate_law = law_type:law_india_cooperative_ownership
+		}
+		else_if = {
+			limit = {
+				OR = {
+					NOR = { is_china_tag_trigger = yes is_india_tag_trigger = yes }
+					tyrone_law_is_available = { LAW = $BASE$ }
+				}
+			}
+			activate_law = law_type:$BASE$
+		}
+	}
+}
+
+tyr_schedule_foreign_law_cleanup = {
+	if = {
+		limit = { NOT = { has_variable = tyr_foreign_law_cleanup_pending } }
+		set_variable = tyr_foreign_law_cleanup_pending
+		trigger_event = { id = tyr_foreign_law_cleanup.1 days = 1 popup = no }
+	}
 }

@@ -336,22 +336,20 @@ chi_adm_refresh_status = {
 }
 
 # Country scope. The caller checks eligibility before adding an opening entry.
-chi_adm_add_starting_entry = {
-	if = {
-		limit = { NOT = { has_journal_entry = $ENTRY$ } }
-		add_journal_entry = { type = $ENTRY$ }
-	}
-}
+
 
 # Called after the lobby, when the game knows which countries are player-controlled.
 chi_adm_start_guide_entries = {
 	if = {
 		limit = { chi_adm_player_guide_available = yes }
-		chi_adm_add_starting_entry = { ENTRY = chi_adm_player_guide }
-		chi_adm_add_starting_entry = { ENTRY = chi_adm_player_guide_governance }
-		chi_adm_add_starting_entry = { ENTRY = chi_adm_player_guide_development }
-		chi_adm_add_starting_entry = { ENTRY = chi_adm_player_guide_security }
-		chi_adm_add_starting_entry = { ENTRY = chi_adm_player_guide_taiping }
+		chi_adm_ensure_automatic_entry = { ENTRY = chi_adm_player_guide }
+		if = {
+			limit = { chi_adm_player_guide_heavenly = no }
+			chi_adm_ensure_automatic_entry = { ENTRY = chi_adm_player_guide_governance }
+			chi_adm_ensure_automatic_entry = { ENTRY = chi_adm_player_guide_development }
+			chi_adm_ensure_automatic_entry = { ENTRY = chi_adm_player_guide_security }
+		}
+		chi_adm_ensure_automatic_entry = { ENTRY = chi_adm_player_guide_taiping }
 	}
 }
 
@@ -545,7 +543,11 @@ chi_adm_ai_review_integration = {
 	else_if = {
 		limit = {
 			chi_adm_negotiated_integration_active = yes
-			var:chi_adm_negotiated_integration_suspend_age >= 6
+			trigger_if = {
+				limit = { has_variable = chi_adm_negotiated_integration_suspend_age }
+				var:chi_adm_negotiated_integration_suspend_age >= 6
+			}
+			trigger_else = { always = no }
 			has_variable = chi_adm_negotiated_integration_suspend_request
 			var:chi_adm_imperial_court ?= { tyr_qing_ai_reform_financial_stress = yes }
 		}
@@ -727,7 +729,7 @@ chi_adm_initialize_imperial_court = {
   chi_adm_ensure_automatic_entry = { ENTRY = chi_adm_court_register_court }
   chi_adm_ensure_automatic_entry = { ENTRY = chi_adm_memorials_edicts }
   chi_adm_ensure_automatic_entry = { ENTRY = chi_adm_memorials_audits }
-  chi_adm_add_starting_entry = { ENTRY = je_qing_imperial_administrations }
+  chi_adm_ensure_automatic_entry = { ENTRY = je_qing_imperial_administrations }
   chi_adm_provincial_development_ensure_entries = yes
   chi_adm_negotiated_integration_recount = yes
  }
@@ -28898,60 +28900,6 @@ var:chi_adm_imperial_court = {
  remove_modifier = chi_adm_memorials_court_staff
  add_modifier = { name = chi_adm_memorials_court_staff multiplier = var:chi_adm_memorials_court_staff_count months = 6 }
 }
-
-chi_adm_memorials_court_staff_monthly = {
- change_variable = { name = chi_adm_memorials_court_staff_count subtract = var:chi_adm_memorials_court_staff_month_1 }
- set_variable = { name = chi_adm_memorials_court_staff_month_1 value = var:chi_adm_memorials_court_staff_month_2 }
- set_variable = { name = chi_adm_memorials_court_staff_month_2 value = var:chi_adm_memorials_court_staff_month_3 }
- set_variable = { name = chi_adm_memorials_court_staff_month_3 value = var:chi_adm_memorials_court_staff_month_4 }
- set_variable = { name = chi_adm_memorials_court_staff_month_4 value = var:chi_adm_memorials_court_staff_month_5 }
- set_variable = { name = chi_adm_memorials_court_staff_month_5 value = var:chi_adm_memorials_court_staff_month_6 }
- set_variable = { name = chi_adm_memorials_court_staff_month_6 value = 0 }
- if = {
-  limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_court_staff_count } var:chi_adm_memorials_court_staff_count > 0 } trigger_else = { always = no } }
-  remove_modifier = chi_adm_memorials_court_staff
-  if = {
-   limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_court_staff_month_5 } var:chi_adm_memorials_court_staff_month_5 > 0 } trigger_else = { always = no } }
-   add_modifier = { name = chi_adm_memorials_court_staff multiplier = var:chi_adm_memorials_court_staff_count months = 5 }
-  }
-  else_if = {
-   limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_court_staff_month_4 } var:chi_adm_memorials_court_staff_month_4 > 0 } trigger_else = { always = no } }
-   add_modifier = { name = chi_adm_memorials_court_staff multiplier = var:chi_adm_memorials_court_staff_count months = 4 }
-  }
-  else_if = {
-   limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_court_staff_month_3 } var:chi_adm_memorials_court_staff_month_3 > 0 } trigger_else = { always = no } }
-   add_modifier = { name = chi_adm_memorials_court_staff multiplier = var:chi_adm_memorials_court_staff_count months = 3 }
-  }
-  else_if = {
-   limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_court_staff_month_2 } var:chi_adm_memorials_court_staff_month_2 > 0 } trigger_else = { always = no } }
-   add_modifier = { name = chi_adm_memorials_court_staff multiplier = var:chi_adm_memorials_court_staff_count months = 2 }
-  }
-  else_if = {
-   limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_court_staff_month_1 } var:chi_adm_memorials_court_staff_month_1 > 0 } trigger_else = { always = no } }
-   add_modifier = { name = chi_adm_memorials_court_staff multiplier = var:chi_adm_memorials_court_staff_count months = 1 }
-  }
-  else = {
-   remove_modifier = chi_adm_memorials_court_staff
-   remove_variable = chi_adm_memorials_court_staff_count
-   remove_variable = chi_adm_memorials_court_staff_month_1
-   remove_variable = chi_adm_memorials_court_staff_month_2
-   remove_variable = chi_adm_memorials_court_staff_month_3
-   remove_variable = chi_adm_memorials_court_staff_month_4
-   remove_variable = chi_adm_memorials_court_staff_month_5
-   remove_variable = chi_adm_memorials_court_staff_month_6
-  }
- }
- else = {
-  remove_modifier = chi_adm_memorials_court_staff
-  remove_variable = chi_adm_memorials_court_staff_count
-  remove_variable = chi_adm_memorials_court_staff_month_1
-  remove_variable = chi_adm_memorials_court_staff_month_2
-  remove_variable = chi_adm_memorials_court_staff_month_3
-  remove_variable = chi_adm_memorials_court_staff_month_4
-  remove_variable = chi_adm_memorials_court_staff_month_5
-  remove_variable = chi_adm_memorials_court_staff_month_6
- }
-}
 }
 
 chi_adm_memorials_clear_memorial = {
@@ -28985,15 +28933,15 @@ if = { limit = { chi_adm_memorials_memorial_free = yes is_at_war = yes } set_var
 chi_adm_memorials_approve_memorial = {
 if = { limit = { chi_adm_memorials_memorial_pending = yes chi_adm_memorials_can_pay_full = yes } if = { limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_memorial } var:chi_adm_memorials_memorial = 1 } trigger_else = { always = no }  } var:chi_adm_imperial_court = { add_treasury = -20000 } add_treasury = 20000 set_variable = { name = chi_adm_reform_court_relief days = 365 } chi_adm_adjust_loyalty = { AMOUNT = 5 } }
 if = { limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_memorial } var:chi_adm_memorials_memorial = 2 } trigger_else = { always = no } } chi_adm_adjust_autonomy = { AMOUNT = 5 } chi_adm_adjust_loyalty = { AMOUNT = 2 } chi_adm_adjust_corruption = { AMOUNT = 2 } remove_modifier = chi_adm_memorials_discretion add_modifier = { name = chi_adm_memorials_discretion months = 12 } }
-if = { limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_memorial } var:chi_adm_memorials_memorial = 3 } trigger_else = { always = no } var:chi_adm_imperial_court = { gold_reserves >= 10000 } } var:chi_adm_imperial_court = { add_treasury = -10000 } add_treasury = 10000 chi_adm_adjust_autonomy = { AMOUNT = 3 } chi_adm_adjust_loyalty = { AMOUNT = 3 } remove_modifier = chi_adm_memorials_emergency add_modifier = { name = chi_adm_memorials_emergency months = 12 } } chi_adm_memorials_clear_memorial = yes set_variable = { name = chi_adm_memorials_result value = 2 } chi_adm_memorials_ensure_responses = yes chi_adm_memorials_notify_province_resolution = yes }
+if = { limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_memorial } var:chi_adm_memorials_memorial = 3 } trigger_else = { always = no } var:chi_adm_imperial_court = { gold_reserves >= 10000 } } var:chi_adm_imperial_court = { add_treasury = -10000 } add_treasury = 10000 chi_adm_adjust_autonomy = { AMOUNT = 3 } chi_adm_adjust_loyalty = { AMOUNT = 3 } remove_modifier = chi_adm_memorials_emergency add_modifier = { name = chi_adm_memorials_emergency months = 12 } } chi_adm_memorials_clear_memorial = yes set_variable = { name = chi_adm_memorials_result value = 2 } chi_adm_memorials_notify_province_resolution = yes }
 }
 
 chi_adm_memorials_counter_memorial = {
-if = { limit = { chi_adm_memorials_memorial_pending = yes chi_adm_memorials_can_pay_reduced = yes } set_variable = { name = chi_adm_memorials_memorial_stage value = 2 } set_variable = { name = chi_adm_memorials_memorial_left value = 3 } set_variable = { name = chi_adm_memorials_result value = 3 } chi_adm_memorials_ensure_responses = yes trigger_event = { id = chi_adm_memorials.2 popup = yes } }
+if = { limit = { chi_adm_memorials_memorial_pending = yes chi_adm_memorials_can_pay_reduced = yes } set_variable = { name = chi_adm_memorials_memorial_stage value = 2 } set_variable = { name = chi_adm_memorials_memorial_left value = 3 } set_variable = { name = chi_adm_memorials_result value = 3 } trigger_event = { id = chi_adm_memorials.2 popup = yes } }
 }
 
 chi_adm_memorials_reject_memorial = {
-if = { limit = { chi_adm_memorials_memorial_pending = yes } chi_adm_adjust_loyalty = { AMOUNT = -3 } change_relations = { country = var:chi_adm_imperial_court value = -3 } chi_adm_memorials_clear_memorial = yes set_variable = { name = chi_adm_memorials_result value = 4 } chi_adm_memorials_ensure_responses = yes chi_adm_memorials_notify_province_resolution = yes }
+if = { limit = { chi_adm_memorials_memorial_pending = yes } chi_adm_adjust_loyalty = { AMOUNT = -3 } change_relations = { country = var:chi_adm_imperial_court value = -3 } chi_adm_memorials_clear_memorial = yes set_variable = { name = chi_adm_memorials_result value = 4 } chi_adm_memorials_notify_province_resolution = yes }
 }
 
 chi_adm_memorials_accept_counter = {
@@ -29007,15 +28955,15 @@ if = { limit = { chi_adm_memorials_valid = yes trigger_if = { limit = { has_vari
 }
 
 chi_adm_memorials_send_supervision = {
-if = { limit = { chi_adm_memorials_edict_free = yes var:chi_adm_corruption >= 40 } chi_adm_memorials_court_cost = yes set_variable = { name = chi_adm_memorials_edict value = 1 } set_variable = { name = chi_adm_memorials_edict_stage value = 1 } set_variable = { name = chi_adm_memorials_edict_left value = 6 } set_variable = { name = chi_adm_memorials_edict_cooldown months = 6 } set_variable = { name = chi_adm_memorials_result value = 6 } chi_adm_memorials_ensure_responses = yes trigger_event = { id = chi_adm_memorials.2 popup = yes } }
+if = { limit = { chi_adm_memorials_edict_free = yes var:chi_adm_corruption >= 40 } chi_adm_memorials_court_cost = yes set_variable = { name = chi_adm_memorials_edict value = 1 } set_variable = { name = chi_adm_memorials_edict_stage value = 1 } set_variable = { name = chi_adm_memorials_edict_left value = 6 } set_variable = { name = chi_adm_memorials_edict_cooldown months = 6 } set_variable = { name = chi_adm_memorials_result value = 6 } trigger_event = { id = chi_adm_memorials.2 popup = yes } }
 }
 
 chi_adm_memorials_send_honors = {
-if = { limit = { chi_adm_memorials_edict_free = yes var:chi_adm_loyalty >= 60 var:chi_adm_corruption < 60 } chi_adm_memorials_court_cost = yes set_variable = { name = chi_adm_memorials_edict value = 2 } set_variable = { name = chi_adm_memorials_edict_stage value = 1 } set_variable = { name = chi_adm_memorials_edict_left value = 6 } set_variable = { name = chi_adm_memorials_edict_cooldown months = 6 } set_variable = { name = chi_adm_memorials_result value = 6 } chi_adm_memorials_ensure_responses = yes trigger_event = { id = chi_adm_memorials.2 popup = yes } }
+if = { limit = { chi_adm_memorials_edict_free = yes var:chi_adm_loyalty >= 60 var:chi_adm_corruption < 60 } chi_adm_memorials_court_cost = yes set_variable = { name = chi_adm_memorials_edict value = 2 } set_variable = { name = chi_adm_memorials_edict_stage value = 1 } set_variable = { name = chi_adm_memorials_edict_left value = 6 } set_variable = { name = chi_adm_memorials_edict_cooldown months = 6 } set_variable = { name = chi_adm_memorials_result value = 6 } trigger_event = { id = chi_adm_memorials.2 popup = yes } }
 }
 
 chi_adm_memorials_send_emergency = {
-if = { limit = { chi_adm_memorials_edict_free = yes is_at_war = yes var:chi_adm_imperial_court = { gold_reserves >= 10000 } } chi_adm_memorials_court_cost = yes set_variable = { name = chi_adm_memorials_edict value = 3 } set_variable = { name = chi_adm_memorials_edict_stage value = 1 } set_variable = { name = chi_adm_memorials_edict_left value = 6 } set_variable = { name = chi_adm_memorials_edict_cooldown months = 6 } set_variable = { name = chi_adm_memorials_result value = 6 } chi_adm_memorials_ensure_responses = yes trigger_event = { id = chi_adm_memorials.2 popup = yes } }
+if = { limit = { chi_adm_memorials_edict_free = yes is_at_war = yes var:chi_adm_imperial_court = { gold_reserves >= 10000 } } chi_adm_memorials_court_cost = yes set_variable = { name = chi_adm_memorials_edict value = 3 } set_variable = { name = chi_adm_memorials_edict_stage value = 1 } set_variable = { name = chi_adm_memorials_edict_left value = 6 } set_variable = { name = chi_adm_memorials_edict_cooldown months = 6 } set_variable = { name = chi_adm_memorials_result value = 6 } trigger_event = { id = chi_adm_memorials.2 popup = yes } }
 }
 
 chi_adm_memorials_accept_edict = {
@@ -29038,15 +28986,15 @@ if = { limit = { chi_adm_memorials_edict_reply = yes } chi_adm_adjust_loyalty = 
 }
 
 chi_adm_memorials_negotiate_edict = {
-if = { limit = { chi_adm_memorials_valid = yes trigger_if = { limit = { has_variable = chi_adm_memorials_edict_stage } var:chi_adm_memorials_edict_stage = 2 } trigger_else = { always = no } } set_variable = { name = chi_adm_memorials_edict_stage value = 4 } set_variable = { name = chi_adm_memorials_edict_left value = 3 } set_variable = { name = chi_adm_memorials_result value = 3 } chi_adm_memorials_ensure_responses = yes trigger_event = { id = chi_adm_memorials.2 popup = yes } }
+if = { limit = { chi_adm_memorials_valid = yes trigger_if = { limit = { has_variable = chi_adm_memorials_edict_stage } var:chi_adm_memorials_edict_stage = 2 } trigger_else = { always = no } } set_variable = { name = chi_adm_memorials_edict_stage value = 4 } set_variable = { name = chi_adm_memorials_edict_left value = 3 } set_variable = { name = chi_adm_memorials_result value = 3 } trigger_event = { id = chi_adm_memorials.2 popup = yes } }
 }
 
 chi_adm_memorials_withdraw_edict = {
-if = { limit = { chi_adm_memorials_valid = yes has_variable = chi_adm_memorials_edict } chi_adm_memorials_clear_edict = yes set_variable = { name = chi_adm_memorials_result value = 5 } chi_adm_memorials_ensure_responses = yes chi_adm_memorials_notify_province_resolution = yes }
+if = { limit = { chi_adm_memorials_valid = yes has_variable = chi_adm_memorials_edict } chi_adm_memorials_clear_edict = yes set_variable = { name = chi_adm_memorials_result value = 5 } chi_adm_memorials_notify_province_resolution = yes }
 }
 
 chi_adm_memorials_open_audit = {
-if = { limit = { chi_adm_memorials_audit_free = yes } chi_adm_memorials_court_cost = yes set_variable = { name = chi_adm_memorials_audit value = 1 } set_variable = { name = chi_adm_memorials_audit_progress value = 0 } set_variable = { name = chi_adm_memorials_audit_left value = 3 } set_variable = { name = chi_adm_memorials_audit_cooldown months = 6 } set_variable = { name = chi_adm_memorials_result value = 11 } chi_adm_memorials_ensure_responses = yes trigger_event = { id = chi_adm_memorials.2 popup = yes } }
+if = { limit = { chi_adm_memorials_audit_free = yes } chi_adm_memorials_court_cost = yes set_variable = { name = chi_adm_memorials_audit value = 1 } set_variable = { name = chi_adm_memorials_audit_progress value = 0 } set_variable = { name = chi_adm_memorials_audit_left value = 3 } set_variable = { name = chi_adm_memorials_audit_cooldown months = 6 } set_variable = { name = chi_adm_memorials_result value = 11 } trigger_event = { id = chi_adm_memorials.2 popup = yes } }
 }
 
 chi_adm_memorials_audit_cooperate = {
@@ -29065,20 +29013,20 @@ chi_adm_memorials_audit_finding = {
 random_list = {
 50 = { modifier = { if = { limit = { var:chi_adm_corruption >= 60 } add = 60 } if = { limit = { var:chi_adm_corruption < 20 } subtract = 40 } if = { limit = { var:chi_adm_loyalty >= 60 } subtract = 20 } if = { limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_audit_mode } var:chi_adm_memorials_audit_mode = 1 } trigger_else = { always = no } } add = 20 } if = { limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_audit_mode } var:chi_adm_memorials_audit_mode = 3 } trigger_else = { always = no } } subtract = 30 } if = { limit = { has_modifier = chi_adm_memorials_suspicion } add = 40 } if = { limit = { is_at_war = yes } subtract = 10 } if = { limit = { relative_bureaucracy < 0 } add = 10 } min = 10 max = 150 }
 set_variable = { name = chi_adm_memorials_audit value = 3 } set_variable = { name = chi_adm_memorials_audit_left value = 6 } remove_modifier = chi_adm_memorials_exposed add_modifier = { name = chi_adm_memorials_exposed months = 12 } set_variable = { name = chi_adm_memorials_result value = 13 } chi_adm_memorials_player_audit_settlement = yes if = { limit = { var:chi_adm_memorials_audit ?= 3 } save_scope_as = chi_adm_memorials_province var:chi_adm_imperial_court ?= { if = { limit = { is_ai = yes } trigger_event = { id = chi_adm_memorials.1 popup = yes } } } } }
-50 = { if = { limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_audit_mode } var:chi_adm_memorials_audit_mode = 3 } trigger_else = { always = no } } chi_adm_adjust_corruption = { AMOUNT = 3 } chi_adm_adjust_autonomy = { AMOUNT = 2 } remove_modifier = chi_adm_memorials_suspicion add_modifier = { name = chi_adm_memorials_suspicion months = 48 } set_variable = { name = chi_adm_memorials_result value = 14 } } else = { if = { limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_audit_mode } var:chi_adm_memorials_audit_mode = 1 } trigger_else = { always = no } } chi_adm_adjust_loyalty = { AMOUNT = 2 } chi_adm_adjust_corruption = { AMOUNT = -3 } } set_variable = { name = chi_adm_memorials_result value = 15 } } chi_adm_memorials_clear_audit = yes save_scope_as = chi_adm_memorials_province var:chi_adm_imperial_court ?= { if = { limit = { is_ai = yes } trigger_event = { id = chi_adm_memorials.1 popup = yes } } } chi_adm_memorials_ensure_responses = yes trigger_event = { id = chi_adm_memorials.2 popup = yes } }
+50 = { if = { limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_audit_mode } var:chi_adm_memorials_audit_mode = 3 } trigger_else = { always = no } } chi_adm_adjust_corruption = { AMOUNT = 3 } chi_adm_adjust_autonomy = { AMOUNT = 2 } remove_modifier = chi_adm_memorials_suspicion add_modifier = { name = chi_adm_memorials_suspicion months = 48 } set_variable = { name = chi_adm_memorials_result value = 14 } } else = { if = { limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_audit_mode } var:chi_adm_memorials_audit_mode = 1 } trigger_else = { always = no } } chi_adm_adjust_loyalty = { AMOUNT = 2 } chi_adm_adjust_corruption = { AMOUNT = -3 } } set_variable = { name = chi_adm_memorials_result value = 15 } } chi_adm_memorials_clear_audit = yes save_scope_as = chi_adm_memorials_province var:chi_adm_imperial_court ?= { if = { limit = { is_ai = yes } trigger_event = { id = chi_adm_memorials.1 popup = yes } } } trigger_event = { id = chi_adm_memorials.2 popup = yes } }
 } remove_modifier = chi_adm_memorials_audit_burden
 }
 
 chi_adm_memorials_propose_restitution = {
-if = { limit = { chi_adm_memorials_valid = yes trigger_if = { limit = { has_variable = chi_adm_memorials_audit } var:chi_adm_memorials_audit = 3 } trigger_else = { always = no } } set_variable = { name = chi_adm_memorials_audit value = 4 } set_variable = { name = chi_adm_memorials_audit_settlement value = 1 } set_variable = { name = chi_adm_memorials_audit_left value = 3 } set_variable = { name = chi_adm_memorials_result value = 16 } chi_adm_memorials_ensure_responses = yes trigger_event = { id = chi_adm_memorials.2 popup = yes } }
+if = { limit = { chi_adm_memorials_valid = yes trigger_if = { limit = { has_variable = chi_adm_memorials_audit } var:chi_adm_memorials_audit = 3 } trigger_else = { always = no } } set_variable = { name = chi_adm_memorials_audit value = 4 } set_variable = { name = chi_adm_memorials_audit_settlement value = 1 } set_variable = { name = chi_adm_memorials_audit_left value = 3 } set_variable = { name = chi_adm_memorials_result value = 16 } trigger_event = { id = chi_adm_memorials.2 popup = yes } }
 }
 
 chi_adm_memorials_propose_reform = {
-if = { limit = { chi_adm_memorials_valid = yes trigger_if = { limit = { has_variable = chi_adm_memorials_audit } var:chi_adm_memorials_audit = 3 } trigger_else = { always = no } } set_variable = { name = chi_adm_memorials_audit value = 4 } set_variable = { name = chi_adm_memorials_audit_settlement value = 2 } set_variable = { name = chi_adm_memorials_audit_left value = 3 } set_variable = { name = chi_adm_memorials_result value = 16 } chi_adm_memorials_ensure_responses = yes trigger_event = { id = chi_adm_memorials.2 popup = yes } }
+if = { limit = { chi_adm_memorials_valid = yes trigger_if = { limit = { has_variable = chi_adm_memorials_audit } var:chi_adm_memorials_audit = 3 } trigger_else = { always = no } } set_variable = { name = chi_adm_memorials_audit value = 4 } set_variable = { name = chi_adm_memorials_audit_settlement value = 2 } set_variable = { name = chi_adm_memorials_audit_left value = 3 } set_variable = { name = chi_adm_memorials_result value = 16 } trigger_event = { id = chi_adm_memorials.2 popup = yes } }
 }
 
 chi_adm_memorials_tolerate = {
-if = { limit = { chi_adm_memorials_valid = yes trigger_if = { limit = { has_variable = chi_adm_memorials_audit } var:chi_adm_memorials_audit = 3 } trigger_else = { always = no } var:chi_adm_imperial_court = { authority >= 25 } } chi_adm_memorials_court_cost = yes chi_adm_adjust_corruption = { AMOUNT = 3 } chi_adm_adjust_loyalty = { AMOUNT = 2 } remove_modifier = chi_adm_memorials_suspicion add_modifier = { name = chi_adm_memorials_suspicion months = 48 } chi_adm_memorials_clear_audit = yes set_variable = { name = chi_adm_memorials_result value = 17 } chi_adm_memorials_ensure_responses = yes chi_adm_memorials_notify_province_resolution = yes }
+if = { limit = { chi_adm_memorials_valid = yes trigger_if = { limit = { has_variable = chi_adm_memorials_audit } var:chi_adm_memorials_audit = 3 } trigger_else = { always = no } var:chi_adm_imperial_court = { authority >= 25 } } chi_adm_memorials_court_cost = yes chi_adm_adjust_corruption = { AMOUNT = 3 } chi_adm_adjust_loyalty = { AMOUNT = 2 } remove_modifier = chi_adm_memorials_suspicion add_modifier = { name = chi_adm_memorials_suspicion months = 48 } chi_adm_memorials_clear_audit = yes set_variable = { name = chi_adm_memorials_result value = 17 } chi_adm_memorials_notify_province_resolution = yes }
 }
 
 chi_adm_memorials_pay_restitution = {
@@ -29097,9 +29045,7 @@ chi_adm_memorials_repair_delivery_once = {
 if = { limit = { chi_adm_memorials_valid = yes NOT = { has_variable = chi_adm_memorials_delivery_repaired } } set_variable = chi_adm_memorials_delivery_repaired if = { limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_result } var:chi_adm_memorials_result = 22 } trigger_else = { always = no } NOT = { has_variable = chi_adm_memorials_edict } } remove_variable = chi_adm_memorials_edict_cooldown set_variable = { name = chi_adm_memorials_result value = 24 } } if = { limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_result } var:chi_adm_memorials_result = 23 } trigger_else = { always = no } NOT = { has_variable = chi_adm_memorials_audit } } remove_variable = chi_adm_memorials_audit_cooldown set_variable = { name = chi_adm_memorials_result value = 25 } } }
 }
 
-chi_adm_memorials_ensure_responses = {
-if = { limit = { chi_adm_memorials_valid = yes OR = { has_variable = chi_adm_memorials_memorial has_variable = chi_adm_memorials_edict has_variable = chi_adm_memorials_audit } NOT = { has_journal_entry = chi_adm_memorials_responses } } add_journal_entry = { type = chi_adm_memorials_responses } if = { limit = { chi_adm_memorials_edict_reply = yes trigger_if = { limit = { has_variable = chi_adm_memorials_edict_left } var:chi_adm_memorials_edict_left < 3 } trigger_else = { always = yes } } set_variable = { name = chi_adm_memorials_edict_left value = 3 } } if = { limit = { OR = { trigger_if = { limit = { has_variable = chi_adm_memorials_audit } var:chi_adm_memorials_audit = 1 } trigger_else = { always = no } trigger_if = { limit = { has_variable = chi_adm_memorials_audit } var:chi_adm_memorials_audit = 4 } trigger_else = { always = no } } trigger_if = { limit = { has_variable = chi_adm_memorials_audit_left } var:chi_adm_memorials_audit_left < 3 } trigger_else = { always = yes } } set_variable = { name = chi_adm_memorials_audit_left value = 3 } } if = { limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_memorial_stage } var:chi_adm_memorials_memorial_stage = 2 } trigger_else = { always = no } trigger_if = { limit = { has_variable = chi_adm_memorials_memorial_left } var:chi_adm_memorials_memorial_left < 3 } trigger_else = { always = yes } } set_variable = { name = chi_adm_memorials_memorial_left value = 3 } } }
-}
+
 
 chi_adm_memorials_ai_reply = {
 if = { limit = { chi_adm_memorials_valid = yes is_ai = yes }
@@ -29126,7 +29072,7 @@ if = { limit = { chi_adm_memorials_valid = yes is_ai = yes }
 chi_adm_memorials_monthly = {
 if = { limit = { chi_adm_memorials_valid = no } chi_adm_memorials_cleanup = yes }
 else = {
- chi_adm_memorials_ensure_responses = yes
+
  chi_adm_memorials_ai_reply = yes
  chi_adm_memorials_auto_response_apply = yes
  chi_adm_memorials_player_edict_appeal = yes
@@ -29397,7 +29343,7 @@ remove_variable = chi_adm_centralization_case chi_adm_negotiated_integration_cle
 }
 
 chi_adm_negotiated_integration_ensure = {
-if = { limit = { NOT = { has_journal_entry = chi_adm_negotiated_integration_province } } add_journal_entry = { type = chi_adm_negotiated_integration_province } }
+if = { limit = { NOR = { has_journal_entry = chi_adm_negotiated_integration_province has_variable = chi_adm_negotiated_integration_je_pending } } set_variable = { name = chi_adm_negotiated_integration_je_pending days = 1 } add_journal_entry = { type = chi_adm_negotiated_integration_province } }
 }
 
 chi_adm_negotiated_integration_propose = {
@@ -29718,14 +29664,25 @@ chi_adm_negotiated_integration_finish = {
 if = { limit = { chi_adm_negotiated_integration_can_finish = yes }
 chi_adm_negotiated_integration_apply_protection = yes
 chi_adm_mongolia_transfer_native_vassals = yes
-if = { limit = { exists = ruler } ruler = { save_scope_as = chi_adm_negotiated_integration_governor remove_character_role = ruler transfer_character = var:chi_adm_imperial_court } }
+var:chi_adm_imperial_court ?= { save_temporary_scope_as = chi_adm_negotiated_integration_receiving_court }
+if = {
+ limit = {
+  exists = ruler
+  exists = scope:chi_adm_negotiated_integration_receiving_court
+ }
+ ruler = {
+  save_scope_as = chi_adm_negotiated_integration_governor
+  remove_character_role = ruler
+  transfer_character = scope:chi_adm_negotiated_integration_receiving_court
+ }
+}
 if = {
  limit = { OR = { c:MCH ?= this c:MGL ?= this c:XIN ?= this } }
  every_scope_state = { set_variable = chi_adm_negotiated_integration_incorporate_after_annex }
 }
 every_scope_state = { chi_adm_provincial_development_remove_state_upgrades = yes }
 save_scope_as = chi_adm_negotiated_integration_annex_target chi_adm_negotiated_integration_clear = yes chi_adm_memorials_cleanup = yes chi_adm_imperial_law_clear = yes
-var:chi_adm_imperial_court = {
+scope:chi_adm_negotiated_integration_receiving_court ?= {
  if = {
   limit = { scope:chi_adm_negotiated_integration_annex_target ?= { any_scope_state = { state_region = s:STATE_GUANGDONG } } }
   annex = scope:chi_adm_negotiated_integration_annex_target
@@ -33431,7 +33388,8 @@ chi_adm_reform_reconcile_defeat = {
   chi_adm_reform_staff = yes
   chi_adm_reform_archive = yes
   if = {
-   limit = { NOT = { has_journal_entry = je_chi_adm_reform_recovery } }
+   limit = { NOR = { has_journal_entry = je_chi_adm_reform_recovery has_variable = chi_adm_reform_recovery_je_pending } }
+   set_variable = { name = chi_adm_reform_recovery_je_pending days = 1 }
    add_journal_entry = { type = je_chi_adm_reform_recovery }
   }
  }
@@ -38126,4 +38084,62 @@ tyr_ssm_deadline = {
 			add_radicals = { value = 0.05 }
 		}
 	}
+}
+
+chi_adm_memorials_court_staff_monthly = {
+ change_variable = { name = chi_adm_memorials_court_staff_count subtract = var:chi_adm_memorials_court_staff_month_1 }
+ set_variable = { name = chi_adm_memorials_court_staff_month_1 value = var:chi_adm_memorials_court_staff_month_2 }
+ set_variable = { name = chi_adm_memorials_court_staff_month_2 value = var:chi_adm_memorials_court_staff_month_3 }
+ set_variable = { name = chi_adm_memorials_court_staff_month_3 value = var:chi_adm_memorials_court_staff_month_4 }
+ set_variable = { name = chi_adm_memorials_court_staff_month_4 value = var:chi_adm_memorials_court_staff_month_5 }
+ set_variable = { name = chi_adm_memorials_court_staff_month_5 value = var:chi_adm_memorials_court_staff_month_6 }
+ set_variable = { name = chi_adm_memorials_court_staff_month_6 value = 0 }
+ if = {
+  limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_court_staff_count } var:chi_adm_memorials_court_staff_count > 0 } trigger_else = { always = no } }
+  remove_modifier = chi_adm_memorials_court_staff
+  if = {
+   limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_court_staff_month_5 } var:chi_adm_memorials_court_staff_month_5 > 0 } trigger_else = { always = no } }
+   add_modifier = { name = chi_adm_memorials_court_staff multiplier = var:chi_adm_memorials_court_staff_count months = 5 }
+  }
+  else_if = {
+   limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_court_staff_month_4 } var:chi_adm_memorials_court_staff_month_4 > 0 } trigger_else = { always = no } }
+   add_modifier = { name = chi_adm_memorials_court_staff multiplier = var:chi_adm_memorials_court_staff_count months = 4 }
+  }
+  else_if = {
+   limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_court_staff_month_3 } var:chi_adm_memorials_court_staff_month_3 > 0 } trigger_else = { always = no } }
+   add_modifier = { name = chi_adm_memorials_court_staff multiplier = var:chi_adm_memorials_court_staff_count months = 3 }
+  }
+  else_if = {
+   limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_court_staff_month_2 } var:chi_adm_memorials_court_staff_month_2 > 0 } trigger_else = { always = no } }
+   add_modifier = { name = chi_adm_memorials_court_staff multiplier = var:chi_adm_memorials_court_staff_count months = 2 }
+  }
+  else_if = {
+   limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_court_staff_month_1 } var:chi_adm_memorials_court_staff_month_1 > 0 } trigger_else = { always = no } }
+   add_modifier = { name = chi_adm_memorials_court_staff multiplier = var:chi_adm_memorials_court_staff_count months = 1 }
+  }
+  else = {
+   remove_modifier = chi_adm_memorials_court_staff
+   remove_variable = chi_adm_memorials_court_staff_count
+   remove_variable = chi_adm_memorials_court_staff_month_1
+   remove_variable = chi_adm_memorials_court_staff_month_2
+   remove_variable = chi_adm_memorials_court_staff_month_3
+   remove_variable = chi_adm_memorials_court_staff_month_4
+   remove_variable = chi_adm_memorials_court_staff_month_5
+   remove_variable = chi_adm_memorials_court_staff_month_6
+  }
+ }
+ else = {
+  remove_modifier = chi_adm_memorials_court_staff
+  remove_variable = chi_adm_memorials_court_staff_count
+  remove_variable = chi_adm_memorials_court_staff_month_1
+  remove_variable = chi_adm_memorials_court_staff_month_2
+  remove_variable = chi_adm_memorials_court_staff_month_3
+  remove_variable = chi_adm_memorials_court_staff_month_4
+  remove_variable = chi_adm_memorials_court_staff_month_5
+  remove_variable = chi_adm_memorials_court_staff_month_6
+ }
+}
+
+chi_adm_memorials_open_response_window = {
+ if = { limit = { chi_adm_memorials_edict_reply = yes trigger_if = { limit = { has_variable = chi_adm_memorials_edict_left } var:chi_adm_memorials_edict_left < 3 } trigger_else = { always = yes } } set_variable = { name = chi_adm_memorials_edict_left value = 3 } } if = { limit = { OR = { trigger_if = { limit = { has_variable = chi_adm_memorials_audit } var:chi_adm_memorials_audit = 1 } trigger_else = { always = no } trigger_if = { limit = { has_variable = chi_adm_memorials_audit } var:chi_adm_memorials_audit = 4 } trigger_else = { always = no } } trigger_if = { limit = { has_variable = chi_adm_memorials_audit_left } var:chi_adm_memorials_audit_left < 3 } trigger_else = { always = yes } } set_variable = { name = chi_adm_memorials_audit_left value = 3 } } if = { limit = { trigger_if = { limit = { has_variable = chi_adm_memorials_memorial_stage } var:chi_adm_memorials_memorial_stage = 2 } trigger_else = { always = no } trigger_if = { limit = { has_variable = chi_adm_memorials_memorial_left } var:chi_adm_memorials_memorial_left < 3 } trigger_else = { always = yes } } set_variable = { name = chi_adm_memorials_memorial_left value = 3 } }
 }

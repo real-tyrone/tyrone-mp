@@ -21,6 +21,7 @@ tyr_lap_dev_recipient = {
 
 tyr_lap_dev_can_request = {
  tyr_lap_dev_recipient = yes
+ custom_tooltip = { text = tyr_lap_dev_termination_cooldown_tt hidden_trigger = { NOT = { has_variable = tyr_lap_dev_termination_cooldown_$MISSION$ } } }
  custom_tooltip = { text = tyr_lap_policy_not_pending_tt hidden_trigger = { NOT = { has_variable = tyr_lap_dev_pending_$MISSION$ } } }
  custom_tooltip = { text = tyr_lap_policy_not_active_tt hidden_trigger = { NOT = { has_variable = tyr_lap_dev_sponsor_$MISSION$ } } }
  custom_tooltip = { text = tyr_lap_policy_rank_tt hidden_trigger = { power_bloc ?= { power_bloc_leader ?= { tyr_lap_foreign_rank = yes } } } }
@@ -31,12 +32,14 @@ tyr_lap_dev_can_request = {
 
 tyr_lap_dev_request_matches = {
  var:tyr_lap_dev_pending_$MISSION$ ?= scope:tyr_lap_policy_patron
+ power_bloc ?= { power_bloc_leader = scope:tyr_lap_policy_patron }
  var:tyr_lap_dev_revision_$MISSION$ ?= scope:tyr_lap_dev_request_revision
 }
 
 tyr_lap_dev_can_approve = {
  hidden_trigger = { tyr_lap_dev_request_matches = { MISSION = $MISSION$ } }
  tyr_lap_dev_recipient = yes
+ custom_tooltip = { text = tyr_lap_dev_termination_cooldown_tt hidden_trigger = { NOT = { has_variable = tyr_lap_dev_termination_cooldown_$MISSION$ } } }
  custom_tooltip = { text = tyr_lap_policy_bloc_tt hidden_trigger = { power_bloc ?= { power_bloc_leader = scope:tyr_lap_policy_patron } } }
  custom_tooltip = { text = tyr_lap_policy_rank_tt hidden_trigger = { scope:tyr_lap_policy_patron = { tyr_lap_foreign_rank = yes } } }
  custom_tooltip = { text = tyr_lap_policy_not_active_tt hidden_trigger = { NOT = { has_variable = tyr_lap_dev_sponsor_$MISSION$ } } }
@@ -363,14 +366,27 @@ tyr_lap_british_member_band = {
 }
 
 tyr_lap_american_rivalry = {
- tyr_lap_usa_identity = yes
- OR = { var:tyr_us_regime ?= 2 var:tyr_us_regime ?= 3 }
- c:UNSA ?= { is_subject = no NOT = { is_in_same_power_bloc = prev } }
+ tyr_lap_american_rivalry_policy = yes
+ OR = {
+  c:UNSA ?= { tyr_lap_rival_formation_against = { AMERICA = prev } }
+  c:ki_PAG ?= { tyr_lap_rival_formation_against = { AMERICA = prev } }
+ }
 }
 
 tyr_lap_dollar_eligible = {
- tyr_lap_usa_identity = yes
- OR = { var:tyr_us_regime ?= 2 var:tyr_us_regime ?= 3 }
+ custom_tooltip = {
+  text = tyr_lap_dollar_usa_tt
+  hidden_trigger = { tyr_lap_usa_identity = yes }
+ }
+ custom_tooltip = {
+  text = tyr_lap_dollar_policy_tt
+  hidden_trigger = {
+   OR = {
+    var:tyr_us_regime ?= 2
+    var:tyr_us_regime ?= 3
+   }
+  }
+ }
  is_power_bloc_leader = yes
 }
 
@@ -391,11 +407,16 @@ tyr_lap_dollar_investment = {
 }
 
 tyr_lap_occupation_applies = {
- has_global_variable = tyr_lap_occupation_baseline
- tyr_lap_state_in_area = yes
- owner ?= { tyr_lap_regional_country = no NOT = { is_country_type = decentralized } }
- state_region = {
-  NOR = { has_variable = tyr_lap_foreign_1836_region has_variable = tyr_lap_mixed_1836_ownership }
+ has_global_variable = tyr_lap_occupation_owner_baseline
+ tyr_lap_sovereignty_state = yes
+ owner ?= {
+  tyr_lap_sovereignty_country = no
+  NOT = { is_country_type = decentralized }
+  save_temporary_scope_as = tyr_lap_occupation_owner
+ }
+ NOR = {
+  tyr_lap_historical_territory_for = { HOLDER = scope:tyr_lap_occupation_owner }
+  tyr_lap_authorized_territory_for = { HOLDER = scope:tyr_lap_occupation_owner }
  }
 }
 
@@ -405,12 +426,13 @@ tyr_lap_claim_approval_valid = {
   has_variable = tyr_lap_claim_pending
   var:tyr_lap_claim_revision ?= scope:tyr_lap_claim_revision
   NOT = { has_variable = tyr_lap_claim_cooldown }
-  power_bloc ?= { power_bloc_leader = root }
+  power_bloc ?= { power_bloc_leader = $PATRON$ }
   is_in_same_power_bloc = scope:tyr_lap_claim_target
  }
  scope:tyr_lap_claim_state ?= {
   tyr_lap_state_in_area = yes
   owner = scope:tyr_lap_claim_target
+  owner ?= { NOT = { is_country_type = decentralized } }
   NOT = { has_claim_by = scope:tyr_lap_claimant }
  }
 }
@@ -454,7 +476,7 @@ tyr_lap_policy_budget = {
    text = tyr_lap_policy_total_limit_tt
    hidden_trigger = {
     OR = {
-     NOT = { scope:tyr_lap_policy_patron = { has_variable = tyr_lap_policy_total_cap var:tyr_lap_policy_total_cap >= 0 } }
+     NOT = { scope:tyr_lap_policy_patron = { tyr_lap_policy_has_total_cap = yes } }
      scope:tyr_lap_policy_patron.tyr_lap_policy_current_total <= {
       value = scope:tyr_lap_policy_patron.tyr_lap_policy_total_limit
       subtract = { value = scope:tyr_lap_policy_patron.tyr_lap_policy_income multiply = $FRACTION$ }
@@ -551,6 +573,7 @@ tyr_lap_latin_american = {
 
 tyr_lap_south_american_interest = {
  OR = {
+  has_interest_marker_in_region = sr:region_central_america
   has_interest_marker_in_region = sr:region_gran_colombia
   has_interest_marker_in_region = sr:region_andes
   has_interest_marker_in_region = sr:region_brazil
@@ -561,10 +584,10 @@ tyr_lap_south_american_interest = {
 tyr_lap_visible = {
  OR = {
   tyr_lap_latin_american = yes
+  tyr_lap_regional_colonial_subject = yes
   has_variable = tyr_lap_active
   country_rank >= rank_value:major_power
   tyr_lap_south_american_interest = yes
-  has_interest_marker_in_region = sr:region_central_america
  }
 }
 
@@ -603,7 +626,11 @@ tyr_lap_foreign_patron = {
   has_variable = tyr_lap_admitted_foreign
   AND = {
    tyr_lap_foreign_rank = yes
-   tyr_lap_south_american_interest = yes
+   OR = {
+    tyr_lap_south_american_interest = yes
+    # AI patrons acquire regional involvement after registration.
+    AND = { is_ai = yes is_player = no }
+   }
   }
  }
 }
@@ -614,7 +641,10 @@ tyr_lap_independent_american_formation = {
 }
 
 tyr_lap_foreign_recipient_eligible = {
- tyr_lap_latin_american = yes
+ OR = {
+  tyr_lap_latin_american = yes
+  tyr_lap_regional_colonial_subject = yes
+ }
  tyr_lap_independent_american_formation = no
  NOT = { has_variable = tyr_lap_excluded_formation }
 }
@@ -699,6 +729,7 @@ tyr_lap_full_territorial_coverage = {
 tyr_lap_should_pin = {
  OR = {
   tyr_lap_latin_american = yes
+  tyr_lap_regional_colonial_subject = yes
   tyr_lap_foreign_patron = yes
  }
 }
@@ -815,6 +846,336 @@ tyr_lap_recruitment_agreement = {
    has_type = tyr_lap_patronage_agreement
    source_country = scope:target_country
    target_country = scope:source_country
+  }
+ }
+}
+
+tyr_lap_ai_security_need = {
+ OR = { is_at_war = yes is_diplomatic_play_committed_participant = yes }
+}
+
+tyr_lap_ai_labor_need = {
+ any_scope_state = {
+  is_incorporated = yes
+  state_unemployment_rate < 0.02
+  OR = { has_building = building_textile_mill has_building = building_coffee_plantation has_building = building_iron_mine }
+ }
+}
+
+tyr_lap_ai_transport_need = {
+ any_scope_state = {
+  is_incorporated = yes
+  OR = { infrastructure_delta < 0 market_access < 0.9 }
+ }
+}
+
+tyr_lap_ai_financial_need = {
+ OR = { in_default = yes taking_loans = yes principal > 0 }
+}
+
+tyr_lap_ai_farm_potential = {
+ any_scope_state = { free_arable_land > 20 }
+}
+
+tyr_lap_ai_patron_can_fund = {
+ scope:tyr_lap_policy_patron ?= {
+  tyr_lap_ai_foreign_patron = yes
+  tyr_lap_policy_income > 0
+  in_default = no
+  principal <= { value = credit multiply = 0.25 }
+  OR = { taking_loans = no scaled_gold_reserves >= 0.05 }
+  tyr_lap_policy_current_total <= {
+   value = tyr_lap_ai_budget_limit
+   subtract = { value = tyr_lap_policy_income multiply = $FRACTION$ }
+  }
+ }
+}
+
+tyr_lap_ai_patron_values_mission = {
+ "relations(scope:tyr_lap_policy_patron)" > relations_threshold:poor
+ tyr_lap_ai_priority_$MISSION$ >= {
+  value = 5
+  if = { limit = { "relations(scope:tyr_lap_policy_patron)" >= relations_threshold:friendly } subtract = 2 }
+  if = { limit = { country_rank >= rank_value:major_power } subtract = 2 }
+  if = {
+   limit = {
+    tyr_lap_policy_recipient_spend >= { value = scope:tyr_lap_policy_patron.tyr_lap_policy_income multiply = 0.05 }
+   }
+   add = 3
+  }
+ }
+}
+
+tyr_lap_dev_can_override = {
+ scope:tyr_lap_policy_patron ?= { is_player = yes tyr_lap_active_foreign_patron = yes }
+ tyr_lap_dev_can_approve = { MISSION = $MISSION$ REQUIREMENTS = $REQUIREMENTS$ FRACTION = $FRACTION$ RECURRING = no }
+ NOT = { tyr_lap_policy_budget = { RECURRING = yes FRACTION = $FRACTION$ } }
+}
+
+tyr_lap_dev_can_terminate = {
+ $PATRON$ ?= { is_player = yes tyr_lap_active_foreign_patron = yes }
+ tyr_lap_policy_member = { PATRON = $PATRON$ }
+ var:tyr_lap_dev_sponsor_$MISSION$ ?= $PATRON$
+ has_modifier = tyr_lap_dev_$MISSION$
+ has_variable = tyr_lap_dev_cost_$MISSION$
+}
+
+tyr_lap_american_rivalry_policy = {
+ tyr_lap_usa_identity = yes
+ OR = { var:tyr_us_regime ?= 2 var:tyr_us_regime ?= 3 }
+}
+
+tyr_lap_rival_formation_against = {
+ tyr_lap_independent_american_formation = yes
+ is_country_alive = yes
+ is_subject = no
+ NOT = { is_in_same_power_bloc = $AMERICA$ }
+}
+
+tyr_lap_american_entry_risk = {
+ tyr_lap_foreign_recipient_eligible = yes
+ is_subject = no
+ is_power_bloc_leader = no
+ is_country_type = recognized
+ is_at_war = no
+ is_diplomatic_play_committed_participant = no
+ NOT = { has_variable = tyr_lap_voluntary_puppet_done }
+ $PATRON$ ?= {
+  tyr_lap_usa_identity = yes
+  tyr_lap_active_foreign_patron = yes
+  is_country_type = recognized
+  is_at_war = no
+ }
+}
+
+tyr_lap_intro_eligible = {
+ is_player = yes
+ tyr_lap_latin_american = no
+ tyr_lap_independent_bloc_leader = yes
+ tyr_lap_foreign_rank = yes
+ trigger_if = {
+  limit = { tyr_lap_usa_identity = yes }
+  OR = { var:tyr_us_regime ?= 2 var:tyr_us_regime ?= 3 }
+ }
+}
+
+tyr_lap_policy_has_total_cap = {
+ has_variable = tyr_lap_policy_total_cap
+ var:tyr_lap_policy_total_cap >= 0
+}
+
+tyr_lap_sovereignty_state = {
+ OR = {
+  tyr_lap_state_in_area = yes
+  tyr_lap_manifest_mexico_state = yes
+  state_region = s:STATE_OKLAHOMA
+  state_region = s:STATE_COLORADO
+ }
+}
+
+tyr_lap_sovereignty_country = {
+ capital ?= { tyr_lap_sovereignty_state = yes }
+ tyr_lap_usa_identity = no
+}
+
+tyr_lap_manifest_mexico_state = {
+ state_region = {
+  OR = {
+   this = s:STATE_CALIFORNIA
+   this = s:STATE_NEVADA
+   this = s:STATE_UTAH
+   this = s:STATE_ARIZONA
+   this = s:STATE_NEW_MEXICO
+   this = s:STATE_TEXAS
+  }
+ }
+}
+
+tyr_lap_globalism_mexico_state = {
+ state_region = {
+  OR = {
+   this = s:STATE_BAJA_CALIFORNIA
+   this = s:STATE_SONORA
+   this = s:STATE_CHIHUAHUA
+   this = s:STATE_RIO_GRANDE
+   this = s:STATE_DURANGO
+   this = s:STATE_SINALOA
+   this = s:STATE_BAJIO
+   this = s:STATE_YUCATAN
+   this = s:STATE_MEXICO
+   this = s:STATE_VERACRUZ
+   this = s:STATE_GUERRERO
+   this = s:STATE_OAXACA
+   this = s:STATE_JALISCO
+   this = s:STATE_ZACATECAS
+   this = s:STATE_CHIAPAS
+  }
+ }
+}
+
+tyr_lap_historical_territory_for = {
+ OR = {
+  state_region = { var:tyr_lap_historical_controller ?= $HOLDER$ }
+  AND = {
+   var:tyr_lap_historical_controller ?= $HOLDER$
+   trigger_if = {
+    limit = { has_variable = tyr_lap_historical_size }
+    num_provinces = var:tyr_lap_historical_size
+   }
+   trigger_else = { always = no }
+  }
+ }
+}
+
+tyr_lap_authorized_territory_for = {
+ OR = {
+  state_region = { var:tyr_lap_authorized_holder ?= $HOLDER$ }
+  AND = {
+   var:tyr_lap_authorized_holder ?= $HOLDER$
+   trigger_if = {
+    limit = { has_variable = tyr_lap_authorized_size }
+    num_provinces = var:tyr_lap_authorized_size
+   }
+   trigger_else = { always = no }
+  }
+ }
+}
+
+tyr_lap_foreign_subjugation_goal = {
+ tyr_lap_regional_country = no
+ scope:target_country ?= { tyr_lap_sovereignty_country = yes }
+}
+
+tyr_lap_mexico_cession_goal = {
+ tyr_monroe_usa = yes
+ scope:target_state ?= {
+  OR = {
+   AND = {
+    tyr_lap_manifest_mexico_state = yes
+    root = { has_journal_entry = je_manifest_destiny_mexico }
+    scope:target_country ?= { OR = { c:MEX ?= this c:TEX ?= this c:SEQ ?= this } }
+   }
+   AND = {
+    tyr_lap_globalism_mexico_state = yes
+    root = { has_journal_entry = je_tyr_us_globalism_mexico has_modifier = tyr_us_globalism }
+    scope:target_country ?= { c:MEX ?= this }
+   }
+  }
+ }
+}
+
+tyr_lap_foreign_state_conquest_goal = {
+ tyr_lap_regional_country = no
+ scope:target_state ?= {
+  OR = {
+   tyr_lap_state_in_area = yes
+   AND = {
+    tyr_lap_sovereignty_state = yes
+    scope:target_country ?= { tyr_lap_sovereignty_country = yes }
+   }
+  }
+  NOT = { tyr_lap_historical_territory_for = { HOLDER = root } }
+ }
+ tyr_lap_mexico_cession_goal = no
+}
+
+tyr_lap_foreign_annexation_goal = {
+ tyr_lap_foreign_subjugation_goal = yes
+ NOT = {
+  scope:target_country ?= {
+   any_scope_state = { always = yes }
+   NOT = {
+    any_scope_state = {
+     NOT = { tyr_lap_historical_territory_for = { HOLDER = root } }
+    }
+   }
+  }
+ }
+}
+
+tyr_lap_foreign_transfer_goal = {
+ tyr_lap_foreign_subjugation_goal = yes
+ scope:target_country ?= {
+  is_subject = yes
+  overlord ?= {
+   this = scope:stakeholder
+   tyr_lap_sovereignty_country = yes
+  }
+ }
+}
+
+tyr_lap_starting_balance_eligible = {
+	tyr_lap_latin_american = yes
+	OR = {
+		country_has_primary_culture = cu:afro_antillean
+		country_has_primary_culture = cu:afro_caribbean
+		country_has_primary_culture = cu:amazonic
+		country_has_primary_culture = cu:brazilian
+		country_has_primary_culture = cu:caribeno
+		country_has_primary_culture = cu:central_american
+		country_has_primary_culture = cu:mexican
+		country_has_primary_culture = cu:miskito
+		country_has_primary_culture = cu:north_andean
+		country_has_primary_culture = cu:platinean
+		country_has_primary_culture = cu:quechua
+		country_has_primary_culture = cu:south_andean
+		country_has_primary_culture = cu:sulista
+	}
+}
+
+tyr_lap_regional_colonial_subject = {
+ capital ?= { tyr_lap_state_in_area = yes }
+ is_country_type = colonial
+ is_subject = yes
+ tyr_lap_usa_identity = no
+}
+
+tyr_lap_regional_belligerent = {
+ tyr_lap_latin_american = yes
+ NOT = { top_overlord ?= { tyr_lap_latin_american = no } }
+}
+
+tyr_lap_internal_conflict = {
+ $ATTACKER$ ?= { tyr_lap_regional_belligerent = yes }
+ $DEFENDER$ ?= { tyr_lap_regional_belligerent = yes }
+}
+
+tyr_lap_internal_play = {
+ trigger_if = {
+  limit = { has_variable = tyr_lap_initial_internal_play }
+  var:tyr_lap_initial_internal_play = 1
+ }
+ trigger_else = { tyr_lap_internal_conflict = { ATTACKER = initiator DEFENDER = target } }
+}
+
+tyr_lap_play_allows_participant = {
+ custom_tooltip = {
+  text = tyr_lap_foreign_intervention_blocked_tt
+  hidden_trigger = {
+   OR = {
+    $COUNTRY$ ?= { tyr_lap_latin_american = yes }
+    tyr_lap_internal_play = no
+   }
+  }
+ }
+}
+
+tyr_lap_native_play_allows_join = {
+ custom_tooltip = {
+  text = tyr_lap_foreign_intervention_blocked_tt
+  hidden_trigger = {
+   OR = {
+    tyr_lap_latin_american = yes
+    NOT = {
+     trigger_if = {
+      limit = { scope:initiator ?= scope:target_country }
+      tyr_lap_internal_conflict = { ATTACKER = scope:initiator DEFENDER = scope:enemy_country }
+     }
+     trigger_else = {
+      tyr_lap_internal_conflict = { ATTACKER = scope:initiator DEFENDER = scope:target_country }
+     }
+    }
+   }
   }
  }
 }

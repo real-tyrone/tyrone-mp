@@ -8,10 +8,14 @@ tyr_lap_claims.1 = {
  duration = 3
  option = {
   name = tyr_lap_claims_grant
-  trigger = { tyr_lap_claim_approval_valid = yes }
-  if = {
-   limit = { tyr_lap_claim_approval_valid = yes }
-   scope:tyr_lap_claimant = { remove_variable = tyr_lap_claim_pending tyr_lap_grant_claim = yes }
+  trigger = { tyr_lap_claim_approval_valid = { PATRON = root } }
+  custom_tooltip = tyr_lap_claim_approval_quote
+  hidden_effect = {
+   if = {
+    limit = { tyr_lap_claim_approval_valid = { PATRON = root } }
+    save_scope_as = tyr_lap_claim_approver
+    scope:tyr_lap_claimant = { trigger_event = { id = tyr_lap_claims.2 } }
+   }
   }
   ai_chance = { base = 0 }
  }
@@ -25,5 +29,18 @@ tyr_lap_claims.1 = {
    }
   }
   ai_chance = { base = 1 }
+ }
+}
+
+# Relay to the true claimant so the native value and incident use the same ROOT.
+tyr_lap_claims.2 = {
+ type = country_event
+ hidden = yes
+ immediate = {
+  if = {
+   limit = { tyr_lap_claim_approval_valid = { PATRON = scope:tyr_lap_claim_approver } }
+   remove_variable = tyr_lap_claim_pending
+   tyr_lap_grant_claim = yes
+  }
  }
 }

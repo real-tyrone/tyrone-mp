@@ -3715,37 +3715,42 @@ tyr_gw_war_end_hook = {
 tyr_gw_startup_bridge = { effect = { tyr_gw_discover = yes tyr_gw_recover_dispatcher = yes } }
 
 tyr_lap_record_1836_territory = {
- trigger = { game_date <= 1836.1.1 NOT = { has_global_variable = tyr_lap_occupation_baseline } }
+ trigger = { game_date <= 1836.1.1 NOT = { has_global_variable = tyr_lap_occupation_owner_baseline } }
  effect = {
   every_state = {
-   limit = { tyr_lap_state_in_area = yes exists = owner }
-   save_temporary_scope_as = tyr_lap_baseline_portion
-   state_region = {
-    if = {
-     limit = {
-      any_scope_state = {
-       NOT = { this = scope:tyr_lap_baseline_portion }
-       exists = owner
-       NOR = {
-        AND = { owner = { tyr_lap_regional_country = yes } scope:tyr_lap_baseline_portion.owner = { tyr_lap_regional_country = yes } }
-        AND = { owner = { tyr_lap_regional_country = no } scope:tyr_lap_baseline_portion.owner = { tyr_lap_regional_country = no } }
-       }
+   limit = { tyr_lap_sovereignty_state = yes exists = owner }
+   if = {
+    limit = {
+     owner ?= {
+      is_subject = yes
+      top_overlord ?= {
+       tyr_lap_sovereignty_country = no
+       NOT = { is_country_type = decentralized }
       }
      }
-     set_variable = tyr_lap_mixed_1836_ownership
     }
-    else_if = {
-     limit = { scope:tyr_lap_baseline_portion.owner = { tyr_lap_regional_country = no } }
-     set_variable = tyr_lap_foreign_1836_region
+    tyr_lap_record_historical_portion = { CONTROLLER = owner.top_overlord }
+   }
+   else_if = {
+    limit = {
+     owner ?= {
+      tyr_lap_sovereignty_country = no
+      NOT = { is_country_type = decentralized }
+     }
     }
+    tyr_lap_record_historical_portion = { CONTROLLER = owner }
    }
   }
-  set_global_variable = tyr_lap_occupation_baseline
+  set_global_variable = tyr_lap_occupation_owner_baseline
+  tyr_lap_reconcile_occupation_once = yes
  }
 }
 
 tyr_lap_occupation_owner_change = {
- trigger = { tyr_lap_state_in_area = yes }
+ trigger = {
+  has_global_variable = tyr_lap_occupation_owner_baseline
+  OR = { tyr_lap_sovereignty_state = yes has_modifier = tyr_lap_occupation }
+ }
  effect = { tyr_lap_sync_occupation = yes }
 }
 
@@ -4066,3 +4071,107 @@ tyr_lag_on_market_merge = {
 }
 
 tyr_lag_on_market_created = { effect = { every_scope_country = { tyr_lag_refresh_country_effect = yes } } }
+
+on_game_started_after_lobby = { on_actions = { tyr_lap_initialize_1836_balance } }
+
+tyr_lap_initialize_1836_balance = {
+	trigger = {
+		game_date <= 1836.1.1
+		NOT = { has_global_variable = tyr_lap_1836_balance_initialized }
+	}
+	effect = {
+		set_global_variable = tyr_lap_1836_balance_initialized
+		every_country = {
+			limit = { tyr_lap_starting_balance_eligible = yes }
+			tyr_lap_apply_1836_balance_effect = yes
+		}
+	}
+}
+
+on_law_activated = { on_actions = { tyr_reconcile_foreign_law_activated } }
+
+tyr_reconcile_foreign_law_activated = {
+	trigger = {
+		OR = {
+			AND = {
+				OR = {
+					type = law_type:law_india_internal_colonization
+					type = law_type:law_chartered_land_administration
+					type = law_type:law_chartered_no_health_system
+					type = law_type:law_chartered_charitable_health_system
+					type = law_type:law_caste_charitable_health_system
+					type = law_type:law_caste_private_health_insurance
+					type = law_type:law_chartered_private_health_insurance
+					type = law_type:law_caste_public_health_insurance
+					type = law_type:law_chartered_public_health_insurance
+					type = law_type:law_chartered_industrialization
+					type = law_type:law_india_industry_banned
+					type = law_type:law_chartered_hereditary_bureaucrats
+					type = law_type:law_chartered_appointed_bureaucrats
+					type = law_type:law_india_crown_administration
+					type = law_type:law_india_imperial_provincial_administration
+					type = law_type:law_india_company_directorate
+					type = law_type:law_india_national_secretariat
+					type = law_type:law_chartered_elected_bureaucrats
+					type = law_type:law_india_federal_administration
+					type = law_type:law_india_company_governors
+					type = law_type:law_india_federal_secretariats
+					type = law_type:law_india_communal_administration
+					type = law_type:law_chartered_no_schools
+					type = law_type:law_chartered_religious_schools
+					type = law_type:law_chartered_orientalist_schools
+					type = law_type:law_chartered_private_schools
+					type = law_type:law_chartered_imperial_public_schools
+					type = law_type:law_chartered_public_schools
+					type = law_type:law_chartered_no_social_security
+					type = law_type:law_chartered_poor_laws
+					type = law_type:law_chartered_caste_relief_rolls
+					type = law_type:law_chartered_wage_subsidies
+					type = law_type:law_chartered_caste_labour_boards
+					type = law_type:law_chartered_old_age_pension
+					type = law_type:law_india_princely_garrison
+					type = law_type:law_india_company_corps
+					type = law_type:law_india_early_standing_army
+					type = law_type:law_india_company_army
+					type = law_type:law_india_great_indian_army
+					type = law_type:law_india_command_economy
+					type = law_type:law_india_laissez_faire
+					type = law_type:law_india_cooperative_ownership
+					type = law_type:law_india_chartered_excise
+					type = law_type:law_india_company_assessment
+					type = law_type:law_india_subjecthood
+					type = law_type:law_india_national_supremacy
+					type = law_type:law_india_cultural_exclusion
+					type = law_type:law_india_multicultural
+					type = law_type:law_india_imperial_citizenship
+					type = law_type:law_india_company_citizenship
+					type = law_type:law_india_crown_constabulary
+					type = law_type:law_india_imperial_factory_inspectorate
+					type = law_type:law_india_imperial_labour_protections
+					type = law_type:law_india_company_technocracy
+					type = law_type:law_india_shareholder_voting
+					type = law_type:law_india_company_free_trade
+					type = law_type:law_company_exploitation
+				}
+				owner ?= { is_india_tag_trigger = no }
+			}
+			AND = {
+				OR = {
+					type = law_type:law_chi_yinpriv
+					type = law_type:law_chi_republic_corruption
+					type = law_type:law_chi_purchaseof_office
+					type = law_type:law_chi_cadres
+					type = law_type:law_chi_state_directorate
+					type = law_type:law_chi_industry_banned
+					type = law_type:law_chi_mixed_economic_policy
+					type = law_type:law_chi_offical_supervision
+					type = law_type:law_chi_national_resources_commission
+					type = law_type:law_chi_cooperative_ownership
+				}
+				owner ?= { is_china_tag_trigger = no }
+			}
+		}
+		owner ?= { NOT = { has_variable = tyr_foreign_law_cleanup_pending } }
+	}
+	effect = { owner = { tyr_schedule_foreign_law_cleanup = yes } }
+}
