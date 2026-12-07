@@ -929,184 +929,190 @@ ai_power_bloc_principle_score = {
 }
 
 ai_accept_join_request_score = {
-	### Trade League
 	if = {
 		limit = {
-			power_bloc ?= {
-				has_identity = identity:identity_trade_league
-			}
+			exists = scope:actor
+			root ?= { exists = power_bloc }
 		}
-		### Joining country has Isolationism - ignore
+		### Trade League
 		if = {
 			limit = {
-				exists = scope:actor
-				scope:actor ?= {
-					modifier:country_disallow_trade_bool = yes
+				power_bloc ?= {
+					has_identity = identity:identity_trade_league
 				}
 			}
-			add = {
-				desc = "DIPLOMATIC_ACCEPTANCE_DISALLOWED_TRADE_FIRST"
-				value = -1000
-			}
-		}
-		else = {
-			### Trade routes: increase for each trade route between the two countries
-			### Trade: increase with mutual trade value
+			### Joining country has Isolationism - ignore
 			if = {
 				limit = {
 					exists = scope:actor
-					"mutual_trade_value_with_country(scope:actor)" > 0
-				}
-				add = {
-					desc = "DIPLOMATIC_ACCEPTANCE_MUTUAL_TRADE_VALUE"
-					value = "mutual_trade_value_with_country(scope:actor)"
-					multiply = 50000
-					divide = { # We modulate this value by GDP, clamped to a range to ensure it remains relevant for very small/very large economies
-						value = gdp
-						max = scope:actor.gdp # We use whichever GDP is smaller
-						min = 1000000
+					scope:actor ?= {
+						modifier:country_disallow_trade_bool = yes
 					}
-					max = 50
-				}
-			}
-			### Economic Dependence: increase if high, decrease if low
-			if = {
-				limit = {
-					exists = scope:actor
-					"scope:actor.economic_dependence(root)" > 1
 				}
 				add = {
-					desc = "DIPLOMATIC_ACCEPTANCE_HIGH_ECONOMIC_DEPENDENCE_FIRST"
-					value = "scope:actor.economic_dependence(root)"
-					subtract = 1
-					multiply = 25
-					max = 50
+					desc = "DIPLOMATIC_ACCEPTANCE_DISALLOWED_TRADE_FIRST"
+					value = -1000
 				}
 			}
-			else_if = {
-				limit = {
-					exists = scope:actor
-					"scope:actor.economic_dependence(root)" < 1
+			else = {
+				### Trade routes: increase for each trade route between the two countries
+				### Trade: increase with mutual trade value
+				if = {
+					limit = {
+						exists = scope:actor
+						"mutual_trade_value_with_country(scope:actor)" > 0
+					}
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_MUTUAL_TRADE_VALUE"
+						value = "mutual_trade_value_with_country(scope:actor)"
+						multiply = 50000
+						divide = { # We modulate this value by GDP, clamped to a range to ensure it remains relevant for very small/very large economies
+							value = gdp
+							max = scope:actor.gdp # We use whichever GDP is smaller
+							min = 1000000
+						}
+						max = 50
+					}
 				}
-				add = {
-					desc = "DIPLOMATIC_ACCEPTANCE_LOW_ECONOMIC_DEPENDENCE_FIRST"
-					value = "scope:actor.economic_dependence(root)"
-					subtract = 1
-					multiply = 50
-					min = -50
+				### Economic Dependence: increase if high, decrease if low
+				if = {
+					limit = {
+						exists = scope:actor
+						"scope:actor.economic_dependence(root)" > 1
+					}
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_HIGH_ECONOMIC_DEPENDENCE_FIRST"
+						value = "scope:actor.economic_dependence(root)"
+						subtract = 1
+						multiply = 25
+						max = 50
+					}
 				}
-			}
-		}
-	}
-	### Sovereign Empire
-	else_if = {
-		limit = {
-			power_bloc ?= {
-				has_identity = identity:identity_sovereign_empire
-			}
-		}
-		### Base bonus: sovereign empires should be happy to have more subjects
-		add = {
-			desc = "[GetPowerBlocIdentity('identity_sovereign_empire').GetName]"
-			value = 50
-		}
-	}
-	### Ideological Union
-	else_if = {
-		limit = {
-			power_bloc ?= {
-				has_identity = identity:identity_ideological_union
-			}
-		}
-		### Strong weight for ideological opinion
-		add = {
-			desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION"
-			value = "scope:actor.ai_ideological_opinion(root)"
-			multiply = 0.5
-			max = 50
-			min = -50
-		}
-	}
-	### Military Treaty
-	else_if = {
-		limit = {
-			power_bloc ?= {
-				has_identity = identity:identity_military_treaty_organization
-			}
-		}
-		### Military spending - check the military spending of the joining country
-		if = {
-			limit = {
-				scope:actor ?= {
-					OR = {
-						military_expenses_share < 0.25
-						military_expenses < 2000
+				else_if = {
+					limit = {
+						exists = scope:actor
+						"scope:actor.economic_dependence(root)" < 1
+					}
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_LOW_ECONOMIC_DEPENDENCE_FIRST"
+						value = "scope:actor.economic_dependence(root)"
+						subtract = 1
+						multiply = 50
+						min = -50
 					}
 				}
 			}
-			add = {
-				desc = "DIPLOMATIC_ACCEPTANCE_MILITARY_SPENDING_FIRST"
-				value = military_expenses_share
-				subtract = 0.25
-				multiply = 200
-				min = -50
-			}
 		}
+		### Sovereign Empire
 		else_if = {
 			limit = {
-				scope:actor ?= {
-					military_expenses_share > 0.3
-					military_expenses > 5000
+				power_bloc ?= {
+					has_identity = identity:identity_sovereign_empire
 				}
 			}
+			### Base bonus: sovereign empires should be happy to have more subjects
 			add = {
-				desc = "DIPLOMATIC_ACCEPTANCE_MILITARY_SPENDING_FIRST"
-				value = military_expenses_share
-				subtract = 0.3
-				multiply = 100
-				max = 50
-			}
-		}
-	}
-	### Religious homogeneity
-	else_if = {
-		limit = {
-			power_bloc ?= {
-				has_identity = identity:identity_religious
-			}
-		}
-		### Same religion
-		if = {
-			limit = {
-				scope:actor ?= {
-					religion = root.religion
-				}
-			}
-			add = {
-				desc = "DIPLOMATIC_ACCEPTANCE_SAME_RELIGION"
+				desc = "[GetPowerBlocIdentity('identity_sovereign_empire').GetName]"
 				value = 50
 			}
 		}
-		else = {
-			### If you share a religious discrimination trait
+		### Ideological Union
+		else_if = {
+			limit = {
+				power_bloc ?= {
+					has_identity = identity:identity_ideological_union
+				}
+			}
+			### Strong weight for ideological opinion
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_IDEOLOGICAL_OPINION"
+				value = "scope:actor.ai_ideological_opinion(root)"
+				multiply = 0.5
+				max = 50
+				min = -50
+			}
+		}
+		### Military Treaty
+		else_if = {
+			limit = {
+				power_bloc ?= {
+					has_identity = identity:identity_military_treaty_organization
+				}
+			}
+			### Military spending - check the military spending of the joining country
 			if = {
 				limit = {
 					scope:actor ?= {
-						religion = {
-							shares_heritage_trait_with_state_religion = root
+						OR = {
+							military_expenses_share < 0.25
+							military_expenses < 2000
 						}
 					}
 				}
 				add = {
-					desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_RELIGION_BUT_SAME_TRAIT"
-					value = -25
+					desc = "DIPLOMATIC_ACCEPTANCE_MILITARY_SPENDING_FIRST"
+					value = military_expenses_share
+					subtract = 0.25
+					multiply = 200
+					min = -50
 				}
 			}
-			### Different religion
-			else = {
+			else_if = {
+				limit = {
+					scope:actor ?= {
+						military_expenses_share > 0.3
+						military_expenses > 5000
+					}
+				}
 				add = {
-					desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_RELIGION"
-					value = -50
+					desc = "DIPLOMATIC_ACCEPTANCE_MILITARY_SPENDING_FIRST"
+					value = military_expenses_share
+					subtract = 0.3
+					multiply = 100
+					max = 50
+				}
+			}
+		}
+		### Religious homogeneity
+		else_if = {
+			limit = {
+				power_bloc ?= {
+					has_identity = identity:identity_religious
+				}
+			}
+			### Same religion
+			if = {
+				limit = {
+					scope:actor ?= {
+						religion = root.religion
+					}
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_SAME_RELIGION"
+					value = 50
+				}
+			}
+			else = {
+				### If you share a religious discrimination trait
+				if = {
+					limit = {
+						scope:actor ?= {
+							religion = {
+								shares_heritage_trait_with_state_religion = root
+							}
+						}
+					}
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_RELIGION_BUT_SAME_TRAIT"
+						value = -25
+					}
+				}
+				### Different religion
+				else = {
+					add = {
+						desc = "DIPLOMATIC_ACCEPTANCE_DIFFERENT_RELIGION"
+						value = -50
+					}
 				}
 			}
 		}

@@ -52,7 +52,7 @@ remove_variable = chi_adm_centralization_case chi_adm_negotiated_integration_cle
 }
 
 chi_adm_negotiated_integration_ensure = {
-if = { limit = { NOT = { has_journal_entry = chi_adm_negotiated_integration_province } } add_journal_entry = { type = chi_adm_negotiated_integration_province } }
+if = { limit = { NOR = { has_journal_entry = chi_adm_negotiated_integration_province has_variable = chi_adm_negotiated_integration_je_pending } } set_variable = { name = chi_adm_negotiated_integration_je_pending days = 1 } add_journal_entry = { type = chi_adm_negotiated_integration_province } }
 }
 
 chi_adm_negotiated_integration_propose = {
@@ -373,14 +373,25 @@ chi_adm_negotiated_integration_finish = {
 if = { limit = { chi_adm_negotiated_integration_can_finish = yes }
 chi_adm_negotiated_integration_apply_protection = yes
 chi_adm_mongolia_transfer_native_vassals = yes
-if = { limit = { exists = ruler } ruler = { save_scope_as = chi_adm_negotiated_integration_governor remove_character_role = ruler transfer_character = var:chi_adm_imperial_court } }
+var:chi_adm_imperial_court ?= { save_temporary_scope_as = chi_adm_negotiated_integration_receiving_court }
+if = {
+ limit = {
+  exists = ruler
+  exists = scope:chi_adm_negotiated_integration_receiving_court
+ }
+ ruler = {
+  save_scope_as = chi_adm_negotiated_integration_governor
+  remove_character_role = ruler
+  transfer_character = scope:chi_adm_negotiated_integration_receiving_court
+ }
+}
 if = {
  limit = { OR = { c:MCH ?= this c:MGL ?= this c:XIN ?= this } }
  every_scope_state = { set_variable = chi_adm_negotiated_integration_incorporate_after_annex }
 }
 every_scope_state = { chi_adm_provincial_development_remove_state_upgrades = yes }
 save_scope_as = chi_adm_negotiated_integration_annex_target chi_adm_negotiated_integration_clear = yes chi_adm_memorials_cleanup = yes chi_adm_imperial_law_clear = yes
-var:chi_adm_imperial_court = {
+scope:chi_adm_negotiated_integration_receiving_court ?= {
  if = {
   limit = { scope:chi_adm_negotiated_integration_annex_target ?= { any_scope_state = { state_region = s:STATE_GUANGDONG } } }
   annex = scope:chi_adm_negotiated_integration_annex_target
