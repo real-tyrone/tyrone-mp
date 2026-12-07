@@ -1,0 +1,1713 @@
+﻿create_client_state = {
+	icon = "gfx/interface/icons/war_goals/make_dominion.dds"
+
+	kind = make_subject
+	subject_type = subject_type_client_state
+
+	settings = {
+		require_target_be_part_of_war
+		turns_into_subject
+		can_add_for_other_country
+		requires_interest
+
+		# Validation
+		conflicts_with_make_subject
+		validate_subject_relation
+		validate_conflicts_make_subject
+	}
+
+	execution_priority = 14
+
+	contestion_type = control_half_target_country_states
+
+	side_switch = on_capitulation
+
+	target_type = country
+
+	possible = {
+		always = no
+	}
+
+	valid = {
+		# trigger in addition to some basic validation code-side
+		# scopes: root = holder, creator_country, diplomatic_play, target_country, target_state, stakeholder, target_region, article_options
+	}
+
+	maneuvers = {
+		value = 0
+
+		add = {
+			desc = "MANEUVERS_BASE_VALUE"
+			value = 10
+		}
+
+		scope:target_country = {
+			multiply = {
+				desc = "MANEUVERS_TARGET_COUNTRY_POPULATION_FACTOR"
+				value = total_population
+				divide = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_FACTOR
+				multiply = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_MULTIPLIER
+				max = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_MULTIPLIER_MAX_TOTAL
+			}
+		}
+	}
+
+	infamy = {
+		value = 0
+
+		add = {
+			desc = "INFAMY_BASE_VALUE"
+			value = 2
+		}
+
+		scope:target_country = {
+			multiply = {
+				desc = "INFAMY_TARGET_COUNTRY_POPULATION_FACTOR"
+				add = {
+					every_scope_state = {
+						add = {
+							value = state_population
+							divide = define:NDiplomacy|WAR_GOAL_INFAMY_POPULATION_SCALING_FACTOR
+							multiply = define:NDiplomacy|WAR_GOAL_INFAMY_POPULATION_SCALING_MULTIPLIER
+
+							if = {
+								limit = {
+									is_homeland_of_country_cultures = root
+								}
+								multiply = {
+									value = 1
+									add = define:NDiplomacy|WAR_GOAL_INFAMY_HOMELAND_FACTOR
+								}
+							}
+							if = {
+								limit = {
+									is_incorporated = no
+								}
+								multiply = {
+									value = 1
+									add = define:NDiplomacy|WAR_GOAL_INFAMY_UNINCORPORATED_FACTOR
+								}
+							}
+							max = define:NDiplomacy|WAR_GOAL_INFAMY_POPULATION_SCALING_MULTIPLIER_MAX_PER_STATE
+						}
+					}
+				}
+				max = define:NDiplomacy|WAR_GOAL_INFAMY_POPULATION_SCALING_MULTIPLIER_MAX_TOTAL
+			}
+		}
+
+		multiply = {
+			desc = "country_infamy_generation_against_unrecognized_mult"
+			value = 1
+			if = {
+				limit = {
+					scope:target_country = {
+						is_country_type = unrecognized
+					}
+				}
+				add = modifier:country_infamy_generation_against_unrecognized_mult
+			}
+		}
+
+		multiply = {
+			desc = "napoleonic_reconquests_infamy"
+			value = 0.5
+		}
+
+		min = 2
+	}
+	on_enforced = {
+		# script effect on top of the predefined code effect
+		}
+
+	mirrored_wargoal = {
+		method = subjugate
+	}
+
+	ai = {
+		is_significant_demand = yes
+	}
+}
+
+v3g_expel_garrison = {
+	icon = "gfx/interface/icons/war_goals/humiliation_garrison.dds"
+
+	kind = custom
+
+	settings = {
+		require_target_be_part_of_war
+		validate_conflicts_war_goals_all
+	}
+
+	execution_priority = 22
+	contestion_type = control_own_capital
+	target_type = country
+
+	possible = {
+		OR = {
+			any_scope_treaty = {
+				binds = scope:target_country
+				any_scope_article = {
+					OR = {
+						has_type = v3g_garrison_rights
+						has_type = v3g_forced_garrison_rights
+					}
+					source_country = root
+					target_country = scope:target_country
+				}
+			}
+			AND = {
+				is_subject_of = scope:target_country
+				scope:target_country = {
+					has_diplomatic_pact = {
+						who = root
+						type = v3g_subject_garrison
+					}
+				}
+			}
+		}
+	}
+
+	valid = {
+		OR = {
+			any_scope_treaty = {
+				binds = scope:target_country
+				any_scope_article = {
+					OR = {
+						has_type = v3g_garrison_rights
+						has_type = v3g_forced_garrison_rights
+					}
+					source_country = root
+					target_country = scope:target_country
+				}
+			}
+			AND = {
+				is_subject_of = scope:target_country
+				scope:target_country = {
+					has_diplomatic_pact = {
+						who = root
+						type = v3g_subject_garrison
+					}
+				}
+			}
+		}
+	}
+
+	maneuvers = {
+		value = 10
+	}
+
+	infamy = {
+		value = 0
+	}
+
+	on_enforced = {
+		if = {
+			limit = {
+				scope:target_country = {
+					has_diplomatic_pact = {
+						who = root
+						type = v3g_subject_garrison
+					}
+				}
+			}
+			scope:target_country = {
+				remove_diplomatic_pact = {
+					country = root
+					type = v3g_subject_garrison
+				}
+			}
+		}
+
+		every_scope_treaty = {
+			limit = {
+				binds = scope:target_country
+				any_scope_article = {
+					OR = {
+						has_type = v3g_garrison_rights
+						has_type = v3g_forced_garrison_rights
+					}
+					source_country = root
+					target_country = scope:target_country
+				}
+			}
+			withdraw = {
+				country = scope:target_country
+			}
+		}
+
+		create_diplomatic_catalyst = {
+			type = catalyst_v3g_garrison_expelled
+			target = scope:target_country
+		}
+	}
+
+	ai = {
+		is_significant_demand = no
+	}
+}
+
+v3g_force_garrison = {
+	icon = "gfx/interface/icons/diplomatic_action_icons/enforce_military_access_garrison.dds"
+
+	kind = custom
+	target_type = country
+
+	settings = {
+		require_target_be_part_of_war
+		validate_conflicts_war_goals_all
+	}
+
+	execution_priority = 21
+	contestion_type = control_any_target_country_state
+
+	possible = {
+		NOT = { is_country_type = decentralized }
+		has_technology_researched = international_relations
+		scope:target_country = {
+			NOT = { is_country_type = decentralized }
+		}
+		NOT = {
+			scope:target_country = {
+				any_scope_treaty = {
+					binds = root
+					any_scope_article = {
+						OR = {
+							has_type = v3g_garrison_rights
+							has_type = v3g_forced_garrison_rights
+						}
+						source_country = scope:target_country
+						target_country = root
+					}
+				}
+			}
+		}
+		NOT = {
+			scope:target_country = {
+				any_diplomatic_catalyst = {
+					is_diplomatic_catalyst_type = catalyst_v3g_garrison_expelled
+					target = root
+				}
+			}
+		}
+	}
+
+	valid = {
+		NOT = { is_country_type = decentralized }
+		scope:target_country = {
+			NOT = { is_country_type = decentralized }
+		}
+		NOT = {
+			scope:target_country = {
+				any_scope_treaty = {
+					binds = root
+					any_scope_article = {
+						OR = {
+							has_type = v3g_garrison_rights
+							has_type = v3g_forced_garrison_rights
+						}
+						source_country = scope:target_country
+						target_country = root
+					}
+				}
+			}
+		}
+		NOT = {
+			scope:target_country = {
+				any_diplomatic_catalyst = {
+					is_diplomatic_catalyst_type = catalyst_v3g_garrison_expelled
+					target = root
+				}
+			}
+		}
+	}
+
+	maneuvers = { value = 10 }
+
+	infamy = {
+		value = 2
+		add = {
+			value = scope:target_country.total_population
+			divide = 10000000
+			max = 8
+		}
+		min = 2
+		max = 10
+	}
+
+	on_enforced = {
+		create_treaty = {
+			first_country = root
+			second_country = scope:target_country
+			is_draft = no
+			binding_period = { years = 10 }
+			articles_to_create = {
+				{
+					article = v3g_forced_garrison_rights
+					source_country = scope:target_country
+					target_country = root
+				}
+			}
+		}
+	}
+
+	ai = {
+		is_significant_demand = yes
+	}
+}
+
+chi_adm_forced_integration_resist = {
+ icon = "gfx/interface/icons/war_goals/enforce_treaty_article.dds"
+ kind = custom
+ target_type = country
+ contestion_type = control_target_country_capital
+ settings = { skip_build_list require_target_be_part_of_war assent_required }
+ execution_priority = 90
+ possible = { always = no }
+ valid = {
+  OR = {
+   has_variable = chi_adm_negotiated_integration_force_launch
+   scope:diplomatic_play ?= { is_diplomatic_play_type = dp_chi_adm_negotiated_integration_integration target = root initiator = scope:target_country }
+  }
+ }
+ maneuvers = 0
+ infamy = 0
+ on_enforced = { scope:target_country ?= { chi_adm_forced_integration_record_result = { RESULT = 2 } } }
+ ai = { is_significant_demand = yes }
+}
+
+chi_adm_negotiated_integration_annexation = {
+	icon = "gfx/interface/icons/war_goals/annex_country.dds"
+
+	kind = annex_country
+
+	settings = {
+		require_target_be_part_of_war
+		annexes_entire_country
+		skip_build_list
+
+		# Validation
+		validate_conflicts_war_goals_all
+		validate_conflicts_annex_country
+	}
+
+	execution_priority = 80
+
+	contestion_type = control_half_target_country_states
+
+	target_type = country
+
+	possible = {
+		# trigger to determine if a goal with its target data is listed when selecting a war goal in the diplo play panel
+		# scopes: root = holder, creator_country, diplomatic_play, target_country, target_state, stakeholder, target_region, article_options
+		always = no
+	}
+
+	valid = {
+		OR = {
+			AND = {
+				scope:target_country.var:chi_adm_imperial_court ?= this
+				scope:target_country ?= { has_variable = chi_adm_negotiated_integration_force_launch }
+			}
+			scope:diplomatic_play ?= {
+				is_diplomatic_play_type = dp_chi_adm_negotiated_integration_integration
+				initiator = root
+				target = scope:target_country
+			}
+		}
+		# trigger in addition to some basic validation code-side
+		# scopes: root = holder, creator_country, diplomatic_play, target_country, target_state, stakeholder, target_region, article_options
+	}
+
+	maneuvers = {
+		value = 0
+
+		add = {
+			desc = "MANEUVERS_BASE_VALUE"
+			value = 10
+		}
+
+		scope:target_country = {
+			multiply = {
+				desc = "MANEUVERS_TARGET_COUNTRY_POPULATION_FACTOR"
+				value = total_population
+				divide = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_FACTOR
+				multiply = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_MULTIPLIER
+				max = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_MULTIPLIER_MAX_TOTAL
+			}
+		}
+	}
+
+	infamy = 0
+
+	on_enforced = {
+        chi_adm_forced_integration_record_result = { RESULT = 1 }
+        scope:target_country ?= { chi_adm_mongolia_transfer_native_vassals = yes }
+		# script effect on top of the predefined code effect
+	}
+
+	mirrored_wargoal = {
+		method = territorial
+	}
+
+	ai = {
+		is_significant_demand = yes
+	}
+}
+
+chi_adm_provincial_development_restore = {
+icon = "gfx/interface/icons/war_goals/reduce_autonomy.dds"
+kind = custom
+target_type = country
+contestion_type = control_half_target_country_states
+possible = { c:CHI ?= root scope:target_country = { has_variable = chi_adm_provincial_development_enforcement_target } }
+valid = { c:CHI ?= root scope:target_country = { has_variable = chi_adm_provincial_development_enforcement_target } }
+maneuvers = 20
+infamy = 5
+on_enforced = { scope:target_country = { chi_adm_provincial_development_court_victory = yes } }
+}
+
+chi_adm_provincial_development_guarantee = {
+icon = "gfx/interface/icons/war_goals/reduce_autonomy.dds"
+kind = custom
+target_type = country
+contestion_type = control_half_target_country_states
+possible = { has_variable = chi_adm_provincial_development_enforcement_target scope:target_country = { c:CHI ?= this } }
+valid = { has_variable = chi_adm_provincial_development_enforcement_target scope:target_country = { c:CHI ?= this } }
+maneuvers = 0
+infamy = 0
+on_enforced = { root = { chi_adm_provincial_development_province_victory = yes } }
+}
+
+chi_adm_qing_security_restore_court = {
+ icon = "gfx/interface/icons/war_goals/enforce_treaty_article.dds"
+ kind = custom
+ target_type = country
+ contestion_type = control_target_country_capital
+ settings = { skip_build_list require_target_be_part_of_war assent_required }
+ execution_priority = 80
+ possible = { c:CHI ?= this var:chi_adm_qing_security_phase = 5 scope:target_country ?= { chi_adm_qing_security_is_claimant = yes } }
+ valid = { c:CHI ?= this var:chi_adm_qing_security_phase = 5 scope:target_country ?= { chi_adm_qing_security_is_claimant = yes } }
+ maneuvers = 25
+ infamy = 0
+ on_enforced = { chi_adm_qing_security_record_victory = { RESULT = 2 } }
+ ai = { is_significant_demand = yes }
+}
+
+chi_adm_qing_security_install_dynasty = {
+ icon = "gfx/interface/icons/war_goals/enforce_treaty_article.dds"
+ kind = custom
+ target_type = country
+ contestion_type = control_target_country_capital
+ settings = { skip_build_list require_target_be_part_of_war assent_required }
+ execution_priority = 90
+ possible = { chi_adm_qing_security_is_claimant = yes scope:target_country ?= { c:CHI ?= this chi_adm_qing_security_court = yes var:chi_adm_qing_security_phase = 5 } }
+ valid = { chi_adm_qing_security_is_claimant = yes scope:target_country ?= { c:CHI ?= this chi_adm_qing_security_court = yes var:chi_adm_qing_security_phase = 5 } }
+ maneuvers = 25
+ infamy = 0
+ on_enforced = { scope:target_country ?= { chi_adm_qing_security_record_victory = { RESULT = 1 } } }
+ ai = { is_significant_demand = yes }
+}
+
+chi_legation_expulsion = {
+ icon = "gfx/interface/icons/war_goals/humiliation.dds"
+ kind = custom
+ settings = { require_target_be_part_of_war validate_conflicts_war_goals_all }
+ execution_priority = 18
+ contestion_type = control_half_target_country_states
+ target_type = country
+ possible = {
+  is_player = yes
+  has_global_variable = chi_legation_active
+  OR = { chi_legation_is_central = yes is_involved_in_journal_entry = je_chi_legation_system }
+  scope:target_country = {
+   NOT = { this = root }
+   save_temporary_scope_as = chi_legation_goal_target
+   any_scope_treaty = { any_scope_article = { OR = { has_type = regional_investment_rights has_type = chi_legation_local_territorial_concession } target_country = scope:chi_legation_goal_target } }
+  }
+ }
+ maneuvers = { value = 10 }
+ infamy = { value = 0 }
+ on_enforced = {
+  scope:target_country = {
+   save_scope_as = chi_legation_expelled_power
+   set_variable = { name = chi_legation_expelled years = 5 }
+   every_scope_treaty = {
+    limit = { any_scope_article = { OR = { has_type = regional_investment_rights has_type = chi_legation_local_territorial_concession } target_country = scope:chi_legation_expelled_power } }
+    save_scope_as = chi_legation_revoked_treaty
+    scope:chi_legation_expelled_power = { add_to_variable_list = { name = chi_legation_revoked_treaties target = scope:chi_legation_revoked_treaty } }
+   }
+   chi_legation_refresh_rights = yes
+  }
+ }
+ mirrored_wargoal = { method = swap type = humiliation }
+ ai = { is_significant_demand = no }
+}
+
+crimean_war_wargoal = {
+	icon = "gfx/interface/icons/war_goals/humiliation.dds"
+
+	kind = humiliation
+
+	settings = {
+		require_target_be_part_of_war
+
+		## Validation
+		validate_conflicts_war_goals_all
+	}
+
+	execution_priority = 18
+
+	contestion_type = control_any_target_incorporated_state
+	fill_per_week = 1
+
+	target_type = country
+
+	possible = {
+		# trigger to determine if a goal with its target data is listed when selecting a war goal in the diplo play panel
+		# scopes: root = holder, creator_country, diplomatic_play, target_country, target_state, stakeholder, target_region, article_options
+		always = no
+	}
+
+	valid = {
+		NOT = {
+			has_global_variable = crimean_war_russian_victory
+		}
+		NOT = {
+			has_global_variable = crimean_war_ottoman_victory
+		}
+		# This is a country-level settlement. The play sets up the territorial
+		# dispute, and the settlement event checks ownership for each concession.
+		OR = {
+			AND = {
+				c:TUR ?= this
+				scope:target_country = c:RUS
+			}
+			AND = {
+				c:RUS ?= this
+				scope:target_country = c:TUR
+			}
+		}
+	}
+
+	maneuvers = {
+		value = 0
+	}
+
+	infamy = {
+		value = 0
+	}
+
+
+	on_enforced = {
+		if = {
+			limit = {
+				c:TUR ?= root
+			}
+			set_global_variable = crimean_war_ottoman_victory
+		}
+		else_if = {
+			limit = {
+				c:RUS ?= root
+			}
+			set_global_variable = crimean_war_russian_victory
+		}
+	}
+
+	mirrored_wargoal = {
+		method = swap
+		type = crimean_war_wargoal
+	}
+
+	ai = {
+		is_significant_demand = yes
+	}
+}
+
+free_the_balkans_wargoal = {
+	icon = "gfx/interface/icons/war_goals/independence.dds"
+
+	kind = custom
+
+	settings = {
+		skip_build_list
+		require_target_be_part_of_war
+		assent_required
+		validate_conflicts_war_goals_all
+	}
+
+	execution_priority = 18
+
+	contestion_type = control_target_country_capital
+
+	target_type = country
+
+	possible = {
+		c:RUS ?= root
+		scope:target_country = {
+			c:TUR ?= this
+		}
+		OR = {
+			has_global_variable = crimean_war_russian_victory
+			has_global_variable = free_the_balkans_button_used
+			scope:target_country = {
+				OR = {
+					has_variable = failed_great_eastern_crisis
+					NOT = { has_journal_entry = je_great_eastern_crisis }
+				}
+			}
+		}
+	}
+
+	valid = {
+		c:RUS ?= root
+		scope:target_country = {
+			c:TUR ?= this
+		}
+	}
+
+	maneuvers = {
+		value = 0
+		add = {
+			desc = "MANEUVERS_BASE_VALUE"
+			value = 20
+		}
+	}
+
+	infamy = {
+		value = 0
+	}
+
+	on_enforced = {
+		if = {
+			limit = {
+				c:RUS ?= root
+				scope:target_country = {
+					c:TUR ?= this
+				}
+			}
+			ROOT = {
+				set_variable = { name = free_the_balkans_winner days = 30 }
+			}
+			ROOT = {
+				trigger_event = { id = eastern_question_russia.2 popup = yes }
+			}
+			scope:target_country = {
+				trigger_event = { id = eastern_question_russia.3 popup = yes }
+				every_subject_or_below = {
+					limit = {
+						capital.region = sr:region_balkans
+					}
+					trigger_event = { id = eastern_question_russia.3 popup = yes }
+				}
+			}
+			custom_tooltip = {
+				text = free_the_balkans_wargoal_tt
+				ROOT = {
+					free_the_balkans_settlement_effect = yes
+				}
+			}
+		}
+	}
+
+	mirrored_wargoal = {
+		method = no_mirror
+	}
+
+	ai = {
+		is_significant_demand = yes
+	}
+}
+
+ita_arc_independence_conquest = {
+	icon = "gfx/interface/icons/war_goals/conquer_state.dds"
+	kind = conquer_state
+
+	settings = {
+		require_target_be_part_of_war
+		annexes_entire_state
+		can_add_for_other_country
+		requires_interest
+		# Validation
+		validate_target_not_treaty_port
+		validate_conflicts_conquer_state
+		conflicts_with_country_creation
+		conflicts_with_annex_state
+	}
+
+	execution_priority = 69
+	contestion_type = control_target_state
+	target_type = state
+
+	possible = {
+	}
+
+	valid = {
+		ita_arc_actor = yes
+		scope:target_state = {
+			owner = scope:target_country
+			OR = {
+				state_region = s:STATE_LOMBARDY
+				state_region = s:STATE_VENETIA
+			}
+			owner = {
+				ita_risorgimento_austrian_direct_or_subject = yes
+			}
+		}
+	}
+
+	maneuvers = {
+		value = 0
+		add = {
+			desc = "MANEUVERS_BASE_VALUE"
+			value = 10
+		}
+		multiply = {
+			desc = "MANEUVERS_TARGET_STATE_POPULATION_FACTOR"
+			value = scope:target_state.state_population
+			divide = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_FACTOR
+			multiply = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_MULTIPLIER
+			max = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_MULTIPLIER_MAX_PER_STATE
+		}
+	}
+
+	infamy = {
+		value = 0
+		scope:target_state = {
+			save_temporary_scope_as = infamy_ignores_claim
+			add = state_infamy_value
+		}
+		multiply = {
+			desc = "INFAMY_FROM_LOYAL_SUBJECT"
+			value = 1
+			if = {
+				limit = {
+					scope:target_country = {
+						is_subject_of = root
+						liberty_desire < define:NDiplomacy|WAR_GOAL_INFAMY_LOW_LIBERTY_DESIRE_THRESHOLD
+					}
+				}
+				multiply = define:NDiplomacy|WAR_GOAL_INFAMY_LOW_LIBERTY_DESIRE_SUBJECT_MULT
+			}
+		}
+		multiply = {
+			desc = "INFAMY_FROM_REBELLIOUS_SUBJECT"
+			# Rebellious as in they are the aggressor in the play
+			value = 1
+			if = {
+				limit = {
+					scope:target_country = {
+						is_subject_of = root
+						is_diplomatic_play_enemy_of = root
+						scope:diplomatic_play ?= {
+							initiator_is = scope:target_country
+						}
+					}
+				}
+				multiply = define:NDiplomacy|WAR_GOAL_INFAMY_REBELLING_SUBJECT_MULT
+			}
+		}
+	}
+
+	on_enforced = {
+		# The engine normally transfers conquer_state targets before this hook.
+		# If it has left the target with its former owner, enforce that same transfer.
+		scope:target_state ?= {
+			if = {
+				limit = {
+					owner = scope:target_country
+				}
+				set_state_owner = ROOT
+			}
+		}
+	}
+
+	mirrored_wargoal = {
+		method = territorial
+	}
+
+	ai = {
+		is_significant_demand = yes
+	}
+
+}
+
+make_crownland = {
+	icon = "gfx/interface/icons/war_goals/make_dominion.dds"
+
+	kind = make_subject
+	subject_type = subject_type_crown_land
+
+	settings = {
+		require_target_be_part_of_war
+		turns_into_subject
+		can_add_for_other_country
+		requires_interest
+
+		# Validation
+		conflicts_with_make_subject
+		validate_conflicts_make_subject
+	}
+
+	execution_priority = 14
+
+	contestion_type = control_half_target_country_states
+
+	side_switch = on_capitulation
+
+	target_type = country
+
+	possible = {
+		always = no
+	}
+
+	valid = {
+		# trigger in addition to some basic validation code-side
+		# scopes: root = holder, creator_country, diplomatic_play, target_country, target_state, stakeholder, target_region, article_options
+	}
+
+	maneuvers = {
+		value = 0
+
+		add = {
+			desc = "MANEUVERS_BASE_VALUE"
+			value = 10
+		}
+
+		scope:target_country = {
+			multiply = {
+				desc = "MANEUVERS_TARGET_COUNTRY_POPULATION_FACTOR"
+				value = total_population
+				divide = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_FACTOR
+				multiply = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_MULTIPLIER
+				max = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_MULTIPLIER_MAX_TOTAL
+			}
+		}
+	}
+
+	infamy = {
+		value = 0
+	}
+
+	on_enforced = {
+		# script effect on top of the predefined code effect
+		}
+
+	mirrored_wargoal = {
+		method = subjugate
+	}
+
+	ai = {
+		is_significant_demand = yes
+	}
+}
+
+mexican_cession = {
+	icon = "gfx/interface/icons/war_goals/conquer_state.dds"
+
+	kind = humiliation
+
+	settings = {
+		require_target_be_part_of_war
+
+		# Validation
+		validate_conflicts_war_goals_all
+	}
+
+	execution_priority = 18
+
+	contestion_type = control_half_target_country_states
+
+	target_type = country
+
+	possible = {
+		# trigger to determine if a goal with its target data is listed when selecting a war goal in the diplo play panel
+		always = no
+	}
+
+	valid = {
+		# trigger in addition to some basic validation code-side
+	}
+
+	maneuvers = {
+		value = 0
+
+		add = {
+			desc = "MANEUVERS_BASE_VALUE"
+			value = 20
+		}
+	}
+
+	infamy = {
+		value = 0
+
+		add = {
+			desc = "INFAMY_BASE_VALUE"
+			value = 15
+		}
+	}
+
+	on_enforced = {
+		custom_tooltip = {
+			text = mexican_cession_enforced_tt
+		}
+		root = {
+			trigger_event = { id = manifest_destiny.4 }
+		}
+	}
+
+	ai = {
+		is_significant_demand = yes
+	}
+}
+
+oriental_crisis_wargoal = {
+	icon = "gfx/interface/icons/war_goals/conquer_state.dds"
+
+	kind = humiliation
+
+	settings = {
+		require_target_be_part_of_war
+
+		# Validation
+		validate_conflicts_war_goals_all
+	}
+
+	execution_priority = 18
+
+	contestion_type = control_any_target_incorporated_state
+
+	target_type = country
+
+	possible = {
+		# trigger to determine if a goal with its target data is listed when selecting a war goal in the diplo play panel
+		always = no
+	}
+
+	valid = {
+		# trigger in addition to some basic validation code-side
+	}
+
+	maneuvers = {
+		value = 0
+
+		add = {
+			desc = "MANEUVERS_BASE_VALUE"
+			value = 20
+		}
+	}
+
+	infamy = {
+		value = 0
+
+	}
+
+	on_enforced = {
+		custom_tooltip = {
+			text = oriental_crisis_wargoal_tt
+		}
+		if = {
+			limit = {
+				is_subject = yes
+			}
+			set_global_variable = oriental_crisis_egyptian_victory
+		}
+		else_if = {
+			limit = {
+				scope:target_country = {
+					is_subject_of = root
+				}
+			}
+			set_global_variable = oriental_crisis_ottoman_victory
+			set_variable = defeated_egypt_militarily
+		}
+	}
+
+	ai = {
+		is_significant_demand = yes
+	}
+}
+
+spanish_american_war_wargoal = {
+	icon = "gfx/interface/icons/war_goals/humiliation.dds"
+
+	kind = humiliation
+
+	settings = {
+		require_target_be_part_of_war
+		validate_conflicts_war_goals_all
+	}
+
+	execution_priority = 18
+
+	contestion_type = control_any_target_incorporated_state
+	# 25 controlled weekly ticks; losing control resets the bar on the next tick.
+	fill_per_week = 4
+	deplete_per_week = 100
+	mirrored_wargoal = {
+		method = no_mirror
+	}
+
+	target_type = country
+
+	possible = {
+		always = no
+	}
+
+	valid = {
+	}
+
+	maneuvers = {
+		value = 0
+		add = {
+			desc = "MANEUVERS_BASE_VALUE"
+			value = 20
+		}
+	}
+
+	infamy = {
+		value = 0
+	}
+
+	on_enforced = {
+		if = {
+			limit = {
+				c:USA ?= root
+			}
+			c:USA = {
+				set_variable = saw_scripted_war_victory
+			}
+		}
+	}
+
+	ai = {
+		is_significant_demand = yes
+	}
+}
+
+tyr_concert_reparations = {
+ icon = gfx/interface/icons/war_goals/enforce_treaty_article.dds
+ kind = custom
+ settings = { require_target_be_part_of_war }
+ target_type = country
+ contestion_type = control_target_country_capital
+ possible = { always = no }
+ maneuvers = { value = 0 }
+ infamy = { value = 0 }
+ on_enforced = {
+  tyr_concert_start_reparations = yes
+ }
+}
+
+# Vanilla protectorate for mid-war rights; global mod house rules remain separate.
+tyr_concert_make_protectorate = {
+	icon = "gfx/interface/icons/war_goals/make_protectorate.dds"
+
+	kind = make_subject
+	subject_type = subject_type_protectorate
+
+	settings = {
+		require_target_be_part_of_war
+		turns_into_subject
+		can_add_for_other_country
+		requires_interest
+
+		# Validation
+		conflicts_with_make_subject
+		validate_subject_relation
+		validate_conflicts_make_subject
+	}
+
+	execution_priority = 12
+
+	contestion_type = control_half_target_country_states
+
+	side_switch = on_capitulation
+
+	target_type = country
+
+	possible = { always = no
+		# trigger to determine if a goal with its target data is listed when selecting a war goal in the diplo play panel
+		# scopes: root = holder, creator_country, diplomatic_play, target_country, target_state, stakeholder, target_region, article_options
+	}
+
+	valid = {
+		# trigger in addition to some basic validation code-side
+		# scopes: root = holder, creator_country, diplomatic_play, target_country, target_state, stakeholder, target_region, article_options
+	}
+
+	maneuvers = {
+		value = 0
+
+		add = {
+			desc = "MANEUVERS_BASE_VALUE"
+			value = 10
+		}
+
+		scope:target_country = {
+			multiply = {
+				desc = "MANEUVERS_TARGET_COUNTRY_POPULATION_FACTOR"
+				value = total_population
+				divide = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_FACTOR
+				multiply = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_MULTIPLIER
+				max = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_MULTIPLIER_MAX_TOTAL
+			}
+		}
+	}
+
+	infamy_severity = 0.5
+
+	infamy = {
+		value = 0
+
+		scope:target_country = {
+			add = country_infamy_value
+		}
+
+		multiply = {
+			desc = "INFAMY_FROM_LOYAL_SUBJECT"
+			value = 1
+
+			if = {
+				limit = {
+					scope:target_country = {
+						is_subject_of = root
+						liberty_desire < define:NDiplomacy|WAR_GOAL_INFAMY_LOW_LIBERTY_DESIRE_THRESHOLD
+					}
+				}
+				multiply = define:NDiplomacy|WAR_GOAL_INFAMY_LOW_LIBERTY_DESIRE_SUBJECT_MULT
+			}
+		}
+
+		multiply = {
+			desc = "INFAMY_FROM_REBELLIOUS_SUBJECT" # Rebellious as in they are the aggressor in the play
+			value = 1
+
+			if = {
+				limit = {
+					scope:target_country = {
+						is_subject_of = root
+						is_diplomatic_play_enemy_of = root
+						scope:diplomatic_play ?= {
+							initiator_is = scope:target_country
+						}
+					}
+				}
+				multiply = define:NDiplomacy|WAR_GOAL_INFAMY_REBELLING_SUBJECT_MULT
+			}
+		}
+	}
+
+	on_enforced = {
+		# script effect on top of the predefined code effect
+	}
+
+	mirrored_wargoal = {
+		method = subjugate
+	}
+
+	ai = {
+		is_significant_demand = yes
+	}
+}
+
+tyr_ga_first_goal = {
+	icon = "gfx/interface/icons/war_goals/humiliation.dds"
+
+	kind = humiliation
+
+	settings = {
+		require_target_be_part_of_war
+
+		## Validation
+		validate_conflicts_war_goals_all
+	}
+
+	execution_priority = 18
+
+	contestion_type = control_target_country_capital
+
+	# Resolve only at peace/capitulation, never through the occupation timer.
+	fill_per_week = 0
+
+	target_type = country
+
+	possible = {
+		# trigger to determine if a goal with its target data is listed when selecting a war goal in the diplo play panel
+		# scopes: root = holder, creator_country, diplomatic_play, target_country, target_state, stakeholder, target_region, article_options
+		always = no
+	}
+
+	valid = {
+ global_var:tyr_ga_phase = 1
+}
+
+	maneuvers = {
+		value = 0
+	}
+
+	infamy = {
+		value = 0
+	}
+
+
+	on_enforced = {
+ hidden_effect = { scope:target_country = { set_variable = tyr_ga_brothers_modded_loss } }
+ tyr_ga_brothers_defeat_on_enforced = yes
+ tyr_ga_resolve_first = yes
+}
+
+
+	ai = {
+		is_significant_demand = yes
+	}
+}
+
+tyr_ga_final_goal = {
+	icon = "gfx/interface/icons/war_goals/humiliation.dds"
+
+	kind = humiliation
+
+	settings = {
+		require_target_be_part_of_war
+
+		## Validation
+		validate_conflicts_war_goals_all
+	}
+
+	execution_priority = 18
+
+	contestion_type = control_target_country_capital
+
+	target_type = country
+
+	possible = {
+		# trigger to determine if a goal with its target data is listed when selecting a war goal in the diplo play panel
+		# scopes: root = holder, creator_country, diplomatic_play, target_country, target_state, stakeholder, target_region, article_options
+		always = no
+	}
+
+	valid = {
+ global_var:tyr_ga_phase = 3
+}
+
+	maneuvers = {
+		value = 0
+	}
+
+	infamy = {
+		value = 0
+	}
+
+
+	on_enforced = {
+ tyr_ga_resolve_final = yes
+}
+
+	mirrored_wargoal = {
+		method = swap
+		type = tyr_ga_final_goal
+	}
+
+	ai = {
+		is_significant_demand = yes
+	}
+}
+
+# Imported from Peace Conference 3836833862: zz_pc_postwar_conference.txt
+pc_postwar_conference = {
+	icon = "gfx/interface/icons/war_goals/pc_postwar_conference.dds"
+
+	kind = custom
+
+	settings = {
+		require_target_be_part_of_war
+  assent_required
+		can_add_for_other_country
+		validate_conflicts_war_goals_holder
+		debug
+	}
+
+	execution_priority = 100
+	contestion_type = control_half_target_country_states
+	target_type = country
+
+	possible = { always = no }
+
+	valid = {
+		always = yes
+	}
+
+	maneuvers = {
+		value = 0
+		add = {
+			desc = "MANEUVERS_BASE_VALUE"
+			value = 10
+		}
+	}
+
+	# Uses the installed 1.15 regime-change infamy model.
+
+
+
+
+	infamy = { value = 0 }
+
+ on_enforced = { tyr_gw_prepare_conference = yes }
+
+	ai = { is_significant_demand = no }
+}
+
+tyr_holy_brothers_wargoal = {
+	icon = "gfx/interface/icons/war_goals/unification.dds"
+
+	kind = custom
+
+	settings = {
+		require_target_be_part_of_war
+		assent_required
+		validate_conflicts_war_goals_all
+	}
+
+	execution_priority = 29
+	contestion_type = control_any_target_incorporated_state
+	target_type = country
+	possible = { always = no }
+	valid = { }
+
+	maneuvers = {
+		value = 0
+		add = {
+			desc = "MANEUVERS_BASE_VALUE"
+			value = 30
+		}
+	}
+
+	infamy = { value = 0 }
+
+	on_enforced = {
+		if = {
+			limit = {
+				OR = {
+					country_definition = cd:PRU
+					country_definition = cd:NGF
+				}
+				scope:target_country = {
+					OR = {
+						country_definition = cd:AUS
+						country_definition = cd:KUK
+					}
+				}
+			}
+			scope:target_country = {
+				every_scope_state = {
+					limit = {
+						is_treaty_port = no
+						state_region = {
+							OR = {
+								is_homeland = cu:north_german
+								is_homeland = cu:south_german
+							}
+						}
+						# State regions with Austrian ownership in the 1836 setup.
+						NOR = {
+							state_region = s:STATE_AUSTRIA
+							state_region = s:STATE_BOHEMIA
+							state_region = s:STATE_BUKOVINA
+							state_region = s:STATE_DALMATIA
+							state_region = s:STATE_EAST_GALICIA
+							state_region = s:STATE_ISTRIA
+							state_region = s:STATE_MONTENEGRO
+							state_region = s:STATE_MORAVIA
+							state_region = s:STATE_SLOVENIA
+							state_region = s:STATE_SOUTH_TYROL
+							state_region = s:STATE_STYRIA
+							state_region = s:STATE_TYROL
+							state_region = s:STATE_WEST_GALICIA
+						}
+					}
+					set_state_owner = ROOT
+				}
+			}
+		}
+		scope:target_country = {
+			remove_variable = je_german_confederate_unifier
+			remove_variable = je_unification_progress
+			set_variable = je_unification_fail
+		}
+		tyr_ga_brothers_defeat_on_enforced = yes
+	}
+
+	mirrored_wargoal = { method = no_mirror }
+
+	ai = {
+		is_significant_demand = yes
+	}
+}
+
+tyr_restore_commonwealth_member = {
+	icon = "gfx/interface/icons/war_goals/make_protectorate.dds"
+
+	kind = make_subject
+	subject_type = subject_type_commonwealth_member
+
+	settings = {
+		require_target_be_part_of_war
+		turns_into_subject
+		can_add_for_other_country
+		requires_interest
+
+		# Validation
+		conflicts_with_make_subject
+		validate_subject_relation
+		validate_conflicts_make_subject
+	}
+
+	execution_priority = 12
+
+	contestion_type = control_half_target_country_states
+
+	side_switch = on_capitulation
+
+	target_type = country
+
+	possible = {
+		# Only generated to restore a former Commonwealth relationship.
+		always = no
+	}
+
+	valid = {
+		# trigger in addition to some basic validation code-side
+		# scopes: root = holder, creator_country, diplomatic_play, target_country, target_state, stakeholder, target_region, article_options
+	}
+
+	maneuvers = {
+		value = 0
+
+		add = {
+			desc = "MANEUVERS_BASE_VALUE"
+			value = 10
+		}
+
+		scope:target_country = {
+			multiply = {
+				desc = "MANEUVERS_TARGET_COUNTRY_POPULATION_FACTOR"
+				value = total_population
+				divide = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_FACTOR
+				multiply = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_MULTIPLIER
+				max = define:NDiplomacy|SWAY_OFFER_WARGOAL_MANEUVERS_COST_POPULATION_SCALING_MULTIPLIER_MAX_TOTAL
+			}
+		}
+	}
+
+	infamy_severity = 0.5
+
+	infamy = {
+		value = 0
+
+		scope:target_country = {
+			add = country_infamy_value
+		}
+
+		multiply = {
+			desc = "INFAMY_FROM_LOYAL_SUBJECT"
+			value = 1
+
+			if = {
+				limit = {
+					scope:target_country = {
+						is_subject_of = root
+						liberty_desire < define:NDiplomacy|WAR_GOAL_INFAMY_LOW_LIBERTY_DESIRE_THRESHOLD
+					}
+				}
+				multiply = define:NDiplomacy|WAR_GOAL_INFAMY_LOW_LIBERTY_DESIRE_SUBJECT_MULT
+			}
+		}
+
+		multiply = {
+			desc = "INFAMY_FROM_REBELLIOUS_SUBJECT" # Rebellious as in they are the aggressor in the play
+			value = 1
+
+			if = {
+				limit = {
+					scope:target_country = {
+						is_subject_of = root
+						is_diplomatic_play_enemy_of = root
+						scope:diplomatic_play ?= {
+							initiator_is = scope:target_country
+						}
+					}
+				}
+				multiply = define:NDiplomacy|WAR_GOAL_INFAMY_REBELLING_SUBJECT_MULT
+			}
+		}
+	}
+
+	on_enforced = {
+		# script effect on top of the predefined code effect
+	}
+
+	mirrored_wargoal = {
+		method = subjugate
+	}
+
+	ai = {
+		is_significant_demand = yes
+	}
+}
+
+tyr_make_personal_union = {
+	icon = "gfx/interface/icons/war_goals/make_dominion.dds"
+
+	kind = make_subject
+	subject_type = subject_type_personal_union
+
+	settings = {
+		require_target_be_part_of_war
+		turns_into_subject
+		conflicts_with_make_subject
+		validate_subject_relation
+		validate_conflicts_make_subject
+	}
+
+	execution_priority = 12
+	contestion_type = control_half_target_country_states
+	side_switch = on_capitulation
+	target_type = country
+
+	possible = { always = no }
+	valid = { }
+
+	maneuvers = {
+		value = 0
+		add = {
+			desc = "MANEUVERS_BASE_VALUE"
+			value = 10
+		}
+	}
+
+	# This is the special no-infamy war goal unlocked by the refusal event.
+	infamy = { value = 0 }
+
+	mirrored_wargoal = { method = subjugate }
+
+	ai = { is_significant_demand = yes }
+}
+
+# Current vanilla represents financial obligations as money-transfer treaties.
+chi_boxer_reparations = {
+    icon = "gfx/interface/icons/war_goals/enforce_treaty_article.dds"
+    kind = custom
+    settings = { require_target_be_part_of_war }
+    target_type = country
+    contestion_type = control_target_country_capital
+    possible = { always = no }
+    maneuvers = { value = 0 }
+    infamy = { value = 0 }
+    on_enforced = {
+        create_treaty = {
+            first_country = root
+            second_country = scope:target_country
+            is_draft = no
+            binding_period = { years = 5 }
+            articles_to_create = {
+                {
+                    article = money_transfer
+                    source_country = scope:target_country
+                    target_country = root
+                    inputs = { { quantity = chi_boxer_reparations_amount } }
+                }
+            }
+        }
+    }
+}
+
+tyr_enforce_state_religion = {
+	icon = "gfx/interface/icons/law_icons/state_religion.dds"
+	kind = custom
+
+	settings = {
+		require_target_be_part_of_war
+		assent_required
+		validate_conflicts_war_goals_all
+	}
+
+	execution_priority = 19
+	contestion_type = control_half_target_country_states
+	target_type = country
+
+	possible = { tyr_enforce_state_religion_allowed = yes }
+	valid = { tyr_enforce_state_religion_allowed = yes }
+
+	maneuvers = {
+		value = 0
+
+		add = {
+			desc = "MANEUVERS_BASE_VALUE"
+			value = 10
+		}
+	}
+
+	infamy_severity = 0.1
+	infamy_min = define:NDiplomacy|WAR_GOAL_INFAMY_MAJOR_DEMAND_MIN
+	infamy_max = define:NDiplomacy|WAR_GOAL_INFAMY_MAJOR_DEMAND_MAX
+
+	infamy = {
+		value = 0
+
+		scope:target_country = {
+			add = country_infamy_value
+		}
+
+		multiply = {
+			desc = "INFAMY_FROM_LOYAL_SUBJECT"
+			value = 1
+
+			if = {
+				limit = {
+					scope:target_country = {
+						is_subject_of = root
+						liberty_desire < define:NDiplomacy|WAR_GOAL_INFAMY_LOW_LIBERTY_DESIRE_THRESHOLD
+					}
+				}
+				multiply = define:NDiplomacy|WAR_GOAL_INFAMY_LOW_LIBERTY_DESIRE_SUBJECT_MULT
+			}
+		}
+
+		multiply = {
+			desc = "INFAMY_FROM_REBELLIOUS_SUBJECT" # Rebellious as in they are the aggressor in the play
+			value = 1
+
+			if = {
+				limit = {
+					scope:target_country = {
+						is_subject_of = root
+						is_diplomatic_play_enemy_of = root
+						scope:diplomatic_play ?= {
+							initiator_is = scope:target_country
+						}
+					}
+				}
+				multiply = define:NDiplomacy|WAR_GOAL_INFAMY_REBELLING_SUBJECT_MULT
+			}
+		}
+	}
+
+	on_enforced = {
+		save_temporary_scope_as = tyr_forced_law_source
+		scope:target_country = {
+			set_state_religion = scope:tyr_forced_law_source.religion
+			tyr_apply_state_religion_law_effect = yes
+			tyr_finish_forced_religion_effect = yes
+		}
+	}
+
+	mirrored_wargoal = { method = no_mirror }
+
+	ai = {
+		is_significant_demand = no
+		settles_grievance = no
+	}
+}
+
+# The settlement hook is now defined directly in 20_regime_change.txt.

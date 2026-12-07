@@ -1,3 +1,770 @@
+﻿lump_sum_money_transfer = {
+	kind = directed
+	cost = 25
+
+	icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/bankroll_treaties.dds"
+
+	flags = {
+		can_be_enforced
+		giftable
+		ai_consider_threaten_naval_hostilities
+	}
+
+	maintenance_paid_by = source_country
+	usage_limit = once_per_treaty
+
+	required_inputs = {
+		quantity
+	}
+
+	unlocked_by_technologies = {
+		central_banking
+	}
+
+	visible = {
+	}
+
+	possible = {
+		in_default = no
+	}
+
+	requirement_to_maintain = {
+		trigger = {
+			custom_tooltip = {
+				text = "LUMP_SUM_MONEY_TRANSFER_INPUT_QUANTITY_INVALID"
+				scope:article ?= {
+					exists = input_quantity
+					input_quantity >= 1000
+				}
+			}
+		}
+	}
+
+	non_fulfillment = {}
+
+	can_ratify = {
+		NOT = {
+			scope:treaty ?= {
+				any_scope_article_option = {
+					has_type = take_on_debt
+					hidden_trigger = {
+						source_country = scope:target_country
+					}
+				}
+			}
+		}
+		scope:source_country = {
+			in_default = no
+		}
+		custom_tooltip = {
+			text = CANT_SEND_MONEY_TOO_LITTLE_CASH_ON_HAND
+			scope:source_country = {
+				imperia_current_transferable_money_value >= scope:article.input_quantity
+			}
+		}
+		custom_tooltip = {
+			text = CANT_SEND_MONEY_TOO_LITTLE_SPACE_IN_TARGET
+			scope:target_country = {
+				imperia_current_max_of_receivable_money_value >= scope:article.input_quantity
+			}
+		}
+	}
+
+	on_entry_into_force = {
+		scope:article_options = {
+			source_country = {
+				add_treasury = {
+					value = scope:article_options.input_quantity
+					multiply = -1
+				}
+			}
+			target_country = {
+				add_treasury = scope:article_options.input_quantity
+			}
+		}
+	}
+
+	on_withdrawal = {}
+	on_break = {
+		scope:withdrawing_country = {
+			change_infamy = {
+				value = {
+					add = 1
+					multiply = {
+						value = scope:treaty_options.remaining_binding_period
+						min = 365
+						divide = 365
+					}
+					max = 20
+					min = 5
+				}
+			}
+		}
+		scope:withdrawing_country = {
+			change_relations = { country = scope:non_withdrawing_country value = -10 }
+		}
+	}
+
+	quantity_min_value = {
+		value = 1000
+	}
+
+	quantity_max_value = {
+		value = 100000000
+		max = imperia_current_transferable_money_value
+		min = 1000
+	}
+
+	ai = {
+		treaty_categories = {
+			none
+		}
+
+		quantity_input_value = {
+			value = 100000000
+			max = imperia_current_transferable_money_value
+			min = 1000
+		}
+
+		evaluation_chance = {
+			value = 0.0
+		}
+
+		article_ai_usage = {
+			request
+		}
+
+		inherent_accept_score = {
+			value = -1000
+
+			if = {
+				limit = {
+					scope:source_country ?= this
+					exists = scope:article.input_quantity
+				}
+				subtract = {
+					desc = "DIPLOMATIC_ACCEPTANCE_INPUT_QUANTITY"
+					value = scope:article.input_quantity
+					divide = 20000
+				}
+			}
+			else_if = {
+				limit = {
+					exists = scope:article.input_quantity
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_INPUT_QUANTITY"
+					value = scope:article.input_quantity
+					divide = 20000
+					max = 100
+				}
+			}
+		}
+	}
+}
+
+non_aggression_pact = {
+	kind = mutual
+	cost = 50
+
+	relations_progress_per_day = 0.5
+	relations_improvement_max = 60
+
+	icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/defensive_pact_treaties.dds"
+
+	flags = {
+		can_be_renegotiated
+		friendly
+	}
+
+	usage_limit = once_per_treaty
+
+	mutual_exclusions = {
+		non_aggression_pact
+	}
+
+	possible = {
+		scope:other_country = {
+			save_temporary_scope_as = target_country
+		}
+	}
+
+	requirement_to_maintain = {
+		trigger = {
+			scope:first_country = {
+				NOT = { has_subject_relation_with = scope:second_country }
+			}
+		}
+	}
+
+	can_ratify = {
+		scope:first_country = {
+			NOT = {
+				custom_description = {
+					text = has_treaty_non_aggression_pact_with_trigger
+					subject = this
+					object = scope:second_country
+
+					any_scope_treaty = {
+						binds = scope:second_country
+						hidden_trigger = {
+							OR = {
+								scope:treaty = {
+									is_renegotiation = no
+								}
+								scope:treaty.amended_treaty != this
+							}
+						}
+						any_scope_article = {
+							has_type = non_aggression_pact
+						}
+					}
+				}
+			}
+		}
+	}
+
+	on_withdrawal = {
+		scope:withdrawing_country = {
+			create_bidirectional_truce = {
+				country = scope:non_withdrawing_country
+				months = 3
+			}
+		}
+	}
+
+	on_break = {
+		scope:withdrawing_country = {
+			change_relations = {
+				country = scope:non_withdrawing_country
+				value = -50
+			}
+			change_infamy = {
+				value = 50
+			}
+		}
+	}
+
+	ai = {
+		treaty_categories = {
+			military_defense
+		}
+
+		evaluation_chance = {
+			value = 0.1
+
+			add = {
+				value = country_rank
+				multiply = 0.025
+			}
+		}
+
+		proposal_weight = {
+			value = 1
+
+			if = {
+				limit = {
+					"relations(scope:other_country)" < relations_threshold:cordial
+				}
+				multiply = 0
+			}
+
+			if = {
+				limit = {
+					has_strategic_adjacency = scope:other_country
+				}
+				add = 2
+			}
+
+			if = {
+				limit = {
+					OR = {
+						has_attitude = {
+							who = scope:other_country
+							attitude = cautious
+						}
+						has_attitude = {
+							who = scope:other_country
+							attitude = wary
+						}
+					}
+				}
+				add = 1
+			}
+
+			if = {
+				limit = { scope:other_country = { is_ai = yes } }
+				if = {
+					limit = { tyrone_nap_has_de_escalation_reason = { TARGET = scope:other_country } }
+					add = 3
+				}
+				else_if = {
+					limit = {
+						OR = {
+							NOT = { has_strategic_adjacency = scope:other_country }
+							"relations(scope:other_country)" < relations_threshold:cordial
+						}
+					}
+					multiply = 0
+				}
+				if = {
+					limit = { "relations(scope:other_country)" < 0 }
+					multiply = 0
+				}
+				if = {
+					limit = { tyrone_nap_has_territorial_ambition = { TARGET = scope:other_country } }
+					multiply = 0.15
+				}
+				divide = {
+					value = 1
+					add = tyrone_num_non_aggression_pacts
+				}
+			}
+		}
+
+		article_ai_usage = {
+			offer
+		}
+
+		inherent_accept_score = {
+			value = 0
+
+			# Set up the standard actor/target scopes used by diplomatic acceptance loc.
+			save_temporary_scope_as = target
+			scope:other_country = {
+				save_temporary_scope_as = actor
+			}
+
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_BASE_ADDITIONAL"
+				value = -10
+			}
+
+			if = {
+				limit = {
+					"relations(scope:other_country)" < relations_threshold:cordial
+					NAND = {
+						"relations(scope:other_country)" >= 0
+						tyrone_nap_is_new_ai_commitment = { TARGET = scope:other_country }
+						tyrone_nap_has_de_escalation_reason = { TARGET = scope:other_country }
+					}
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_RELATIONS"
+					value = -1000
+				}
+			}
+
+			if = {
+				limit = {
+					has_strategic_adjacency = scope:other_country
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_NEIGHBORS"
+					value = 15
+				}
+			}
+
+			if = {
+				limit = {
+					has_strategy = ai_strategy_armed_isolationism
+				}
+				add = {
+					desc = "DIPLOMATIC_ACCEPTANCE_ISOLATIONIST"
+					value = 15
+				}
+			}
+
+			# A stronger counterpart makes a promise of peace more valuable. Unlike a
+			# defensive pact, cap the bonus fairly low because no military aid is given.
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_ARMY_STRENGTH"
+				value = "scope:other_country.ai_army_comparison(root)"
+				add = 0.5
+				multiply = 10
+				min = -20
+				max = 25
+			}
+
+			add = {
+				desc = "DIPLOMATIC_ACCEPTANCE_ATTITUDE"
+				if = {
+					limit = {
+						OR = {
+							has_attitude = {
+								who = scope:other_country
+								attitude = cooperative
+							}
+							has_attitude = {
+								who = scope:other_country
+								attitude = conciliatory
+							}
+							has_attitude = {
+								who = scope:other_country
+								attitude = genial
+							}
+						}
+					}
+					value = 25
+				}
+				else_if = {
+					limit = {
+						has_attitude = {
+							who = scope:other_country
+							attitude = cautious
+						}
+					}
+					value = 20
+				}
+				else_if = {
+					limit = {
+						has_attitude = {
+							who = scope:other_country
+							attitude = wary
+						}
+					}
+					value = 10
+				}
+				else_if = {
+					limit = {
+						has_attitude = {
+							who = scope:other_country
+							attitude = disinterested
+						}
+					}
+					value = -25
+				}
+				else_if = {
+					limit = {
+						OR = {
+							has_attitude = {
+								who = scope:other_country
+								attitude = belligerent
+							}
+							has_attitude = {
+								who = scope:other_country
+								attitude = domineering
+							}
+						}
+					}
+					value = -1000
+				}
+				else_if = {
+					limit = {
+						has_attitude = {
+							who = scope:other_country
+							attitude = antagonistic
+						}
+					}
+					value = -100
+				}
+			}
+
+			# Score new AI-to-AI commitments, including pacts added to existing treaties.
+			if = {
+				limit = { tyrone_nap_is_new_ai_commitment = { TARGET = scope:other_country } }
+
+				if = {
+					limit = { tyrone_nap_has_de_escalation_reason = { TARGET = scope:other_country } }
+					add = {
+						desc = "TYRONE_NAP_ACCEPTANCE_DE_ESCALATION"
+						value = 30
+					}
+				}
+				else_if = {
+					limit = { NOT = { has_strategic_adjacency = scope:other_country } }
+					add = {
+						desc = "TYRONE_NAP_ACCEPTANCE_NO_STRATEGIC_REASON"
+						value = -90
+					}
+				}
+
+				if = {
+					limit = { tyrone_nap_has_territorial_ambition = { TARGET = scope:other_country } }
+					add = {
+						desc = "TYRONE_NAP_ACCEPTANCE_TERRITORIAL_AMBITION"
+						value = -55
+					}
+				}
+
+				add = {
+					desc = "TYRONE_NAP_ACCEPTANCE_COMMITMENTS"
+					value = tyrone_num_non_aggression_pacts
+					multiply = -18
+				}
+			}
+		}
+
+		contextual_accept_score = {
+			if = {
+				limit = {
+					NOT = { exists = scope:is_treaty_active }
+					scope:treaty.binding_period >= 1825
+				}
+				subtract = {
+					desc = "DIPLOMATIC_ACCEPTANCE_BINDING_PERIOD"
+					value = scope:treaty.binding_period
+					divide = 3650
+					subtract = 25
+					max = 50
+				}
+			}
+		}
+	}
+}
+
+v3g_garrison_rights = {
+	kind = directed
+	cost = 25
+
+	relations_progress_per_day = 0.25
+	relations_improvement_max = 20
+
+	max_target_involvement = 1500
+	target_involvement_applies_to = source_country
+
+	icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/military_access_treaties_garrison.dds"
+
+	flags = {
+		# Foreign HQ stationing is hardcoded to own/allied HQs in 1.13.9.
+		# This supplies that engine-level eligibility without using the vanilla alliance article.
+		is_alliance
+		is_military_access
+		can_be_enforced
+		can_be_renegotiated
+		friendly
+	}
+
+	maintenance_paid_by = target_country
+	usage_limit = once_per_side
+
+	visible = { always = yes }
+
+	possible = {
+		custom_tooltip = {
+			text = V3G_GARRISON_REQUIRES_INTERNATIONAL_RELATIONS
+			has_technology_researched = international_relations
+		}
+		custom_tooltip = {
+			text = V3G_GARRISON_REQUIRES_CENTRALIZED_COUNTRIES
+			NOT = { is_country_type = decentralized }
+			scope:other_country = {
+				NOT = { is_country_type = decentralized }
+			}
+		}
+	}
+
+	can_ratify = {
+    # Only the AI Qing-Kumul pair is affected; all other treaties retain vanilla rules.
+    NAND = {
+        scope:target_country ?= { c:CHI ?= this is_ai = yes has_technology_researched = nationalism }
+        scope:source_country ?= { c:KML ?= this is_direct_subject_of = scope:target_country }
+    }
+    NOT = {
+        tyr_qing_minor_annex_pair = { OVERLORD = scope:target_country SUBJECT = scope:source_country }
+    }
+    custom_tooltip = {
+        text = V3G_GARRISON_EXPULSION_COOLDOWN
+			NOT = {
+				scope:source_country = {
+					any_diplomatic_catalyst = {
+						is_diplomatic_catalyst_type = catalyst_v3g_garrison_expelled
+						target = scope:target_country
+					}
+				}
+			}
+		}
+		custom_tooltip = {
+			text = V3G_DUPLICATE_GARRISON_RIGHTS
+			NOT = {
+				scope:source_country = {
+					any_scope_treaty = {
+						binds = scope:target_country
+						any_scope_article = {
+							OR = {
+								has_type = v3g_garrison_rights
+								has_type = v3g_forced_garrison_rights
+							}
+							source_country = scope:source_country
+							target_country = scope:target_country
+						}
+					}
+				}
+			}
+		}
+	}
+
+	can_withdraw = {
+		always = yes
+	}
+
+	on_entry_into_force = {}
+
+	on_enforced = {}
+
+	on_withdrawal = {}
+
+	on_break = {
+		scope:withdrawing_country = {
+			change_relations = {
+				country = scope:non_withdrawing_country
+				value = -10
+			}
+		}
+	}
+
+	ai = {
+		treaty_categories = {
+			military
+		}
+
+		article_ai_usage = {
+			request
+		}
+
+		evaluation_chance = {
+			value = 0.05
+		}
+
+		inherent_accept_score = {
+			value = -20
+
+			if = {
+				limit = {
+					"relations(scope:target_country)" >= relations_threshold:amicable
+				}
+				add = 30
+			}
+
+			if = {
+				limit = {
+					scope:source_country = {
+						any_scope_state = {
+							turmoil > 0.15
+						}
+					}
+				}
+				add = 20
+			}
+
+			if = {
+				limit = {
+					scope:source_country = {
+						is_subject_of = scope:target_country
+					}
+				}
+				add = 100
+			}
+
+			if = {
+				limit = {
+					scope:source_country = {
+						has_attitude = {
+							who = scope:target_country
+							attitude = antagonistic
+						}
+					}
+				}
+				add = -1000
+			}
+		}
+
+		wargoal_score_multiplier = {
+			value = 1
+		}
+	}
+
+	wargoal = {
+		execution_priority = 21
+		contestion_type = control_any_target_country_state
+
+		maneuvers = {
+			value = 10
+		}
+
+		infamy = {
+			value = 2
+			add = {
+				value = scope:target_country.total_population
+				divide = 10000000
+				max = 8
+			}
+			min = 2
+			max = 10
+		}
+	}
+}
+
+v3g_forced_garrison_rights = {
+	kind = directed
+	cost = 0
+
+	max_target_involvement = 1500
+	target_involvement_applies_to = source_country
+
+	icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/military_access_treaties_garrison.dds"
+
+	flags = {
+		is_alliance
+		is_military_access
+		friendly
+	}
+
+	maintenance_paid_by = target_country
+	usage_limit = once_per_side
+
+	visible = { always = yes }
+	possible = { always = yes }
+	can_ratify = { always = yes }
+
+	can_withdraw = {
+		scope:withdrawing_country = scope:target_country
+	}
+
+	on_entry_into_force = {}
+
+	on_enforced = {}
+	on_withdrawal = {}
+
+	on_break = {
+		scope:withdrawing_country = {
+			change_relations = {
+				country = scope:non_withdrawing_country
+				value = -10
+			}
+		}
+	}
+
+	ai = {
+		treaty_categories = { military }
+		article_ai_usage = { none }
+		evaluation_chance = { value = 0 }
+		inherent_accept_score = { value = -1000 }
+		wargoal_score_multiplier = { value = 1 }
+	}
+}
+
+chi_legation_delegated_access = {
+ kind = directed
+ cost = 0
+ icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/foreign_investment_agreement_treaties.dds"
+ flags = { is_investment_rights }
+ maintenance_paid_by = target_country
+ usage_limit = once_per_side
+ visible = { always = no }
+ possible = { always = no }
+ requirement_to_maintain = {
+  trigger = {
+   scope:target_country = { chi_legation_has_port = yes }
+   scope:source_country = {
+    chi_legation_chinese_government = yes
+    scope:target_country = { save_temporary_scope_as = chi_legation_access_investor }
+    any_scope_state = { chi_legation_investor_has_local_state_access = yes }
+   }
+  }
+ }
+}
+
 # Imported from Peace Conference 3836833862: pc_enforced_05_transfer_money.txt
 pc_enforced_money_transfer = {
 	kind = directed
@@ -408,7 +1175,6 @@ pc_enforced_money_transfer = {
 		NOT = { scope:withdrawing_country = scope:source_country }
 	}
 }
-
 
 # Imported from Peace Conference 3836833862: pc_enforced_07_foreign_investment_rights.txt
 pc_enforced_foreign_investment_rights = {
@@ -964,7 +1730,6 @@ pc_enforced_foreign_investment_rights = {
 		NOT = { scope:withdrawing_country = scope:source_country }
 	}
 }
-
 
 # Imported from Peace Conference 3836833862: pc_enforced_13_goods_transfer.txt
 pc_enforced_goods_transfer = {
@@ -1600,7 +2365,6 @@ pc_enforced_goods_transfer = {
 	}
 }
 
-
 # Imported from Peace Conference 3836833862: pc_enforced_14_treaty_port.txt
 pc_enforced_treaty_port = {
     kind = directed
@@ -1994,7 +2758,6 @@ pc_enforced_treaty_port = {
 	# Imposed directly by the conference; no standalone war goal.
 }
 
-
 # Imported from Peace Conference 3836833862: pc_enforced_15_military_access.txt
 pc_enforced_military_access = {
     kind = directed
@@ -2284,7 +3047,6 @@ pc_enforced_military_access = {
 		NOT = { scope:withdrawing_country = scope:source_country }
 	}
 }
-
 
 # Imported from Peace Conference 3836833862: pc_enforced_16_non_colonization_agreement.txt
 pc_enforced_non_colonization_agreement = {
@@ -2601,8 +3363,6 @@ pc_enforced_non_colonization_agreement = {
 	}
 }
 
-
-
 # Imported from Peace Conference 3836833862: pc_enforced_17_prohibit_trade_with_global_market.txt
 pc_enforced_prohibit_trade_with_global_market = {
     kind = directed
@@ -2862,7 +3622,6 @@ pc_enforced_prohibit_trade_with_global_market = {
 		NOT = { scope:withdrawing_country = scope:source_country }
 	}
 }
-
 
 # Imported from Peace Conference 3836833862: pc_enforced_18_acquire_monopoly_for_company.txt
 pc_enforced_acquire_monopoly_for_company = {
@@ -3207,7 +3966,6 @@ pc_enforced_acquire_monopoly_for_company = {
 		NOT = { scope:withdrawing_country = scope:source_country }
 	}
 }
-
 
 # Imported from Peace Conference 3836833862: pc_enforced_20_law_commitment.txt
 pc_enforced_law_commitment = {
@@ -3892,7 +4650,6 @@ pc_enforced_law_commitment = {
 	}
 }
 
-
 # Imported from Peace Conference 3836833862: pc_enforced_21_no_tariffs.txt
 pc_enforced_no_tariffs = {
     kind = directed
@@ -4144,7 +4901,6 @@ pc_enforced_no_tariffs = {
 	}
 }
 
-
 # Imported from Peace Conference 3836833862: pc_enforced_24_transit_rights.txt
 pc_enforced_transit_rights = {
     kind = directed
@@ -4329,7 +5085,6 @@ pc_enforced_transit_rights = {
 		NOT = { scope:withdrawing_country = scope:source_country }
 	}
 }
-
 
 # Imported from Peace Conference 3836833862: pc_enforced_25_trade_privilege.txt
 pc_enforced_trade_privilege = {
@@ -4772,7 +5527,6 @@ pc_enforced_trade_privilege = {
 	}
 }
 
-
 # Imported from Peace Conference 3836833862: pc_enforced_26_no_subventions.txt
 pc_enforced_no_subventions = {
     kind = directed
@@ -5009,7 +5763,6 @@ pc_enforced_no_subventions = {
 		NOT = { scope:withdrawing_country = scope:source_country }
 	}
 }
-
 
 # Imported from Peace Conference 3836833862: pc_enforced_27_amend_succession.txt
 pc_enforced_amend_succession = {
@@ -5279,7 +6032,6 @@ pc_enforced_amend_succession = {
 		NOT = { scope:withdrawing_country = scope:source_country }
 	}
 }
-
 
 # Imported from Peace Conference 3836833862: pc_enforced_31_ship_transfer.txt
 pc_enforced_ship_transfer = {
@@ -5610,7 +6362,6 @@ pc_enforced_ship_transfer = {
 	}
 }
 
-
 # Imported from Peace Conference 3836833862: pc_enforced_31_toll_exemption.txt
 pc_enforced_toll_exemption = {
     kind = directed
@@ -5844,7 +6595,6 @@ pc_enforced_toll_exemption = {
 	}
 }
 
-
 # Imported from Peace Conference 3836833862: pc_enforced_32_no_tolls.txt
 pc_enforced_no_tolls = {
     kind = directed
@@ -6066,7 +6816,6 @@ pc_enforced_no_tolls = {
 		NOT = { scope:withdrawing_country = scope:source_country }
 	}
 }
-
 
 # Imported from Peace Conference 3836833862: pc_enforced_33_strait_access.txt
 pc_enforced_strait_access = {
@@ -6399,7 +7148,6 @@ pc_enforced_strait_access = {
 	}
 }
 
-
 # Imported from Peace Conference 3836833862: pc_enforced_34_no_strait_closure.txt
 pc_enforced_no_strait_closure = {
     kind = directed
@@ -6715,7 +7463,6 @@ pc_enforced_no_strait_closure = {
 	}
 }
 
-
 # Imported from Peace Conference 3836833862: pc_enforced_35_non_piracy_agreement.txt
 pc_enforced_non_piracy_agreement = {
     kind = directed
@@ -6939,7 +7686,6 @@ pc_enforced_non_piracy_agreement = {
 		NOT = { scope:withdrawing_country = scope:source_country }
 	}
 }
-
 
 # Imported from Peace Conference 3836833862: pc_enforced_36_abandon_piracy.txt
 pc_enforced_abandon_piracy = {
@@ -7165,3 +7911,568 @@ pc_enforced_abandon_piracy = {
 		NOT = { scope:withdrawing_country = scope:source_country }
 	}
 }
+
+tyr_lap_patronage_agreement = {
+ kind = directed
+ cost = 100
+ maintenance_paid_by = source_country
+ usage_limit = once_per_treaty
+ icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/power_bloc_embassy_treaties.dds"
+ flags = { can_be_renegotiated friendly }
+
+ max_target_involvement = 2000
+ target_involvement_applies_to = target_country
+
+ target_modifier = { country_treaty_leverage_generation_add = 1000 }
+
+ visible = {
+  is_revolutionary = no
+  scope:other_country = { is_revolutionary = no tyr_lap_latin_american = yes }
+ }
+ possible = {
+  tyr_lap_agreement_patron = yes
+  scope:other_country = {
+   tyr_lap_agreement_recipient = yes
+   tyr_lap_agreement_available_to = { PATRON = root }
+  }
+ }
+ can_ratify = { tyr_lap_agreement_draft_allowed = yes }
+ can_propose = { tyr_lap_agreement_draft_allowed = yes }
+
+ requirement_to_maintain = {
+  trigger = {
+   scope:source_country = { tyr_lap_agreement_patron = yes }
+   scope:target_country = { tyr_lap_agreement_recipient = yes }
+   trigger_if = {
+    limit = { exists = scope:is_treaty_active }
+    custom_tooltip = {
+     text = tyr_lap_agreement_exclusive_tt
+     scope:target_country = {
+      OR = {
+       NOT = {
+        any_scope_treaty = {
+         prev.var:tyr_lap_valid_patronage_treaty ?= this
+         any_scope_article = {
+          has_type = tyr_lap_patronage_agreement
+          target_country = scope:target_country
+         }
+        }
+       }
+       var:tyr_lap_valid_patronage_treaty ?= {
+        any_scope_article = {
+         has_type = tyr_lap_patronage_agreement
+         source_country = scope:source_country
+         target_country = scope:target_country
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+
+ on_entry_into_force = { scope:target_country ?= { tyr_lap_reconcile_agreements = yes } }
+
+ ai = {
+  treaty_categories = { power_bloc }
+  article_ai_usage = { offer }
+  evaluation_chance = {
+   value = 0
+   if = {
+    limit = {
+     is_ai = yes
+     is_player = no
+     tyr_lap_agreement_patron = yes
+     OR = { tyr_lap_local_leader = yes tyr_lap_foreign_rank = yes }
+     influence >= 100
+    }
+    value = 0.30
+    if = { limit = { influence >= 150 } add = 0.15 }
+   }
+  }
+  inherent_accept_score = {
+   value = 0
+   # Offer-side score: native evaluation_chance has only the proposing country.
+   if = {
+    limit = { is_ai = yes is_player = no scope:source_country ?= this }
+    if = {
+     limit = { scope:target_country ?= { is_in_power_bloc = no is_subject = no } }
+     add = { desc = tyr_lap_ai_unaligned_opportunity value = 30 }
+    }
+    else = { add = { desc = tyr_lap_ai_existing_alignment value = -30 } }
+    if = {
+     limit = { "relations(scope:target_country)" >= relations_threshold:cordial }
+     add = { desc = tyr_lap_ai_cooperative_relations value = 25 }
+    }
+    if = {
+     limit = {
+      OR = {
+       has_attitude = { who = scope:target_country attitude = cooperative }
+       has_attitude = { who = scope:target_country attitude = genial }
+       has_attitude = { who = scope:target_country attitude = protective }
+      }
+     }
+     add = { desc = tyr_lap_ai_cooperative_attitude value = 25 }
+    }
+    if = { limit = { influence < 150 } add = { desc = tyr_lap_ai_diplomatic_capacity value = -25 } }
+   }
+   if = {
+    limit = { is_ai = yes is_player = no scope:target_country ?= this }
+    if = {
+     limit = { "relations(scope:source_country)" >= relations_threshold:cordial }
+     add = { desc = tyr_lap_ai_cooperative_relations value = 20 }
+    }
+    if = {
+     limit = {
+      OR = {
+       has_attitude = { who = scope:source_country attitude = cooperative }
+       has_attitude = { who = scope:source_country attitude = genial }
+       has_attitude = { who = scope:source_country attitude = protective }
+       has_attitude = { who = scope:source_country attitude = conciliatory }
+      }
+     }
+     add = { desc = tyr_lap_ai_cooperative_attitude value = 25 }
+    }
+    if = {
+     limit = { scope:source_country.gdp >= { value = gdp multiply = 2 } }
+     add = { desc = tyr_lap_ai_economic_strength value = 20 }
+    }
+    if = { limit = { is_in_power_bloc = yes } add = { desc = tyr_lap_ai_existing_alignment value = -25 } }
+    if = { limit = { scope:source_country ?= { tyr_lap_usa_identity = yes } } add = { desc = tyr_lap_american_agreement_resistance value = -25 } }
+   }
+   if = {
+    limit = {
+     is_ai = yes
+     is_player = no
+     OR = {
+      AND = {
+       scope:target_country ?= this
+       OR = {
+        "relations(scope:source_country)" <= relations_threshold:hostile
+        has_attitude = { who = scope:source_country attitude = antagonistic }
+        has_attitude = { who = scope:source_country attitude = belligerent }
+        has_diplomatic_pact = { who = scope:source_country type = rivalry }
+        scope:source_country ?= { has_diplomatic_pact = { who = scope:target_country type = rivalry } }
+       }
+      }
+      AND = {
+       scope:source_country ?= this
+       OR = {
+        "relations(scope:target_country)" <= relations_threshold:hostile
+        has_attitude = { who = scope:target_country attitude = antagonistic }
+        has_attitude = { who = scope:target_country attitude = belligerent }
+        has_diplomatic_pact = { who = scope:target_country type = rivalry }
+        scope:target_country ?= { has_diplomatic_pact = { who = scope:source_country type = rivalry } }
+       }
+      }
+     }
+    }
+    add = { desc = tyr_lap_ai_hostile_patronage value = -80 }
+   }
+   if = {
+    limit = {
+     is_ai = yes
+     is_player = no
+     tyr_lap_regional_country = yes
+     scope:target_country ?= this
+     scope:source_country ?= { tyr_lap_british_identity = yes }
+     tyr_lap_british_resistance_applies = yes
+    }
+    add = {
+     desc = tyr_lap_british_resistance
+     value = scope:source_country.tyr_lap_british_acceptance
+    }
+   }
+  }
+ }
+}
+
+tyr_building_investment_rights = {
+ kind = directed
+ cost = 10
+ icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/foreign_investment_agreement_treaties.dds"
+ flags = { is_investment_rights can_be_enforced can_be_renegotiated }
+ maintenance_paid_by = target_country
+ usage_limit = once_per_side_with_same_inputs
+ required_inputs = { building_type }
+ unlocked_by_technologies = { stock_exchange }
+
+ visible = {
+  OR = { has_dlc_feature = foreign_investment has_dlc_feature = mp1_treaties }
+  is_revolutionary = no
+ }
+ possible = {
+  tyr_specialized_investment_open = yes
+  tyr_investment_grant_possible = { GRANTER = root INVESTOR = scope:other_country }
+ }
+ building_type_valid_trigger = {
+  scope:input = { tyr_specialized_investment_building = yes }
+ }
+ can_ratify = {
+  tyr_specialized_investment_draft_allowed = yes
+  trigger_if = {
+   limit = { exists = scope:article.input_building_type }
+   scope:article.input_building_type = { tyr_specialized_investment_building = yes }
+   tyr_specialized_investment_unique = { ARTICLE = tyr_building_investment_rights INPUT = input_building_type }
+  }
+ }
+ can_propose = {
+  tyr_specialized_investment_draft_allowed = yes
+  scope:article.input_building_type = { tyr_specialized_investment_building = yes }
+  tyr_specialized_investment_unique = { ARTICLE = tyr_building_investment_rights INPUT = input_building_type }
+ }
+ requirement_to_maintain = {
+  trigger = {
+   tyr_specialized_investment_parties = yes
+  }
+ }
+
+ ai = {
+  treaty_categories = { economy }
+  article_ai_usage = { request }
+  evaluation_chance = {
+   value = 0
+   if = { limit = { tyr_lap_ai_foreign_patron = yes } value = 0.02 }
+  }
+  inherent_accept_score = { value = 0 }
+  wargoal_score_multiplier = { value = 1 }
+ }
+ wargoal = {
+  execution_priority = 21
+  maneuvers = { value = 10 }
+  infamy = { value = 2 }
+  contestion_type = control_target_country_capital
+ }
+}
+
+tyr_regional_investment_rights = {
+ kind = directed
+ cost = 10
+ icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/foreign_investment_agreement_treaties.dds"
+ flags = { is_investment_rights can_be_enforced can_be_renegotiated }
+ maintenance_paid_by = target_country
+ usage_limit = once_per_side_with_same_inputs
+ required_inputs = { state }
+ unlocked_by_technologies = { stock_exchange }
+
+ visible = {
+  OR = { has_dlc_feature = foreign_investment has_dlc_feature = mp1_treaties }
+  is_revolutionary = no
+ }
+ possible = {
+  tyr_specialized_investment_open = yes
+  tyr_investment_grant_possible = { GRANTER = root INVESTOR = scope:other_country }
+ }
+ state_valid_trigger = {
+  scope:input = { owner = root }
+ }
+ can_ratify = {
+  tyr_specialized_investment_draft_allowed = yes
+  trigger_if = {
+   limit = { exists = scope:article.input_state }
+   scope:article.input_state = { owner = scope:source_country }
+   tyr_specialized_investment_unique = { ARTICLE = tyr_regional_investment_rights INPUT = input_state }
+  }
+ }
+ can_propose = {
+  tyr_specialized_investment_draft_allowed = yes
+  scope:article.input_state = { owner = scope:source_country }
+  tyr_specialized_investment_unique = { ARTICLE = tyr_regional_investment_rights INPUT = input_state }
+ }
+ requirement_to_maintain = {
+  trigger = {
+   tyr_specialized_investment_parties = yes
+   scope:article.input_state ?= { owner = scope:source_country }
+  }
+ }
+
+ ai = {
+  treaty_categories = { economy }
+  article_ai_usage = { request }
+  evaluation_chance = {
+   value = 0
+   if = { limit = { tyr_lap_ai_foreign_patron = yes } value = 0.02 }
+  }
+  inherent_accept_score = { value = 0 }
+  wargoal_score_multiplier = { value = 1 }
+ }
+ wargoal = {
+  execution_priority = 21
+  maneuvers = { value = 10 }
+  infamy = { value = 2 }
+  contestion_type = control_target_country_capital
+ }
+}
+
+# China-only concession articles. Source is the central Chinese negotiator.
+# Do not put port ownership in requirement_to_maintain: that destroys articles.
+# Concession caches are rebuilt monthly; treaty callbacks never dispatch events.
+
+regional_investment_rights = {
+    kind = directed
+    cost = 10
+    icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/foreign_investment_agreement_treaties.dds"
+    flags = { is_investment_rights can_be_enforced }
+    maintenance_paid_by = target_country
+    usage_limit = once_per_side_with_same_inputs
+    required_inputs = { state }
+    visible = {
+        always = no
+    }
+    possible = {
+        always = no
+    }
+    can_ratify = {
+        # Draft validation can run before a state has been selected.
+        scope:article.input_state ?= {
+            state_region = { save_temporary_scope_as = chi_legation_check_region }
+            NOT = { any_country = { NOT = { this = scope:target_country } chi_legation_holds_checked_region = yes } }
+        }
+
+        scope:source_country = { chi_legation_is_central = yes }
+        scope:target_country = { is_involved_in_journal_entry = je_chi_legation_system }
+        has_global_variable = chi_legation_active
+    }
+    can_propose = {
+        scope:target_country = { NOT = { has_variable = chi_legation_expelled } }
+        scope:article.input_state = {
+            owner = { OR = { this = scope:source_country is_subject_of = scope:source_country } }
+            state_region = { save_temporary_scope_as = chi_legation_check_region }
+        }
+        NOT = { any_country = { NOT = { this = scope:target_country } chi_legation_holds_checked_region = yes } }
+    }
+    requirement_to_maintain = {
+        trigger = { scope:target_country = { NOT = { is_target_in_variable_list = { name = chi_legation_revoked_treaties target = scope:article.treaty } } } }
+    }
+    can_withdraw = {
+        scope:withdrawing_country = { is_player = yes }
+        custom_tooltip = {
+            text = chi_legation_concession_withdraw_tt
+            OR = {
+                NOT = { has_global_variable = chi_legation_active }
+                NOT = { scope:withdrawing_country = scope:source_country }
+            }
+        }
+    }
+    state_valid_trigger = {
+        # ROOT is the source party (Qing), not the foreign beneficiary.
+        scope:input = {
+            state_region = { chi_legation_region = yes save_temporary_scope_as = chi_legation_check_region }
+            owner = {
+                OR = { this = root is_subject_of = root }
+            }
+        }
+        # Enumerate active treaties once, without a country-by-country scan.
+        NOT = {
+            any_treaty = {
+                any_scope_article = {
+                    has_type = regional_investment_rights
+                    NOT = { target_country = scope:other_country }
+                    exists = input_state
+                    input_state = { state_region = { this = scope:chi_legation_check_region } }
+                    save_temporary_scope_as = chi_legation_checked_article
+                    target_country = {
+                        NOT = { is_target_in_variable_list = { name = chi_legation_revoked_treaties target = scope:chi_legation_checked_article.treaty } }
+                    }
+                }
+            }
+        }
+    }
+    ai = {
+        treaty_categories = { economy }
+        article_ai_usage = { will_request }
+        evaluation_chance = { value = 10 }
+        inherent_accept_score = {
+            value = 150
+            if = { limit = { scope:source_country = { has_modifier = opium_wars_lost } } add = 120 }
+        }
+        contextual_accept_score = {
+            value = 0
+            every_state_region = {
+                limit = {
+                    chi_legation_region = yes
+                    save_temporary_scope_as = chi_legation_check_region
+                    scope:target_country = { chi_legation_holds_checked_region = yes }
+                }
+                subtract = 10
+            }
+        }
+        wargoal_score_multiplier = { value = 1 }
+    }
+    wargoal = {
+        execution_priority = 21
+        maneuvers = { value = 10 }
+        infamy = { value = 2 }
+        contestion_type = control_target_country_capital
+    }
+}
+
+chi_legation_local_territorial_concession = {
+    kind = directed
+    cost = 10
+    icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/foreign_investment_agreement_treaties.dds"
+    flags = { is_investment_rights can_be_enforced }
+    maintenance_paid_by = target_country
+    usage_limit = once_per_side_with_same_inputs
+    required_inputs = { state }
+    visible = {
+        chi_legation_chinese_government = yes
+        has_global_variable = chi_legation_active
+        scope:other_country = { is_involved_in_journal_entry = je_chi_legation_system }
+    }
+    possible = {
+        chi_legation_chinese_government = yes
+        has_global_variable = chi_legation_active
+        scope:other_country = { chi_legation_eligible = yes }
+        chi_legation_has_requester_port = yes
+    }
+    can_ratify = {
+        # Draft validation can run before a state has been selected.
+        scope:article.input_state ?= {
+            state_region = { save_temporary_scope_as = chi_legation_check_region }
+            NOT = { any_country = { NOT = { this = scope:target_country } chi_legation_holds_checked_region = yes } }
+        }
+
+        scope:source_country = { chi_legation_chinese_government = yes }
+        scope:target_country = { is_involved_in_journal_entry = je_chi_legation_system }
+        has_global_variable = chi_legation_active
+    }
+    can_propose = {
+        scope:target_country = { NOT = { has_variable = chi_legation_expelled } }
+        scope:article.input_state = {
+            owner = scope:source_country
+            state_region = { save_temporary_scope_as = chi_legation_check_region }
+        }
+        NOT = { any_country = { NOT = { this = scope:target_country } chi_legation_holds_checked_region = yes } }
+    }
+    requirement_to_maintain = {
+        trigger = { scope:target_country = { NOT = { is_target_in_variable_list = { name = chi_legation_revoked_treaties target = scope:article.treaty } } } }
+    }
+    can_withdraw = {
+        scope:withdrawing_country = { is_player = yes }
+        custom_tooltip = {
+            text = chi_legation_concession_withdraw_tt
+            OR = {
+                NOT = { has_global_variable = chi_legation_active }
+                NOT = { scope:withdrawing_country = scope:source_country }
+            }
+        }
+    }
+    state_valid_trigger = {
+        # ROOT is the local Chinese signatory, not the foreign beneficiary.
+        scope:input = {
+            state_region = { chi_legation_region = yes save_temporary_scope_as = chi_legation_check_region }
+            owner = root
+        }
+        # Enumerate active treaties once, without a country-by-country scan.
+        NOT = {
+            any_treaty = {
+                any_scope_article = {
+                    OR = { has_type = regional_investment_rights has_type = chi_legation_local_territorial_concession }
+                    NOT = { target_country = scope:other_country }
+                    exists = input_state
+                    input_state = { state_region = { this = scope:chi_legation_check_region } }
+                    save_temporary_scope_as = chi_legation_checked_article
+                    target_country = {
+                        NOT = { is_target_in_variable_list = { name = chi_legation_revoked_treaties target = scope:chi_legation_checked_article.treaty } }
+                    }
+                }
+            }
+        }
+    }
+    ai = {
+        treaty_categories = { economy }
+        article_ai_usage = { will_request }
+        evaluation_chance = { value = 10 }
+        inherent_accept_score = {
+            value = 150
+            if = {
+                limit = {
+                    scope:source_country = { exists = overlord }
+                    scope:target_country = {
+                        has_diplomatic_pact = { who = scope:source_country.overlord type = humiliation is_initiator = yes }
+                    }
+                }
+                add = 50
+            }
+        }
+        contextual_accept_score = {
+            value = 0
+            every_state_region = {
+                limit = {
+                    chi_legation_region = yes
+                    save_temporary_scope_as = chi_legation_check_region
+                    scope:target_country = { chi_legation_holds_checked_region = yes }
+                }
+                subtract = 10
+            }
+        }
+        wargoal_score_multiplier = { value = 1 }
+    }
+    wargoal = {
+        execution_priority = 21
+        maneuvers = { value = 10 }
+        infamy = { value = 2 }
+        contestion_type = control_target_country_capital
+    }
+}
+
+building_investment_rights = {
+    kind = directed
+    cost = 10
+    icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/foreign_investment_agreement_treaties.dds"
+    flags = { is_investment_rights can_be_enforced }
+    maintenance_paid_by = target_country
+    usage_limit = once_per_side_with_same_inputs
+    required_inputs = { building_type }
+    visible = {
+        chi_legation_is_central = yes
+        has_global_variable = chi_legation_active
+        scope:other_country = { is_involved_in_journal_entry = je_chi_legation_system }
+    }
+    possible = {
+        chi_legation_is_central = yes
+        has_global_variable = chi_legation_active
+        scope:other_country = { chi_legation_eligible = yes }
+    }
+    can_ratify = {
+        scope:source_country = { chi_legation_is_central = yes }
+        scope:target_country = { is_involved_in_journal_entry = je_chi_legation_system }
+        has_global_variable = chi_legation_active
+    }
+    can_withdraw = {
+        scope:withdrawing_country = { is_player = yes }
+        custom_tooltip = {
+            text = chi_legation_concession_withdraw_tt
+            OR = {
+                NOT = { has_global_variable = chi_legation_active }
+                NOT = { scope:withdrawing_country = scope:source_country }
+            }
+        }
+    }
+    building_type_valid_trigger = {
+        scope:input = { tyr_specialized_investment_building = yes }
+    }
+    ai = {
+        treaty_categories = { economy }
+        article_ai_usage = { will_request }
+        evaluation_chance = { value = 10 }
+        inherent_accept_score = {
+            value = 150
+            if = { limit = { scope:source_country = { has_modifier = opium_wars_lost } } add = 120 }
+        }
+        wargoal_score_multiplier = { value = 1 }
+    }
+    wargoal = {
+        execution_priority = 21
+        maneuvers = { value = 10 }
+        infamy = { value = 2 }
+        contestion_type = control_target_country_capital
+    }
+}
+
+# Add a proposal/ratification restriction without replacing the vanilla article.
+# Foreign investment restrictions are merged into 07_foreign_investment_rights.txt.
+
+# The Concert guarantee is now a standalone diplomatic action and pact.
