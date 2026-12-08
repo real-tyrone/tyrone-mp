@@ -100168,6 +100168,7 @@ tyr_lap_refresh = {
    limit = { has_variable_list = tyr_lap_dev_monthly_beneficiaries }
    clear_variable_list = tyr_lap_dev_monthly_beneficiaries
   }
+  if = { limit = { has_variable = tyr_lap_ben_cache_present } tyr_lap_ben_reset_all = yes remove_variable = tyr_lap_ben_cache_present }
   # Retire legacy permanent rewards, including countries outside the current ledger.
   if = {
    limit = { NOT = { has_global_variable = tyr_lap_conditional_hegemony_migrated } }
@@ -100378,6 +100379,50 @@ tyr_lap_refresh = {
    limit = { OR = { has_variable = tyr_lap_dev_reward_payer tyr_lap_active_foreign_patron = yes } }
    if = { limit = { has_variable = tyr_lap_dev_reward_payer } remove_variable = tyr_lap_dev_reward_payer }
    tyr_lap_dev_sync_rewards = yes
+   tyr_lap_ben_sort_all = yes
+   # PSP: monthly beneficiary display sort
+   if = {
+    limit = { has_variable_list = tyr_lap_dev_monthly_beneficiaries }
+    save_temporary_scope_as = tyr_lap_psp_sort_patron
+    if = { limit = { has_variable_list = tyr_lap_psp_sort_scratch } clear_variable_list = tyr_lap_psp_sort_scratch }
+    set_variable = { name = tyr_lap_psp_sort_original_count value = 0 }
+    set_variable = { name = tyr_lap_psp_sort_scratch_count value = 0 }
+    every_in_list = {
+     variable = tyr_lap_dev_monthly_beneficiaries
+     scope:tyr_lap_psp_sort_patron = { change_variable = { name = tyr_lap_psp_sort_original_count add = 1 } }
+    }
+    if = {
+     limit = { var:tyr_lap_psp_sort_original_count > 1 }
+     ordered_in_list = {
+      variable = tyr_lap_dev_monthly_beneficiaries
+      order_by = {
+       value = 0
+       if = { limit = { has_variable = tyr_lap_dev_region_gdp } add = var:tyr_lap_dev_region_gdp }
+      }
+      max = 1000
+      check_range_bounds = no
+      scope:tyr_lap_psp_sort_patron = { add_to_variable_list = { name = tyr_lap_psp_sort_scratch target = prev } }
+     }
+     if = {
+      limit = { has_variable_list = tyr_lap_psp_sort_scratch }
+      every_in_list = {
+       variable = tyr_lap_psp_sort_scratch
+       scope:tyr_lap_psp_sort_patron = { change_variable = { name = tyr_lap_psp_sort_scratch_count add = 1 } }
+      }
+     }
+     if = {
+      limit = { var:tyr_lap_psp_sort_scratch_count = var:tyr_lap_psp_sort_original_count }
+      clear_variable_list = tyr_lap_dev_monthly_beneficiaries
+      every_in_list = {
+       variable = tyr_lap_psp_sort_scratch
+       scope:tyr_lap_psp_sort_patron = { add_to_variable_list = { name = tyr_lap_dev_monthly_beneficiaries target = prev } }
+      }
+     }
+    }
+    if = { limit = { has_variable_list = tyr_lap_psp_sort_scratch } clear_variable_list = tyr_lap_psp_sort_scratch }
+    remove_variable = tyr_lap_psp_sort_original_count
+    remove_variable = tyr_lap_psp_sort_scratch_count
+   }
   }
   remove_variable = tyr_lap_dev_recount
  }
@@ -106748,6 +106793,12 @@ tyr_schedule_foreign_law_cleanup = {
 
 # Count each active record once during the existing recipient expense recount.
 tyr_lap_dev_count_reward = {
+ # Programme-specific display membership, sourced from the existing foreign funding recount.
+ set_variable = tyr_lap_ben_cache_present
+ if = {
+  limit = { NOT = { is_target_in_variable_list = { name = tyr_lap_ben_raw_$RECORD$ target = scope:tyr_lap_dev_counted_recipient } } }
+  add_to_variable_list = { name = tyr_lap_ben_raw_$RECORD$ target = scope:tyr_lap_dev_counted_recipient }
+ }
  # This display list reads the same active foreign records as the reward recount.
  if = {
   limit = {
@@ -107642,4 +107693,104 @@ tyr_lap_policy_preview_effective = {
   save_scope_value_as = { name = tyr_lap_policy_preview_renewal value = scope:tyr_lap_policy_result }
   custom_tooltip_no_bullet = tyr_lap_policy_effective_tt
  }
+}
+
+# Display cache only. Raw membership is rebuilt in the existing monthly foreign record recount.
+tyr_lap_ben_reset_one = {
+ if = { limit = { has_variable_list = tyr_lap_ben_raw_$RECORD$ } clear_variable_list = tyr_lap_ben_raw_$RECORD$ }
+ if = { limit = { has_variable_list = tyr_lap_ben_sorted_$RECORD$ } clear_variable_list = tyr_lap_ben_sorted_$RECORD$ }
+}
+
+tyr_lap_ben_sort_one = {
+ if = {
+  limit = { has_variable_list = tyr_lap_ben_raw_$RECORD$ }
+  save_temporary_scope_as = tyr_lap_ben_display_patron
+  ordered_in_list = {
+   variable = tyr_lap_ben_raw_$RECORD$
+   order_by = {
+    value = 0
+    if = { limit = { has_variable = tyr_lap_dev_reward_paid_gdp_$RECORD$ } add = var:tyr_lap_dev_reward_paid_gdp_$RECORD$ }
+   }
+   save_temporary_scope_as = tyr_lap_ben_display_recipient
+   scope:tyr_lap_ben_display_patron = {
+    add_to_variable_list = { name = tyr_lap_ben_sorted_$RECORD$ target = scope:tyr_lap_ben_display_recipient }
+   }
+  }
+ }
+}
+
+tyr_lap_ben_reset_all = {
+ tyr_lap_ben_reset_one = { RECORD = agriculture }
+ tyr_lap_ben_reset_one = { RECORD = american_commercial }
+ tyr_lap_ben_reset_one = { RECORD = american_financial }
+ tyr_lap_ben_reset_one = { RECORD = austrian_education }
+ tyr_lap_ben_reset_one = { RECORD = austrian_reform }
+ tyr_lap_ben_reset_one = { RECORD = british_maritime }
+ tyr_lap_ben_reset_one = { RECORD = british_resource }
+ tyr_lap_ben_reset_one = { RECORD = chinese_industry }
+ tyr_lap_ben_reset_one = { RECORD = chinese_infrastructure }
+ tyr_lap_ben_reset_one = { RECORD = construction }
+ tyr_lap_ben_reset_one = { RECORD = financial }
+ tyr_lap_ben_reset_one = { RECORD = french_industrial }
+ tyr_lap_ben_reset_one = { RECORD = french_science }
+ tyr_lap_ben_reset_one = { RECORD = german_industrial }
+ tyr_lap_ben_reset_one = { RECORD = german_military }
+ tyr_lap_ben_reset_one = { RECORD = immigration }
+ tyr_lap_ben_reset_one = { RECORD = infrastructure }
+ tyr_lap_ben_reset_one = { RECORD = italian_consumer }
+ tyr_lap_ben_reset_one = { RECORD = italian_settlement }
+ tyr_lap_ben_reset_one = { RECORD = japanese_military }
+ tyr_lap_ben_reset_one = { RECORD = japanese_naval }
+ tyr_lap_ben_reset_one = { RECORD = legal }
+ tyr_lap_ben_reset_one = { RECORD = military }
+ tyr_lap_ben_reset_one = { RECORD = military_advisory }
+ tyr_lap_ben_reset_one = { RECORD = military_logistics }
+ tyr_lap_ben_reset_one = { RECORD = naval }
+ tyr_lap_ben_reset_one = { RECORD = ottoman_exports }
+ tyr_lap_ben_reset_one = { RECORD = ottoman_plantations }
+ tyr_lap_ben_reset_one = { RECORD = russian_agrarian }
+ tyr_lap_ben_reset_one = { RECORD = russian_settlement }
+ tyr_lap_ben_reset_one = { RECORD = spanish_institutions }
+ tyr_lap_ben_reset_one = { RECORD = spanish_resettlement }
+ tyr_lap_ben_reset_one = { RECORD = technical_military }
+ tyr_lap_ben_reset_one = { RECORD = technical_production }
+ tyr_lap_ben_reset_one = { RECORD = technical_society }
+}
+
+tyr_lap_ben_sort_all = {
+ tyr_lap_ben_sort_one = { RECORD = agriculture }
+ tyr_lap_ben_sort_one = { RECORD = american_commercial }
+ tyr_lap_ben_sort_one = { RECORD = american_financial }
+ tyr_lap_ben_sort_one = { RECORD = austrian_education }
+ tyr_lap_ben_sort_one = { RECORD = austrian_reform }
+ tyr_lap_ben_sort_one = { RECORD = british_maritime }
+ tyr_lap_ben_sort_one = { RECORD = british_resource }
+ tyr_lap_ben_sort_one = { RECORD = chinese_industry }
+ tyr_lap_ben_sort_one = { RECORD = chinese_infrastructure }
+ tyr_lap_ben_sort_one = { RECORD = construction }
+ tyr_lap_ben_sort_one = { RECORD = financial }
+ tyr_lap_ben_sort_one = { RECORD = french_industrial }
+ tyr_lap_ben_sort_one = { RECORD = french_science }
+ tyr_lap_ben_sort_one = { RECORD = german_industrial }
+ tyr_lap_ben_sort_one = { RECORD = german_military }
+ tyr_lap_ben_sort_one = { RECORD = immigration }
+ tyr_lap_ben_sort_one = { RECORD = infrastructure }
+ tyr_lap_ben_sort_one = { RECORD = italian_consumer }
+ tyr_lap_ben_sort_one = { RECORD = italian_settlement }
+ tyr_lap_ben_sort_one = { RECORD = japanese_military }
+ tyr_lap_ben_sort_one = { RECORD = japanese_naval }
+ tyr_lap_ben_sort_one = { RECORD = legal }
+ tyr_lap_ben_sort_one = { RECORD = military }
+ tyr_lap_ben_sort_one = { RECORD = military_advisory }
+ tyr_lap_ben_sort_one = { RECORD = military_logistics }
+ tyr_lap_ben_sort_one = { RECORD = naval }
+ tyr_lap_ben_sort_one = { RECORD = ottoman_exports }
+ tyr_lap_ben_sort_one = { RECORD = ottoman_plantations }
+ tyr_lap_ben_sort_one = { RECORD = russian_agrarian }
+ tyr_lap_ben_sort_one = { RECORD = russian_settlement }
+ tyr_lap_ben_sort_one = { RECORD = spanish_institutions }
+ tyr_lap_ben_sort_one = { RECORD = spanish_resettlement }
+ tyr_lap_ben_sort_one = { RECORD = technical_military }
+ tyr_lap_ben_sort_one = { RECORD = technical_production }
+ tyr_lap_ben_sort_one = { RECORD = technical_society }
 }
