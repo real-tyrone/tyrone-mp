@@ -65,6 +65,8 @@
 
 ## GUI, localization and assets
 
+- Whenever an existing gameplay system is expanded, rebalanced or mechanically changed, audit every associated GUI, tooltip, Directory entry, help panel, modifier preview and localization reference. Explicitly verify each supported player perspective. Report static script validation and observed in-game rendering separately.
+
 - Preserve existing team GUI work and functional controls. Inspect current widgets, layouts and working vanilla/mod references before editing. Do not fix a crash by deleting useful gameplay controls or reverting a completed interface redesign; isolate and repair the actual failure.
 - Aim for polished, compact, usable journal entries and management interfaces, using the existing Latin American Patronage presentation as a quality reference where appropriate. Reuse native/shared widgets, icons, concepts, tooltips and familiar navigation rather than inventing unsupported syntax.
 - Make costs, eligibility, blocked reasons, current status and rewards accessible. Prefer concise descriptions and detailed tooltips over long popup text. Check dynamic flags, native number/currency formatting, alignment, scrolling, empty states, clipping and common UI scales.
