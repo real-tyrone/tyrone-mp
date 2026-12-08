@@ -26,6 +26,9 @@
 
 ## Victoria 3 scripting and compatibility
 
+- Write fractional literals with a leading zero, including negative values such as `-0.025`. Check precision in the target parser and use the closest supported value when rounding is required. Display precision in modifier definitions is independent of parser precision.
+- Resolve scripted triggers, effects and script values at each call site, including identifiers assembled from parameters. Enforce gameplay eligibility in GUI availability, AI selection and authoritative execution, and revalidate delayed requests and renewals against current state.
+- For obsolete vanilla modifiers, check the version's migration notes and local history for required value conversions and subsequent balance changes. Record exact target-version modifier findings in [.codex/verified_modifiers.md](.codex/verified_modifiers.md). Database registration and tooltip display alone do not establish engine functionality.
 - Verify syntax and engine support against the installed target-version vanilla files, documentation/script dumps where available, and functioning mod examples. Use upstream modding digests and relevant integrated-mod changes for version compatibility work. Do not rely on guessed keys or obsolete guides.
 - Confirm modifier identifiers, units (flat vs multiplier vs percentage points), valid scope, stacking behavior, caps, sign and functional consumption. A custom `script_only` definition, parser acceptance or a visible tooltip is not proof of an engine effect. Trace scripted consumers when relevant.
 - Confirm actual triggers, effects, parameter names, scope transitions and expected types. Use exact law-variant comparisons where required. Verify dynamic keys, tags, state regions, technologies, assets and localization references against actual definitions.

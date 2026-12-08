@@ -99346,6 +99346,7 @@ tyr_lap_dev_deliver_request = {
   limit = {
    tyr_lap_dev_ai_requests_allowed = yes
    var:tyr_lap_dev_pending_$MISSION$ ?= { is_player = yes }
+   tyr_lap_policy_member = { PATRON = var:tyr_lap_dev_pending_$MISSION$ }
    NOT = { var:tyr_lap_dev_delivered_$MISSION$ ?= var:tyr_lap_dev_revision_$MISSION$ }
   }
   save_scope_as = tyr_lap_dev_requester
@@ -99361,7 +99362,15 @@ tyr_lap_dev_start_mission = {
  # funding written by an earlier effect in this transaction.
  hidden_effect = {
   if = {
-   limit = { exists = scope:tyr_lap_policy_patron tyr_lap_dev_slot_open = { MISSION = $MISSION$ } }
+   limit = {
+    exists = scope:tyr_lap_policy_patron
+    tyr_lap_dev_slot_open = { MISSION = $MISSION$ }
+    trigger_if = {
+     limit = { this = scope:tyr_lap_policy_patron }
+     tyr_lap_dev_can_fund_domestic = { MISSION = $MISSION$ }
+    }
+    trigger_else = { tyr_lap_policy_member = { PATRON = scope:tyr_lap_policy_patron } }
+   }
    remove_variable = tyr_lap_dev_pending_$MISSION$
    set_variable = tyr_lap_dev_tracked
    if = {
@@ -101172,12 +101181,12 @@ tyr_create_indochina_colony = {
         }
         create_dynamic_country = {
             origin = root
-            country_type = colonial
+            country_type = recognized
             tier = principality
             culture = scope:tyr_regional_colony_culture
             capital = scope:tyr_regional_colony_seed
-
-
+            # The creation field rejects colonial in this effect on 1.15.3.
+            on_created = { set_country_type = colonial }
         }
 
         scope:tyr_regional_colony_seed.owner = {
@@ -107158,6 +107167,7 @@ tyr_lap_ai_fund_domestic = {
    is_ai = yes
    is_player = no
    tyr_lap_latin_american = yes
+   tyr_lap_dev_bloc_participant = yes
    in_default = no
    taking_loans = no
    principal = 0
@@ -107223,22 +107233,22 @@ tyr_lap_ai_fund_domestic = {
    }
    0 = {
     trigger = { tyr_lap_dev_can_fund_domestic = { MISSION = brazilian_tropical } }
-    modifier = { add = tyr_lap_ai_priority_agriculture }
+    modifier = { add = tyr_lap_ai_priority_brazilian_tropical }
     tyr_lap_dev_start_mission = { MISSION = brazilian_tropical }
    }
    0 = {
     trigger = { tyr_lap_dev_can_fund_domestic = { MISSION = brazilian_demographic } }
-    modifier = { add = tyr_lap_ai_priority_immigration }
+    modifier = { add = tyr_lap_ai_priority_brazilian_demographic }
     tyr_lap_dev_start_mission = { MISSION = brazilian_demographic }
    }
    0 = {
     trigger = { tyr_lap_dev_can_fund_domestic = { MISSION = mexican_industrial } }
-    modifier = { add = tyr_lap_ai_priority_infrastructure }
+    modifier = { add = tyr_lap_ai_priority_mexican_industrial }
     tyr_lap_dev_start_mission = { MISSION = mexican_industrial }
    }
    0 = {
     trigger = { tyr_lap_dev_can_fund_domestic = { MISSION = mexican_military } }
-    modifier = { add = tyr_lap_ai_priority_military }
+    modifier = { add = tyr_lap_ai_priority_mexican_military }
     tyr_lap_dev_start_mission = { MISSION = mexican_military }
    }
    1 = { }
