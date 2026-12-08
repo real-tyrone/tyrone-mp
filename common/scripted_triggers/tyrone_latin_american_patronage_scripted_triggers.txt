@@ -21,6 +21,8 @@ tyr_lap_dev_recipient = {
 
 tyr_lap_dev_can_request = {
  tyr_lap_dev_recipient = yes
+ tyr_lap_dev_ai_requests_allowed = yes
+ tyr_lap_dev_slot_open = { MISSION = $MISSION$ }
  custom_tooltip = { text = tyr_lap_dev_termination_cooldown_tt hidden_trigger = { NOT = { has_variable = tyr_lap_dev_termination_cooldown_$MISSION$ } } }
  custom_tooltip = { text = tyr_lap_policy_not_pending_tt hidden_trigger = { NOT = { has_variable = tyr_lap_dev_pending_$MISSION$ } } }
  custom_tooltip = { text = tyr_lap_policy_not_active_tt hidden_trigger = { NOT = { has_variable = tyr_lap_dev_sponsor_$MISSION$ } } }
@@ -39,13 +41,14 @@ tyr_lap_dev_request_matches = {
 tyr_lap_dev_can_approve = {
  hidden_trigger = { tyr_lap_dev_request_matches = { MISSION = $MISSION$ } }
  tyr_lap_dev_recipient = yes
+ tyr_lap_dev_slot_open = { MISSION = $MISSION$ }
  custom_tooltip = { text = tyr_lap_dev_termination_cooldown_tt hidden_trigger = { NOT = { has_variable = tyr_lap_dev_termination_cooldown_$MISSION$ } } }
  custom_tooltip = { text = tyr_lap_policy_bloc_tt hidden_trigger = { power_bloc ?= { power_bloc_leader = scope:tyr_lap_policy_patron } } }
  custom_tooltip = { text = tyr_lap_policy_rank_tt hidden_trigger = { scope:tyr_lap_policy_patron = { tyr_lap_foreign_rank = yes } } }
  custom_tooltip = { text = tyr_lap_policy_not_active_tt hidden_trigger = { NOT = { has_variable = tyr_lap_dev_sponsor_$MISSION$ } } }
  tyr_lap_policy_renewal_permitted = { MISSION = $MISSION$ }
  $REQUIREMENTS$ = yes
- tyr_lap_policy_budget = { RECURRING = $RECURRING$ FRACTION = $FRACTION$ }
+ tyr_lap_policy_budget = { MISSION = $MISSION$ RECURRING = $RECURRING$ }
 }
 
 # Country scope. The treaty must bind the current bloc leader directly.
@@ -133,23 +136,13 @@ tyr_lap_dev_input_rail = {
 }
 
 tyr_lap_dev_technical_military_requirements = {
- custom_tooltip = {
-  text = tyr_lap_dev_tech_tt
-  NOR = {
-   has_variable = tyr_lap_dev_pending_technical_production
-   has_variable = tyr_lap_dev_sponsor_technical_production
-   has_variable = tyr_lap_dev_pending_technical_society
-   has_variable = tyr_lap_dev_sponsor_technical_society
-  }
- }
+ always = yes
 }
 
 tyr_lap_dev_technical_production_requirements = {
  custom_tooltip = {
   text = tyr_lap_dev_tech_tt
   NOR = {
-   has_variable = tyr_lap_dev_pending_technical_military
-   has_variable = tyr_lap_dev_sponsor_technical_military
    has_variable = tyr_lap_dev_pending_technical_society
    has_variable = tyr_lap_dev_sponsor_technical_society
   }
@@ -160,8 +153,6 @@ tyr_lap_dev_technical_society_requirements = {
  custom_tooltip = {
   text = tyr_lap_dev_tech_tt
   NOR = {
-   has_variable = tyr_lap_dev_pending_technical_military
-   has_variable = tyr_lap_dev_sponsor_technical_military
    has_variable = tyr_lap_dev_pending_technical_production
    has_variable = tyr_lap_dev_sponsor_technical_production
   }
@@ -189,7 +180,7 @@ tyr_lap_dev_infrastructure_requirements = {
 }
 
 tyr_lap_dev_military_requirements = {
- always = yes
+ always = no # Retired mission. Its native timer is retained for existing saves.
 }
 
 tyr_lap_dev_agriculture_requirements = {
@@ -472,6 +463,7 @@ tyr_lap_policy_member = {
 tyr_lap_policy_budget = {
  trigger_if = {
   limit = { always = $RECURRING$ }
+  save_temporary_scope_as = tyr_lap_quoted_recipient
   custom_tooltip = {
    text = tyr_lap_policy_total_limit_tt
    hidden_trigger = {
@@ -479,7 +471,7 @@ tyr_lap_policy_budget = {
      NOT = { scope:tyr_lap_policy_patron = { tyr_lap_policy_has_total_cap = yes } }
      scope:tyr_lap_policy_patron.tyr_lap_policy_current_total <= {
       value = scope:tyr_lap_policy_patron.tyr_lap_policy_total_limit
-      subtract = { value = scope:tyr_lap_policy_patron.tyr_lap_policy_income multiply = $FRACTION$ }
+      subtract = scope:tyr_lap_quoted_recipient.tyr_lap_dev_weekly_$MISSION$
      }
     }
    }
@@ -491,7 +483,7 @@ tyr_lap_policy_budget = {
      tyr_lap_policy_recipient_percent < 0
      tyr_lap_policy_recipient_spend <= {
       value = tyr_lap_policy_recipient_limit
-      subtract = { value = scope:tyr_lap_policy_patron.tyr_lap_policy_income multiply = $FRACTION$ }
+      subtract = scope:tyr_lap_quoted_recipient.tyr_lap_dev_weekly_$MISSION$
      }
     }
    }
@@ -886,7 +878,7 @@ tyr_lap_ai_patron_can_fund = {
   OR = { taking_loans = no scaled_gold_reserves >= 0.05 }
   tyr_lap_policy_current_total <= {
    value = tyr_lap_ai_budget_limit
-   subtract = { value = tyr_lap_policy_income multiply = $FRACTION$ }
+   subtract = prev.tyr_lap_dev_weekly_$MISSION$
   }
  }
 }
@@ -908,8 +900,8 @@ tyr_lap_ai_patron_values_mission = {
 
 tyr_lap_dev_can_override = {
  scope:tyr_lap_policy_patron ?= { is_player = yes tyr_lap_active_foreign_patron = yes }
- tyr_lap_dev_can_approve = { MISSION = $MISSION$ REQUIREMENTS = $REQUIREMENTS$ FRACTION = $FRACTION$ RECURRING = no }
- NOT = { tyr_lap_policy_budget = { RECURRING = yes FRACTION = $FRACTION$ } }
+ tyr_lap_dev_can_approve = { MISSION = $MISSION$ REQUIREMENTS = $REQUIREMENTS$ RECURRING = no }
+ NOT = { tyr_lap_policy_budget = { MISSION = $MISSION$ RECURRING = yes } }
 }
 
 tyr_lap_dev_can_terminate = {
@@ -1105,22 +1097,28 @@ tyr_lap_foreign_transfer_goal = {
 }
 
 tyr_lap_starting_balance_eligible = {
-	tyr_lap_latin_american = yes
-	OR = {
-		country_has_primary_culture = cu:afro_antillean
-		country_has_primary_culture = cu:afro_caribbean
-		country_has_primary_culture = cu:amazonic
-		country_has_primary_culture = cu:brazilian
-		country_has_primary_culture = cu:caribeno
-		country_has_primary_culture = cu:central_american
-		country_has_primary_culture = cu:mexican
-		country_has_primary_culture = cu:miskito
-		country_has_primary_culture = cu:north_andean
-		country_has_primary_culture = cu:platinean
-		country_has_primary_culture = cu:quechua
-		country_has_primary_culture = cu:south_andean
-		country_has_primary_culture = cu:sulista
-	}
+ OR = {
+  country_definition = cd:CUB
+  country_definition = cd:PCO
+  AND = {
+   tyr_lap_latin_american = yes
+   OR = {
+    country_has_primary_culture = cu:afro_antillean
+    country_has_primary_culture = cu:afro_caribbean
+    country_has_primary_culture = cu:amazonic
+    country_has_primary_culture = cu:brazilian
+    country_has_primary_culture = cu:caribeno
+    country_has_primary_culture = cu:central_american
+    country_has_primary_culture = cu:mexican
+    country_has_primary_culture = cu:miskito
+    country_has_primary_culture = cu:north_andean
+    country_has_primary_culture = cu:platinean
+    country_has_primary_culture = cu:quechua
+    country_has_primary_culture = cu:south_andean
+    country_has_primary_culture = cu:sulista
+   }
+  }
+ }
 }
 
 tyr_lap_regional_colonial_subject = {
@@ -1179,3 +1177,215 @@ tyr_lap_native_play_allows_join = {
   }
  }
 }
+
+tyr_lap_dev_ai_requests_allowed = {
+ OR = {
+  is_ai = no
+  is_player = yes
+  power_bloc ?= { power_bloc_leader ?= { NOT = { has_variable = tyr_lap_dev_ai_requests_disabled } } }
+ }
+}
+
+tyr_lap_dev_domestic_recipient = {
+ OR = { tyr_lap_latin_american = yes tyr_lap_regional_colonial_subject = yes }
+}
+
+
+tyr_lap_dev_domestic_alignment = {
+ tyr_lap_dev_domestic_recipient = yes
+ tyr_lap_dev_$MISSION$_domestic = yes
+}
+
+tyr_lap_dev_slot_open = {
+ NOR = { has_variable = tyr_lap_dev_sponsor_$MISSION$ has_modifier = tyr_lap_dev_$MISSION$ }
+ tyr_lap_dev_$MISSION$_compatible = yes
+}
+
+tyr_lap_dev_can_fund_domestic = {
+ tyr_lap_dev_domestic_alignment = { MISSION = $MISSION$ }
+ tyr_lap_dev_slot_open = { MISSION = $MISSION$ }
+ NOR = { has_variable = tyr_lap_dev_pending_$MISSION$ has_variable = tyr_lap_dev_termination_cooldown_$MISSION$ }
+ trigger_if = {
+  limit = { is_ai = yes is_player = no }
+  in_default = no
+  taking_loans = no
+  principal = 0
+  net_fixed_income > tyr_lap_dev_weekly_$MISSION$
+ }
+}
+
+tyr_lap_dev_technical_military_domestic = {
+ always = yes
+}
+tyr_lap_dev_technical_production_domestic = {
+ always = yes
+}
+tyr_lap_dev_technical_society_domestic = {
+ always = yes
+}
+tyr_lap_dev_legal_domestic = {
+ always = yes
+}
+tyr_lap_dev_immigration_domestic = {
+ always = yes
+}
+tyr_lap_dev_financial_domestic = {
+ always = no
+}
+tyr_lap_dev_construction_domestic = {
+ always = yes
+}
+tyr_lap_dev_infrastructure_domestic = {
+ always = yes
+}
+tyr_lap_dev_agriculture_domestic = {
+ always = yes
+}
+tyr_lap_dev_military_logistics_domestic = {
+ always = yes
+}
+tyr_lap_dev_military_advisory_domestic = {
+ always = yes
+}
+tyr_lap_dev_naval_domestic = {
+ always = yes
+}
+tyr_lap_dev_british_resource_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_britain_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:britain } } } }
+}
+tyr_lap_dev_british_maritime_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_britain_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:britain } } } }
+}
+tyr_lap_dev_french_industrial_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_france_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:france } } } }
+}
+tyr_lap_dev_french_science_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_france_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:france } } } }
+}
+tyr_lap_dev_russian_agrarian_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_russia_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:russia } } } }
+}
+tyr_lap_dev_russian_settlement_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_russia_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:russia } } } }
+}
+tyr_lap_dev_austrian_education_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_austria_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:austria } } } }
+}
+tyr_lap_dev_austrian_reform_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_austria_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:austria } } } }
+}
+tyr_lap_dev_ottoman_plantations_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_ottomans_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:ottomans } } } }
+}
+tyr_lap_dev_ottoman_exports_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_ottomans_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:ottomans } } } }
+}
+tyr_lap_dev_spanish_resettlement_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_spain_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:spain } } } }
+}
+tyr_lap_dev_spanish_institutions_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_spain_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:spain } } } }
+}
+tyr_lap_dev_german_industrial_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_germany_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:germany } } } }
+}
+tyr_lap_dev_german_military_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_germany_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:germany } } } }
+}
+tyr_lap_dev_italian_settlement_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_italy_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:italy } } } }
+}
+tyr_lap_dev_italian_consumer_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_italy_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:italy } } } }
+}
+tyr_lap_dev_japanese_military_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_japan_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:japan } } } }
+}
+tyr_lap_dev_japanese_naval_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_japan_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:japan } } } }
+}
+tyr_lap_dev_american_commercial_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_usa_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:usa } } } }
+}
+tyr_lap_dev_american_financial_domestic = {
+ always = no
+}
+tyr_lap_dev_chinese_infrastructure_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_china_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:china } } } }
+}
+tyr_lap_dev_chinese_industry_domestic = {
+ custom_tooltip = { text = tyr_lap_policy_identity_china_tt hidden_trigger = { power_bloc = { power_bloc_leader = { var:tyr_lap_identity ?= flag:china } } } }
+}
+tyr_lap_dev_brazilian_tropical_domestic = {
+ power_bloc ?= { power_bloc_leader ?= { country_definition = cd:BRZ } }
+}
+tyr_lap_dev_brazilian_demographic_domestic = {
+ power_bloc ?= { power_bloc_leader ?= { country_definition = cd:BRZ } }
+}
+tyr_lap_dev_mexican_industrial_domestic = {
+ power_bloc ?= { power_bloc_leader ?= { country_definition = cd:MEX } }
+}
+tyr_lap_dev_mexican_military_domestic = {
+ power_bloc ?= { power_bloc_leader ?= { country_definition = cd:MEX } }
+}
+tyr_lap_dev_military_domestic = {
+ always = no
+}
+
+tyr_lap_dev_technical_military_compatible = { NOR = { has_variable = tyr_lap_dev_sponsor_military has_modifier = tyr_lap_dev_military } }
+tyr_lap_dev_technical_production_compatible = { tyr_lap_dev_technical_production_requirements = yes }
+tyr_lap_dev_technical_society_compatible = { tyr_lap_dev_technical_society_requirements = yes }
+tyr_lap_dev_legal_compatible = { tyr_lap_dev_legal_requirements = yes }
+tyr_lap_dev_immigration_compatible = { tyr_lap_dev_immigration_requirements = yes }
+tyr_lap_dev_financial_compatible = { always = yes }
+tyr_lap_dev_construction_compatible = { always = yes }
+tyr_lap_dev_infrastructure_compatible = { always = yes }
+tyr_lap_dev_agriculture_compatible = { always = yes }
+tyr_lap_dev_military_logistics_compatible = { always = yes }
+tyr_lap_dev_military_advisory_compatible = { NOR = { has_variable = tyr_lap_dev_sponsor_japanese_military has_variable = tyr_lap_dev_pending_japanese_military } }
+tyr_lap_dev_naval_compatible = { NOR = { has_variable = tyr_lap_dev_sponsor_japanese_naval has_variable = tyr_lap_dev_pending_japanese_naval } }
+tyr_lap_dev_british_resource_compatible = { always = yes }
+tyr_lap_dev_british_maritime_compatible = { always = yes }
+tyr_lap_dev_french_industrial_compatible = { always = yes }
+tyr_lap_dev_french_science_compatible = { always = yes }
+tyr_lap_dev_russian_agrarian_compatible = { always = yes }
+tyr_lap_dev_russian_settlement_compatible = { always = yes }
+tyr_lap_dev_austrian_education_compatible = { always = yes }
+tyr_lap_dev_austrian_reform_compatible = { always = yes }
+tyr_lap_dev_ottoman_plantations_compatible = { always = yes }
+tyr_lap_dev_ottoman_exports_compatible = { always = yes }
+tyr_lap_dev_spanish_resettlement_compatible = { always = yes }
+tyr_lap_dev_spanish_institutions_compatible = { always = yes }
+tyr_lap_dev_german_industrial_compatible = { always = yes }
+tyr_lap_dev_german_military_compatible = { always = yes }
+tyr_lap_dev_italian_settlement_compatible = { always = yes }
+tyr_lap_dev_italian_consumer_compatible = { always = yes }
+tyr_lap_dev_japanese_military_compatible = { NOR = { has_variable = tyr_lap_dev_sponsor_military_advisory has_variable = tyr_lap_dev_pending_military_advisory } }
+tyr_lap_dev_japanese_naval_compatible = { NOR = { has_variable = tyr_lap_dev_sponsor_naval has_variable = tyr_lap_dev_pending_naval } }
+tyr_lap_dev_american_commercial_compatible = { always = yes }
+tyr_lap_dev_american_financial_compatible = { always = yes }
+tyr_lap_dev_chinese_infrastructure_compatible = { always = yes }
+tyr_lap_dev_chinese_industry_compatible = { always = yes }
+tyr_lap_dev_brazilian_tropical_compatible = { always = yes }
+tyr_lap_dev_brazilian_demographic_compatible = { always = yes }
+tyr_lap_dev_mexican_industrial_compatible = { always = yes }
+tyr_lap_dev_mexican_military_compatible = { always = yes }
+tyr_lap_dev_military_compatible = { always = yes }
+
+tyr_lap_dev_can_grant = {
+ tyr_lap_policy_member = { PATRON = scope:tyr_lap_policy_patron }
+ scope:tyr_lap_policy_patron ?= { is_player = yes tyr_lap_foreign_rank = yes }
+ tyr_lap_dev_slot_open = { MISSION = $MISSION$ }
+ NOR = { has_variable = tyr_lap_dev_pending_$MISSION$ has_variable = tyr_lap_dev_termination_cooldown_$MISSION$ }
+ tyr_lap_policy_renewal_permitted = { MISSION = $MISSION$ }
+ tyr_lap_dev_$MISSION$_requirements = yes
+ tyr_lap_policy_budget = { MISSION = $MISSION$ RECURRING = yes }
+}
+
+tyr_lap_dev_military_logistics_requirements = { always = yes }
+tyr_lap_dev_military_advisory_requirements = { always = yes }
+tyr_lap_dev_naval_requirements = { always = yes }
+tyr_lap_dev_brazilian_tropical_requirements = { always = yes }
+tyr_lap_dev_brazilian_demographic_requirements = { always = yes }
+tyr_lap_dev_mexican_industrial_requirements = { always = yes }
+tyr_lap_dev_mexican_military_requirements = { always = yes }
