@@ -15,3 +15,8 @@ These runtime results come from the mod owner's manual experiments. Codex checke
 ## Law enactment migration
 
 Victoria 3 1.13.9 replaced `country_law_enactment_time_mult` with `country_law_enactment_speed_mult`. Convert duration modifiers with `new_speed = 1 / (1 + old_time) - 1` and round to supported precision. For example, `-0.10` duration is approximately `+0.11111` speed, `-0.40` is approximately `+0.66667`, and `+0.20` is approximately `-0.16667`. Check for later intentional balance changes before revising existing speed values. [Victoria 3 Modding Digest 1.13.9](https://github.com/Victoria-3-Modding-Co-op/Modding-Digests/blob/main/1.13.9/discord.md)
+
+## Hotfix III static findings
+
+- `country_authority_cost_add` is the native positive flat Authority expense in `common/modifier_type_definitions/00_modifier_types.txt`. Vanilla's `00_ep2_04_modifiers.txt` uses a value of 1 multiplied by the timed character-interaction cost. Tyrone now uses the same native expense for all eight interaction modifiers, preserving their existing magnitudes and lifetimes.
+- Vanilla 1.15.3 registers `country_law_enactment_speed_mult` natively. The smoke-test log reports that Tyrone's `script_only` flag conflicts with this registration. Hotfix III inherits the native definition and preserves the existing effect values. The historical owner test above describes the previous definition.

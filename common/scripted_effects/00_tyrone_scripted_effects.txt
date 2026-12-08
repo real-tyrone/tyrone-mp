@@ -311,133 +311,10 @@ get_ahead_africa_conference = {
 	}
 }
 
-# Root: Country
-API_update_authority_use = {
-    # Remove modifier
+# Country scope. Clear the obsolete aggregate charge once on existing saves.
+API_remove_legacy_authority_cost = {
     if = {
-        limit = {
-            has_modifier = API_authority_cost
-        }
-        remove_modifier = API_authority_cost
-    }
-    
-    # Calculate authority usage
-    set_local_variable = {
-        name  = total_authority_usage
-        value = THIS.modifier:country_api_authority_add
-    }
-    
-    # Apply new modifier
-    if = {
-        limit = {
-            local_var:total_authority_usage < 0
-        }
-        
-        # Maths
-        set_local_variable = {
-            name  = denominator
-            value = {
-                add = 1
-                add = modifier:country_authority_mult
-            }
-        }
-        add_modifier = {
-            name       = API_authority_cost
-            multiplier = { # applied cost = (intended cost) / (1 + multipliers)
-                add    = local_var:total_authority_usage
-                divide = local_var:denominator
-            }
-        }
-    }
-}
-
-# Scope: country
-# Args: auth_cost
-# Exists because `modifier:country_api_authority_add` doesn't return the correct value immediately if the game is paused
-# or something, and we need the new value immediately for applying the modifier in the middle of the week (i.e., upon
-# using a character interaction) before the weekly update can happen
-API_update_authority_use_with_checking = {
-    # Record current authority
-    set_local_variable = {
-        name  = old_authority
-        value = authority
-    }
-    
-    # Remove modifier
-    if = {
-        limit = {
-            has_modifier = API_authority_cost
-        }
-        remove_modifier = API_authority_cost
-    }
-    
-    # Calculate authority usage
-    set_local_variable = {
-        name  = total_authority_usage
-        value = THIS.modifier:country_api_authority_add
-    }
-    
-    # Apply new modifier
-    # Maths
-    set_local_variable = {
-        name  = denominator
-        value = {
-            add = 1
-            add = modifier:country_authority_mult
-        }
-    }
-    add_modifier = {
-        name       = API_authority_cost
-        multiplier = { # applied cost = (intended cost) / (1 + multipliers)
-            add    = local_var:total_authority_usage
-            divide = local_var:denominator
-        }
-    }
-    
-    # Sanity check
-    set_local_variable = {
-        name  = new_authority
-        value = authority
-    }
-    set_local_variable = {
-        name  = intended_new_authority
-        value = {
-            add = local_var:old_authority
-            add = $auth_cost$
-        }
-    }
-    if = {
-        limit = {
-            authority != local_var:intended_new_authority # edge case as described in earlier comment
-        }
-        
-        # Redo if sanity check failed
-        remove_modifier = API_authority_cost
-        change_local_variable = {
-            name     = total_authority_usage
-            subtract = $auth_cost$
-        }
-        set_local_variable = {
-            name  = denominator
-            value = {
-                add = 1
-                add = modifier:country_authority_mult
-            }
-        }
-        add_modifier = {
-            name       = API_authority_cost
-            multiplier = { # applied cost = (intended cost) / (1 + multipliers)
-                add    = local_var:total_authority_usage
-                divide = local_var:denominator
-            }
-        }
-    }
-    
-    # Remove modifier if we don't need it
-    if = {
-        limit = {
-            local_var:total_authority_usage >= 0
-        }
+        limit = { has_modifier = API_authority_cost }
         remove_modifier = API_authority_cost
     }
 }
@@ -99364,12 +99241,13 @@ tyr_lap_dev_start_mission = {
   if = {
    limit = {
     exists = scope:tyr_lap_policy_patron
-    tyr_lap_dev_slot_open = { MISSION = $MISSION$ }
     trigger_if = {
      limit = { this = scope:tyr_lap_policy_patron }
      tyr_lap_dev_can_fund_domestic = { MISSION = $MISSION$ }
     }
     trigger_else = {
+     tyr_lap_dev_slot_open = { MISSION = $MISSION$ }
+     tyr_lap_dev_$MISSION$_requirements = yes
      tyr_lap_policy_member = { PATRON = scope:tyr_lap_policy_patron }
      trigger_if = {
       limit = { tyr_lap_dev_reserved_record = { MISSION = $MISSION$ } }
@@ -99414,7 +99292,13 @@ tyr_lap_dev_start_mission = {
    trigger_event = { id = tyr_lap_dev.4 days = 1826 }
    set_variable = tyr_lap_dev_notice_scheduled_$MISSION$
    trigger_event = { id = tyr_lap_dev.7 days = 1735 }
-   if = { limit = { is_player = yes } trigger_event = { id = tyr_lap_dev.1 popup = yes } }
+   if = {
+    limit = { is_player = yes }
+    scope:tyr_lap_policy_patron = { save_scope_as = tyr_lap_dev_feed_sponsor }
+    save_scope_value_as = { name = tyr_lap_dev_notice_programme value = tyr_lap_dev_notice_index_$MISSION$ }
+    save_scope_value_as = { name = tyr_lap_dev_feed_cost value = var:tyr_lap_dev_cost_$MISSION$ }
+    post_notification = tyr_lap_dev_feed_started
+   }
   }
  }
 }
@@ -99451,7 +99335,11 @@ tyr_lap_dev_accumulate = {
    OR = {
     AND = {
      var:tyr_lap_dev_sponsor_$MISSION$ ?= this
-     tyr_lap_dev_domestic_alignment = { MISSION = $MISSION$ }
+     OR = {
+      # Generic domestic terms survive realignment; initiation and renewal still require alignment.
+      always = $KEEP_DOMESTIC$
+      tyr_lap_dev_domestic_alignment = { MISSION = $MISSION$ }
+     }
     }
     AND = {
      NOT = { var:tyr_lap_dev_sponsor_$MISSION$ ?= this }
@@ -99495,7 +99383,7 @@ tyr_lap_dev_accumulate = {
     var:tyr_lap_dev_months_$MISSION$ <= 3
    }
    set_variable = tyr_lap_dev_notice_scheduled_$MISSION$
-   tyr_lap_dev_warn_one = { MISSION = $MISSION$ POLICY = $REWARD$ NOTICE = $NOTICE$ SCHEDULED = no }
+   tyr_lap_dev_warn_one = { MISSION = $MISSION$ POLICY = $REWARD$ NOTICE = $NOTICE$ SCHEDULED = no DOMESTIC = $DOMESTIC$ FOREIGN = $FOREIGN$ }
   }
  }
  else_if = {
@@ -99533,45 +99421,45 @@ tyr_lap_dev_pending_maintenance = {
 
 tyr_lap_dev_reconcile_recipient = {
  tyr_lap_dev_migrate_military = yes
- tyr_lap_dev_accumulate = { MISSION = technical_military REWARD = technical_military FOREIGN = yes NOTICE = 1 }
- tyr_lap_dev_accumulate = { MISSION = technical_production REWARD = technical_production FOREIGN = yes NOTICE = 2 }
- tyr_lap_dev_accumulate = { MISSION = technical_society REWARD = technical_society FOREIGN = yes NOTICE = 3 }
- tyr_lap_dev_accumulate = { MISSION = legal REWARD = legal FOREIGN = yes NOTICE = 4 }
- tyr_lap_dev_accumulate = { MISSION = immigration REWARD = immigration FOREIGN = yes NOTICE = 5 }
- tyr_lap_dev_accumulate = { MISSION = financial REWARD = financial FOREIGN = yes NOTICE = 6 }
- tyr_lap_dev_accumulate = { MISSION = construction REWARD = construction FOREIGN = yes NOTICE = 7 }
- tyr_lap_dev_accumulate = { MISSION = infrastructure REWARD = infrastructure FOREIGN = yes NOTICE = 8 }
- tyr_lap_dev_accumulate = { MISSION = agriculture REWARD = agriculture FOREIGN = yes NOTICE = 9 }
- tyr_lap_dev_accumulate = { MISSION = military_logistics REWARD = military_logistics FOREIGN = yes NOTICE = 10 }
- tyr_lap_dev_accumulate = { MISSION = military_advisory REWARD = military_advisory FOREIGN = yes NOTICE = 11 }
- tyr_lap_dev_accumulate = { MISSION = naval REWARD = naval FOREIGN = yes NOTICE = 12 }
- tyr_lap_dev_accumulate = { MISSION = british_resource REWARD = british_resource FOREIGN = yes NOTICE = 13 }
- tyr_lap_dev_accumulate = { MISSION = british_maritime REWARD = british_maritime FOREIGN = yes NOTICE = 14 }
- tyr_lap_dev_accumulate = { MISSION = french_industrial REWARD = french_industrial FOREIGN = yes NOTICE = 15 }
- tyr_lap_dev_accumulate = { MISSION = french_science REWARD = french_science FOREIGN = yes NOTICE = 16 }
- tyr_lap_dev_accumulate = { MISSION = russian_agrarian REWARD = russian_agrarian FOREIGN = yes NOTICE = 17 }
- tyr_lap_dev_accumulate = { MISSION = russian_settlement REWARD = russian_settlement FOREIGN = yes NOTICE = 18 }
- tyr_lap_dev_accumulate = { MISSION = austrian_education REWARD = austrian_education FOREIGN = yes NOTICE = 19 }
- tyr_lap_dev_accumulate = { MISSION = austrian_reform REWARD = austrian_reform FOREIGN = yes NOTICE = 20 }
- tyr_lap_dev_accumulate = { MISSION = ottoman_plantations REWARD = ottoman_plantations FOREIGN = yes NOTICE = 21 }
- tyr_lap_dev_accumulate = { MISSION = ottoman_exports REWARD = ottoman_exports FOREIGN = yes NOTICE = 22 }
- tyr_lap_dev_accumulate = { MISSION = spanish_resettlement REWARD = spanish_resettlement FOREIGN = yes NOTICE = 23 }
- tyr_lap_dev_accumulate = { MISSION = spanish_institutions REWARD = spanish_institutions FOREIGN = yes NOTICE = 24 }
- tyr_lap_dev_accumulate = { MISSION = german_industrial REWARD = german_industrial FOREIGN = yes NOTICE = 25 }
- tyr_lap_dev_accumulate = { MISSION = german_military REWARD = german_military FOREIGN = yes NOTICE = 26 }
- tyr_lap_dev_accumulate = { MISSION = italian_settlement REWARD = italian_settlement FOREIGN = yes NOTICE = 27 }
- tyr_lap_dev_accumulate = { MISSION = italian_consumer REWARD = italian_consumer FOREIGN = yes NOTICE = 28 }
- tyr_lap_dev_accumulate = { MISSION = japanese_military REWARD = japanese_military FOREIGN = yes NOTICE = 29 }
- tyr_lap_dev_accumulate = { MISSION = japanese_naval REWARD = japanese_naval FOREIGN = yes NOTICE = 30 }
- tyr_lap_dev_accumulate = { MISSION = american_commercial REWARD = american_commercial FOREIGN = yes NOTICE = 31 }
- tyr_lap_dev_accumulate = { MISSION = american_financial REWARD = american_financial FOREIGN = yes NOTICE = 32 }
- tyr_lap_dev_accumulate = { MISSION = chinese_infrastructure REWARD = chinese_infrastructure FOREIGN = yes NOTICE = 33 }
- tyr_lap_dev_accumulate = { MISSION = chinese_industry REWARD = chinese_industry FOREIGN = yes NOTICE = 34 }
- tyr_lap_dev_accumulate = { MISSION = brazilian_tropical REWARD = brazilian_tropical FOREIGN = no NOTICE = 35 }
- tyr_lap_dev_accumulate = { MISSION = brazilian_demographic REWARD = brazilian_demographic FOREIGN = no NOTICE = 36 }
- tyr_lap_dev_accumulate = { MISSION = mexican_industrial REWARD = mexican_industrial FOREIGN = no NOTICE = 37 }
- tyr_lap_dev_accumulate = { MISSION = mexican_military REWARD = mexican_military FOREIGN = no NOTICE = 38 }
- tyr_lap_dev_accumulate = { MISSION = military REWARD = technical_military FOREIGN = yes NOTICE = 1 }
+ tyr_lap_dev_accumulate = { MISSION = technical_military REWARD = technical_military FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = yes NOTICE = 1 }
+ tyr_lap_dev_accumulate = { MISSION = technical_production REWARD = technical_production FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = yes NOTICE = 2 }
+ tyr_lap_dev_accumulate = { MISSION = technical_society REWARD = technical_society FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = yes NOTICE = 3 }
+ tyr_lap_dev_accumulate = { MISSION = legal REWARD = legal FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = yes NOTICE = 4 }
+ tyr_lap_dev_accumulate = { MISSION = immigration REWARD = immigration FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = yes NOTICE = 5 }
+ tyr_lap_dev_accumulate = { MISSION = financial REWARD = financial FOREIGN = yes DOMESTIC = no KEEP_DOMESTIC = no NOTICE = 6 }
+ tyr_lap_dev_accumulate = { MISSION = construction REWARD = construction FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = yes NOTICE = 7 }
+ tyr_lap_dev_accumulate = { MISSION = infrastructure REWARD = infrastructure FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = yes NOTICE = 8 }
+ tyr_lap_dev_accumulate = { MISSION = agriculture REWARD = agriculture FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = yes NOTICE = 9 }
+ tyr_lap_dev_accumulate = { MISSION = military_logistics REWARD = military_logistics FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = yes NOTICE = 10 }
+ tyr_lap_dev_accumulate = { MISSION = military_advisory REWARD = military_advisory FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = yes NOTICE = 11 }
+ tyr_lap_dev_accumulate = { MISSION = naval REWARD = naval FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = yes NOTICE = 12 }
+ tyr_lap_dev_accumulate = { MISSION = british_resource REWARD = british_resource FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 13 }
+ tyr_lap_dev_accumulate = { MISSION = british_maritime REWARD = british_maritime FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 14 }
+ tyr_lap_dev_accumulate = { MISSION = french_industrial REWARD = french_industrial FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 15 }
+ tyr_lap_dev_accumulate = { MISSION = french_science REWARD = french_science FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 16 }
+ tyr_lap_dev_accumulate = { MISSION = russian_agrarian REWARD = russian_agrarian FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 17 }
+ tyr_lap_dev_accumulate = { MISSION = russian_settlement REWARD = russian_settlement FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 18 }
+ tyr_lap_dev_accumulate = { MISSION = austrian_education REWARD = austrian_education FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 19 }
+ tyr_lap_dev_accumulate = { MISSION = austrian_reform REWARD = austrian_reform FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 20 }
+ tyr_lap_dev_accumulate = { MISSION = ottoman_plantations REWARD = ottoman_plantations FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 21 }
+ tyr_lap_dev_accumulate = { MISSION = ottoman_exports REWARD = ottoman_exports FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 22 }
+ tyr_lap_dev_accumulate = { MISSION = spanish_resettlement REWARD = spanish_resettlement FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 23 }
+ tyr_lap_dev_accumulate = { MISSION = spanish_institutions REWARD = spanish_institutions FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 24 }
+ tyr_lap_dev_accumulate = { MISSION = german_industrial REWARD = german_industrial FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 25 }
+ tyr_lap_dev_accumulate = { MISSION = german_military REWARD = german_military FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 26 }
+ tyr_lap_dev_accumulate = { MISSION = italian_settlement REWARD = italian_settlement FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 27 }
+ tyr_lap_dev_accumulate = { MISSION = italian_consumer REWARD = italian_consumer FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 28 }
+ tyr_lap_dev_accumulate = { MISSION = japanese_military REWARD = japanese_military FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 29 }
+ tyr_lap_dev_accumulate = { MISSION = japanese_naval REWARD = japanese_naval FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 30 }
+ tyr_lap_dev_accumulate = { MISSION = american_commercial REWARD = american_commercial FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 31 }
+ tyr_lap_dev_accumulate = { MISSION = american_financial REWARD = american_financial FOREIGN = yes DOMESTIC = no KEEP_DOMESTIC = no NOTICE = 32 }
+ tyr_lap_dev_accumulate = { MISSION = chinese_infrastructure REWARD = chinese_infrastructure FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 33 }
+ tyr_lap_dev_accumulate = { MISSION = chinese_industry REWARD = chinese_industry FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 34 }
+ tyr_lap_dev_accumulate = { MISSION = brazilian_tropical REWARD = brazilian_tropical FOREIGN = no DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 35 }
+ tyr_lap_dev_accumulate = { MISSION = brazilian_demographic REWARD = brazilian_demographic FOREIGN = no DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 36 }
+ tyr_lap_dev_accumulate = { MISSION = mexican_industrial REWARD = mexican_industrial FOREIGN = no DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 37 }
+ tyr_lap_dev_accumulate = { MISSION = mexican_military REWARD = mexican_military FOREIGN = no DOMESTIC = yes KEEP_DOMESTIC = no NOTICE = 38 }
+ tyr_lap_dev_accumulate = { MISSION = military REWARD = technical_military FOREIGN = yes DOMESTIC = yes KEEP_DOMESTIC = yes NOTICE = 1 }
  tyr_lap_dev_pending_maintenance = { MISSION = technical_military }
  tyr_lap_dev_pending_maintenance = { MISSION = military_logistics }
  tyr_lap_dev_pending_maintenance = { MISSION = military_advisory }
@@ -99618,45 +99506,45 @@ tyr_lap_dev_reconcile_recipient = {
 # presence of a renewed modifier protects a newer record from older callbacks.
 tyr_lap_dev_expire = {
  tyr_lap_dev_migrate_army_policy = yes
- tyr_lap_dev_expire_one = { MISSION = technical_military REQUIREMENTS = tyr_lap_dev_technical_military_requirements RENEW = technical_military NOTICE = 1 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = technical_production REQUIREMENTS = tyr_lap_dev_technical_production_requirements RENEW = technical_production NOTICE = 2 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = technical_society REQUIREMENTS = tyr_lap_dev_technical_society_requirements RENEW = technical_society NOTICE = 3 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = legal REQUIREMENTS = tyr_lap_dev_legal_requirements RENEW = legal NOTICE = 4 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = immigration REQUIREMENTS = tyr_lap_dev_immigration_requirements RENEW = immigration NOTICE = 5 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = financial REQUIREMENTS = tyr_lap_dev_financial_requirements RENEW = financial NOTICE = 6 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = construction REQUIREMENTS = tyr_lap_dev_construction_requirements RENEW = construction NOTICE = 7 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = infrastructure REQUIREMENTS = tyr_lap_dev_infrastructure_requirements RENEW = infrastructure NOTICE = 8 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = military REQUIREMENTS = tyr_lap_dev_technical_military_requirements RENEW = technical_military NOTICE = 1 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = agriculture REQUIREMENTS = tyr_lap_dev_agriculture_requirements RENEW = agriculture NOTICE = 9 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = british_resource REQUIREMENTS = tyr_lap_dev_british_resource_requirements RENEW = british_resource NOTICE = 13 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = british_maritime REQUIREMENTS = tyr_lap_dev_british_maritime_requirements RENEW = british_maritime NOTICE = 14 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = french_industrial REQUIREMENTS = tyr_lap_dev_french_industrial_requirements RENEW = french_industrial NOTICE = 15 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = french_science REQUIREMENTS = tyr_lap_dev_french_science_requirements RENEW = french_science NOTICE = 16 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = russian_agrarian REQUIREMENTS = tyr_lap_dev_russian_agrarian_requirements RENEW = russian_agrarian NOTICE = 17 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = russian_settlement REQUIREMENTS = tyr_lap_dev_russian_settlement_requirements RENEW = russian_settlement NOTICE = 18 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = austrian_education REQUIREMENTS = tyr_lap_dev_austrian_education_requirements RENEW = austrian_education NOTICE = 19 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = austrian_reform REQUIREMENTS = tyr_lap_dev_austrian_reform_requirements RENEW = austrian_reform NOTICE = 20 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = ottoman_plantations REQUIREMENTS = tyr_lap_dev_ottoman_plantations_requirements RENEW = ottoman_plantations NOTICE = 21 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = ottoman_exports REQUIREMENTS = tyr_lap_dev_ottoman_exports_requirements RENEW = ottoman_exports NOTICE = 22 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = spanish_resettlement REQUIREMENTS = tyr_lap_dev_spanish_resettlement_requirements RENEW = spanish_resettlement NOTICE = 23 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = spanish_institutions REQUIREMENTS = tyr_lap_dev_spanish_institutions_requirements RENEW = spanish_institutions NOTICE = 24 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = german_industrial REQUIREMENTS = tyr_lap_dev_german_industrial_requirements RENEW = german_industrial NOTICE = 25 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = german_military REQUIREMENTS = tyr_lap_dev_german_military_requirements RENEW = german_military NOTICE = 26 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = italian_settlement REQUIREMENTS = tyr_lap_dev_italian_settlement_requirements RENEW = italian_settlement NOTICE = 27 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = italian_consumer REQUIREMENTS = tyr_lap_dev_italian_consumer_requirements RENEW = italian_consumer NOTICE = 28 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = japanese_military REQUIREMENTS = tyr_lap_dev_japanese_military_requirements RENEW = japanese_military NOTICE = 29 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = japanese_naval REQUIREMENTS = tyr_lap_dev_japanese_naval_requirements RENEW = japanese_naval NOTICE = 30 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = american_commercial REQUIREMENTS = tyr_lap_dev_american_commercial_requirements RENEW = american_commercial NOTICE = 31 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = american_financial REQUIREMENTS = tyr_lap_dev_american_financial_requirements RENEW = american_financial NOTICE = 32 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = chinese_infrastructure REQUIREMENTS = tyr_lap_dev_chinese_infrastructure_requirements RENEW = chinese_infrastructure NOTICE = 33 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = chinese_industry REQUIREMENTS = tyr_lap_dev_chinese_industry_requirements RENEW = chinese_industry NOTICE = 34 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = military_logistics REQUIREMENTS = tyr_lap_dev_military_logistics_requirements RENEW = military_logistics NOTICE = 10 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = military_advisory REQUIREMENTS = tyr_lap_dev_military_advisory_requirements RENEW = military_advisory NOTICE = 11 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = naval REQUIREMENTS = tyr_lap_dev_naval_requirements RENEW = naval NOTICE = 12 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = brazilian_tropical REQUIREMENTS = tyr_lap_dev_brazilian_tropical_requirements RENEW = brazilian_tropical NOTICE = 35 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = brazilian_demographic REQUIREMENTS = tyr_lap_dev_brazilian_demographic_requirements RENEW = brazilian_demographic NOTICE = 36 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = mexican_industrial REQUIREMENTS = tyr_lap_dev_mexican_industrial_requirements RENEW = mexican_industrial NOTICE = 37 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
- tyr_lap_dev_expire_one = { MISSION = mexican_military REQUIREMENTS = tyr_lap_dev_mexican_military_requirements RENEW = mexican_military NOTICE = 38 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = technical_military REQUIREMENTS = tyr_lap_dev_technical_military_requirements RENEW = technical_military DOMESTIC = yes FOREIGN = yes NOTICE = 1 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = technical_production REQUIREMENTS = tyr_lap_dev_technical_production_requirements RENEW = technical_production DOMESTIC = yes FOREIGN = yes NOTICE = 2 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = technical_society REQUIREMENTS = tyr_lap_dev_technical_society_requirements RENEW = technical_society DOMESTIC = yes FOREIGN = yes NOTICE = 3 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = legal REQUIREMENTS = tyr_lap_dev_legal_requirements RENEW = legal DOMESTIC = yes FOREIGN = yes NOTICE = 4 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = immigration REQUIREMENTS = tyr_lap_dev_immigration_requirements RENEW = immigration DOMESTIC = yes FOREIGN = yes NOTICE = 5 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = financial REQUIREMENTS = tyr_lap_dev_financial_requirements RENEW = financial DOMESTIC = no FOREIGN = yes NOTICE = 6 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = construction REQUIREMENTS = tyr_lap_dev_construction_requirements RENEW = construction DOMESTIC = yes FOREIGN = yes NOTICE = 7 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = infrastructure REQUIREMENTS = tyr_lap_dev_infrastructure_requirements RENEW = infrastructure DOMESTIC = yes FOREIGN = yes NOTICE = 8 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = military REQUIREMENTS = tyr_lap_dev_technical_military_requirements RENEW = technical_military DOMESTIC = yes FOREIGN = yes NOTICE = 1 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = agriculture REQUIREMENTS = tyr_lap_dev_agriculture_requirements RENEW = agriculture DOMESTIC = yes FOREIGN = yes NOTICE = 9 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = british_resource REQUIREMENTS = tyr_lap_dev_british_resource_requirements RENEW = british_resource DOMESTIC = yes FOREIGN = yes NOTICE = 13 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = british_maritime REQUIREMENTS = tyr_lap_dev_british_maritime_requirements RENEW = british_maritime DOMESTIC = yes FOREIGN = yes NOTICE = 14 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = french_industrial REQUIREMENTS = tyr_lap_dev_french_industrial_requirements RENEW = french_industrial DOMESTIC = yes FOREIGN = yes NOTICE = 15 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = french_science REQUIREMENTS = tyr_lap_dev_french_science_requirements RENEW = french_science DOMESTIC = yes FOREIGN = yes NOTICE = 16 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = russian_agrarian REQUIREMENTS = tyr_lap_dev_russian_agrarian_requirements RENEW = russian_agrarian DOMESTIC = yes FOREIGN = yes NOTICE = 17 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = russian_settlement REQUIREMENTS = tyr_lap_dev_russian_settlement_requirements RENEW = russian_settlement DOMESTIC = yes FOREIGN = yes NOTICE = 18 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = austrian_education REQUIREMENTS = tyr_lap_dev_austrian_education_requirements RENEW = austrian_education DOMESTIC = yes FOREIGN = yes NOTICE = 19 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = austrian_reform REQUIREMENTS = tyr_lap_dev_austrian_reform_requirements RENEW = austrian_reform DOMESTIC = yes FOREIGN = yes NOTICE = 20 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = ottoman_plantations REQUIREMENTS = tyr_lap_dev_ottoman_plantations_requirements RENEW = ottoman_plantations DOMESTIC = yes FOREIGN = yes NOTICE = 21 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = ottoman_exports REQUIREMENTS = tyr_lap_dev_ottoman_exports_requirements RENEW = ottoman_exports DOMESTIC = yes FOREIGN = yes NOTICE = 22 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = spanish_resettlement REQUIREMENTS = tyr_lap_dev_spanish_resettlement_requirements RENEW = spanish_resettlement DOMESTIC = yes FOREIGN = yes NOTICE = 23 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = spanish_institutions REQUIREMENTS = tyr_lap_dev_spanish_institutions_requirements RENEW = spanish_institutions DOMESTIC = yes FOREIGN = yes NOTICE = 24 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = german_industrial REQUIREMENTS = tyr_lap_dev_german_industrial_requirements RENEW = german_industrial DOMESTIC = yes FOREIGN = yes NOTICE = 25 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = german_military REQUIREMENTS = tyr_lap_dev_german_military_requirements RENEW = german_military DOMESTIC = yes FOREIGN = yes NOTICE = 26 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = italian_settlement REQUIREMENTS = tyr_lap_dev_italian_settlement_requirements RENEW = italian_settlement DOMESTIC = yes FOREIGN = yes NOTICE = 27 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = italian_consumer REQUIREMENTS = tyr_lap_dev_italian_consumer_requirements RENEW = italian_consumer DOMESTIC = yes FOREIGN = yes NOTICE = 28 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = japanese_military REQUIREMENTS = tyr_lap_dev_japanese_military_requirements RENEW = japanese_military DOMESTIC = yes FOREIGN = yes NOTICE = 29 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = japanese_naval REQUIREMENTS = tyr_lap_dev_japanese_naval_requirements RENEW = japanese_naval DOMESTIC = yes FOREIGN = yes NOTICE = 30 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = american_commercial REQUIREMENTS = tyr_lap_dev_american_commercial_requirements RENEW = american_commercial DOMESTIC = yes FOREIGN = yes NOTICE = 31 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = american_financial REQUIREMENTS = tyr_lap_dev_american_financial_requirements RENEW = american_financial DOMESTIC = no FOREIGN = yes NOTICE = 32 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = chinese_infrastructure REQUIREMENTS = tyr_lap_dev_chinese_infrastructure_requirements RENEW = chinese_infrastructure DOMESTIC = yes FOREIGN = yes NOTICE = 33 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = chinese_industry REQUIREMENTS = tyr_lap_dev_chinese_industry_requirements RENEW = chinese_industry DOMESTIC = yes FOREIGN = yes NOTICE = 34 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = military_logistics REQUIREMENTS = tyr_lap_dev_military_logistics_requirements RENEW = military_logistics DOMESTIC = yes FOREIGN = yes NOTICE = 10 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = military_advisory REQUIREMENTS = tyr_lap_dev_military_advisory_requirements RENEW = military_advisory DOMESTIC = yes FOREIGN = yes NOTICE = 11 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = naval REQUIREMENTS = tyr_lap_dev_naval_requirements RENEW = naval DOMESTIC = yes FOREIGN = yes NOTICE = 12 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = brazilian_tropical REQUIREMENTS = tyr_lap_dev_brazilian_tropical_requirements RENEW = brazilian_tropical DOMESTIC = yes FOREIGN = no NOTICE = 35 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = brazilian_demographic REQUIREMENTS = tyr_lap_dev_brazilian_demographic_requirements RENEW = brazilian_demographic DOMESTIC = yes FOREIGN = no NOTICE = 36 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = mexican_industrial REQUIREMENTS = tyr_lap_dev_mexican_industrial_requirements RENEW = mexican_industrial DOMESTIC = yes FOREIGN = no NOTICE = 37 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
+ tyr_lap_dev_expire_one = { MISSION = mexican_military REQUIREMENTS = tyr_lap_dev_mexican_military_requirements RENEW = mexican_military DOMESTIC = yes FOREIGN = no NOTICE = 38 LEGACY = $LEGACY$ SCHEDULED = $SCHEDULED$ }
 }
 
 tyr_lap_dev_expire_one = {
@@ -99685,7 +99573,10 @@ tyr_lap_dev_expire_one = {
     limit = { has_variable = tyr_lap_policy_completed_$MISSION$ }
     remove_variable = tyr_lap_policy_completed_$MISSION$
    }
-   tyr_lap_dev_renew_domestic = { MISSION = $RENEW$ NOTICE = $NOTICE$ }
+   if = {
+    limit = { always = $DOMESTIC$ }
+    tyr_lap_dev_renew_domestic = { MISSION = $RENEW$ NOTICE = $NOTICE$ }
+   }
   }
   else_if = {
    limit = { var:tyr_lap_dev_sponsor_$MISSION$ ?= { always = yes } }
@@ -99694,7 +99585,7 @@ tyr_lap_dev_expire_one = {
    tyr_lap_dev_release_expense = { MISSION = $MISSION$ }
    tyr_lap_dev_clear_mission = { MISSION = $MISSION$ }
    if = {
-    limit = { NOT = { has_variable = tyr_lap_policy_term_$MISSION$ } }
+    limit = { always = $FOREIGN$ NOT = { has_variable = tyr_lap_policy_term_$MISSION$ } }
     tyr_lap_policy_renew = { MISSION = $RENEW$ REQUIREMENTS = $REQUIREMENTS$ NOTICE = $NOTICE$ }
    }
   }
@@ -100042,7 +99933,11 @@ tyr_lap_policy_reject = {
   limit = { is_ai = yes is_player = no }
   set_variable = { name = tyr_lap_ai_retry_$MISSION$ months = 6 }
  }
- if = { limit = { is_player = yes } trigger_event = { id = tyr_lap_dev.2 popup = yes } }
+ if = {
+  limit = { is_player = yes }
+  save_scope_value_as = { name = tyr_lap_dev_notice_programme value = tyr_lap_dev_notice_index_$MISSION$ }
+  post_notification = tyr_lap_dev_feed_declined
+ }
 }
 
 # Called only after the native timed modifier expires and the old cost is released.
@@ -100094,10 +99989,10 @@ tyr_lap_policy_renew = {
 tyr_lap_dev_notify_foreign_renewal_failure = {
  save_scope_value_as = { name = tyr_lap_dev_notice_programme value = $NOTICE$ }
  save_scope_value_as = { name = tyr_lap_dev_notice_reason value = 4 }
- if = { limit = { is_player = yes } trigger_event = { id = tyr_lap_dev.9 popup = yes } }
+ if = { limit = { is_player = yes } post_notification = tyr_lap_dev_feed_renewal_failed }
  if = {
   limit = { scope:tyr_lap_policy_patron ?= { is_player = yes } }
-  scope:tyr_lap_policy_patron = { trigger_event = { id = tyr_lap_dev.9 popup = yes } }
+  scope:tyr_lap_policy_patron = { post_notification = tyr_lap_dev_feed_renewal_failed }
  }
 }
 tyr_lap_policy_process_requests = {
@@ -100269,6 +100164,10 @@ tyr_lap_refresh = {
 
  every_country = {
   tyr_lap_clear_contributions = yes
+  if = {
+   limit = { has_variable_list = tyr_lap_dev_monthly_beneficiaries }
+   clear_variable_list = tyr_lap_dev_monthly_beneficiaries
+  }
   # Retire legacy permanent rewards, including countries outside the current ledger.
   if = {
    limit = { NOT = { has_global_variable = tyr_lap_conditional_hegemony_migrated } }
@@ -100857,6 +100756,7 @@ tyr_lap_sync_membership = {
   if = {
    limit = { scope:tyr_lap_member_patron.var:tyr_lap_identity ?= flag:britain }
    tyr_lap_apply_membership = { FAMILY = britain }
+   tyr_lap_sync_british_bloc_rights = { PATRON = scope:tyr_lap_member_patron }
   }
   else_if = {
    limit = { scope:tyr_lap_member_patron.var:tyr_lap_identity ?= flag:france }
@@ -106138,6 +106038,7 @@ tyr_lap_clear_contributions = {
  if = {
   limit = { has_variable = tyr_lap_contribution_role }
   remove_variable = tyr_lap_contribution_role
+  remove_variable = tyr_lap_contribution_credit
   remove_variable = tyr_lap_contribution_overall_gdp
   remove_variable = tyr_lap_contribution_central_america_gdp
   remove_variable = tyr_lap_contribution_gran_colombia_gdp
@@ -106164,6 +106065,7 @@ tyr_lap_credit_contribution = {
   if = {
    limit = { NOT = { has_variable = tyr_lap_contribution_role } }
    set_variable = { name = tyr_lap_contribution_role value = $RELATION$ }
+   set_variable = { name = tyr_lap_contribution_credit value = scope:tyr_lap_contribution_patron }
    if = {
     limit = { var:tyr_lap_contribution_role = 2 is_in_same_power_bloc = scope:tyr_lap_contribution_patron }
     set_variable = { name = tyr_lap_contribution_role value = 4 }
@@ -106846,6 +106748,13 @@ tyr_schedule_foreign_law_cleanup = {
 
 # Count each active record once during the existing recipient expense recount.
 tyr_lap_dev_count_reward = {
+ # This display list reads the same active foreign records as the reward recount.
+ if = {
+  limit = {
+   NOT = { is_target_in_variable_list = { name = tyr_lap_dev_monthly_beneficiaries target = scope:tyr_lap_dev_counted_recipient } }
+  }
+  add_to_variable_list = { name = tyr_lap_dev_monthly_beneficiaries target = scope:tyr_lap_dev_counted_recipient }
+ }
  if = {
   limit = { NOT = { has_variable = tyr_lap_dev_reward_gdp_$MISSION$ } }
   set_variable = { name = tyr_lap_dev_reward_gdp_$MISSION$ value = 0 }
@@ -107399,7 +107308,7 @@ tyr_lap_dev_renew_domestic = {
      else_if = { limit = { NOT = { tyr_lap_dev_domestic_renew_affordable = { MISSION = $MISSION$ } } } value = 2 }
     }
    }
-   trigger_event = { id = tyr_lap_dev.9 popup = yes }
+   post_notification = tyr_lap_dev_feed_renewal_failed
   }
  }
 }
@@ -107417,15 +107326,22 @@ tyr_lap_dev_warn_one = {
   }
   if = {
    limit = {
+    always = $DOMESTIC$
     var:tyr_lap_dev_sponsor_$MISSION$ ?= this
     is_player = yes
-    NOT = { tyr_lap_dev_domestic_renew_enabled = { MISSION = $POLICY$ } }
+    OR = {
+     NOT = { tyr_lap_dev_domestic_alignment = { MISSION = $POLICY$ } }
+     NOT = { tyr_lap_dev_domestic_renew_enabled = { MISSION = $POLICY$ } }
+    }
    }
    save_scope_value_as = { name = tyr_lap_dev_notice_programme value = $NOTICE$ }
-   trigger_event = { id = tyr_lap_dev.8 popup = yes }
+   var:tyr_lap_dev_sponsor_$MISSION$ = { save_scope_as = tyr_lap_dev_feed_sponsor }
+   save_scope_value_as = { name = tyr_lap_dev_feed_cost value = tyr_lap_dev_weekly_$MISSION$ }
+   post_notification = tyr_lap_dev_feed_expired_soon
   }
   else_if = {
    limit = {
+    always = $FOREIGN$
     NOT = { var:tyr_lap_dev_sponsor_$MISSION$ ?= this }
     var:tyr_lap_dev_sponsor_$MISSION$ ?= { is_player = yes }
     tyr_lap_dev_recipient = yes
@@ -107436,8 +107352,10 @@ tyr_lap_dev_warn_one = {
    if = {
     limit = { NOT = { scope:tyr_lap_policy_result = 1 } }
     save_scope_value_as = { name = tyr_lap_dev_notice_programme value = $NOTICE$ }
-    if = { limit = { is_player = yes } trigger_event = { id = tyr_lap_dev.8 popup = yes } }
-    scope:tyr_lap_policy_patron = { trigger_event = { id = tyr_lap_dev.8 popup = yes } }
+   var:tyr_lap_dev_sponsor_$MISSION$ = { save_scope_as = tyr_lap_dev_feed_sponsor }
+   save_scope_value_as = { name = tyr_lap_dev_feed_cost value = tyr_lap_dev_weekly_$MISSION$ }
+    if = { limit = { is_player = yes } post_notification = tyr_lap_dev_feed_expired_soon }
+    scope:tyr_lap_policy_patron = { post_notification = tyr_lap_dev_feed_expired_soon }
    }
   }
  }
@@ -107448,45 +107366,45 @@ tyr_lap_dev_warn_one = {
 tyr_lap_dev_recheck_alignment = {
  if = {
   limit = { has_variable = tyr_lap_dev_tracked }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = technical_military }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = technical_production }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = technical_society }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = legal }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = immigration }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = financial }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = construction }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = infrastructure }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = agriculture }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = military_logistics }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = military_advisory }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = naval }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = british_resource }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = british_maritime }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = french_industrial }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = french_science }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = russian_agrarian }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = russian_settlement }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = austrian_education }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = austrian_reform }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = ottoman_plantations }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = ottoman_exports }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = spanish_resettlement }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = spanish_institutions }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = german_industrial }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = german_military }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = italian_settlement }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = italian_consumer }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = japanese_military }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = japanese_naval }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = american_commercial }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = american_financial }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = chinese_infrastructure }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = chinese_industry }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = brazilian_tropical }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = brazilian_demographic }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = mexican_industrial }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = mexican_military }
-  tyr_lap_dev_recheck_alignment_one = { MISSION = military }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = technical_military KEEP_DOMESTIC = yes }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = technical_production KEEP_DOMESTIC = yes }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = technical_society KEEP_DOMESTIC = yes }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = legal KEEP_DOMESTIC = yes }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = immigration KEEP_DOMESTIC = yes }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = financial KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = construction KEEP_DOMESTIC = yes }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = infrastructure KEEP_DOMESTIC = yes }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = agriculture KEEP_DOMESTIC = yes }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = military_logistics KEEP_DOMESTIC = yes }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = military_advisory KEEP_DOMESTIC = yes }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = naval KEEP_DOMESTIC = yes }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = british_resource KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = british_maritime KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = french_industrial KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = french_science KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = russian_agrarian KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = russian_settlement KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = austrian_education KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = austrian_reform KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = ottoman_plantations KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = ottoman_exports KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = spanish_resettlement KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = spanish_institutions KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = german_industrial KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = german_military KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = italian_settlement KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = italian_consumer KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = japanese_military KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = japanese_naval KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = american_commercial KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = american_financial KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = chinese_infrastructure KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = chinese_industry KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = brazilian_tropical KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = brazilian_demographic KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = mexican_industrial KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = mexican_military KEEP_DOMESTIC = no }
+  tyr_lap_dev_recheck_alignment_one = { MISSION = military KEEP_DOMESTIC = yes }
  }
 }
 
@@ -107504,7 +107422,10 @@ tyr_lap_dev_recheck_alignment_one = {
    NOR = {
     AND = {
      var:tyr_lap_dev_sponsor_$MISSION$ ?= this
-     tyr_lap_dev_domestic_alignment = { MISSION = $MISSION$ }
+     OR = {
+      always = $KEEP_DOMESTIC$
+      tyr_lap_dev_domestic_alignment = { MISSION = $MISSION$ }
+     }
     }
     AND = {
      NOT = { var:tyr_lap_dev_sponsor_$MISSION$ ?= this }
@@ -107537,5 +107458,188 @@ tyr_lap_dev_migrate_army_policy = {
    set_variable = { name = tyr_lap_policy_renewal_technical_military value = var:tyr_lap_policy_renewal_military }
   }
   remove_variable = tyr_lap_policy_renewal_military
+ }
+}
+
+# Recipient scope, using the existing membership pass and scripted joins.
+tyr_lap_sync_british_bloc_rights = {
+ if = {
+  limit = {
+   power_bloc ?= { power_bloc_leader = $PATRON$ }
+   tyr_lap_british_bloc_rights_eligible = { PATRON = $PATRON$ }
+   NOT = {
+    any_scope_treaty = {
+     binds = $PATRON$
+     any_scope_article = {
+      has_type = tyr_lap_british_bloc_investment_rights
+      target_country = $PATRON$
+     }
+    }
+   }
+  }
+  save_temporary_scope_as = tyr_lap_british_rights_grantor
+  create_treaty = {
+   first_country = scope:tyr_lap_british_rights_grantor
+   second_country = $PATRON$
+   is_draft = no
+   articles_to_create = {
+    {
+     article = tyr_lap_british_bloc_investment_rights
+     source_country = scope:tyr_lap_british_rights_grantor
+     target_country = $PATRON$
+    }
+   }
+  }
+ }
+}
+
+# Country scope. Bulk actions write preferences only for the current bloc or this country's active domestic terms.
+tyr_lap_dev_set_domestic_renewal_policies = {
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = technical_military GENERIC = yes LEGACY = yes }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = technical_production GENERIC = yes LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = technical_society GENERIC = yes LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = legal GENERIC = yes LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = immigration GENERIC = yes LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = construction GENERIC = yes LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = infrastructure GENERIC = yes LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = agriculture GENERIC = yes LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = military_logistics GENERIC = yes LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = military_advisory GENERIC = yes LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = naval GENERIC = yes LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = british_resource GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = british_maritime GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = french_industrial GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = french_science GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = russian_agrarian GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = russian_settlement GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = austrian_education GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = austrian_reform GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = ottoman_plantations GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = ottoman_exports GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = spanish_resettlement GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = spanish_institutions GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = german_industrial GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = german_military GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = italian_settlement GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = italian_consumer GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = japanese_military GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = japanese_naval GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = american_commercial GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = chinese_infrastructure GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = chinese_industry GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = brazilian_tropical GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = brazilian_demographic GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = mexican_industrial GENERIC = no LEGACY = no }
+ tyr_lap_dev_set_domestic_renewal_policy = { MISSION = mexican_military GENERIC = no LEGACY = no }
+}
+tyr_lap_dev_set_domestic_renewal_policy = {
+ if = {
+  limit = {
+   OR = {
+    AND = { has_modifier = tyr_lap_dev_$MISSION$ var:tyr_lap_dev_sponsor_$MISSION$ ?= this }
+    AND = { always = $LEGACY$ has_modifier = tyr_lap_dev_military var:tyr_lap_dev_sponsor_military ?= this }
+    AND = {
+     tyr_lap_dev_bloc_participant = yes
+     OR = { always = $GENERIC$ tyr_lap_dev_$MISSION$_domestic = yes }
+    }
+   }
+  }
+  if = {
+   limit = { scope:tyr_lap_bulk_renewal_setting = 2 }
+   if = {
+    limit = { has_variable = tyr_lap_dev_domestic_renew_$MISSION$ }
+    remove_variable = tyr_lap_dev_domestic_renew_$MISSION$
+   }
+  }
+  else = {
+   set_variable = { name = tyr_lap_dev_domestic_renew_$MISSION$ value = scope:tyr_lap_bulk_renewal_setting }
+  }
+ }
+}
+
+# Recipient scope. Used only by the patron's explicit reset.
+tyr_lap_policy_reset_applicable_overrides = {
+ tyr_lap_policy_reset_programme_override = { MISSION = technical_military }
+ tyr_lap_policy_reset_programme_override = { MISSION = technical_production }
+ tyr_lap_policy_reset_programme_override = { MISSION = technical_society }
+ tyr_lap_policy_reset_programme_override = { MISSION = legal }
+ tyr_lap_policy_reset_programme_override = { MISSION = immigration }
+ tyr_lap_policy_reset_programme_override = { MISSION = financial }
+ tyr_lap_policy_reset_programme_override = { MISSION = construction }
+ tyr_lap_policy_reset_programme_override = { MISSION = infrastructure }
+ tyr_lap_policy_reset_programme_override = { MISSION = agriculture }
+ tyr_lap_policy_reset_programme_override = { MISSION = military_logistics }
+ tyr_lap_policy_reset_programme_override = { MISSION = military_advisory }
+ tyr_lap_policy_reset_programme_override = { MISSION = naval }
+ if = {
+  limit = { root.var:tyr_lap_identity ?= flag:britain }
+  tyr_lap_policy_reset_programme_override = { MISSION = british_resource }
+  tyr_lap_policy_reset_programme_override = { MISSION = british_maritime }
+ }
+ if = {
+  limit = { root.var:tyr_lap_identity ?= flag:france }
+  tyr_lap_policy_reset_programme_override = { MISSION = french_industrial }
+  tyr_lap_policy_reset_programme_override = { MISSION = french_science }
+ }
+ if = {
+  limit = { root.var:tyr_lap_identity ?= flag:russia }
+  tyr_lap_policy_reset_programme_override = { MISSION = russian_agrarian }
+  tyr_lap_policy_reset_programme_override = { MISSION = russian_settlement }
+ }
+ if = {
+  limit = { root.var:tyr_lap_identity ?= flag:austria }
+  tyr_lap_policy_reset_programme_override = { MISSION = austrian_education }
+  tyr_lap_policy_reset_programme_override = { MISSION = austrian_reform }
+ }
+ if = {
+  limit = { root.var:tyr_lap_identity ?= flag:ottomans }
+  tyr_lap_policy_reset_programme_override = { MISSION = ottoman_plantations }
+  tyr_lap_policy_reset_programme_override = { MISSION = ottoman_exports }
+ }
+ if = {
+  limit = { root.var:tyr_lap_identity ?= flag:spain }
+  tyr_lap_policy_reset_programme_override = { MISSION = spanish_resettlement }
+  tyr_lap_policy_reset_programme_override = { MISSION = spanish_institutions }
+ }
+ if = {
+  limit = { root.var:tyr_lap_identity ?= flag:germany }
+  tyr_lap_policy_reset_programme_override = { MISSION = german_industrial }
+  tyr_lap_policy_reset_programme_override = { MISSION = german_military }
+ }
+ if = {
+  limit = { root.var:tyr_lap_identity ?= flag:italy }
+  tyr_lap_policy_reset_programme_override = { MISSION = italian_settlement }
+  tyr_lap_policy_reset_programme_override = { MISSION = italian_consumer }
+ }
+ if = {
+  limit = { root.var:tyr_lap_identity ?= flag:japan }
+  tyr_lap_policy_reset_programme_override = { MISSION = japanese_military }
+  tyr_lap_policy_reset_programme_override = { MISSION = japanese_naval }
+ }
+ if = {
+  limit = { root.var:tyr_lap_identity ?= flag:usa }
+  tyr_lap_policy_reset_programme_override = { MISSION = american_commercial }
+  tyr_lap_policy_reset_programme_override = { MISSION = american_financial }
+ }
+ if = {
+  limit = { root.var:tyr_lap_identity ?= flag:china }
+  tyr_lap_policy_reset_programme_override = { MISSION = chinese_infrastructure }
+  tyr_lap_policy_reset_programme_override = { MISSION = chinese_industry }
+ }
+}
+tyr_lap_policy_reset_programme_override = {
+ if = { limit = { has_variable = tyr_lap_policy_approval_$MISSION$ } remove_variable = tyr_lap_policy_approval_$MISSION$ }
+ if = { limit = { has_variable = tyr_lap_policy_renewal_$MISSION$ } remove_variable = tyr_lap_policy_renewal_$MISSION$ }
+}
+
+# Patron scope. This tooltip uses the same resolution as the renewal and approval transactions.
+tyr_lap_policy_preview_effective = {
+ save_temporary_scope_as = tyr_lap_policy_patron
+ scope:tyr_lap_policy_target ?= {
+  tyr_lap_policy_resolve = { KIND = approval MISSION = $MISSION$ }
+  save_scope_value_as = { name = tyr_lap_policy_preview_approval value = scope:tyr_lap_policy_result }
+  tyr_lap_policy_resolve = { KIND = renewal MISSION = $MISSION$ }
+  save_scope_value_as = { name = tyr_lap_policy_preview_renewal value = scope:tyr_lap_policy_result }
+  custom_tooltip_no_bullet = tyr_lap_policy_effective_tt
  }
 }

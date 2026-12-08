@@ -103,6 +103,26 @@ API_on_character_death = {
 # Root = null
 API_on_weekly_country = {
     effect = {
+        set_local_variable = {
+            name = API_previous_bolster_qty
+            value = {
+                value = 0
+                if = {
+                    limit = { has_variable = API_character_bolster_qty }
+                    value = var:API_character_bolster_qty
+                }
+            }
+        }
+        set_local_variable = {
+            name = API_previous_suppress_qty
+            value = {
+                value = 0
+                if = {
+                    limit = { has_variable = API_character_suppress_qty }
+                    value = var:API_character_suppress_qty
+                }
+            }
+        }
         set_variable = {
             name  = API_character_bolster_qty
             value = 0
@@ -316,48 +336,39 @@ API_on_weekly_country = {
             }
         }
         
-        # Update bolstering & suppressing cost modifiers
+        # Charge updates only when the character count changes or the modifier needs repair.
         if = {
             limit = {
-                has_modifier = API_bolstering_career
+                OR = {
+                    var:API_character_bolster_qty != local_var:API_previous_bolster_qty
+                    AND = { var:API_character_bolster_qty > 0 NOT = { has_modifier = API_bolstering_career } }
+                    AND = { var:API_character_bolster_qty = 0 has_modifier = API_bolstering_career }
+                }
             }
-            remove_modifier = API_bolstering_career
-        }
-        if = {
-            limit = {
-                has_modifier = API_suppressing_career
-            }
-            remove_modifier = API_suppressing_career
-        }
-        
-        set_local_variable = { # Same bizarre Clausewitz magic
-            name  = bolster_qty
-            value = var:API_character_bolster_qty
-        }
-        set_local_variable = {
-            name  = suppress_qty
-            value = var:API_character_suppress_qty
-        }
-        if = {
-            limit = {
-                var:API_character_bolster_qty > 0 
-            }
-            add_modifier = {
-                name = API_bolstering_career
-                multiplier = local_var:bolster_qty
+            if = { limit = { has_modifier = API_bolstering_career } remove_modifier = API_bolstering_career }
+            if = {
+                limit = { var:API_character_bolster_qty > 0 }
+                set_local_variable = { name = bolster_qty value = var:API_character_bolster_qty }
+                add_modifier = { name = API_bolstering_career multiplier = local_var:bolster_qty }
             }
         }
         if = {
             limit = {
-                var:API_character_suppress_qty > 0
+                OR = {
+                    var:API_character_suppress_qty != local_var:API_previous_suppress_qty
+                    AND = { var:API_character_suppress_qty > 0 NOT = { has_modifier = API_suppressing_career } }
+                    AND = { var:API_character_suppress_qty = 0 has_modifier = API_suppressing_career }
+                }
             }
-            add_modifier = {
-                name = API_suppressing_career
-                multiplier = local_var:suppress_qty
+            if = { limit = { has_modifier = API_suppressing_career } remove_modifier = API_suppressing_career }
+            if = {
+                limit = { var:API_character_suppress_qty > 0 }
+                set_local_variable = { name = suppress_qty value = var:API_character_suppress_qty }
+                add_modifier = { name = API_suppressing_career multiplier = local_var:suppress_qty }
             }
         }
-        
-        API_update_authority_use = yes
+
+        API_remove_legacy_authority_cost = yes
     }
 }
 

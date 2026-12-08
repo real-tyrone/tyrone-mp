@@ -3,20 +3,20 @@
   size = { 24 30 }
   position = { 3 5 }
   using = clean_button
-  onclick = "[GetVariableSystem.Toggle(Concatenate(Concatenate('tyr_lap_contributions_', Country.GetIDString), GetPlayer.GetIDString))]"
-  tooltip = "[SelectLocalization(GetVariableSystem.Exists(Concatenate(Concatenate('tyr_lap_contributions_', Country.GetIDString), GetPlayer.GetIDString)), 'tyr_lap_contribution_hide', 'tyr_lap_contribution_show')]"
+  onclick = "[GetVariableSystem.Set('tyr_lap_contribution_preview', Select_CString(GetVariableSystem.HasValue('tyr_lap_contribution_preview', Concatenate(Concatenate(Country.GetIDString, '_'), GetPlayer.GetIDString)), '', Concatenate(Concatenate(Country.GetIDString, '_'), GetPlayer.GetIDString)))]"
+  tooltip = "[SelectLocalization(GetVariableSystem.HasValue('tyr_lap_contribution_preview', Concatenate(Concatenate(Country.GetIDString, '_'), GetPlayer.GetIDString)), 'tyr_lap_contribution_hide', 'tyr_lap_contribution_show')]"
   icon = {
    size = { 14 14 }
    parentanchor = center
    alwaystransparent = yes
-   visible = "[Not(GetVariableSystem.Exists(Concatenate(Concatenate('tyr_lap_contributions_', Country.GetIDString), GetPlayer.GetIDString)))]"
+   visible = "[Not(GetVariableSystem.HasValue('tyr_lap_contribution_preview', Concatenate(Concatenate(Country.GetIDString, '_'), GetPlayer.GetIDString)))]"
    texture = "gfx/interface/buttons/expand_arrow.dds"
   }
   icon = {
    size = { 14 14 }
    parentanchor = center
    alwaystransparent = yes
-   visible = "[GetVariableSystem.Exists(Concatenate(Concatenate('tyr_lap_contributions_', Country.GetIDString), GetPlayer.GetIDString))]"
+   visible = "[GetVariableSystem.HasValue('tyr_lap_contribution_preview', Concatenate(Concatenate(Country.GetIDString, '_'), GetPlayer.GetIDString))]"
    texture = "gfx/interface/buttons/expand_arrow_expanded.dds"
   }
  }
@@ -25,12 +25,12 @@
   spacing = 2
   margin = { 16 4 }
   ignoreinvisible = yes
-  visible = "[GetVariableSystem.Exists(Concatenate(Concatenate('tyr_lap_contributions_', Country.GetIDString), GetPlayer.GetIDString))]"
+  visible = "[GetVariableSystem.HasValue('tyr_lap_contribution_preview', Concatenate(Concatenate(Country.GetIDString, '_'), GetPlayer.GetIDString))]"
   background = { using = dark_area }
   flowcontainer = {
    direction = horizontal
    spacing = 4
-   textbox = { size = { 352 20 } text = "tyr_lap_contribution_heading" fontsize = 13 }
+   textbox = { size = { 282 20 } block "contribution_count" { text = "tyr_lap_contribution_heading" } fontsize = 13 }
    textbox = { size = { 96 20 } text = "tyr_lap_contribution_gdp_heading" fontsize = 13 align = right|nobaseline }
   }
   block "contribution_contents" {}
@@ -63,6 +63,7 @@
 
 # Latin American Patronage: competition dashboard.
 flowcontainer = { direction = vertical spacing = 6 ignoreinvisible = yes name = "tyr_lap_dashboard" parentanchor = hcenter minimumsize = { 520 0 }
+ state = { name = _show on_start = "[GetVariableSystem.Clear('tyr_lap_contribution_preview')]" }
  flowcontainer = { direction = vertical spacing = 6 ignoreinvisible = yes
   # Full journal width, with a prominent illustration and compact navigation.
   widget = { size = { 520 170 } parentanchor = hcenter background = { using = dark_area } background = { using = frame_small }
@@ -74,6 +75,11 @@ flowcontainer = { direction = vertical spacing = 6 ignoreinvisible = yes name = 
    button = {
     size = { 520 44 } using = default_button_primary_big_action
     visible = "[And(GetPlayer.IsValid, GetScriptedGui('tyr_lap_ui_request_tab').IsValid(GuiScope.SetRoot(GetPlayer.MakeScope).End))]"
+    onclick = "[GetVariableSystem.Clear('tyr_lap_programmes_selected')]"
+    onclick = "[GetVariableSystem.Clear('tyr_lap_programmes_tech')]"
+    onclick = "[GetVariableSystem.Clear('tyr_lap_programmes_tab')]"
+    onclick = "[GetVariableSystem.Set('tyr_lap_programmes_category', 'infrastructure_group')]"
+    onclick = "[GetVariableSystem.Clear('tyr_lap_programmes_available_only')]"
     onclick = "[GetVariableSystem.Set('tyr_lap_programmes_open', 'yes')]"
     tooltip = "tyr_lap_programmes_open_help"
     textbox = { size = { 500 42 } parentanchor = center align = center|nobaseline fontsize = 17 text = "tyr_lap_programmes_title" }
@@ -249,12 +255,19 @@ icon = { size = { 520 4 } texture = "gfx/interface/backgrounds/divider_gold.dds"
          tyr_lap_contribution_toggle = {}
         }
         tyr_lap_contribution_list = {
+         blockoverride "contribution_count" { text = "tyr_lap_contribution_count_overall" }
          blockoverride "contribution_contents" {
           textbox = { size = { 350 22 } text = "tyr_lap_contribution_empty" fontsize = 13 visible = "[IsDataModelEmpty(Country.MakeScope.GetList('tyr_lap_contributors_overall'))]" }
           flowcontainer = {
            direction = vertical spacing = 2 ignoreinvisible = yes
-           datamodel = "[Country.MakeScope.GetList('tyr_lap_contributors_overall')]"
+           datamodel = "[DataModelFirst(Country.MakeScope.GetList('tyr_lap_contributors_overall'), '(int32)3')]"
            item = { tyr_lap_contribution_row = { blockoverride "contribution_value" { text = "tyr_lap_contribution_gdp_overall" } } }
+          }
+          button = { size = { 460 30 } using = default_button_action
+           visible = "[GreaterThan_int32(GetDataModelSize(Country.MakeScope.GetList('tyr_lap_contributors_overall')), '(int32)3')]"
+           onclick = "[GetVariableSystem.Set('tyr_lap_contribution_full_region', 'overall')]"
+           onclick = "[GetVariableSystem.Set('tyr_lap_contribution_full', Concatenate(Concatenate(Country.GetIDString, '_'), GetPlayer.GetIDString))]"
+           textbox = { size = { 446 27 } parentanchor = center align = center|nobaseline text = "tyr_lap_contribution_view_overall" }
           }
          }
         }
@@ -326,12 +339,19 @@ icon = { size = { 520 4 } texture = "gfx/interface/backgrounds/divider_gold.dds"
          tyr_lap_contribution_toggle = {}
         }
         tyr_lap_contribution_list = {
+         blockoverride "contribution_count" { text = "tyr_lap_contribution_count_central_america" }
          blockoverride "contribution_contents" {
           textbox = { size = { 350 22 } text = "tyr_lap_contribution_empty" fontsize = 13 visible = "[IsDataModelEmpty(Country.MakeScope.GetList('tyr_lap_contributors_central_america'))]" }
           flowcontainer = {
            direction = vertical spacing = 2 ignoreinvisible = yes
-           datamodel = "[Country.MakeScope.GetList('tyr_lap_contributors_central_america')]"
+           datamodel = "[DataModelFirst(Country.MakeScope.GetList('tyr_lap_contributors_central_america'), '(int32)3')]"
            item = { tyr_lap_contribution_row = { blockoverride "contribution_value" { text = "tyr_lap_contribution_gdp_central_america" } } }
+          }
+          button = { size = { 460 30 } using = default_button_action
+           visible = "[GreaterThan_int32(GetDataModelSize(Country.MakeScope.GetList('tyr_lap_contributors_central_america')), '(int32)3')]"
+           onclick = "[GetVariableSystem.Set('tyr_lap_contribution_full_region', 'central_america')]"
+           onclick = "[GetVariableSystem.Set('tyr_lap_contribution_full', Concatenate(Concatenate(Country.GetIDString, '_'), GetPlayer.GetIDString))]"
+           textbox = { size = { 446 27 } parentanchor = center align = center|nobaseline text = "tyr_lap_contribution_view_central_america" }
           }
          }
         }
@@ -403,12 +423,19 @@ icon = { size = { 520 4 } texture = "gfx/interface/backgrounds/divider_gold.dds"
          tyr_lap_contribution_toggle = {}
         }
         tyr_lap_contribution_list = {
+         blockoverride "contribution_count" { text = "tyr_lap_contribution_count_gran_colombia" }
          blockoverride "contribution_contents" {
           textbox = { size = { 350 22 } text = "tyr_lap_contribution_empty" fontsize = 13 visible = "[IsDataModelEmpty(Country.MakeScope.GetList('tyr_lap_contributors_gran_colombia'))]" }
           flowcontainer = {
            direction = vertical spacing = 2 ignoreinvisible = yes
-           datamodel = "[Country.MakeScope.GetList('tyr_lap_contributors_gran_colombia')]"
+           datamodel = "[DataModelFirst(Country.MakeScope.GetList('tyr_lap_contributors_gran_colombia'), '(int32)3')]"
            item = { tyr_lap_contribution_row = { blockoverride "contribution_value" { text = "tyr_lap_contribution_gdp_gran_colombia" } } }
+          }
+          button = { size = { 460 30 } using = default_button_action
+           visible = "[GreaterThan_int32(GetDataModelSize(Country.MakeScope.GetList('tyr_lap_contributors_gran_colombia')), '(int32)3')]"
+           onclick = "[GetVariableSystem.Set('tyr_lap_contribution_full_region', 'gran_colombia')]"
+           onclick = "[GetVariableSystem.Set('tyr_lap_contribution_full', Concatenate(Concatenate(Country.GetIDString, '_'), GetPlayer.GetIDString))]"
+           textbox = { size = { 446 27 } parentanchor = center align = center|nobaseline text = "tyr_lap_contribution_view_gran_colombia" }
           }
          }
         }
@@ -480,12 +507,19 @@ icon = { size = { 520 4 } texture = "gfx/interface/backgrounds/divider_gold.dds"
          tyr_lap_contribution_toggle = {}
         }
         tyr_lap_contribution_list = {
+         blockoverride "contribution_count" { text = "tyr_lap_contribution_count_andes" }
          blockoverride "contribution_contents" {
           textbox = { size = { 350 22 } text = "tyr_lap_contribution_empty" fontsize = 13 visible = "[IsDataModelEmpty(Country.MakeScope.GetList('tyr_lap_contributors_andes'))]" }
           flowcontainer = {
            direction = vertical spacing = 2 ignoreinvisible = yes
-           datamodel = "[Country.MakeScope.GetList('tyr_lap_contributors_andes')]"
+           datamodel = "[DataModelFirst(Country.MakeScope.GetList('tyr_lap_contributors_andes'), '(int32)3')]"
            item = { tyr_lap_contribution_row = { blockoverride "contribution_value" { text = "tyr_lap_contribution_gdp_andes" } } }
+          }
+          button = { size = { 460 30 } using = default_button_action
+           visible = "[GreaterThan_int32(GetDataModelSize(Country.MakeScope.GetList('tyr_lap_contributors_andes')), '(int32)3')]"
+           onclick = "[GetVariableSystem.Set('tyr_lap_contribution_full_region', 'andes')]"
+           onclick = "[GetVariableSystem.Set('tyr_lap_contribution_full', Concatenate(Concatenate(Country.GetIDString, '_'), GetPlayer.GetIDString))]"
+           textbox = { size = { 446 27 } parentanchor = center align = center|nobaseline text = "tyr_lap_contribution_view_andes" }
           }
          }
         }
@@ -557,12 +591,19 @@ icon = { size = { 520 4 } texture = "gfx/interface/backgrounds/divider_gold.dds"
          tyr_lap_contribution_toggle = {}
         }
         tyr_lap_contribution_list = {
+         blockoverride "contribution_count" { text = "tyr_lap_contribution_count_brazil" }
          blockoverride "contribution_contents" {
           textbox = { size = { 350 22 } text = "tyr_lap_contribution_empty" fontsize = 13 visible = "[IsDataModelEmpty(Country.MakeScope.GetList('tyr_lap_contributors_brazil'))]" }
           flowcontainer = {
            direction = vertical spacing = 2 ignoreinvisible = yes
-           datamodel = "[Country.MakeScope.GetList('tyr_lap_contributors_brazil')]"
+           datamodel = "[DataModelFirst(Country.MakeScope.GetList('tyr_lap_contributors_brazil'), '(int32)3')]"
            item = { tyr_lap_contribution_row = { blockoverride "contribution_value" { text = "tyr_lap_contribution_gdp_brazil" } } }
+          }
+          button = { size = { 460 30 } using = default_button_action
+           visible = "[GreaterThan_int32(GetDataModelSize(Country.MakeScope.GetList('tyr_lap_contributors_brazil')), '(int32)3')]"
+           onclick = "[GetVariableSystem.Set('tyr_lap_contribution_full_region', 'brazil')]"
+           onclick = "[GetVariableSystem.Set('tyr_lap_contribution_full', Concatenate(Concatenate(Country.GetIDString, '_'), GetPlayer.GetIDString))]"
+           textbox = { size = { 446 27 } parentanchor = center align = center|nobaseline text = "tyr_lap_contribution_view_brazil" }
           }
          }
         }
@@ -634,12 +675,19 @@ icon = { size = { 520 4 } texture = "gfx/interface/backgrounds/divider_gold.dds"
          tyr_lap_contribution_toggle = {}
         }
         tyr_lap_contribution_list = {
+         blockoverride "contribution_count" { text = "tyr_lap_contribution_count_la_plata" }
          blockoverride "contribution_contents" {
           textbox = { size = { 350 22 } text = "tyr_lap_contribution_empty" fontsize = 13 visible = "[IsDataModelEmpty(Country.MakeScope.GetList('tyr_lap_contributors_la_plata'))]" }
           flowcontainer = {
            direction = vertical spacing = 2 ignoreinvisible = yes
-           datamodel = "[Country.MakeScope.GetList('tyr_lap_contributors_la_plata')]"
+           datamodel = "[DataModelFirst(Country.MakeScope.GetList('tyr_lap_contributors_la_plata'), '(int32)3')]"
            item = { tyr_lap_contribution_row = { blockoverride "contribution_value" { text = "tyr_lap_contribution_gdp_la_plata" } } }
+          }
+          button = { size = { 460 30 } using = default_button_action
+           visible = "[GreaterThan_int32(GetDataModelSize(Country.MakeScope.GetList('tyr_lap_contributors_la_plata')), '(int32)3')]"
+           onclick = "[GetVariableSystem.Set('tyr_lap_contribution_full_region', 'la_plata')]"
+           onclick = "[GetVariableSystem.Set('tyr_lap_contribution_full', Concatenate(Concatenate(Country.GetIDString, '_'), GetPlayer.GetIDString))]"
+           textbox = { size = { 446 27 } parentanchor = center align = center|nobaseline text = "tyr_lap_contribution_view_la_plata" }
           }
          }
         }
@@ -651,8 +699,8 @@ icon = { size = { 520 4 } texture = "gfx/interface/backgrounds/divider_gold.dds"
    }
  }
   flowcontainer = { direction = horizontal spacing = 7
-   button = { size = { 168 48 } using = default_button_action  onclick = "[GetVariableSystem.Set('tyr_lap_directory_profile', GetPlayer.GetCustom('tyr_lap_applicable_profile'))]" onclick = "[GetVariableSystem.Set('tyr_lap_directory_open', 'yes')]" textbox = { size = { 158 46 } parentanchor = center align = center|nobaseline elide = right fontsize = 15 fontsize_min = 11 tooltip = "tyr_lap_directory_button_help" text = "tyr_lap_directory_button_label" } }
-button = { size = { 168 48 } using = default_button_action onclick = "[GetVariableSystem.Clear('tyr_lap_region_menu')]" onclick = "[GetVariableSystem.Clear('tyr_lap_info')]" onclick = "[GetVariableSystem.Set('tyr_lap_permanent', 'open')]" textbox = { size = { 158 46 } parentanchor = center fontsize = 15 fontsize_min = 11 align = center|nobaseline elide = right tooltip = "tyr_lap_hegemony_button_help" text = "tyr_lap_hegemony_button_label" } }
+   button = { size = { 168 48 } using = default_button_action  onclick = "[GetVariableSystem.Set('tyr_lap_directory_profile', GetPlayer.GetCustom('tyr_lap_applicable_profile'))]" onclick = "[GetVariableSystem.Clear('tyr_lap_directory_influence_expanded')]" onclick = "[GetVariableSystem.Clear('tyr_lap_directory_membership_expanded')]" onclick = "[GetVariableSystem.Clear('tyr_lap_directory_exclusive_expanded')]" onclick = "[GetVariableSystem.Clear('tyr_lap_directory_rules_expanded')]" onclick = "[GetVariableSystem.Clear('tyr_lap_directory_permanent_expanded')]" onclick = "[GetVariableSystem.Set('tyr_lap_directory_open', 'yes')]" textbox = { size = { 158 46 } parentanchor = center align = center|nobaseline elide = right fontsize = 15 fontsize_min = 11 tooltip = "tyr_lap_directory_button_help" text = "tyr_lap_directory_button_label" } }
+button = { size = { 168 48 } using = default_button_action onclick = "[GetVariableSystem.Clear('tyr_lap_region_menu')]" onclick = "[GetVariableSystem.Clear('tyr_lap_info')]" onclick = "[GetVariableSystem.Clear('tyr_lap_permanent_card_local')]" onclick = "[GetVariableSystem.Clear('tyr_lap_permanent_card_patria')]" onclick = "[GetVariableSystem.Clear('tyr_lap_permanent_card_unsa')]" onclick = "[GetVariableSystem.Set('tyr_lap_permanent', 'open')]" textbox = { size = { 158 46 } parentanchor = center fontsize = 15 fontsize_min = 11 align = center|nobaseline elide = right tooltip = "tyr_lap_hegemony_button_help" text = "tyr_lap_hegemony_button_label" } }
 button = { size = { 168 48 } using = default_button_action onclick = "[GetVariableSystem.Clear('tyr_lap_region_menu')]" onclick = "[GetVariableSystem.Clear('tyr_lap_permanent')]" onclick = "[GetVariableSystem.Set('tyr_lap_info', 'open')]" textbox = { size = { 158 46 } parentanchor = center fontsize = 15 fontsize_min = 11 align = center|nobaseline elide = right tooltip = "tyr_lap_participation_button_help" text = "tyr_lap_participation_button_label" } }
   }
  }
