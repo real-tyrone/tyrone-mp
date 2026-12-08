@@ -133,3 +133,36 @@ pc_ai_reserve_for_later_victor = {
         }
     }
 }
+
+# State scope. Restrict colonial logic to non-home territory of the defeated owner.
+pc_ai_african_colonial_state = {
+ is_in_geographic_region = geographic_region_africa
+ is_incorporated = no
+ NOT = { is_homeland_of_country_cultures = owner }
+}
+
+# Actor scope. A release footprint on a colonial holding is considered only by
+# explicit liberation war goals, not the optional ten-point AI demand.
+pc_ai_opportunistic_colonial_liberation = {
+ OR = {
+  AND = {
+   var:pc_ai_candidate_kind = 332
+   scope:pc_ai_item ?= {
+    is_country_type = colonial
+    capital ?= { is_in_geographic_region = geographic_region_africa }
+   }
+  }
+  AND = {
+   var:pc_ai_candidate_kind >= 333
+   var:pc_ai_candidate_kind <= 1119
+   pc_ai_independent_release_selector = 1
+   scope:target_country ?= {
+    any_scope_state = {
+     pc_ai_african_colonial_state = yes
+     save_temporary_scope_as = pc_ai_colonial_release_state
+     scope:pc_ai_item = { pc_release_contains_state = { STATE = scope:pc_ai_colonial_release_state } }
+    }
+   }
+  }
+ }
+}
