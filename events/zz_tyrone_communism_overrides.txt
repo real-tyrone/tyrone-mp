@@ -271,3 +271,181 @@ communism.2 = {
 		je_communism_2_cleanup = yes
 	}
 }
+
+namespace = factory_councils
+
+REPLACE:factory_councils.1 = {
+	type = country_event
+
+	icon = "gfx/interface/icons/event_icons/event_revolutionary_flag.dds"
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	title = factory_councils.1.t
+	desc = factory_councils.1.d
+	flavor = factory_councils.1.f
+
+	event_image = {
+		video = "ip5_soviet_deliberation"
+	}
+
+	duration = 3
+
+	cooldown = { days = long_modifier_time }
+
+	category = revolution
+
+	trigger = {
+		country_at_risk_of_factory_councils = yes
+		any_civil_war = {
+			is_civil_war_type = revolution
+			political_movement = {
+				OR = {
+					political_movement_support >= 0.07
+					political_movement_radicalism >= 0.80
+				}
+				OR = {
+					law_stance = {
+						law = law_type:law_factory_councils
+						value > neutral
+					}
+					ig:ig_trade_unions ?= {
+						law_stance = {
+							law = law_type:law_factory_councils
+							value > neutral
+						}
+					}
+				}
+			}
+		}
+	}
+
+	immediate = {
+		ig:ig_trade_unions ?= {
+			save_scope_as = trade_unions_ig
+		}
+		random_civil_war = {
+			limit = {
+				is_civil_war_type = revolution
+				civil_war_progress_high = yes
+			}
+			civil_war_save_scopes = yes
+		}
+		ordered_scope_state = {
+			limit = {
+				is_incorporated = yes
+				is_in_revolt = yes
+			}
+			order_by = {
+				value = "ig_state_pol_strength_share(scope:trade_unions_ig)"
+				multiply = this.gdp
+			}
+			position = 0
+			save_scope_as = council_state_scope
+		}
+	}
+
+	option = {
+		name = factory_councils.1.a
+		ai_chance = {
+			base = 5
+		}
+		active_law:lawgroup_labour_associations ?= {
+			add_amendment = {
+				type = amendment_factory_councils
+				sponsor = PREV.ig:ig_trade_unions
+				cooldown = 6
+			}
+		}
+		scope:council_state_scope ?= {
+			add_radicals_in_state = {
+				value = medium_radicals
+			}
+		}
+		scope:ongoing_revolution ?= {
+			add_civil_war_progress = revolution_advance_medium
+		}
+		if = {
+			limit = {
+				is_ai = yes
+				authority >= define:NPolitics|IG_BOLSTER_COST
+			}
+			scope:ongoing_revolution_movement ?= {
+				set_bolstering = yes
+			}
+		}
+	}
+
+	option = {
+		name = factory_councils.1.b
+		default_option = yes
+		ai_chance = {
+			base = 10
+		}
+		active_law:lawgroup_labour_associations ?= {
+			add_amendment = {
+				type = amendment_factory_councils
+				sponsor = PREV.ig:ig_trade_unions
+				cooldown = 6
+			}
+		}
+		scope:council_state_scope ?= {
+			add_radicals_in_state = {
+				value = small_radicals
+			}
+		}
+		if = {
+			limit = {
+				is_ai = yes
+				authority >= define:NPolitics|IG_SUPPRESSION_COST
+			}
+			scope:ongoing_revolution_movement ?= {
+				set_suppression = yes
+			}
+		}
+	}
+
+	option = {
+		name = factory_councils.1.c
+		trigger = {
+			ig:ig_armed_forces ?= {
+				is_insurrectionary = no
+			}
+			scope:ongoing_revolution_movement ?= {
+				political_movement_military_support < 0.05
+			}
+			ROOT.army_power_projection > {
+				value = ROOT.total_population
+				divide = 1000
+				multiply = scope:ongoing_revolution_movement.political_movement_support
+			}
+		}
+		highlighted_option = yes
+		show_as_unavailable = {
+			always = yes
+		}
+		ai_chance = {
+			base = 90
+		}
+		scope:ongoing_revolution ?= {
+			add_civil_war_progress = revolution_retreat_very_large
+		}
+		add_radicals = {
+			value = very_large_radicals
+			pop_type = machinists
+		}
+		add_radicals = {
+			value = large_radicals
+			pop_type = laborers
+		}
+		if = {
+			limit = {
+				is_ai = yes
+				authority >= define:NPolitics|IG_SUPPRESSION_COST
+			}
+			scope:ongoing_revolution_movement ?= {
+				set_suppression = yes
+			}
+		}
+	}
+}
