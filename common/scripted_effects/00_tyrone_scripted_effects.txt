@@ -99283,13 +99283,19 @@ tyr_lap_dev_start_mission = {
      tyr_lap_dev_$MISSION$_add_reward = yes
     }
    }
-   if = {
-    limit = { NOT = { has_variable = tyr_lap_dev_term_counter } }
-    set_variable = { name = tyr_lap_dev_term_counter value = 0 }
+   # Compute the revision once; do not read a variable written earlier in this effect.
+   save_scope_value_as = {
+    name = tyr_lap_dev_expiring_revision
+    value = {
+     value = 1
+     if = {
+      limit = { has_variable = tyr_lap_dev_term_counter }
+      add = var:tyr_lap_dev_term_counter
+     }
+    }
    }
-   change_variable = { name = tyr_lap_dev_term_counter add = 1 }
-   set_variable = { name = tyr_lap_dev_term_revision_$MISSION$ value = var:tyr_lap_dev_term_counter }
-   save_scope_value_as = { name = tyr_lap_dev_expiring_revision value = var:tyr_lap_dev_term_counter }
+   set_variable = { name = tyr_lap_dev_term_counter value = scope:tyr_lap_dev_expiring_revision }
+   set_variable = { name = tyr_lap_dev_term_revision_$MISSION$ value = scope:tyr_lap_dev_expiring_revision }
    trigger_event = { id = tyr_lap_dev.4 days = 1826 }
    set_variable = tyr_lap_dev_notice_scheduled_$MISSION$
    trigger_event = { id = tyr_lap_dev.7 days = 1735 }
@@ -106362,19 +106368,34 @@ tyr_lap_apply_1836_balance_effect = {
   if = {
    limit = { OR = { country_definition = cd:BRZ country_definition = cd:MEX } }
    add_modifier = { name = tyr_lap_starting_large years = 20 is_decaying = yes }
+   every_scope_state = {
+    limit = { tyr_lap_state_in_area = yes }
+    add_modifier = { name = tyr_lap_demographic_development_large years = 20 is_decaying = yes }
+   }
   }
   else_if = {
    limit = { OR = { country_definition = cd:ARG country_definition = cd:CHL country_definition = cd:PEU country_definition = cd:NPU country_definition = cd:SPU country_definition = cd:IQU country_definition = cd:BOL country_definition = cd:CLM country_definition = cd:VNZ } }
    add_modifier = { name = tyr_lap_starting_medium years = 20 is_decaying = yes }
+   every_scope_state = {
+    limit = { tyr_lap_state_in_area = yes }
+    add_modifier = { name = tyr_lap_demographic_development years = 20 is_decaying = yes }
+   }
   }
   else_if = {
    limit = { OR = { country_definition = cd:ECU country_definition = cd:PRG country_definition = cd:URU country_definition = cd:UCA country_definition = cd:MKT country_definition = cd:HAI country_definition = cd:DOM country_definition = cd:CUB country_definition = cd:PCO country_definition = cd:GUA country_definition = cd:HON country_definition = cd:ELS country_definition = cd:NIC country_definition = cd:COS country_definition = cd:ALT } }
    add_modifier = { name = tyr_lap_starting_small years = 20 is_decaying = yes }
+   every_scope_state = {
+    limit = { tyr_lap_state_in_area = yes }
+    add_modifier = { name = tyr_lap_demographic_development_small years = 20 is_decaying = yes }
+   }
   }
   else = {
    # Existing eligible breakaways without an approved fiscal tier retain their original package.
    add_modifier = { name = tyr_lap_post_independence_modernization years = 20 is_decaying = yes }
-   add_modifier = { name = tyr_lap_demographic_development years = 20 is_decaying = yes }
+   every_scope_state = {
+    limit = { tyr_lap_state_in_area = yes }
+    add_modifier = { name = tyr_lap_demographic_development years = 20 is_decaying = yes }
+   }
    add_modifier = { name = tyr_lap_labor_efficiency years = 20 is_decaying = yes }
   }
  }
@@ -107037,6 +107058,15 @@ tyr_lap_dev_apply_reward = {
 
 # Each foreign mission owns one GDP contribution. Domestic missions never write it.
 tyr_lap_dev_add_reward = {
+ # Immediately register the funded recipient in the GUI lists.
+ if = {
+  limit = { NOT = { is_target_in_variable_list = { name = tyr_lap_ben_raw_$MISSION$ target = scope:tyr_lap_dev_new_recipient } } }
+  add_to_variable_list = { name = tyr_lap_ben_raw_$MISSION$ target = scope:tyr_lap_dev_new_recipient }
+ }
+ if = {
+  limit = { NOT = { is_target_in_variable_list = { name = tyr_lap_ben_sorted_$MISSION$ target = scope:tyr_lap_dev_new_recipient } } }
+  add_to_variable_list = { name = tyr_lap_ben_sorted_$MISSION$ target = scope:tyr_lap_dev_new_recipient }
+ }
  if = {
   limit = { NOT = { has_variable = tyr_lap_dev_reward_count_$MISSION$ } }
   set_variable = { name = tyr_lap_dev_reward_count_$MISSION$ value = 0 }
