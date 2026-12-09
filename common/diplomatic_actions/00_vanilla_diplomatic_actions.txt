@@ -249,9 +249,17 @@ REPLACE:join_power_bloc = {
 		}
 
 		scope:target_country.power_bloc ?= {
-			leverage_advantage = {
-				target = root
-				value >= leverage_threshold_to_invite
+			OR = {
+			    leverage_advantage = {
+			        target = root
+			        value >= leverage_threshold_to_invite
+			    }
+			    custom_tooltip = {
+			        text = tyr_lap_voluntary_join_agreement_tt
+			        root = {
+			            tyr_lap_voluntary_join_agreement = { PATRON = scope:target_country RECIPIENT = root }
+			        }
+			    }
 			}
 
 			NOT = {
@@ -307,6 +315,16 @@ REPLACE:join_power_bloc = {
 			add = {
 				desc = "DIPLOMATIC_ACCEPTANCE_BASE"
 				value = -100
+			}
+
+			if = {
+			    limit = {
+			        exists = scope:actor
+			        scope:actor ?= {
+			            tyr_lap_voluntary_join_agreement = { PATRON = root RECIPIENT = scope:actor }
+			        }
+			    }
+			    add = { desc = tyr_lap_voluntary_join_agreement_acceptance value = 50 }
 			}
 
 			# Observer previews may lack an accession requester or a receiving bloc.
@@ -561,9 +579,27 @@ REPLACE:invite_to_power_bloc = {
 		}
 
 		power_bloc = {
-			leverage_advantage = {
-				target = scope:target_country
-				value >= leverage_threshold_to_invite
+			# TYR_LAP_PATRONAGE_INVITE_V1
+			OR = {
+				leverage_advantage = {
+					target = scope:target_country
+					value >= leverage_threshold_to_invite
+				}
+				custom_tooltip = {
+					text = tyr_lap_invitation_agreement_tt
+					root = { tyr_lap_agreement_patron = yes }
+					scope:target_country = {
+						tyr_lap_agreement_recipient = yes
+						any_scope_treaty = {
+							binds = root
+							any_scope_article = {
+								has_type = tyr_lap_patronage_agreement
+								source_country = root
+								target_country = scope:target_country
+							}
+						}
+					}
+				}
 			}
 
 			NOT = {
@@ -629,6 +665,23 @@ REPLACE:invite_to_power_bloc = {
 
 		accept_score = {
 			value = 0
+
+			# The accepting country is root; scope:actor is the inviting patron.
+			if = {
+				limit = {
+					scope:actor ?= { tyr_lap_agreement_patron = yes }
+					tyr_lap_agreement_recipient = yes
+					any_scope_treaty = {
+						binds = scope:actor
+						any_scope_article = {
+							has_type = tyr_lap_patronage_agreement
+							source_country = scope:actor
+							target_country = root
+						}
+					}
+				}
+				add = { desc = tyr_lap_invitation_agreement_acceptance value = 50 }
+			}
 
    if = {
     limit = { is_ai = yes is_player = no tyr_lap_american_entry_risk = { PATRON = scope:actor } }

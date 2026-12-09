@@ -99223,7 +99223,8 @@ tyr_lap_dev_deliver_request = {
   limit = {
    tyr_lap_dev_ai_requests_allowed = yes
    var:tyr_lap_dev_pending_$MISSION$ ?= { is_player = yes }
-   tyr_lap_policy_member = { PATRON = var:tyr_lap_dev_pending_$MISSION$ }
+   var:tyr_lap_dev_pending_$MISSION$ ?= { save_temporary_scope_as = tyr_lap_hf_request_sponsor }
+   tyr_lap_policy_member = { PATRON = scope:tyr_lap_hf_request_sponsor }
    NOT = { var:tyr_lap_dev_delivered_$MISSION$ ?= var:tyr_lap_dev_revision_$MISSION$ }
   }
   save_scope_as = tyr_lap_dev_requester
@@ -99881,7 +99882,7 @@ tyr_lap_policy_resolve = {
 tyr_lap_policy_dispatch = {
  if = {
   limit = { var:tyr_lap_dev_pending_$MISSION$ ?= { is_ai = yes is_player = no } }
-  var:tyr_lap_dev_pending_$MISSION$ = { save_temporary_scope_as = tyr_lap_policy_patron }
+  var:tyr_lap_dev_pending_$MISSION$ = { if = { limit = { tyr_lap_hf_patron_needs_scope = yes } save_temporary_scope_as = tyr_lap_policy_patron } }
   # Legacy pending records may predate request revisions.
   if = {
    limit = { NOT = { has_variable = tyr_lap_dev_revision_$MISSION$ } }
@@ -99897,11 +99898,11 @@ tyr_lap_policy_dispatch = {
    }
    $ACTION$ = { MISSION = $MISSION$ }
   }
-  else = { tyr_lap_policy_reject = { MISSION = $MISSION$ } }
+  else_if = { limit = { tyr_lap_dev_slot_open = { MISSION = $MISSION$ } } tyr_lap_policy_reject = { MISSION = $MISSION$ } }
  }
  else_if = {
   limit = { var:tyr_lap_dev_pending_$MISSION$ ?= { is_player = yes } }
-  var:tyr_lap_dev_pending_$MISSION$ = { save_temporary_scope_as = tyr_lap_policy_patron }
+  var:tyr_lap_dev_pending_$MISSION$ = { if = { limit = { tyr_lap_hf_patron_needs_scope = yes } save_temporary_scope_as = tyr_lap_policy_patron } }
   tyr_lap_policy_resolve = { KIND = approval MISSION = $MISSION$ }
   if = {
    limit = { scope:tyr_lap_policy_result = 2 }
@@ -100427,6 +100428,19 @@ tyr_lap_refresh = {
   remove_variable = tyr_lap_dev_recount
  }
  tyr_lap_ai_process_assistance = yes
+ # Initiate offers for human as well as AI recipients; existing eligibility and AI budgets apply.
+ every_in_global_list = {
+  variable = tyr_lap_membership_candidates
+  limit = {
+   tyr_lap_dev_recipient = yes
+   power_bloc.power_bloc_leader ?= { tyr_lap_ai_foreign_patron = yes }
+   tyr_lap_dev_active_count < tyr_lap_dev_capacity
+   NOT = { has_variable = tyr_lap_offer_retry }
+   NOT = { tyr_lap_offer_live = yes }
+   NOT = { var:tyr_lap_offer_policy ?= 2 }
+  }
+  tyr_lap_ai_offer_pick = yes
+ }
  every_in_list = { list = tyr_lap_domestic_ai_candidates tyr_lap_ai_fund_domestic = yes }
  clear_global_variable_list = tyr_lap_membership_candidates
  clear_global_variable_list = tyr_lap_dev_monthly_recipients

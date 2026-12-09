@@ -7915,6 +7915,9 @@ pc_enforced_abandon_piracy = {
 tyr_lap_patronage_agreement = {
  kind = directed
  cost = 100
+ # TYR_LAP_PATRONAGE_DIPLOMACY_V1
+ relations_progress_per_day = 2
+ relations_improvement_max = 80
  maintenance_paid_by = source_country
  usage_limit = once_per_treaty
  icon = "gfx/interface/icons/diplomatic_treaties_articles_icons/power_bloc_embassy_treaties.dds"
@@ -7972,7 +7975,28 @@ tyr_lap_patronage_agreement = {
   }
  }
 
- on_entry_into_force = { scope:target_country ?= { tyr_lap_reconcile_agreements = yes } }
+ on_entry_into_force = {
+  # Award once on initial treaty ratification, not when renegotiating it.
+  if = {
+   limit = { NOT = { exists = scope:is_renegotiation } }
+   scope:article_options.source_country ?= {
+    change_relations = { country = scope:article_options.target_country value = 20 }
+   }
+  }
+  # TYR_LAP_DIRECT_PROTECTION_V2: native directional AI strategic desire.
+  scope:article_options.source_country ?= {
+   if = {
+    limit = {
+     is_ai = yes
+     is_player = no
+     exists = scope:article_options.target_country
+     NOT = { has_secret_goal = { who = scope:article_options.target_country secret_goal = protect } }
+    }
+    set_secret_goal = { country = scope:article_options.target_country secret_goal = protect }
+   }
+  }
+  scope:target_country ?= { tyr_lap_reconcile_agreements = yes }
+ }
 
  ai = {
   treaty_categories = { power_bloc }

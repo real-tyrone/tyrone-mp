@@ -22,11 +22,13 @@ tyr_lap_dev_recipient = {
 tyr_lap_dev_can_request = {
  tyr_lap_dev_recipient = yes
  tyr_lap_dev_ai_requests_allowed = yes
- tyr_lap_dev_slot_open = { MISSION = $MISSION$ }
+ custom_tooltip = { text = tyr_lap_dev_no_duplicate_tt hidden_trigger = { NOT = { tyr_lap_dev_active_record = { MISSION = $MISSION$ } } } }
+ trigger_if = { limit = { is_ai = yes is_player = no } tyr_lap_dev_slot_open = { MISSION = $MISSION$ } }
+ NOT = { tyr_lap_offer_has = { MISSION = $MISSION$ } }
  custom_tooltip = { text = tyr_lap_dev_termination_cooldown_tt hidden_trigger = { NOT = { has_variable = tyr_lap_dev_termination_cooldown_$MISSION$ } } }
  custom_tooltip = { text = tyr_lap_policy_not_pending_tt hidden_trigger = { NOT = { tyr_lap_dev_reserved_record = { MISSION = $MISSION$ } } } }
  custom_tooltip = { text = tyr_lap_policy_rank_tt hidden_trigger = { power_bloc ?= { power_bloc_leader ?= { tyr_lap_foreign_rank = yes } } } }
- power_bloc ?= { power_bloc_leader ?= { save_temporary_scope_as = tyr_lap_policy_patron } }
+ power_bloc ?= { power_bloc_leader ?= { trigger_if = { limit = { tyr_lap_hf_patron_needs_scope = yes } save_temporary_scope_as = tyr_lap_policy_patron } } }
  tyr_lap_policy_renewal_permitted = { MISSION = $MISSION$ }
  $REQUIREMENTS$ = yes
 }
@@ -451,7 +453,7 @@ tyr_lap_policy_budget = {
    hidden_trigger = {
     OR = {
      NOT = { scope:tyr_lap_policy_patron = { tyr_lap_policy_has_total_cap = yes } }
-     scope:tyr_lap_policy_patron.tyr_lap_policy_current_total <= {
+     scope:tyr_lap_policy_patron.tyr_lap_offer_budget_total <= {
       value = scope:tyr_lap_policy_patron.tyr_lap_policy_total_limit
       subtract = scope:tyr_lap_quoted_recipient.tyr_lap_dev_weekly_$MISSION$
      }
@@ -463,7 +465,7 @@ tyr_lap_policy_budget = {
    hidden_trigger = {
     OR = {
      tyr_lap_policy_recipient_percent < 0
-     tyr_lap_policy_recipient_spend <= {
+     tyr_lap_offer_budget_recipient_total <= {
       value = tyr_lap_policy_recipient_limit
       subtract = scope:tyr_lap_quoted_recipient.tyr_lap_dev_weekly_$MISSION$
      }
@@ -858,7 +860,7 @@ tyr_lap_ai_patron_can_fund = {
   in_default = no
   principal <= { value = credit multiply = 0.25 }
   OR = { taking_loans = no scaled_gold_reserves >= 0.05 }
-  tyr_lap_policy_current_total <= {
+  tyr_lap_offer_budget_total <= {
    value = tyr_lap_ai_budget_limit
    subtract = prev.tyr_lap_dev_weekly_$MISSION$
   }
@@ -1218,47 +1220,20 @@ tyr_lap_dev_reserved_record = {
  }
 }
 
-tyr_lap_dev_committed_record = {
- OR = {
-  tyr_lap_dev_active_record = { MISSION = $MISSION$ }
-  tyr_lap_dev_reserved_record = { MISSION = $MISSION$ }
- }
-}
+tyr_lap_dev_committed_record = { tyr_lap_dev_active_record = { MISSION = $MISSION$ } }
 
 tyr_lap_dev_slot_open = {
- custom_tooltip = {
-  text = tyr_lap_dev_no_duplicate_tt
-  hidden_trigger = { NOT = { tyr_lap_dev_active_record = { MISSION = $MISSION$ } } }
- }
- custom_tooltip = {
-  text = tyr_lap_dev_capacity_available_tt
-  hidden_trigger = {
-   trigger_if = {
-    limit = { tyr_lap_dev_reserved_record = { MISSION = $MISSION$ } }
-    tyr_lap_dev_committed <= tyr_lap_dev_capacity
-   }
-   trigger_else = { tyr_lap_dev_committed < tyr_lap_dev_capacity }
-  }
- }
+ custom_tooltip = { text = tyr_lap_dev_no_duplicate_tt hidden_trigger = { NOT = { tyr_lap_dev_active_record = { MISSION = $MISSION$ } } } }
+ custom_tooltip = { text = tyr_lap_dev_capacity_available_tt hidden_trigger = { tyr_lap_dev_active_count < tyr_lap_dev_capacity } }
  tyr_lap_dev_$MISSION$_compatible = yes
 }
 
-tyr_lap_dev_family_available = {
- trigger_if = {
-  limit = { tyr_lap_dev_reserved_record = { MISSION = $MISSION$ } }
-  $COUNT$ <= tyr_lap_dev_family_limit
- }
- trigger_else = { $COUNT$ < tyr_lap_dev_family_limit }
-}
+tyr_lap_dev_family_available = { $COUNT$ < tyr_lap_dev_family_limit }
 
 # The Ottoman pair can share two agricultural slots before Identification Documents.
 tyr_lap_dev_ottoman_pair_available = {
  tyr_lap_dev_committed_record = { MISSION = $OTHER$ }
- trigger_if = {
-  limit = { tyr_lap_dev_reserved_record = { MISSION = $MISSION$ } }
-  tyr_lap_dev_agriculture_count = 2
- }
- trigger_else = { tyr_lap_dev_agriculture_count = 1 }
+ tyr_lap_dev_agriculture_count = 1
 }
 
 tyr_lap_dev_can_fund_domestic = {
@@ -1480,16 +1455,26 @@ tyr_lap_dev_technical_military_compatible = {
 }
 
 tyr_lap_dev_technical_production_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_research_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = technical_production COUNT = tyr_lap_dev_research_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_research_tt hidden_trigger = { tyr_lap_hf_research_open = yes } }
  custom_tooltip = { text = tyr_lap_dev_family_conflict_british_resource_tt hidden_trigger = { OR = { has_technology_researched = identification_documents NOT = { tyr_lap_dev_committed_record = { MISSION = british_resource } } } } }
  custom_tooltip = { text = tyr_lap_dev_family_conflict_german_industrial_tt hidden_trigger = { OR = { has_technology_researched = identification_documents NOT = { tyr_lap_dev_committed_record = { MISSION = german_industrial } } } } }
  custom_tooltip = { text = tyr_lap_dev_family_conflict_italian_consumer_tt hidden_trigger = { OR = { has_technology_researched = identification_documents NOT = { tyr_lap_dev_committed_record = { MISSION = italian_consumer } } } } }
  custom_tooltip = { text = tyr_lap_dev_family_conflict_chinese_industry_tt hidden_trigger = { OR = { has_technology_researched = identification_documents NOT = { tyr_lap_dev_committed_record = { MISSION = chinese_industry } } } } }
  custom_tooltip = { text = tyr_lap_dev_family_conflict_mexican_industrial_tt hidden_trigger = { OR = { has_technology_researched = identification_documents NOT = { tyr_lap_dev_committed_record = { MISSION = mexican_industrial } } } } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = technical_society } } custom_tooltip = { text = tyr_lap_offer_blocker_technical_society always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = french_science } } custom_tooltip = { text = tyr_lap_offer_blocker_french_science always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = austrian_education } } custom_tooltip = { text = tyr_lap_offer_blocker_austrian_education always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = spanish_institutions } } custom_tooltip = { text = tyr_lap_offer_blocker_spanish_institutions always = no } }
 }
 
 tyr_lap_dev_technical_society_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_research_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = technical_society COUNT = tyr_lap_dev_research_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_research_tt hidden_trigger = { tyr_lap_hf_research_open = yes } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = technical_production } } custom_tooltip = { text = tyr_lap_offer_blocker_technical_production always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = french_science } } custom_tooltip = { text = tyr_lap_offer_blocker_french_science always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = austrian_education } } custom_tooltip = { text = tyr_lap_offer_blocker_austrian_education always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = spanish_institutions } } custom_tooltip = { text = tyr_lap_offer_blocker_spanish_institutions always = no } }
 }
 
 tyr_lap_dev_legal_compatible = {
@@ -1497,7 +1482,12 @@ tyr_lap_dev_legal_compatible = {
 }
 
 tyr_lap_dev_immigration_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_demographic_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = immigration COUNT = tyr_lap_dev_demographic_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_demographic_tt hidden_trigger = { tyr_lap_hf_demographic_open = yes } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = russian_settlement } } custom_tooltip = { text = tyr_lap_offer_blocker_russian_settlement always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = spanish_resettlement } } custom_tooltip = { text = tyr_lap_offer_blocker_spanish_resettlement always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = italian_settlement } } custom_tooltip = { text = tyr_lap_offer_blocker_italian_settlement always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = brazilian_demographic } } custom_tooltip = { text = tyr_lap_offer_blocker_brazilian_demographic always = no } }
 }
 
 tyr_lap_dev_financial_compatible = {
@@ -1505,7 +1495,11 @@ tyr_lap_dev_financial_compatible = {
 }
 
 tyr_lap_dev_construction_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_construction_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = construction COUNT = tyr_lap_dev_construction_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_construction_tt hidden_trigger = { tyr_lap_hf_construction_open = yes } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_construction_open = yes } tyr_lap_dev_active_record = { MISSION = french_industrial } } custom_tooltip = { text = tyr_lap_offer_blocker_french_industrial always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_construction_open = yes } tyr_lap_dev_active_record = { MISSION = american_commercial } } custom_tooltip = { text = tyr_lap_offer_blocker_american_commercial always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_construction_open = yes } tyr_lap_dev_active_record = { MISSION = chinese_infrastructure } } custom_tooltip = { text = tyr_lap_offer_blocker_chinese_infrastructure always = no } }
 }
 
 tyr_lap_dev_infrastructure_compatible = {
@@ -1513,7 +1507,12 @@ tyr_lap_dev_infrastructure_compatible = {
 }
 
 tyr_lap_dev_agriculture_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_agriculture_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = agriculture COUNT = tyr_lap_dev_agriculture_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_agriculture_tt hidden_trigger = { tyr_lap_hf_agriculture_open = yes } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } tyr_lap_dev_active_record = { MISSION = russian_agrarian } } custom_tooltip = { text = tyr_lap_offer_blocker_russian_agrarian always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } tyr_lap_dev_active_record = { MISSION = ottoman_plantations } } custom_tooltip = { text = tyr_lap_offer_blocker_ottoman_plantations always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } tyr_lap_dev_active_record = { MISSION = ottoman_exports } } custom_tooltip = { text = tyr_lap_offer_blocker_ottoman_exports always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } tyr_lap_dev_active_record = { MISSION = brazilian_tropical } } custom_tooltip = { text = tyr_lap_offer_blocker_brazilian_tropical always = no } }
 }
 
 tyr_lap_dev_military_logistics_compatible = {
@@ -1530,8 +1529,13 @@ tyr_lap_dev_naval_compatible = {
 }
 
 tyr_lap_dev_british_resource_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_industrial_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = british_resource COUNT = tyr_lap_dev_industrial_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_industrial_tt hidden_trigger = { tyr_lap_hf_industrial_open = yes } }
  custom_tooltip = { text = tyr_lap_dev_family_conflict_technical_production_tt hidden_trigger = { OR = { has_technology_researched = identification_documents NOT = { tyr_lap_dev_committed_record = { MISSION = technical_production } } } } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = german_industrial } } custom_tooltip = { text = tyr_lap_offer_blocker_german_industrial always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = italian_consumer } } custom_tooltip = { text = tyr_lap_offer_blocker_italian_consumer always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = chinese_industry } } custom_tooltip = { text = tyr_lap_offer_blocker_chinese_industry always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = mexican_industrial } } custom_tooltip = { text = tyr_lap_offer_blocker_mexican_industrial always = no } }
 }
 
 tyr_lap_dev_british_maritime_compatible = {
@@ -1539,23 +1543,47 @@ tyr_lap_dev_british_maritime_compatible = {
 }
 
 tyr_lap_dev_french_industrial_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_construction_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = french_industrial COUNT = tyr_lap_dev_construction_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_construction_tt hidden_trigger = { tyr_lap_hf_construction_open = yes } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_construction_open = yes } tyr_lap_dev_active_record = { MISSION = construction } } custom_tooltip = { text = tyr_lap_offer_blocker_construction always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_construction_open = yes } tyr_lap_dev_active_record = { MISSION = american_commercial } } custom_tooltip = { text = tyr_lap_offer_blocker_american_commercial always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_construction_open = yes } tyr_lap_dev_active_record = { MISSION = chinese_infrastructure } } custom_tooltip = { text = tyr_lap_offer_blocker_chinese_infrastructure always = no } }
 }
 
 tyr_lap_dev_french_science_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_research_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = french_science COUNT = tyr_lap_dev_research_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_research_tt hidden_trigger = { tyr_lap_hf_research_open = yes } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = technical_production } } custom_tooltip = { text = tyr_lap_offer_blocker_technical_production always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = technical_society } } custom_tooltip = { text = tyr_lap_offer_blocker_technical_society always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = austrian_education } } custom_tooltip = { text = tyr_lap_offer_blocker_austrian_education always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = spanish_institutions } } custom_tooltip = { text = tyr_lap_offer_blocker_spanish_institutions always = no } }
 }
 
 tyr_lap_dev_russian_agrarian_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_agriculture_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = russian_agrarian COUNT = tyr_lap_dev_agriculture_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_agriculture_tt hidden_trigger = { tyr_lap_hf_agriculture_open = yes } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } tyr_lap_dev_active_record = { MISSION = agriculture } } custom_tooltip = { text = tyr_lap_offer_blocker_agriculture always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } tyr_lap_dev_active_record = { MISSION = ottoman_plantations } } custom_tooltip = { text = tyr_lap_offer_blocker_ottoman_plantations always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } tyr_lap_dev_active_record = { MISSION = ottoman_exports } } custom_tooltip = { text = tyr_lap_offer_blocker_ottoman_exports always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } tyr_lap_dev_active_record = { MISSION = brazilian_tropical } } custom_tooltip = { text = tyr_lap_offer_blocker_brazilian_tropical always = no } }
 }
 
 tyr_lap_dev_russian_settlement_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_demographic_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = russian_settlement COUNT = tyr_lap_dev_demographic_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_demographic_tt hidden_trigger = { tyr_lap_hf_demographic_open = yes } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = immigration } } custom_tooltip = { text = tyr_lap_offer_blocker_immigration always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = spanish_resettlement } } custom_tooltip = { text = tyr_lap_offer_blocker_spanish_resettlement always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = italian_settlement } } custom_tooltip = { text = tyr_lap_offer_blocker_italian_settlement always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = brazilian_demographic } } custom_tooltip = { text = tyr_lap_offer_blocker_brazilian_demographic always = no } }
 }
 
 tyr_lap_dev_austrian_education_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_research_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = austrian_education COUNT = tyr_lap_dev_research_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_research_tt hidden_trigger = { tyr_lap_hf_research_open = yes } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = technical_production } } custom_tooltip = { text = tyr_lap_offer_blocker_technical_production always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = technical_society } } custom_tooltip = { text = tyr_lap_offer_blocker_technical_society always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = french_science } } custom_tooltip = { text = tyr_lap_offer_blocker_french_science always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = spanish_institutions } } custom_tooltip = { text = tyr_lap_offer_blocker_spanish_institutions always = no } }
 }
 
 tyr_lap_dev_austrian_reform_compatible = {
@@ -1563,24 +1591,49 @@ tyr_lap_dev_austrian_reform_compatible = {
 }
 
 tyr_lap_dev_ottoman_plantations_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_agriculture_tt hidden_trigger = { OR = { tyr_lap_dev_family_available = { MISSION = ottoman_plantations COUNT = tyr_lap_dev_agriculture_count } tyr_lap_dev_ottoman_pair_available = { MISSION = ottoman_plantations OTHER = ottoman_exports } } } }
+ custom_tooltip = { text = tyr_lap_dev_family_agriculture_tt hidden_trigger = { OR = { tyr_lap_hf_agriculture_open = yes tyr_lap_hf_ottoman_plantations_exception = yes } } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } NOT = { tyr_lap_hf_ottoman_plantations_exception = yes } tyr_lap_dev_active_record = { MISSION = agriculture } } custom_tooltip = { text = tyr_lap_offer_blocker_agriculture always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } NOT = { tyr_lap_hf_ottoman_plantations_exception = yes } tyr_lap_dev_active_record = { MISSION = russian_agrarian } } custom_tooltip = { text = tyr_lap_offer_blocker_russian_agrarian always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } NOT = { tyr_lap_hf_ottoman_plantations_exception = yes } tyr_lap_dev_active_record = { MISSION = ottoman_exports } } custom_tooltip = { text = tyr_lap_offer_blocker_ottoman_exports always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } NOT = { tyr_lap_hf_ottoman_plantations_exception = yes } tyr_lap_dev_active_record = { MISSION = brazilian_tropical } } custom_tooltip = { text = tyr_lap_offer_blocker_brazilian_tropical always = no } }
 }
 
 tyr_lap_dev_ottoman_exports_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_agriculture_tt hidden_trigger = { OR = { tyr_lap_dev_family_available = { MISSION = ottoman_exports COUNT = tyr_lap_dev_agriculture_count } tyr_lap_dev_ottoman_pair_available = { MISSION = ottoman_exports OTHER = ottoman_plantations } } } }
+ custom_tooltip = { text = tyr_lap_dev_family_agriculture_tt hidden_trigger = { OR = { tyr_lap_hf_agriculture_open = yes tyr_lap_hf_ottoman_exports_exception = yes } } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } NOT = { tyr_lap_hf_ottoman_exports_exception = yes } tyr_lap_dev_active_record = { MISSION = agriculture } } custom_tooltip = { text = tyr_lap_offer_blocker_agriculture always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } NOT = { tyr_lap_hf_ottoman_exports_exception = yes } tyr_lap_dev_active_record = { MISSION = russian_agrarian } } custom_tooltip = { text = tyr_lap_offer_blocker_russian_agrarian always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } NOT = { tyr_lap_hf_ottoman_exports_exception = yes } tyr_lap_dev_active_record = { MISSION = ottoman_plantations } } custom_tooltip = { text = tyr_lap_offer_blocker_ottoman_plantations always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } NOT = { tyr_lap_hf_ottoman_exports_exception = yes } tyr_lap_dev_active_record = { MISSION = brazilian_tropical } } custom_tooltip = { text = tyr_lap_offer_blocker_brazilian_tropical always = no } }
 }
 
 tyr_lap_dev_spanish_resettlement_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_demographic_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = spanish_resettlement COUNT = tyr_lap_dev_demographic_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_demographic_tt hidden_trigger = { tyr_lap_hf_demographic_open = yes } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = immigration } } custom_tooltip = { text = tyr_lap_offer_blocker_immigration always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = russian_settlement } } custom_tooltip = { text = tyr_lap_offer_blocker_russian_settlement always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = italian_settlement } } custom_tooltip = { text = tyr_lap_offer_blocker_italian_settlement always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = brazilian_demographic } } custom_tooltip = { text = tyr_lap_offer_blocker_brazilian_demographic always = no } }
 }
 
 tyr_lap_dev_spanish_institutions_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_research_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = spanish_institutions COUNT = tyr_lap_dev_research_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_research_tt hidden_trigger = { tyr_lap_hf_research_open = yes } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = technical_production } } custom_tooltip = { text = tyr_lap_offer_blocker_technical_production always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = technical_society } } custom_tooltip = { text = tyr_lap_offer_blocker_technical_society always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = french_science } } custom_tooltip = { text = tyr_lap_offer_blocker_french_science always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_research_open = yes } tyr_lap_dev_active_record = { MISSION = austrian_education } } custom_tooltip = { text = tyr_lap_offer_blocker_austrian_education always = no } }
 }
 
 tyr_lap_dev_german_industrial_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_industrial_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = german_industrial COUNT = tyr_lap_dev_industrial_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_industrial_tt hidden_trigger = { tyr_lap_hf_industrial_open = yes } }
  custom_tooltip = { text = tyr_lap_dev_family_conflict_technical_production_tt hidden_trigger = { OR = { has_technology_researched = identification_documents NOT = { tyr_lap_dev_committed_record = { MISSION = technical_production } } } } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = british_resource } } custom_tooltip = { text = tyr_lap_offer_blocker_british_resource always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = italian_consumer } } custom_tooltip = { text = tyr_lap_offer_blocker_italian_consumer always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = chinese_industry } } custom_tooltip = { text = tyr_lap_offer_blocker_chinese_industry always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = mexican_industrial } } custom_tooltip = { text = tyr_lap_offer_blocker_mexican_industrial always = no } }
 }
 
 tyr_lap_dev_german_military_compatible = {
@@ -1588,12 +1641,22 @@ tyr_lap_dev_german_military_compatible = {
 }
 
 tyr_lap_dev_italian_settlement_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_demographic_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = italian_settlement COUNT = tyr_lap_dev_demographic_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_demographic_tt hidden_trigger = { tyr_lap_hf_demographic_open = yes } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = immigration } } custom_tooltip = { text = tyr_lap_offer_blocker_immigration always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = russian_settlement } } custom_tooltip = { text = tyr_lap_offer_blocker_russian_settlement always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = spanish_resettlement } } custom_tooltip = { text = tyr_lap_offer_blocker_spanish_resettlement always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = brazilian_demographic } } custom_tooltip = { text = tyr_lap_offer_blocker_brazilian_demographic always = no } }
 }
 
 tyr_lap_dev_italian_consumer_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_industrial_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = italian_consumer COUNT = tyr_lap_dev_industrial_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_industrial_tt hidden_trigger = { tyr_lap_hf_industrial_open = yes } }
  custom_tooltip = { text = tyr_lap_dev_family_conflict_technical_production_tt hidden_trigger = { OR = { has_technology_researched = identification_documents NOT = { tyr_lap_dev_committed_record = { MISSION = technical_production } } } } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = british_resource } } custom_tooltip = { text = tyr_lap_offer_blocker_british_resource always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = german_industrial } } custom_tooltip = { text = tyr_lap_offer_blocker_german_industrial always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = chinese_industry } } custom_tooltip = { text = tyr_lap_offer_blocker_chinese_industry always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = mexican_industrial } } custom_tooltip = { text = tyr_lap_offer_blocker_mexican_industrial always = no } }
 }
 
 tyr_lap_dev_japanese_military_compatible = {
@@ -1606,7 +1669,11 @@ tyr_lap_dev_japanese_naval_compatible = {
 }
 
 tyr_lap_dev_american_commercial_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_construction_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = american_commercial COUNT = tyr_lap_dev_construction_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_construction_tt hidden_trigger = { tyr_lap_hf_construction_open = yes } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_construction_open = yes } tyr_lap_dev_active_record = { MISSION = construction } } custom_tooltip = { text = tyr_lap_offer_blocker_construction always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_construction_open = yes } tyr_lap_dev_active_record = { MISSION = french_industrial } } custom_tooltip = { text = tyr_lap_offer_blocker_french_industrial always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_construction_open = yes } tyr_lap_dev_active_record = { MISSION = chinese_infrastructure } } custom_tooltip = { text = tyr_lap_offer_blocker_chinese_infrastructure always = no } }
 }
 
 tyr_lap_dev_american_financial_compatible = {
@@ -1614,25 +1681,49 @@ tyr_lap_dev_american_financial_compatible = {
 }
 
 tyr_lap_dev_chinese_infrastructure_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_construction_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = chinese_infrastructure COUNT = tyr_lap_dev_construction_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_construction_tt hidden_trigger = { tyr_lap_hf_construction_open = yes } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_construction_open = yes } tyr_lap_dev_active_record = { MISSION = construction } } custom_tooltip = { text = tyr_lap_offer_blocker_construction always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_construction_open = yes } tyr_lap_dev_active_record = { MISSION = french_industrial } } custom_tooltip = { text = tyr_lap_offer_blocker_french_industrial always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_construction_open = yes } tyr_lap_dev_active_record = { MISSION = american_commercial } } custom_tooltip = { text = tyr_lap_offer_blocker_american_commercial always = no } }
 }
 
 tyr_lap_dev_chinese_industry_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_industrial_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = chinese_industry COUNT = tyr_lap_dev_industrial_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_industrial_tt hidden_trigger = { tyr_lap_hf_industrial_open = yes } }
  custom_tooltip = { text = tyr_lap_dev_family_conflict_technical_production_tt hidden_trigger = { OR = { has_technology_researched = identification_documents NOT = { tyr_lap_dev_committed_record = { MISSION = technical_production } } } } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = british_resource } } custom_tooltip = { text = tyr_lap_offer_blocker_british_resource always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = german_industrial } } custom_tooltip = { text = tyr_lap_offer_blocker_german_industrial always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = italian_consumer } } custom_tooltip = { text = tyr_lap_offer_blocker_italian_consumer always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = mexican_industrial } } custom_tooltip = { text = tyr_lap_offer_blocker_mexican_industrial always = no } }
 }
 
 tyr_lap_dev_brazilian_tropical_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_agriculture_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = brazilian_tropical COUNT = tyr_lap_dev_agriculture_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_agriculture_tt hidden_trigger = { tyr_lap_hf_agriculture_open = yes } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } tyr_lap_dev_active_record = { MISSION = agriculture } } custom_tooltip = { text = tyr_lap_offer_blocker_agriculture always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } tyr_lap_dev_active_record = { MISSION = russian_agrarian } } custom_tooltip = { text = tyr_lap_offer_blocker_russian_agrarian always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } tyr_lap_dev_active_record = { MISSION = ottoman_plantations } } custom_tooltip = { text = tyr_lap_offer_blocker_ottoman_plantations always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_agriculture_open = yes } tyr_lap_dev_active_record = { MISSION = ottoman_exports } } custom_tooltip = { text = tyr_lap_offer_blocker_ottoman_exports always = no } }
 }
 
 tyr_lap_dev_brazilian_demographic_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_demographic_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = brazilian_demographic COUNT = tyr_lap_dev_demographic_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_demographic_tt hidden_trigger = { tyr_lap_hf_demographic_open = yes } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = immigration } } custom_tooltip = { text = tyr_lap_offer_blocker_immigration always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = russian_settlement } } custom_tooltip = { text = tyr_lap_offer_blocker_russian_settlement always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = spanish_resettlement } } custom_tooltip = { text = tyr_lap_offer_blocker_spanish_resettlement always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_demographic_open = yes } tyr_lap_dev_active_record = { MISSION = italian_settlement } } custom_tooltip = { text = tyr_lap_offer_blocker_italian_settlement always = no } }
 }
 
 tyr_lap_dev_mexican_industrial_compatible = {
- custom_tooltip = { text = tyr_lap_dev_family_industrial_tt hidden_trigger = { tyr_lap_dev_family_available = { MISSION = mexican_industrial COUNT = tyr_lap_dev_industrial_count } } }
+ custom_tooltip = { text = tyr_lap_dev_family_industrial_tt hidden_trigger = { tyr_lap_hf_industrial_open = yes } }
  custom_tooltip = { text = tyr_lap_dev_family_conflict_technical_production_tt hidden_trigger = { OR = { has_technology_researched = identification_documents NOT = { tyr_lap_dev_committed_record = { MISSION = technical_production } } } } }
+
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = british_resource } } custom_tooltip = { text = tyr_lap_offer_blocker_british_resource always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = german_industrial } } custom_tooltip = { text = tyr_lap_offer_blocker_german_industrial always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = italian_consumer } } custom_tooltip = { text = tyr_lap_offer_blocker_italian_consumer always = no } }
+ trigger_if = { limit = { NOT = { tyr_lap_hf_industrial_open = yes } tyr_lap_dev_active_record = { MISSION = chinese_industry } } custom_tooltip = { text = tyr_lap_offer_blocker_chinese_industry always = no } }
 }
 
 tyr_lap_dev_mexican_military_compatible = {
@@ -1732,4 +1823,18 @@ tyr_lap_british_bloc_rights_eligible = {
   var:tyr_lap_identity ?= flag:britain
  }
  tyr_investment_ai_construction_allowed = { INVESTOR = $PATRON$ }
+}
+
+# Recipient scope. Explicit parties avoid relying on treaty-only source_country scopes.
+tyr_lap_voluntary_join_agreement = {
+ tyr_lap_agreement_recipient = yes
+ $PATRON$ ?= { tyr_lap_agreement_patron = yes }
+ any_scope_treaty = {
+  binds = $PATRON$
+  any_scope_article = {
+   has_type = tyr_lap_patronage_agreement
+   source_country = $PATRON$
+   target_country = $RECIPIENT$
+  }
+ }
 }

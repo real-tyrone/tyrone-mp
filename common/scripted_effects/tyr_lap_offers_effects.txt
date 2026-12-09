@@ -1,0 +1,221 @@
+
+tyr_lap_offer_clear = {
+ if = { limit = { has_variable = tyr_lap_offer_mission } remove_variable = tyr_lap_offer_mission }
+ if = { limit = { has_variable = tyr_lap_offer_sponsor } remove_variable = tyr_lap_offer_sponsor }
+ if = { limit = { has_variable = tyr_lap_offer_expiry_known } remove_variable = tyr_lap_offer_expiry_known }
+ set_variable = { name = tyr_lap_offer_retry months = 3 }
+}
+tyr_lap_offer_accept = {
+ if = {
+  limit = { tyr_lap_offer_can_accept = { MISSION = $MISSION$ } }
+  var:tyr_lap_offer_sponsor = { if = { limit = { tyr_lap_hf_patron_needs_scope = yes } save_temporary_scope_as = tyr_lap_policy_patron } }
+  tyr_lap_offer_clear = yes
+  tyr_lap_dev_start_mission = { MISSION = $MISSION$ }
+ }
+}
+tyr_lap_offer_send = {
+ if = {
+  limit = { tyr_lap_offer_can_send = { MISSION = $MISSION$ } }
+  if = { limit = { NOT = { has_variable = tyr_lap_offer_revision } } set_variable = { name = tyr_lap_offer_revision value = 0 } }
+  change_variable = { name = tyr_lap_offer_revision add = 1 }
+  set_variable = { name = tyr_lap_offer_mission value = tyr_lap_dev_notice_index_$MISSION$ days = 90 }
+  set_variable = { name = tyr_lap_offer_sponsor value = scope:tyr_lap_policy_patron days = 90 }
+  set_variable = { name = tyr_lap_offer_retry days = 90 }
+  set_variable = { name = tyr_lap_offer_expiry_known days = 90 }
+  set_variable = { name = tyr_lap_offer_fresh_30 days = 30 }
+  set_variable = { name = tyr_lap_offer_fresh_60 days = 60 }
+  if = {
+   limit = { OR = { var:tyr_lap_offer_policy ?= 2 AND = { is_ai = yes is_player = no NOT = { AND = { tyr_lap_offer_can_accept = { MISSION = $MISSION$ } tyr_lap_ai_priority_$MISSION$ >= 5 } } } } }
+   tyr_lap_offer_clear = yes
+  }
+  else_if = {
+   limit = { OR = { AND = { is_ai = yes is_player = no } var:tyr_lap_offer_policy ?= 1 } tyr_lap_offer_can_accept = { MISSION = $MISSION$ } }
+   tyr_lap_offer_accept = { MISSION = $MISSION$ }
+  }
+  else_if = {
+   limit = { is_player = yes }
+   var:tyr_lap_offer_sponsor = { save_scope_as = tyr_lap_offer_event_patron }
+   save_scope_value_as = { name = tyr_lap_offer_event_revision value = var:tyr_lap_offer_revision }
+   save_scope_value_as = { name = tyr_lap_dev_notice_programme value = tyr_lap_dev_notice_index_$MISSION$ }
+   save_scope_value_as = { name = tyr_lap_dev_feed_cost value = tyr_lap_dev_weekly_$MISSION$ }
+   post_notification = tyr_lap_offer_feed_received
+  }
+ }
+}
+# Monthly, once per recipient with a live AI patron. A retry lock prevents popup spam.
+tyr_lap_ai_offer_pick = {
+ power_bloc.power_bloc_leader = { save_temporary_scope_as = tyr_lap_policy_patron }
+ random_list = {
+  1 = { }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = technical_military } }
+   modifier = { add = tyr_lap_ai_priority_technical_military }
+   tyr_lap_offer_send = { MISSION = technical_military }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = technical_production } }
+   modifier = { add = tyr_lap_ai_priority_technical_production }
+   tyr_lap_offer_send = { MISSION = technical_production }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = technical_society } }
+   modifier = { add = tyr_lap_ai_priority_technical_society }
+   tyr_lap_offer_send = { MISSION = technical_society }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = legal } }
+   modifier = { add = tyr_lap_ai_priority_legal }
+   tyr_lap_offer_send = { MISSION = legal }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = immigration } }
+   modifier = { add = tyr_lap_ai_priority_immigration }
+   tyr_lap_offer_send = { MISSION = immigration }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = financial } }
+   modifier = { add = tyr_lap_ai_priority_financial }
+   tyr_lap_offer_send = { MISSION = financial }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = construction } }
+   modifier = { add = tyr_lap_ai_priority_construction }
+   tyr_lap_offer_send = { MISSION = construction }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = infrastructure } }
+   modifier = { add = tyr_lap_ai_priority_infrastructure }
+   tyr_lap_offer_send = { MISSION = infrastructure }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = agriculture } }
+   modifier = { add = tyr_lap_ai_priority_agriculture }
+   tyr_lap_offer_send = { MISSION = agriculture }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = military_logistics } }
+   modifier = { add = tyr_lap_ai_priority_military_logistics }
+   tyr_lap_offer_send = { MISSION = military_logistics }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = military_advisory } }
+   modifier = { add = tyr_lap_ai_priority_military_advisory }
+   tyr_lap_offer_send = { MISSION = military_advisory }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = naval } }
+   modifier = { add = tyr_lap_ai_priority_naval }
+   tyr_lap_offer_send = { MISSION = naval }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = british_resource } }
+   modifier = { add = tyr_lap_ai_priority_british_resource }
+   tyr_lap_offer_send = { MISSION = british_resource }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = british_maritime } }
+   modifier = { add = tyr_lap_ai_priority_british_maritime }
+   tyr_lap_offer_send = { MISSION = british_maritime }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = french_industrial } }
+   modifier = { add = tyr_lap_ai_priority_french_industrial }
+   tyr_lap_offer_send = { MISSION = french_industrial }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = french_science } }
+   modifier = { add = tyr_lap_ai_priority_french_science }
+   tyr_lap_offer_send = { MISSION = french_science }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = russian_agrarian } }
+   modifier = { add = tyr_lap_ai_priority_russian_agrarian }
+   tyr_lap_offer_send = { MISSION = russian_agrarian }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = russian_settlement } }
+   modifier = { add = tyr_lap_ai_priority_russian_settlement }
+   tyr_lap_offer_send = { MISSION = russian_settlement }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = austrian_education } }
+   modifier = { add = tyr_lap_ai_priority_austrian_education }
+   tyr_lap_offer_send = { MISSION = austrian_education }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = austrian_reform } }
+   modifier = { add = tyr_lap_ai_priority_austrian_reform }
+   tyr_lap_offer_send = { MISSION = austrian_reform }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = ottoman_plantations } }
+   modifier = { add = tyr_lap_ai_priority_ottoman_plantations }
+   tyr_lap_offer_send = { MISSION = ottoman_plantations }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = ottoman_exports } }
+   modifier = { add = tyr_lap_ai_priority_ottoman_exports }
+   tyr_lap_offer_send = { MISSION = ottoman_exports }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = spanish_resettlement } }
+   modifier = { add = tyr_lap_ai_priority_spanish_resettlement }
+   tyr_lap_offer_send = { MISSION = spanish_resettlement }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = spanish_institutions } }
+   modifier = { add = tyr_lap_ai_priority_spanish_institutions }
+   tyr_lap_offer_send = { MISSION = spanish_institutions }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = german_industrial } }
+   modifier = { add = tyr_lap_ai_priority_german_industrial }
+   tyr_lap_offer_send = { MISSION = german_industrial }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = german_military } }
+   modifier = { add = tyr_lap_ai_priority_german_military }
+   tyr_lap_offer_send = { MISSION = german_military }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = italian_settlement } }
+   modifier = { add = tyr_lap_ai_priority_italian_settlement }
+   tyr_lap_offer_send = { MISSION = italian_settlement }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = italian_consumer } }
+   modifier = { add = tyr_lap_ai_priority_italian_consumer }
+   tyr_lap_offer_send = { MISSION = italian_consumer }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = japanese_military } }
+   modifier = { add = tyr_lap_ai_priority_japanese_military }
+   tyr_lap_offer_send = { MISSION = japanese_military }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = japanese_naval } }
+   modifier = { add = tyr_lap_ai_priority_japanese_naval }
+   tyr_lap_offer_send = { MISSION = japanese_naval }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = american_commercial } }
+   modifier = { add = tyr_lap_ai_priority_american_commercial }
+   tyr_lap_offer_send = { MISSION = american_commercial }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = american_financial } }
+   modifier = { add = tyr_lap_ai_priority_american_financial }
+   tyr_lap_offer_send = { MISSION = american_financial }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = chinese_infrastructure } }
+   modifier = { add = tyr_lap_ai_priority_chinese_infrastructure }
+   tyr_lap_offer_send = { MISSION = chinese_infrastructure }
+  }
+  0 = {
+   trigger = { tyr_lap_offer_can_send = { MISSION = chinese_industry } }
+   modifier = { add = tyr_lap_ai_priority_chinese_industry }
+   tyr_lap_offer_send = { MISSION = chinese_industry }
+  }
+ }
+}
