@@ -1,4 +1,4 @@
-﻿types right_click_menu_types {
+types right_click_menu_types {
 	type right_click_menu_item = button {
 		name = "right_click_menu_item"
 		align = left|nobaseline
@@ -8787,6 +8787,38 @@ right_click_menu = {
 	}
 }
 
+right_click_menu = {
+	name = "tyr_building_investment_input_menu"
+	parentanchor = center
+	widgetanchor = center
+	close_on_click_outside = no
+
+	blockoverride "header_text" {}
+
+	blockoverride "fixed_top" {
+		using = article_input_fixed_top
+	}
+
+	blockoverride "items" {
+		using = article_input_items
+	}
+
+	blockoverride "resizeparent_without_fixed_bottom" {}
+
+	blockoverride "scrollarea_maximumsize" {
+		maximumsize = { 400 450 }
+		minimumsize = { 400 -1 }
+	}
+
+	blockoverride "scrollarea_margins" {
+		margin = { 8 0 }
+	}
+
+	blockoverride "fixed_bottom" {
+		using = article_input_fixed_bottom
+	}
+}
+
 template article_input_fixed_top {
 	default_header_clean_faded = {
 		size = { 100% 44 }
@@ -8798,347 +8830,371 @@ template article_input_fixed_top {
 
 	### Ship Type filters
 	flowcontainer = {
-		visible = "[ArticleDraft.RequiresInput('ship')]"
-		datacontext = "[ArticleDraft.GetShipTypeFilterList]"
-		direction = vertical
 		parentanchor = hcenter
-		spacing = 5
-		margin = { 5 5 }
+		direction = vertical
+		datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.RequiresInput('ship'), '(int32)1', '(int32)0'))]"
+		item = {
+			flowcontainer = {
+				datacontext = "[ArticleDraft.GetShipTypeFilterList]"
+				direction = vertical
+				parentanchor = hcenter
+				spacing = 5
+				margin = { 5 5 }
 
-		flowcontainer = {
-			spacing = 2
-			wrap_count = 4
-			datamodel = "[TreatyShipFilterList.GetShipTypeFilters]"
+				flowcontainer = {
+					spacing = 2
+					wrap_count = 4
+					datamodel = "[TreatyShipFilterList.GetShipTypeFilters]"
 
-			button = {
-				visible = "[TreatyShipFilterList.IsFiltered]"
-				size = { 120 40 }
-				using = default_button
-				onclick = "[TreatyShipFilterList.ResetFilters]"
+					button = {
+						visible = "[TreatyShipFilterList.IsFiltered]"
+						size = { 120 40 }
+						using = default_button
+						onclick = "[TreatyShipFilterList.ResetFilters]"
 
-				textbox = {
-					size = { 100% 100% }
-					margin = { 5 0 }
-					align = hcenter|nobaseline
-					using = elide_fontsize_min
-					text = "ALL_SHIP_TYPES"
-				}
-			}
-
-			widget = {
-				visible = "[Not(TreatyShipFilterList.IsFiltered)]"
-				size = { 120 40 }
-				text = "ALL_SHIP_TYPES"
-
-				background = {
-					using = paper_bg
-				}
-
-				textbox = {
-					size = { 100% 100% }
-					margin = { 5 0 }
-					align = hcenter|nobaseline
-					using = elide_fontsize_min
-					text = "ALL_SHIP_TYPES"
-				}
-
-				icon = {
-					using = highlighted_square_selection
-				}
-			}
-
-			item = {
-				compact_ship_template = {
-					blockoverride "widget_datacontext" {
-						datacontext = "[TreatyShipFilter.GetShipType]"
+						textbox = {
+							size = { 100% 100% }
+							margin = { 5 0 }
+							align = hcenter|nobaseline
+							using = elide_fontsize_min
+							text = "ALL_SHIP_TYPES"
+						}
 					}
 
-					size = { 120 40 }
+					widget = {
+						visible = "[Not(TreatyShipFilterList.IsFiltered)]"
+						size = { 120 40 }
+						text = "ALL_SHIP_TYPES"
+
+						background = {
+							using = paper_bg
+						}
+
+						textbox = {
+							size = { 100% 100% }
+							margin = { 5 0 }
+							align = hcenter|nobaseline
+							using = elide_fontsize_min
+							text = "ALL_SHIP_TYPES"
+						}
+
+						icon = {
+							using = highlighted_square_selection
+						}
+					}
+
+					item = {
+						compact_ship_template = {
+							blockoverride "widget_datacontext" {
+								datacontext = "[TreatyShipFilter.GetShipType]"
+							}
+
+							size = { 120 40 }
+
+							background = {
+								using = dark_area
+								alpha = 0.01
+							}
+
+							blockoverride "tooltip" {
+								tooltip = "TREATY_COMPACT_SHIP_TYPE_TOOLTIP"
+							}
+
+							blockoverride "ship_number" {
+								raw_text = "#v [TreatyShipFilter.GetNumShipsOfType]#!"
+							}
+
+							blockoverride "button_visibility" {
+								visible = "[Not(TreatyShipFilter.IsFilterSelected)]"
+							}
+
+							blockoverride "highlight_visibility" {
+								visible = "[TreatyShipFilter.IsFilterSelected]"
+							}
+
+							blockoverride "onclick" {
+								onclick = "[TreatyShipFilter.SelectFilter]"
+							}
+						}
+					}
+				}
+
+				divider_decorative = {
+					parentanchor = hcenter
+				}
+			}
+		}
+	}
+
+	flowcontainer = {
+		parentanchor = hcenter
+		direction = vertical
+		datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.RequiresInput('goods'), '(int32)1', '(int32)0'))]"
+		item = {
+			goods_filters = {
+				parentanchor = hcenter
+
+				blockoverride "staple_icon_selected" {
+					visible = "[ArticleDraft.IsSelectedGoods('staple')]"
+				}
+
+				blockoverride "staple_icon" {
+					visible = "[Not(ArticleDraft.IsSelectedGoods('staple'))]"
+				}
+
+				blockoverride "staple_onclick" {
+					onclick = "[ArticleDraft.FilterGoods('staple')]"
+					using = market_filter_staple_button_sound
+				}
+
+				blockoverride "industrial_icon_selected" {
+					visible = "[ArticleDraft.IsSelectedGoods('industrial')]"
+				}
+
+				blockoverride "industrial_icon" {
+					visible = "[Not(ArticleDraft.IsSelectedGoods('industrial'))]"
+				}
+
+				blockoverride "industrial_onclick" {
+					onclick = "[ArticleDraft.FilterGoods('industrial')]"
+					using = market_filter_industrial_button_sound
+				}
+
+				blockoverride "luxury_icon_selected" {
+					visible = "[ArticleDraft.IsSelectedGoods('luxury')]"
+				}
+
+				blockoverride "luxury_icon" {
+					visible = "[Not(ArticleDraft.IsSelectedGoods('luxury'))]"
+				}
+
+				blockoverride "luxury_onclick" {
+					onclick = "[ArticleDraft.FilterGoods('luxury')]"
+					using = market_filter_luxury_button_sound
+				}
+
+				blockoverride "military_icon_selected" {
+					visible = "[ArticleDraft.IsSelectedGoods('military')]"
+				}
+
+				blockoverride "military_icon" {
+					visible = "[Not(ArticleDraft.IsSelectedGoods('military'))]"
+				}
+
+				blockoverride "military_onclick" {
+					onclick = "[ArticleDraft.FilterGoods('military')]"
+					using = market_filter_military_button_sound
+				}
+			}
+		}
+	}
+
+	flowcontainer = {
+		parentanchor = hcenter
+		direction = vertical
+		datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.RequiresInput('goods'), '(int32)1', '(int32)0'))]"
+		item = {
+			flowcontainer = {
+				parentanchor = hcenter
+
+				widget = {
+					parentanchor = vcenter
+					size = { 60 30 }
 
 					background = {
-						using = dark_area
-						alpha = 0.01
+						using = entry_bg_simple
 					}
 
-					blockoverride "tooltip" {
-						tooltip = "TREATY_COMPACT_SHIP_TYPE_TOOLTIP"
+					tiny_flag_no_interact = {
+						datacontext = "[ArticleDraft.GetFirstOrSource]"
+						parentanchor = center
+						alwaystransparent = yes
+						blockoverride "tooltip" {}
 					}
+				}
 
-					blockoverride "ship_number" {
-						raw_text = "#v [TreatyShipFilter.GetNumShipsOfType]#!"
+				sort_button = {
+					onclick = "[ArticleDraft.SortGoods('name')]"
+					tooltip = "SORT_BY_NAME"
+					size = { 60 20 }
+
+					button = {
+						texture = "gfx/interface/buttons/sort_button_icons/sort_icon_good.dds"
+						size = { 25 25 }
+						parentanchor = center
+						alwaystransparent = yes
 					}
+				}
 
-					blockoverride "button_visibility" {
-						visible = "[Not(TreatyShipFilter.IsFilterSelected)]"
+				sort_button = {
+					onclick = "[ArticleDraft.SortGoods('own_price')]"
+					size = { 60 20 }
+					align = hcenter|nobaseline
+					datacontext = "[ArticleDraft.GetFirstOrSource]"
+					tooltip = "[Country.GetAdjective] [concept_market_price]"
+
+					button = {
+						texture = "gfx/interface/icons/generic_icons/coin_icon_10.dds"
+						parentanchor = center
+						size = { 20 20 }
+						alwaystransparent = yes
 					}
+				}
 
-					blockoverride "highlight_visibility" {
-						visible = "[TreatyShipFilter.IsFilterSelected]"
+				sort_button = {
+					onclick = "[ArticleDraft.SortGoods('own_balance')]"
+					tooltip = "SORT_BY_BALANCE_TOOLTIP"
+
+					align = hcenter|nobaseline
+					size = { 60 20 }
+					margin_right = 7
+					elide = right
+
+					button = {
+						texture = "gfx/interface/buttons/sort_button_icons/sort_balance.dds"
+						size = { 25 25 }
+						parentanchor = center
+						alwaystransparent = yes
 					}
+				}
 
-					blockoverride "onclick" {
-						onclick = "[TreatyShipFilter.SelectFilter]"
+				sort_button = {
+					onclick = "[ArticleDraft.SortGoods('own_sell')]"
+					tooltip = "SORT_BY_SELL_ORDERS"
+
+					size = { 60 20 }
+					align = hcenter|nobaseline
+					elide = right
+
+					button = {
+						texture = "gfx/interface/buttons/sort_button_icons/sort_sell_orders.dds"
+						size = { 25 25 }
+						parentanchor = center
+						alwaystransparent = yes
+					}
+				}
+
+				sort_button = {
+					onclick = "[ArticleDraft.SortGoods('own_buy')]"
+					tooltip = "SORT_BY_BUY_ORDERS"
+
+					align = hcenter|nobaseline
+					size = { 60 20 }
+					margin_right = 7
+					elide = right
+
+					button = {
+						texture = "gfx/interface/buttons/sort_button_icons/sort_buy_orders.dds"
+						size = { 25 25 }
+						parentanchor = center
+						alwaystransparent = yes
 					}
 				}
 			}
 		}
-
-		divider_decorative = {
-			parentanchor = hcenter
-		}
-	}
-
-	goods_filters = {
-		visible = "[ArticleDraft.RequiresInput('goods')]"
-		parentanchor = hcenter
-
-		blockoverride "staple_icon_selected" {
-			visible = "[ArticleDraft.IsSelectedGoods('staple')]"
-		}
-
-		blockoverride "staple_icon" {
-			visible = "[Not(ArticleDraft.IsSelectedGoods('staple'))]"
-		}
-
-		blockoverride "staple_onclick" {
-			onclick = "[ArticleDraft.FilterGoods('staple')]"
-			using = market_filter_staple_button_sound
-		}
-
-		blockoverride "industrial_icon_selected" {
-			visible = "[ArticleDraft.IsSelectedGoods('industrial')]"
-		}
-
-		blockoverride "industrial_icon" {
-			visible = "[Not(ArticleDraft.IsSelectedGoods('industrial'))]"
-		}
-
-		blockoverride "industrial_onclick" {
-			onclick = "[ArticleDraft.FilterGoods('industrial')]"
-			using = market_filter_industrial_button_sound
-		}
-
-		blockoverride "luxury_icon_selected" {
-			visible = "[ArticleDraft.IsSelectedGoods('luxury')]"
-		}
-
-		blockoverride "luxury_icon" {
-			visible = "[Not(ArticleDraft.IsSelectedGoods('luxury'))]"
-		}
-
-		blockoverride "luxury_onclick" {
-			onclick = "[ArticleDraft.FilterGoods('luxury')]"
-			using = market_filter_luxury_button_sound
-		}
-
-		blockoverride "military_icon_selected" {
-			visible = "[ArticleDraft.IsSelectedGoods('military')]"
-		}
-
-		blockoverride "military_icon" {
-			visible = "[Not(ArticleDraft.IsSelectedGoods('military'))]"
-		}
-
-		blockoverride "military_onclick" {
-			onclick = "[ArticleDraft.FilterGoods('military')]"
-			using = market_filter_military_button_sound
-		}
 	}
 
 	flowcontainer = {
-		visible = "[ArticleDraft.RequiresInput('goods')]"
 		parentanchor = hcenter
+		direction = vertical
+		datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.RequiresInput('goods'), '(int32)1', '(int32)0'))]"
+		item = {
+			flowcontainer = {
+				parentanchor = hcenter
 
-		widget = {
-			parentanchor = vcenter
-			size = { 60 30 }
+				widget = {
+					parentanchor = vcenter
+					size = { 60 30 }
 
-			background = {
-				using = entry_bg_simple
-			}
+					background = {
+						using = entry_bg_simple
+					}
 
-			tiny_flag_no_interact = {
-				datacontext = "[ArticleDraft.GetFirstOrSource]"
-				parentanchor = center
-				alwaystransparent = yes
-				blockoverride "tooltip" {}
-			}
-		}
+					tiny_flag_no_interact = {
+						datacontext = "[ArticleDraft.GetSecondOrTarget]"
+						parentanchor = center
+						alwaystransparent = yes
+						blockoverride "tooltip" {}
+					}
+				}
 
-		sort_button = {
-			onclick = "[ArticleDraft.SortGoods('name')]"
-			tooltip = "SORT_BY_NAME"
-			size = { 60 20 }
+				sort_button = {
+					onclick = "[ArticleDraft.SortGoods('name')]"
+					tooltip = "SORT_BY_NAME"
+					size = { 60 20 }
 
-			button = {
-				texture = "gfx/interface/buttons/sort_button_icons/sort_icon_good.dds"
-				size = { 25 25 }
-				parentanchor = center
-				alwaystransparent = yes
-			}
-		}
+					button = {
+						texture = "gfx/interface/buttons/sort_button_icons/sort_icon_good.dds"
+						size = { 25 25 }
+						parentanchor = center
+						alwaystransparent = yes
+					}
+				}
 
-		sort_button = {
-			onclick = "[ArticleDraft.SortGoods('own_price')]"
-			size = { 60 20 }
-			align = hcenter|nobaseline
-			datacontext = "[ArticleDraft.GetFirstOrSource]"
-			tooltip = "[Country.GetAdjective] [concept_market_price]"
+				sort_button = {
+					onclick = "[ArticleDraft.SortGoods('other_price')]"
+					size = { 60 20 }
+					align = hcenter|nobaseline
+					datacontext = "[ArticleDraft.GetSecondOrTarget]"
+					tooltip = "[Country.GetAdjective] [concept_market_price]"
 
-			button = {
-				texture = "gfx/interface/icons/generic_icons/coin_icon_10.dds"
-				parentanchor = center
-				size = { 20 20 }
-				alwaystransparent = yes
-			}
-		}
+					button = {
+						texture = "gfx/interface/icons/generic_icons/coin_icon_10.dds"
+						parentanchor = center
+						size = { 20 20 }
+						alwaystransparent = yes
+					}
+				}
 
-		sort_button = {
-			onclick = "[ArticleDraft.SortGoods('own_balance')]"
-			tooltip = "SORT_BY_BALANCE_TOOLTIP"
+				sort_button = {
+					onclick = "[ArticleDraft.SortGoods('other_balance')]"
+					tooltip = "SORT_BY_BALANCE_TOOLTIP"
 
-			align = hcenter|nobaseline
-			size = { 60 20 }
-			margin_right = 7
-			elide = right
+					align = hcenter|nobaseline
+					size = { 60 20 }
+					margin_right = 7
+					elide = right
 
-			button = {
-				texture = "gfx/interface/buttons/sort_button_icons/sort_balance.dds"
-				size = { 25 25 }
-				parentanchor = center
-				alwaystransparent = yes
-			}
-		}
+					button = {
+						texture = "gfx/interface/buttons/sort_button_icons/sort_balance.dds"
+						size = { 25 25 }
+						parentanchor = center
+						alwaystransparent = yes
+					}
+				}
 
-		sort_button = {
-			onclick = "[ArticleDraft.SortGoods('own_sell')]"
-			tooltip = "SORT_BY_SELL_ORDERS"
+				sort_button = {
+					onclick = "[ArticleDraft.SortGoods('other_sell')]"
+					tooltip = "SORT_BY_SELL_ORDERS"
 
-			size = { 60 20 }
-			align = hcenter|nobaseline
-			elide = right
+					size = { 60 20 }
+					align = hcenter|nobaseline
+					elide = right
 
-			button = {
-				texture = "gfx/interface/buttons/sort_button_icons/sort_sell_orders.dds"
-				size = { 25 25 }
-				parentanchor = center
-				alwaystransparent = yes
-			}
-		}
+					button = {
+						texture = "gfx/interface/buttons/sort_button_icons/sort_sell_orders.dds"
+						size = { 25 25 }
+						parentanchor = center
+						alwaystransparent = yes
+					}
+				}
 
-		sort_button = {
-			onclick = "[ArticleDraft.SortGoods('own_buy')]"
-			tooltip = "SORT_BY_BUY_ORDERS"
+				sort_button = {
+					onclick = "[ArticleDraft.SortGoods('other_buy')]"
+					tooltip = "SORT_BY_BUY_ORDERS"
 
-			align = hcenter|nobaseline
-			size = { 60 20 }
-			margin_right = 7
-			elide = right
+					align = hcenter|nobaseline
+					size = { 60 20 }
+					margin_right = 7
+					elide = right
 
-			button = {
-				texture = "gfx/interface/buttons/sort_button_icons/sort_buy_orders.dds"
-				size = { 25 25 }
-				parentanchor = center
-				alwaystransparent = yes
-			}
-		}
-	}
-
-	flowcontainer = {
-		visible = "[ArticleDraft.RequiresInput('goods')]"
-		parentanchor = hcenter
-
-		widget = {
-			parentanchor = vcenter
-			size = { 60 30 }
-
-			background = {
-				using = entry_bg_simple
-			}
-
-			tiny_flag_no_interact = {
-				datacontext = "[ArticleDraft.GetSecondOrTarget]"
-				parentanchor = center
-				alwaystransparent = yes
-				blockoverride "tooltip" {}
-			}
-		}
-
-		sort_button = {
-			onclick = "[ArticleDraft.SortGoods('name')]"
-			tooltip = "SORT_BY_NAME"
-			size = { 60 20 }
-
-			button = {
-				texture = "gfx/interface/buttons/sort_button_icons/sort_icon_good.dds"
-				size = { 25 25 }
-				parentanchor = center
-				alwaystransparent = yes
-			}
-		}
-
-		sort_button = {
-			onclick = "[ArticleDraft.SortGoods('other_price')]"
-			size = { 60 20 }
-			align = hcenter|nobaseline
-			datacontext = "[ArticleDraft.GetSecondOrTarget]"
-			tooltip = "[Country.GetAdjective] [concept_market_price]"
-
-			button = {
-				texture = "gfx/interface/icons/generic_icons/coin_icon_10.dds"
-				parentanchor = center
-				size = { 20 20 }
-				alwaystransparent = yes
-			}
-		}
-
-		sort_button = {
-			onclick = "[ArticleDraft.SortGoods('other_balance')]"
-			tooltip = "SORT_BY_BALANCE_TOOLTIP"
-
-			align = hcenter|nobaseline
-			size = { 60 20 }
-			margin_right = 7
-			elide = right
-
-			button = {
-				texture = "gfx/interface/buttons/sort_button_icons/sort_balance.dds"
-				size = { 25 25 }
-				parentanchor = center
-				alwaystransparent = yes
-			}
-		}
-
-		sort_button = {
-			onclick = "[ArticleDraft.SortGoods('other_sell')]"
-			tooltip = "SORT_BY_SELL_ORDERS"
-
-			size = { 60 20 }
-			align = hcenter|nobaseline
-			elide = right
-
-			button = {
-				texture = "gfx/interface/buttons/sort_button_icons/sort_sell_orders.dds"
-				size = { 25 25 }
-				parentanchor = center
-				alwaystransparent = yes
-			}
-		}
-
-		sort_button = {
-			onclick = "[ArticleDraft.SortGoods('other_buy')]"
-			tooltip = "SORT_BY_BUY_ORDERS"
-
-			align = hcenter|nobaseline
-			size = { 60 20 }
-			margin_right = 7
-			elide = right
-
-			button = {
-				texture = "gfx/interface/buttons/sort_button_icons/sort_buy_orders.dds"
-				size = { 25 25 }
-				parentanchor = center
-				alwaystransparent = yes
+					button = {
+						texture = "gfx/interface/buttons/sort_button_icons/sort_buy_orders.dds"
+						size = { 25 25 }
+						parentanchor = center
+						alwaystransparent = yes
+					}
+				}
 			}
 		}
 	}
@@ -9148,59 +9204,125 @@ template article_input_items {
 	margin_bottom = 10
 	datacontext = "[ArticleDraft.GetArticleType]"
 
+	# Instantiate only the selectors for this article. Hidden widgets can still be constructed.
 	### STATE LIST
-	article_input_state_list = {
-		visible = "[ArticleDraft.RequiresInput('state')]"
-		datamodel = "[ArticleDraft.GetValidStates]"
+	flowcontainer = {
+		parentanchor = hcenter
+		direction = vertical
+		datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.RequiresInput('state'), '(int32)1', '(int32)0'))]"
+		item = {
+			article_input_state_list = {
+				datamodel = "[ArticleDraft.GetValidStates]"
+				max_update_rate = 10
+				datamodel_reuse_widgets = yes
+			}
+		}
 	}
 
 	### COUNTRY LIST
-	article_input_country_list = {
-		visible = "[ArticleDraft.RequiresInput('country')]"
-		datamodel = "[ArticleDraft.GetValidCountries]"
+	flowcontainer = {
+		parentanchor = hcenter
+		direction = vertical
+		datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.RequiresInput('country'), '(int32)1', '(int32)0'))]"
+		item = {
+			article_input_country_list = {
+				datamodel = "[ArticleDraft.GetValidCountries]"
+				max_update_rate = 10
+				datamodel_reuse_widgets = yes
+			}
+		}
 	}
 
 	### STRATEGIC REGION LIST
-	article_input_strategic_region_list = {
-		visible = "[ArticleDraft.RequiresInput('strategic_region')]"
-		datamodel = "[ArticleDraft.GetValidStrategicRegions]"
+	flowcontainer = {
+		parentanchor = hcenter
+		direction = vertical
+		datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.RequiresInput('strategic_region'), '(int32)1', '(int32)0'))]"
+		item = {
+			article_input_strategic_region_list = {
+				datamodel = "[ArticleDraft.GetValidStrategicRegions]"
+				max_update_rate = 10
+				datamodel_reuse_widgets = yes
+			}
+		}
 	}
 
 	### GOODS LIST
-	article_input_goods_list = {
-		visible = "[ArticleDraft.RequiresInput('goods')]"
-		datamodel = "[ArticleDraft.GetValidGoods]"
-	}
+	flowcontainer = {
+		parentanchor = hcenter
+		direction = vertical
+		datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.RequiresInput('goods'), '(int32)1', '(int32)0'))]"
+		item = {
+			flowcontainer = {
+				direction = vertical
+				article_input_goods_list = {
+					datamodel = "[ArticleDraft.GetValidGoods]"
+					max_update_rate = 10
+					datamodel_reuse_widgets = yes
+				}
 
-	### GOODS LIST - EMPTY STATE
-	empty_state = {
-		blockoverride "visible" {
-			visible = "[And(IsDataModelEmpty(ArticleDraft.GetValidGoods), ArticleDraft.RequiresInput('goods'))]"
-		}
+				### GOODS LIST - EMPTY STATE
+				empty_state = {
+					max_update_rate = 10
+					blockoverride "visible" {
+						visible = "[IsDataModelEmpty(ArticleDraft.GetValidGoods)]"
+					}
 
-		blockoverride "text" {
-			text = "NONE"
-		}
+					blockoverride "text" {
+						text = "NONE"
+					}
 
-		blockoverride "size" {
-			minimumsize = { 400 -1 }
-			maximumsize = { 400 -1 }
+					blockoverride "size" {
+						minimumsize = { 400 -1 }
+						maximumsize = { 400 -1 }
+					}
+				}
+			}
 		}
 	}
 
 	### COMPANY MONOPOLY
-	article_input_company_monopoly = {
-		visible = "[ArticleDraft.HasType('acquire_monopoly_for_company')]"
+	flowcontainer = {
+		parentanchor = hcenter
+		direction = vertical
+		datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.HasType('acquire_monopoly_for_company'), '(int32)1', '(int32)0'))]"
+		item = {
+			article_input_company_monopoly = {
+			}
+		}
+	}
+
+	### BUILDING INVESTMENT RIGHTS
+	flowcontainer = {
+		parentanchor = hcenter
+		direction = vertical
+		datamodel = "[DataModelRepeatedItem(Select_int32(Or(ArticleDraft.HasType('building_investment_rights'), ArticleDraft.HasType('tyr_building_investment_rights')), '(int32)1', '(int32)0'))]"
+		item = {
+			article_input_building_investment = {
+			}
+		}
 	}
 
 	### LAW LIST
-	article_input_law_list = {
-		visible = "[ArticleDraft.HasType('law_commitment')]"
+	flowcontainer = {
+		parentanchor = hcenter
+		direction = vertical
+		datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.HasType('law_commitment'), '(int32)1', '(int32)0'))]"
+		item = {
+			article_input_law_list = {
+			}
+		}
 	}
 
 	### SHIP LIST
-	article_input_ship_list = {
-		visible = "[ArticleDraft.RequiresInput('ship')]"
+	flowcontainer = {
+		parentanchor = hcenter
+		direction = vertical
+		datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.RequiresInput('ship'), '(int32)1', '(int32)0'))]"
+		item = {
+			article_input_ship_list = {
+			}
+		}
 	}
 }
 
@@ -9224,55 +9346,115 @@ template article_input_fixed_bottom {
 			direction = vertical
 
 			### MONEY TRANSFER
-			article_input_select_money = {
-				visible = "[Or3(ArticleDraft.HasType('bankroll'), ArticleDraft.HasType('money_transfer'), ArticleDraft.HasType('lump_sum_money_transfer'))]"
+			flowcontainer = {
+				parentanchor = hcenter
+				direction = vertical
+				datamodel = "[DataModelRepeatedItem(Select_int32(Or3(ArticleDraft.HasType('bankroll'), ArticleDraft.HasType('money_transfer'), ArticleDraft.HasType('lump_sum_money_transfer')), '(int32)1', '(int32)0'))]"
+				item = {
+					article_input_select_money = {
+					}
+				}
 			}
 
 			### STATE
-			selected_state = {
-				visible = "[ArticleDraft.RequiresInput('state')]"
+			flowcontainer = {
+				parentanchor = hcenter
+				direction = vertical
+				datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.RequiresInput('state'), '(int32)1', '(int32)0'))]"
+				item = {
+					selected_state = {
+					}
+				}
 			}
 
 			### COUNTRY
-			selected_country = {
-				visible = "[ArticleDraft.RequiresInput('country')]"
+			flowcontainer = {
+				parentanchor = hcenter
+				direction = vertical
+				datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.RequiresInput('country'), '(int32)1', '(int32)0'))]"
+				item = {
+					selected_country = {
+					}
+				}
 			}
 
 			### STRATEGIC REGION
-			selected_strategic_region = {
-				visible = "[ArticleDraft.RequiresInput('strategic_region')]"
+			flowcontainer = {
+				parentanchor = hcenter
+				direction = vertical
+				datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.RequiresInput('strategic_region'), '(int32)1', '(int32)0'))]"
+				item = {
+					selected_strategic_region = {
+					}
+				}
 			}
 
 			### PROHIBIT IMPORT/EXPORT WITH GLOBAL MARKET
 			### NO TARIFFS
 			### NO SUBVENTIONS
-			selected_goods_generic = {
-				visible = "[And(ArticleDraft.RequiresInput('goods'), Not(ArticleDraft.HasType('goods_transfer')))]"
+			flowcontainer = {
+				parentanchor = hcenter
+				direction = vertical
+				datamodel = "[DataModelRepeatedItem(Select_int32(And(ArticleDraft.RequiresInput('goods'), Not(ArticleDraft.HasType('goods_transfer'))), '(int32)1', '(int32)0'))]"
+				item = {
+					selected_goods_generic = {
+					}
+				}
 			}
 
 			### TRANSFER GOODS
-			selected_goods_and_amount = {
-				visible = "[ArticleDraft.HasType('goods_transfer')]"
+			flowcontainer = {
+				parentanchor = hcenter
+				direction = vertical
+				datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.HasType('goods_transfer'), '(int32)1', '(int32)0'))]"
+				item = {
+					selected_goods_and_amount = {
+					}
+				}
 			}
 
 			### COMPANY MONOPOLY
-			selected_company_and_building_type = {
-				visible = "[ArticleDraft.HasType('acquire_monopoly_for_company')]"
+			flowcontainer = {
+				parentanchor = hcenter
+				direction = vertical
+				datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.HasType('acquire_monopoly_for_company'), '(int32)1', '(int32)0'))]"
+				item = {
+					selected_company_and_building_type = {
+					}
+				}
 			}
 
 			### LAW
-			selected_law = {
-				visible = "[ArticleDraft.RequiresInput('law_type')]"
+			flowcontainer = {
+				parentanchor = hcenter
+				direction = vertical
+				datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.RequiresInput('law_type'), '(int32)1', '(int32)0'))]"
+				item = {
+					selected_law = {
+					}
+				}
 			}
 
 			### TEXT
-			article_input_select_text = {
-				visible = "[ArticleDraft.RequiresInput('text')]"
+			flowcontainer = {
+				parentanchor = hcenter
+				direction = vertical
+				datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.RequiresInput('text'), '(int32)1', '(int32)0'))]"
+				item = {
+					article_input_select_text = {
+					}
+				}
 			}
 
 			### SHIP
-			selected_ship = {
-				visible = "[ArticleDraft.RequiresInput('ship')]"
+			flowcontainer = {
+				parentanchor = hcenter
+				direction = vertical
+				datamodel = "[DataModelRepeatedItem(Select_int32(ArticleDraft.RequiresInput('ship'), '(int32)1', '(int32)0'))]"
+				item = {
+					selected_ship = {
+					}
+				}
 			}
 		}
 
@@ -9306,201 +9488,219 @@ template article_input_fixed_bottom {
 				}
 			}
 
-			button = {
-				visible = "[And( Not( PdxGuiWidget.HasContext( 'SwayOffer' ) ), PdxGuiWidget.HasContext('WarGoalDraft') )]"
+			flowcontainer = {
 				parentanchor = vcenter|right
-				size = { 140 50 }
+				direction = vertical
 				position = { -10 0 }
-				using = default_button_action
-				using = tooltip_se
-				enabled = "[And4(ArticleDraft.IsPossible, ArticleDraft.CanAddWarGoal(GetPlayer.Self, WarGoalDraft.GetDiplomaticPlay.Self), ArticleDraft.HasAllRequiredInputsSet, IsValid(WarGoalDraft.GetDiplomaticPlay.AddTreatyWarGoal(WarGoalDraft.Self, ArticleDraft.Self)) )]"
-				onclick = "[WarGoalDraft.SetArticleInputsFromDraft(ArticleDraft.Self)]"
-				onclick = "[Execute(WarGoalDraft.GetDiplomaticPlay.AddWarGoal(WarGoalDraft.Self))]"
-				onclick = "[InformationPanelBar.OpenPreviousPanel]"
-				onclick = "[RightClickMenuManager.Close]"
+				datamodel = "[DataModelRepeatedItem(Select_int32(And( Not( PdxGuiWidget.HasContext( 'SwayOffer' ) ), PdxGuiWidget.HasContext('WarGoalDraft') ), '(int32)1', '(int32)0'))]"
+				item = {
+					button = {
+						size = { 140 50 }
+						using = default_button_action
+						using = tooltip_se
+						enabled = "[And4(ArticleDraft.IsPossible, ArticleDraft.CanAddWarGoal(GetPlayer.Self, WarGoalDraft.GetDiplomaticPlay.Self), ArticleDraft.HasAllRequiredInputsSet, IsValid(WarGoalDraft.GetDiplomaticPlay.AddTreatyWarGoal(WarGoalDraft.Self, ArticleDraft.Self)) )]"
+						onclick = "[WarGoalDraft.SetArticleInputsFromDraft(ArticleDraft.Self)]"
+						onclick = "[Execute(WarGoalDraft.GetDiplomaticPlay.AddWarGoal(WarGoalDraft.Self))]"
+						onclick = "[InformationPanelBar.OpenPreviousPanel]"
+						onclick = "[RightClickMenuManager.Close]"
 
-				tooltipwidget = {
-					FancyTooltip_WarGoalDraftArticle = {
-						blockoverride "primary_secondary_demand_text_visibility" {
-							visible = no
+						tooltipwidget = {
+							FancyTooltip_WarGoalDraftArticle = {
+								blockoverride "primary_secondary_demand_text_visibility" {
+									visible = no
+								}
+
+								blockoverride "can_add_article_text" {
+									custom_tooltip_textbox_with_empty_line = {
+										visible = "[Not(IsValid(WarGoalDraft.GetDiplomaticPlay.AddWarGoal(WarGoalDraft.Self)))]"
+										text = "[GetDesc(WarGoalDraft.GetDiplomaticPlay.AddWarGoal(WarGoalDraft.Self))]"
+									}
+								}
+							}
 						}
 
-						blockoverride "can_add_article_text" {
-							custom_tooltip_textbox_with_empty_line = {
-								visible = "[Not(IsValid(WarGoalDraft.GetDiplomaticPlay.AddWarGoal(WarGoalDraft.Self)))]"
-								text = "[GetDesc(WarGoalDraft.GetDiplomaticPlay.AddWarGoal(WarGoalDraft.Self))]"
+						textbox = {
+							parentanchor = center
+							position = { -15 0 }
+							autoresize = yes
+							align = nobaseline
+							using = elide_fontsize_min
+							max_width = 80
+							text = "ADD"
+						}
+
+						flowcontainer = {
+							parentanchor = vcenter|right
+							direction = vertical
+							position = { -10 0 }
+
+							textbox = {
+								visible = "[GreaterThan_CFixedPoint(ArticleDraft.GetWarGoalInfamyValue(GetPlayer.Self),'(CFixedPoint)0')]"
+								parentanchor = right
+								autoresize = yes
+								align = nobaseline
+								using = fontsize_small
+								raw_text = "@infamy![ArticleDraft.GetWarGoalInfamyValue(GetPlayer.Self)|-1]"
+							}
+
+							textbox = {
+								parentanchor = right
+								autoresize = yes
+								align = nobaseline
+								using = fontsize_small
+								text = "ADD_WARGOAL_MANEUVERS_COST"
 							}
 						}
 					}
 				}
-
-				textbox = {
-					parentanchor = center
-					position = { -15 0 }
-					autoresize = yes
-					align = nobaseline
-					using = elide_fontsize_min
-					max_width = 80
-					text = "ADD"
-				}
-
-				flowcontainer = {
-					parentanchor = vcenter|right
-					direction = vertical
-					position = { -10 0 }
-
-					textbox = {
-						visible = "[GreaterThan_CFixedPoint(ArticleDraft.GetWarGoalInfamyValue(GetPlayer.Self),'(CFixedPoint)0')]"
-						parentanchor = right
-						autoresize = yes
-						align = nobaseline
-						using = fontsize_small
-						raw_text = "@infamy![ArticleDraft.GetWarGoalInfamyValue(GetPlayer.Self)|-1]"
-					}
-
-					textbox = {
-						parentanchor = right
-						autoresize = yes
-						align = nobaseline
-						using = fontsize_small
-						text = "ADD_WARGOAL_MANEUVERS_COST"
-					}
-				}
 			}
 
-			button = {
-				visible = "[And( PdxGuiWidget.HasContext('TreatyDraft'), Not( PdxGuiWidget.HasContext('WarGoalDraft') ) )]"
+            button = {
+                visible = "[And(PdxGuiWidget.HasContext('TreatyDraft'), Not(PdxGuiWidget.HasContext('WarGoalDraft')))]"
+                parentanchor = vcenter|right
+                size = { 140 50 }
+                position = { -10 0 }
+                using = default_button_action
+                using = tooltip_se
+                tooltip = "ARTICLE_ADD_BUTTON_TOOLTIP"
+                input_action = "confirm"
+                enabled = "[TreatyDraft.CanIncludeArticleDraft(ArticleDraft.Self)]"
+                onclick = "[TreatyDraft.AddArticleDraft(ArticleDraft.Self)]"
+                onclick = "[RightClickMenuManager.Close]"
+
+                textbox = {
+                    parentanchor = center
+                    autoresize = yes
+                    align = nobaseline
+                    using = elide_fontsize_min
+                    max_width = 140
+                    text = "ADD"
+                }
+            }
+
+			flowcontainer = {
 				parentanchor = vcenter|right
-				size = { 140 50 }
+				direction = vertical
 				position = { -10 0 }
-				using = default_button_action
-				using = tooltip_se
-				tooltip = "ARTICLE_ADD_BUTTON_TOOLTIP"
-				input_action = "confirm"
-				enabled = "[TreatyDraft.CanIncludeArticleDraft(ArticleDraft.Self)]"
-				onclick = "[TreatyDraft.AddArticleDraft(ArticleDraft.Self)]"
-				onclick = "[RightClickMenuManager.Close]"
+				datamodel = "[DataModelRepeatedItem(Select_int32(And( PdxGuiWidget.HasContext( 'SwayOffer' ), PdxGuiWidget.HasContext('WarGoalDraft') ), '(int32)1', '(int32)0'))]"
+				item = {
+					button = {
+						size = { 140 50 }
+						using = default_button_action
+						using = tooltip_se
+						enabled = "[And(And(ArticleDraft.IsPossible, IsValid( SwayCountryPanel.AccessDiplomaticPlay.CreateSway( GetPlayer.Self, SwayCountryPanel.GetCountry, SwayOffer.Self ))), ArticleDraft.HasAllRequiredInputsSet)]"
+						onclick = "[SwayOffer.SetArticleInputsFromDraft(ArticleDraft.Self)]"
+						onclick = "[Execute( SwayCountryPanel.AccessDiplomaticPlay.CreateSway( GetPlayer.Self, SwayCountryPanel.GetCountry, SwayOffer.Self ))]"
+						onclick = "[InformationPanelBar.OpenDiplomaticPlayPanelTab( SwayCountryPanel.AccessDiplomaticPlay, 'default' )]"
+						onclick = "[RightClickMenuManager.Close]"
 
-				textbox = {
-					parentanchor = center
-					autoresize = yes
-					align = nobaseline
-					using = elide_fontsize_min
-					max_width = 140
-					text = "ADD"
-				}
-			}
+						tooltipwidget = {
+							FancyTooltip_WarGoalDraftArticle = {
+								blockoverride "primary_secondary_demand_text_visibility" {
+									visible = no
+								}
+							}
+						}
 
-			button = {
-				visible = "[And( PdxGuiWidget.HasContext( 'SwayOffer' ), PdxGuiWidget.HasContext('WarGoalDraft') )]"
-				parentanchor = vcenter|right
-				size = { 140 50 }
-				position = { -10 0 }
-				using = default_button_action
-				using = tooltip_se
-				enabled = "[And(And(ArticleDraft.IsPossible, IsValid( SwayCountryPanel.AccessDiplomaticPlay.CreateSway( GetPlayer.Self, SwayCountryPanel.GetCountry, SwayOffer.Self ))), ArticleDraft.HasAllRequiredInputsSet)]"
-				onclick = "[SwayOffer.SetArticleInputsFromDraft(ArticleDraft.Self)]"
-				onclick = "[Execute( SwayCountryPanel.AccessDiplomaticPlay.CreateSway( GetPlayer.Self, SwayCountryPanel.GetCountry, SwayOffer.Self ))]"
-				onclick = "[InformationPanelBar.OpenDiplomaticPlayPanelTab( SwayCountryPanel.AccessDiplomaticPlay, 'default' )]"
-				onclick = "[RightClickMenuManager.Close]"
+						textbox = {
+							parentanchor = center
+							autoresize = yes
+							align = nobaseline
+							using = elide_fontsize_min
+							max_width = 140
+							text = "ADD"
+						}
 
-				tooltipwidget = {
-					FancyTooltip_WarGoalDraftArticle = {
-						blockoverride "primary_secondary_demand_text_visibility" {
-							visible = no
+						flowcontainer = {
+							parentanchor = vcenter|right
+							direction = vertical
+							position = { -10 0 }
+
+							textbox = {
+								visible = "[GreaterThan_CFixedPoint(ArticleDraft.GetWarGoalInfamyValue(GetPlayer.Self),'(CFixedPoint)0')]"
+								parentanchor = right
+								autoresize = yes
+								align = nobaseline
+								using = fontsize_small
+								raw_text = "@infamy![ArticleDraft.GetWarGoalInfamyValue(GetPlayer.Self)|-1]"
+							}
+
+							textbox = {
+								parentanchor = right
+								autoresize = yes
+								align = nobaseline
+								using = fontsize_small
+								text = "ADD_WARGOAL_MANEUVERS_COST"
+							}
 						}
 					}
 				}
+			}
 
-				textbox = {
-					parentanchor = center
-					autoresize = yes
-					align = nobaseline
-					using = elide_fontsize_min
-					max_width = 140
-					text = "ADD"
-				}
+			flowcontainer = {
+				parentanchor = center
+				direction = vertical
+				datamodel = "[DataModelRepeatedItem(Select_int32(And( Not(ArticleDraft.HasType('free_text')), And4( Not(PdxGuiWidget.HasContext('WarGoalDraft')), PdxGuiWidget.HasContext('TreatyDraft'), ArticleDraft.HasAllRequiredInputsSet, TreatyDraft.GetRightCountry.IsAI ) ), '(int32)1', '(int32)0'))]"
+				item = {
+					flowcontainer = {
+						spacing = 5
+						margin = { 10 10 }
+						using = tooltip_se
+						tooltip = "[ArticleDraft.GetAcceptanceBreakdown(TreatyDraft.GetRightCountry.Self)]"
 
-				flowcontainer = {
-					parentanchor = vcenter|right
-					direction = vertical
-					position = { -10 0 }
+						background = {
+							using = simple_frame
+						}
 
-					textbox = {
-						visible = "[GreaterThan_CFixedPoint(ArticleDraft.GetWarGoalInfamyValue(GetPlayer.Self),'(CFixedPoint)0')]"
-						parentanchor = right
-						autoresize = yes
-						align = nobaseline
-						using = fontsize_small
-						raw_text = "@infamy![ArticleDraft.GetWarGoalInfamyValue(GetPlayer.Self)|-1]"
-					}
-
-					textbox = {
-						parentanchor = right
-						autoresize = yes
-						align = nobaseline
-						using = fontsize_small
-						text = "ADD_WARGOAL_MANEUVERS_COST"
+						textbox = {
+							parentanchor = vcenter
+							autoresize = yes
+							align = nobaseline
+							max_width = 40
+							using = elide_fontsize_min
+							default_format = "#lore"
+							text = "[ArticleDraft.GetAcceptance(TreatyDraft.GetRightCountry.Self)|+=0]"
+						}
 					}
 				}
 			}
 
 			flowcontainer = {
-				visible = "[And( Not(ArticleDraft.HasType('free_text')), And4( Not(PdxGuiWidget.HasContext('WarGoalDraft')), PdxGuiWidget.HasContext('TreatyDraft'), ArticleDraft.HasAllRequiredInputsSet, TreatyDraft.GetRightCountry.IsAI ) )]"
 				parentanchor = center
-				spacing = 5
-				margin = { 10 10 }
-				using = tooltip_se
-				tooltip = "[ArticleDraft.GetAcceptanceBreakdown(TreatyDraft.GetRightCountry.Self)]"
+				direction = vertical
+				datamodel = "[DataModelRepeatedItem(Select_int32(And( PdxGuiWidget.HasContext( 'SwayOffer' ), PdxGuiWidget.HasContext('WarGoalDraft') ), '(int32)1', '(int32)0'))]"
+				item = {
+					flowcontainer = {
+						spacing = 5
+						margin = { 10 10 }
+						using = tooltip_se
+						tooltip = "[SwayOffer.GetWouldAcceptSwayDescWithArticle(SwayCountryPanel.GetDiplomaticPlay, GetPlayer.Self, SwayCountryPanel.GetCountry, ArticleDraft.Self)]"
 
-				background = {
-					using = simple_frame
-				}
+						background = {
+							using = simple_frame
+						}
 
-				treaty_draft_input_acceptance_icon = {}
+						icon = {
+							visible = "[SwayOffer.WouldAcceptSwayWithArticle(SwayCountryPanel.GetDiplomaticPlay, GetPlayer.Self, SwayCountryPanel.GetCountry, ArticleDraft.Self)]"
+							size = { 22 22 }
+							texture = "gfx/interface/icons/generic_icons/approval_icon.dds"
+						}
 
-				textbox = {
-					parentanchor = vcenter
-					autoresize = yes
-					align = nobaseline
-					max_width = 40
-					using = elide_fontsize_min
-					default_format = "#lore"
-					text = "[ArticleDraft.GetAcceptance(TreatyDraft.GetRightCountry.Self)|+=0]"
-				}
-			}
+						icon = {
+							visible = "[Not(SwayOffer.WouldAcceptSwayWithArticle(SwayCountryPanel.GetDiplomaticPlay, GetPlayer.Self, SwayCountryPanel.GetCountry, ArticleDraft.Self))]"
+							size = { 22 22 }
+							texture = "gfx/interface/icons/generic_icons/disapproval_icon.dds"
+						}
 
-			flowcontainer = {
-				visible = "[And( PdxGuiWidget.HasContext( 'SwayOffer' ), PdxGuiWidget.HasContext('WarGoalDraft') )]"
-				parentanchor = center
-				spacing = 5
-				margin = { 10 10 }
-				using = tooltip_se
-				tooltip = "[SwayOffer.GetWouldAcceptSwayDescWithArticle(SwayCountryPanel.GetDiplomaticPlay, GetPlayer.Self, SwayCountryPanel.GetCountry, ArticleDraft.Self)]"
-
-				background = {
-					using = simple_frame
-				}
-
-				icon = {
-					visible = "[SwayOffer.WouldAcceptSwayWithArticle(SwayCountryPanel.GetDiplomaticPlay, GetPlayer.Self, SwayCountryPanel.GetCountry, ArticleDraft.Self)]"
-					size = { 22 22 }
-					texture = "gfx/interface/icons/generic_icons/approval_icon.dds"
-				}
-
-				icon = {
-					visible = "[Not(SwayOffer.WouldAcceptSwayWithArticle(SwayCountryPanel.GetDiplomaticPlay, GetPlayer.Self, SwayCountryPanel.GetCountry, ArticleDraft.Self))]"
-					size = { 22 22 }
-					texture = "gfx/interface/icons/generic_icons/disapproval_icon.dds"
-				}
-
-				textbox = {
-					parentanchor = vcenter
-					autoresize = yes
-					align = nobaseline
-					max_width = 40
-					using = elide_fontsize_min
-					text = "[SwayOffer.GetAcceptSwayScoreWithArticle(SwayCountryPanel.GetDiplomaticPlay, GetPlayer.Self, SwayCountryPanel.GetCountry, ArticleDraft.Self)|+=0]"
+						textbox = {
+							parentanchor = vcenter
+							autoresize = yes
+							align = nobaseline
+							max_width = 40
+							using = elide_fontsize_min
+							text = "[SwayOffer.GetAcceptSwayScoreWithArticle(SwayCountryPanel.GetDiplomaticPlay, GetPlayer.Self, SwayCountryPanel.GetCountry, ArticleDraft.Self)|+=0]"
+						}
+					}
 				}
 			}
 		}
@@ -9509,6 +9709,7 @@ template article_input_fixed_bottom {
 
 types article_input_types
 {
+	### STATE LIST
 	type treaty_draft_input_acceptance_icon = icon {
 		visible = "[TreatyDraft.GetRightCountry.IsAI]"
 		size = { 22 22 }
@@ -9577,7 +9778,6 @@ types article_input_types
 		}
 	}
 
-	### STATE LIST
 	type article_input_state_list = dynamicgridbox {
 		datamodel_wrap = 2
 		flipdirection = yes
@@ -9600,20 +9800,6 @@ types article_input_types
 									spacing = 5
 									tooltip = "[TreatyDraft.GetArticleTypeAcceptanceBreakdownWithState(ArticleType.Self, Country.Self, State.Self)]"
 
-									treaty_draft_input_acceptance_icon = {
-										blockoverride "approval_visibility" {
-											visible = "[GreaterThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithState(ArticleType.Self, Country.Self, State.Self), '(int32)0')]"
-										}
-
-										blockoverride "disapproval_visibility" {
-											visible = "[LessThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithState(ArticleType.Self, Country.Self, State.Self), '(int32)0')]"
-										}
-
-										blockoverride "undecided_visibility" {
-											visible = "[EqualTo_int32(TreatyDraft.GetArticleTypeAcceptanceWithState(ArticleType.Self, Country.Self, State.Self), '(int32)0')]"
-										}
-									}
-
 									custom_tooltip_textbox = {
 										parentanchor = vcenter
 										max_width = 500
@@ -9621,25 +9807,6 @@ types article_input_types
 									}
 								}
 							}
-						}
-					}
-
-					### ACCEPTANCE ICON - STATE - NOT SELECTED
-					treaty_draft_input_acceptance_button_icon = {
-						visible = "[And(Not(PdxGuiWidget.HasContext('WarGoalDraft')), TreatyDraft.GetRightCountry.IsAI)]"
-						parentanchor = vcenter|right
-						position = { -10 0 }
-
-						blockoverride "approval_visibility" {
-							visible = "[GreaterThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithState(ArticleType.Self, Country.Self, State.Self), '(int32)0')]"
-						}
-
-						blockoverride "disapproval_visibility" {
-							visible = "[LessThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithState(ArticleType.Self, Country.Self, State.Self), '(int32)0')]"
-						}
-
-						blockoverride "undecided_visibility" {
-							visible = "[EqualTo_int32(TreatyDraft.GetArticleTypeAcceptanceWithState(ArticleType.Self, Country.Self, State.Self), '(int32)0')]"
 						}
 					}
 
@@ -9680,8 +9847,6 @@ types article_input_types
 									spacing = 5
 									tooltip = "[ArticleDraft.GetAcceptanceBreakdown(TreatyDraft.GetRightCountry.Self)]"
 
-									treaty_draft_input_acceptance_icon = {}
-
 									custom_tooltip_textbox = {
 										parentanchor = vcenter
 										max_width = 500
@@ -9714,13 +9879,6 @@ types article_input_types
 							max_width = 140
 							text = "[State.GetNameNoFormatting]"
 						}
-					}
-
-					### ACCEPTANCE ICON - STATE - SELECTED
-					treaty_draft_input_acceptance_icon = {
-						visible = "[Not(PdxGuiWidget.HasContext('WarGoalDraft'))]"
-						parentanchor = vcenter|right
-						position = { -10 0 }
 					}
 
 					icon = {
@@ -9756,20 +9914,6 @@ types article_input_types
 									spacing = 5
 									tooltip = "[TreatyDraft.GetArticleTypeAcceptanceBreakdownWithCountry(ArticleType.Self, TreatyDraft.GetRightCountry.Self, Country.Self)]"
 
-									treaty_draft_input_acceptance_icon = {
-										blockoverride "approval_visibility" {
-											visible = "[GreaterThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithCountry(ArticleType.Self, TreatyDraft.GetRightCountry.Self, Country.Self), '(int32)0')]"
-										}
-
-										blockoverride "disapproval_visibility" {
-											visible = "[LessThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithCountry(ArticleType.Self, TreatyDraft.GetRightCountry.Self, Country.Self), '(int32)0')]"
-										}
-
-										blockoverride "undecided_visibility" {
-											visible = "[EqualTo_int32(TreatyDraft.GetArticleTypeAcceptanceWithCountry(ArticleType.Self, TreatyDraft.GetRightCountry.Self, Country.Self), '(int32)0')]"
-										}
-									}
-
 									custom_tooltip_textbox = {
 										parentanchor = vcenter
 										max_width = 500
@@ -9777,27 +9921,6 @@ types article_input_types
 									}
 								}
 							}
-						}
-					}
-
-					### ACCEPTANCE ICON - COUNTRY - NOT SELECTED
-					treaty_draft_input_acceptance_button_icon = {
-						# IMPORTANT: Country here refers to the datamodel entry for valid input countries for this article. If you wish to refer to left/right country
-						# or currently selected input country, use the functions instead.
-						visible = "[And(Not(PdxGuiWidget.HasContext('WarGoalDraft')), TreatyDraft.GetRightCountry.IsAI)]"
-						parentanchor = vcenter|right
-						position = { -10 0 }
-
-						blockoverride "approval_visibility" {
-							visible = "[GreaterThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithCountry(ArticleType.Self, TreatyDraft.GetRightCountry.Self, Country.Self), '(int32)0')]"
-						}
-
-						blockoverride "disapproval_visibility" {
-							visible = "[LessThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithCountry(ArticleType.Self, TreatyDraft.GetRightCountry.Self, Country.Self), '(int32)0')]"
-						}
-
-						blockoverride "undecided_visibility" {
-							visible = "[EqualTo_int32(TreatyDraft.GetArticleTypeAcceptanceWithCountry(ArticleType.Self, TreatyDraft.GetRightCountry.Self, Country.Self), '(int32)0')]"
 						}
 					}
 
@@ -9837,8 +9960,6 @@ types article_input_types
 									spacing = 5
 									tooltip = "[ArticleDraft.GetAcceptanceBreakdown(TreatyDraft.GetRightCountry.Self)]"
 
-									treaty_draft_input_acceptance_icon = {}
-
 									custom_tooltip_textbox = {
 										parentanchor = vcenter
 										max_width = 500
@@ -9872,13 +9993,6 @@ types article_input_types
 						}
 					}
 
-					### ACCEPTANCE ICON - COUNTRY - SELECTED
-					treaty_draft_input_acceptance_icon = {
-						visible = "[Not(PdxGuiWidget.HasContext('WarGoalDraft'))]"
-						parentanchor = vcenter|right
-						position = { -10 0 }
-					}
-
 					icon = {
 						using = highlighted_square_selection
 					}
@@ -9888,198 +10002,205 @@ types article_input_types
 	}
 
 	### SHIP LIST
-	type article_input_ship_list = dynamicgridbox {
-		datamodel_wrap = 2
-		flipdirection = yes
-		datamodel = "[ArticleDraft.GetValidShips]"
+	type article_input_ship_list = flowcontainer {
+		direction = vertical
+		minimumsize = { 704 -1 }
 
-		item = {
-			flowcontainer = {
-				margin = { 2 2 }
+		dynamicgridbox = {
+			parentanchor = hcenter
+			datamodel_wrap = 2
+			flipdirection = yes
+			datamodel = "[ArticleDraft.GetValidShips]"
 
-				button = {
-					visible = "[Not(ObjectsEqual(ArticleDraft.GetShip.Self, Ship.Self))]"
-					size = { 340 100 }
-					using = default_button
-					onclick = "[ArticleDraft.SetShip(Ship.Self)]"
+			item = {
+				flowcontainer = {
+					margin = { 2 2 }
 
-					tooltipwidget = {
-						FancyTooltip_Ship = {
-							blockoverride "tooltip_content_before" {
-								flowcontainer = {
-									visible = "[And(Not(PdxGuiWidget.HasContext('WarGoalDraft')), TreatyDraft.GetRightCountry.IsAI)]"
-									spacing = 5
-									tooltip = "[TreatyDraft.GetArticleTypeAcceptanceBreakdownWithShip(ArticleType.Self, TreatyDraft.GetRightCountry.Self, Ship.Self)]"
+					button = {
+						visible = "[Not(ArticleDraft.IsShipSelected(Ship.Self))]"
+						size = { 340 125 }
+						using = default_button
+						onclick = "[ArticleDraft.SelectShip(Ship.Self)]"
 
-									treaty_draft_input_acceptance_icon = {
-										blockoverride "approval_visibility" {
-											visible = "[GreaterThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithShip(ArticleType.Self, TreatyDraft.GetRightCountry.Self, Ship.Self), '(int32)0')]"
+						tooltipwidget = {
+							FancyTooltip_Ship = {
+								blockoverride "tooltip_content_before" {
+									flowcontainer = {
+										visible = "[And(Not(PdxGuiWidget.HasContext('WarGoalDraft')), TreatyDraft.GetRightCountry.IsAI)]"
+										spacing = 5
+										tooltip = "[TreatyDraft.GetArticleTypeAcceptanceBreakdownWithShip(ArticleType.Self, ArticleDraft.GetFirstOrSource.Self, Ship.Self)]"
+
+										treaty_draft_input_acceptance_icon = {
+											blockoverride "approval_visibility" {
+												visible = "[GreaterThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithShip(ArticleType.Self, ArticleDraft.GetFirstOrSource.Self, Ship.Self), '(int32)0')]"
+											}
+
+											blockoverride "disapproval_visibility" {
+												visible = "[LessThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithShip(ArticleType.Self, ArticleDraft.GetFirstOrSource.Self, Ship.Self), '(int32)0')]"
+											}
+
+											blockoverride "undecided_visibility" {
+												visible = "[EqualTo_int32(TreatyDraft.GetArticleTypeAcceptanceWithShip(ArticleType.Self, ArticleDraft.GetFirstOrSource.Self, Ship.Self), '(int32)0')]"
+											}
 										}
 
-										blockoverride "disapproval_visibility" {
-											visible = "[LessThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithShip(ArticleType.Self, TreatyDraft.GetRightCountry.Self, Ship.Self), '(int32)0')]"
+										custom_tooltip_textbox = {
+											parentanchor = vcenter
+											max_width = 500
+											text = "TREATY_DRAFT_ACCEPTANCE_WITH_LABEL_SHIP"
 										}
-
-										blockoverride "undecided_visibility" {
-											visible = "[EqualTo_int32(TreatyDraft.GetArticleTypeAcceptanceWithShip(ArticleType.Self, TreatyDraft.GetRightCountry.Self, Ship.Self), '(int32)0')]"
-										}
-									}
-
-									custom_tooltip_textbox = {
-										parentanchor = vcenter
-										max_width = 500
-										text = "TREATY_DRAFT_ACCEPTANCE_WITH_LABEL_COUNTRY"
-									}
-								}
-							}
-						}
-					}
-
-					compact_ship_info_and_silhouette = {
-						datacontext = "[Ship.GetType]"
-
-						blockoverride "more_grid_items" {
-							### SPEED
-							small_header_grid_item = {
-								tooltip = "SHIP_SPEED_TOOLTIP"
-								size = { 80 24 }
-								using = tooltip_es
-
-								blockoverride "icon_size" {
-									size = { 24 24 }
-								}
-
-								blockoverride "icon_widget_size" {
-									size = { 24 24 }
-								}
-
-								blockoverride "text" {
-									text = "[Ship.GetMovementSpeed|v^2]"
-								}
-
-								blockoverride "icon" {
-									texture = "gfx/interface/icons/military_icons/navy_icons/speed_navy.dds"
-								}
-							}
-
-							### SUPPLY CAPACITY
-							small_header_grid_item = {
-								size = { 80 24 }
-								datacontext = "[Ship.GetModifier]"
-								tooltip = "[Modifier.GetShipSupplyCapacityTooltip]"
-								using = tooltip_es
-
-								blockoverride "icon_size" {
-									size = { 24 24 }
-								}
-
-								blockoverride "icon_widget_size" {
-									size = { 24 24 }
-								}
-
-								blockoverride "text" {
-									text = "[Modifier.GetShipSupplyCapacity|v0]"
-								}
-
-								blockoverride "icon" {
-									texture = "gfx/interface/icons/military_icons/navy_icons/supply_efficiency.dds"
-								}
-							}
-						}
-					}
-
-					ship_header_and_acceptance_icon = {}
-				}
-
-				widget = {
-					visible = "[ObjectsEqual(ArticleDraft.GetShip.Self, Ship.Self)]"
-					size = { 340 100 }
-
-					tooltipwidget = {
-						FancyTooltip_Ship = {
-							blockoverride "text_before" {
-								text = "ARTICLE_SELECTED"
-							}
-
-							blockoverride "tooltip_content_before_before" {
-								flowcontainer = {
-									visible = "[Not(PdxGuiWidget.HasContext('WarGoalDraft'))]"
-									spacing = 5
-									tooltip = "[ArticleDraft.GetAcceptanceBreakdown(TreatyDraft.GetRightCountry.Self)]"
-
-									treaty_draft_input_acceptance_icon = {}
-
-									custom_tooltip_textbox = {
-										parentanchor = vcenter
-										max_width = 500
-										text = "ARTICLE_DRAFT_ACCEPTANCE_WITH_LABEL"
 									}
 								}
 							}
 						}
-					}
 
-					background = {
-						using = paper_bg
-					}
+						compact_ship_info_and_silhouette = {
+							datacontext = "[Ship.GetType]"
 
-					compact_ship_info_and_silhouette = {
-						datacontext = "[Ship.GetType]"
+							blockoverride "more_grid_items" {
+								### SPEED
+								small_header_grid_item = {
+									tooltip = "SHIP_SPEED_TOOLTIP"
+									size = { 80 24 }
+									using = tooltip_es
 
-						blockoverride "more_grid_items" {
-							### SPEED
-							small_header_grid_item = {
-								tooltip = "SHIP_SPEED_TOOLTIP"
-								size = { 80 24 }
-								using = tooltip_es
+									blockoverride "icon_size" {
+										size = { 24 24 }
+									}
 
-								blockoverride "icon_size" {
-									size = { 24 24 }
+									blockoverride "icon_widget_size" {
+										size = { 24 24 }
+									}
+
+									blockoverride "text" {
+										text = "[Ship.GetMovementSpeed|v^2]"
+									}
+
+									blockoverride "icon" {
+										texture = "gfx/interface/icons/military_icons/navy_icons/speed_navy.dds"
+									}
 								}
 
-								blockoverride "icon_widget_size" {
-									size = { 24 24 }
-								}
+								### SUPPLY CAPACITY
+								small_header_grid_item = {
+									size = { 80 24 }
+									datacontext = "[Ship.GetModifier]"
+									tooltip = "[Modifier.GetShipSupplyCapacityTooltip]"
+									using = tooltip_es
 
-								blockoverride "text" {
-									raw_text = "#v [Ship.GetMovementSpeed|0]#!"
-								}
+									blockoverride "icon_size" {
+										size = { 24 24 }
+									}
 
-								blockoverride "icon" {
-									texture = "gfx/interface/icons/military_icons/navy_icons/speed_navy.dds"
-								}
-							}
+									blockoverride "icon_widget_size" {
+										size = { 24 24 }
+									}
 
-							### SUPPLY CAPACITY
-							small_header_grid_item = {
-								size = { 80 24 }
-								datacontext = "[Ship.GetModifier]"
-								tooltip = "[Modifier.GetShipSupplyCapacityTooltip]"
-								using = tooltip_es
+									blockoverride "text" {
+										text = "[Modifier.GetShipSupplyCapacity|v0]"
+									}
 
-								blockoverride "icon_size" {
-									size = { 24 24 }
-								}
-
-								blockoverride "icon_widget_size" {
-									size = { 24 24 }
-								}
-
-								blockoverride "text" {
-									text = "[Modifier.GetShipSupplyCapacity|v0]"
-								}
-
-								blockoverride "icon" {
-									texture = "gfx/interface/icons/military_icons/navy_icons/supply_efficiency.dds"
+									blockoverride "icon" {
+										texture = "gfx/interface/icons/military_icons/navy_icons/supply_efficiency.dds"
+									}
 								}
 							}
 						}
+
+						ship_header_and_acceptance_icon = {}
 					}
 
-					ship_header_and_acceptance_icon = {}
+					button = {
+						visible = "[ArticleDraft.IsShipSelected(Ship.Self)]"
+						size = { 340 125 }
+						onclick = "[ArticleDraft.SelectShip(Ship.Self)]"
 
-					icon = {
-						using = highlighted_square_selection
+						tooltipwidget = {
+							FancyTooltip_Ship = {
+								blockoverride "text_before" {
+									text = "ARTICLE_SELECTED"
+								}
+
+								blockoverride "tooltip_content_before_before" {
+									flowcontainer = {
+										visible = "[Not(PdxGuiWidget.HasContext('WarGoalDraft'))]"
+										spacing = 5
+										tooltip = "[ArticleDraft.GetAcceptanceBreakdown(TreatyDraft.GetRightCountry.Self)]"
+
+										treaty_draft_input_acceptance_icon = {}
+
+										custom_tooltip_textbox = {
+											parentanchor = vcenter
+											max_width = 500
+											text = "ARTICLE_DRAFT_ACCEPTANCE_WITH_LABEL"
+										}
+									}
+								}
+							}
+						}
+
+						background = {
+							using = paper_bg
+						}
+
+						compact_ship_info_and_silhouette = {
+							datacontext = "[Ship.GetType]"
+
+							blockoverride "more_grid_items" {
+								### SPEED
+								small_header_grid_item = {
+									tooltip = "SHIP_SPEED_TOOLTIP"
+									size = { 80 24 }
+									using = tooltip_es
+
+									blockoverride "icon_size" {
+										size = { 24 24 }
+									}
+
+									blockoverride "icon_widget_size" {
+										size = { 24 24 }
+									}
+
+									blockoverride "text" {
+										raw_text = "#v [Ship.GetMovementSpeed|0]#!"
+									}
+
+									blockoverride "icon" {
+										texture = "gfx/interface/icons/military_icons/navy_icons/speed_navy.dds"
+									}
+								}
+
+								### SUPPLY CAPACITY
+								small_header_grid_item = {
+									size = { 80 24 }
+									datacontext = "[Ship.GetModifier]"
+									tooltip = "[Modifier.GetShipSupplyCapacityTooltip]"
+									using = tooltip_es
+
+									blockoverride "icon_size" {
+										size = { 24 24 }
+									}
+
+									blockoverride "icon_widget_size" {
+										size = { 24 24 }
+									}
+
+									blockoverride "text" {
+										text = "[Modifier.GetShipSupplyCapacity|v0]"
+									}
+
+									blockoverride "icon" {
+										texture = "gfx/interface/icons/military_icons/navy_icons/supply_efficiency.dds"
+									}
+								}
+							}
+						}
+
+						ship_header_and_acceptance_icon = {}
+
+						icon = {
+							using = highlighted_square_selection
+						}
 					}
 				}
 			}
@@ -10134,22 +10255,6 @@ types article_input_types
 				}
 			}
 
-			### ACCEPTANCE ICON - SHIP - NOT SELECTED
-			treaty_draft_input_acceptance_button_icon = {
-				visible = "[And(Not(PdxGuiWidget.HasContext('WarGoalDraft')), TreatyDraft.GetRightCountry.IsAI)]"
-
-				blockoverride "approval_visibility" {
-					visible = "[GreaterThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithShip(ArticleType.Self, TreatyDraft.GetRightCountry.Self, Ship.Self), '(int32)0')]"
-				}
-
-				blockoverride "disapproval_visibility" {
-					visible = "[LessThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithShip(ArticleType.Self, TreatyDraft.GetRightCountry.Self, Ship.Self), '(int32)0')]"
-				}
-
-				blockoverride "undecided_visibility" {
-					visible = "[EqualTo_int32(TreatyDraft.GetArticleTypeAcceptanceWithShip(ArticleType.Self, TreatyDraft.GetRightCountry.Self, Ship.Self), '(int32)0')]"
-				}
-			}
 		}
 	}
 
@@ -10176,20 +10281,6 @@ types article_input_types
 									spacing = 5
 									tooltip = "[TreatyDraft.GetArticleTypeAcceptanceBreakdownWithRegion(ArticleType.Self, Country.Self, StrategicRegion.Self)]"
 
-									treaty_draft_input_acceptance_icon = {
-										blockoverride "approval_visibility" {
-											visible = "[GreaterThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithRegion(ArticleType.Self, Country.Self, StrategicRegion.Self), '(int32)0')]"
-					}
-
-										blockoverride "disapproval_visibility" {
-											visible = "[LessThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithRegion(ArticleType.Self, Country.Self, StrategicRegion.Self), '(int32)0')]"
-										}
-
-										blockoverride "undecided_visibility" {
-											visible = "[EqualTo_int32(TreatyDraft.GetArticleTypeAcceptanceWithRegion(ArticleType.Self, Country.Self, StrategicRegion.Self), '(int32)0')]"
-										}
-									}
-
 									custom_tooltip_textbox = {
 										parentanchor = vcenter
 										max_width = 500
@@ -10197,25 +10288,6 @@ types article_input_types
 									}
 								}
 							}
-						}
-					}
-
-					### ACCEPTANCE ICON - STRATEGIC REGION - NOT SELECTED
-					treaty_draft_input_acceptance_button_icon = {
-						visible = "[And(Not(PdxGuiWidget.HasContext('WarGoalDraft')), TreatyDraft.GetRightCountry.IsAI)]"
-						parentanchor = vcenter|right
-						position = { -10 0 }
-
-						blockoverride "approval_visibility" {
-							visible = "[GreaterThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithRegion(ArticleType.Self, Country.Self, StrategicRegion.Self), '(int32)0')]"
-						}
-
-						blockoverride "disapproval_visibility" {
-							visible = "[LessThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithRegion(ArticleType.Self, Country.Self, StrategicRegion.Self), '(int32)0')]"
-						}
-
-						blockoverride "undecided_visibility" {
-							visible = "[EqualTo_int32(TreatyDraft.GetArticleTypeAcceptanceWithRegion(ArticleType.Self, Country.Self, StrategicRegion.Self), '(int32)0')]"
 						}
 					}
 
@@ -10251,8 +10323,6 @@ types article_input_types
 									spacing = 5
 									tooltip = "[ArticleDraft.GetAcceptanceBreakdown(TreatyDraft.GetRightCountry.Self)]"
 
-									treaty_draft_input_acceptance_icon = {}
-
 									custom_tooltip_textbox = {
 										parentanchor = vcenter
 										max_width = 500
@@ -10280,13 +10350,6 @@ types article_input_types
 							max_width = 140
 							text = "[StrategicRegion.GetNameNoFormatting]"
 						}
-					}
-
-					### ACCEPTANCE ICON - STRATEGIC REGION - SELECTED
-					treaty_draft_input_acceptance_icon = {
-						visible = "[Not(PdxGuiWidget.HasContext('WarGoalDraft'))]"
-						parentanchor = vcenter|right
-						position = { -10 0 }
 					}
 
 					icon = {
@@ -10319,8 +10382,6 @@ types article_input_types
 									visible = "[And(Not(PdxGuiWidget.HasContext('WarGoalDraft')), TreatyDraft.GetRightCountry.IsAI)]"
 									spacing = 5
 									tooltip = "[TreatyDraft.GetArticleTypeAcceptanceBreakdownWithGood(ArticleType.Self, Country.Self, Goods.Self)]"
-
-									treaty_draft_input_acceptance_button_icon = {}
 
 									custom_tooltip_textbox = {
 										parentanchor = vcenter
@@ -10423,14 +10484,6 @@ types article_input_types
 						}
 					}
 
-					blockoverride "additional_widgets" {
-						treaty_draft_input_acceptance_button_icon = {
-							visible = "[And(Not(PdxGuiWidget.HasContext('WarGoalDraft')), TreatyDraft.GetRightCountry.IsAI)]"
-							parentanchor = right
-							position = { -5 5 }
-						}
-					}
-
 					blockoverride "default_button" {
 						using = default_button
 					}
@@ -10456,8 +10509,6 @@ types article_input_types
 									visible = "[Not(PdxGuiWidget.HasContext('WarGoalDraft'))]"
 									spacing = 5
 									tooltip = "[ArticleDraft.GetAcceptanceBreakdown(TreatyDraft.GetRightCountry.Self)]"
-
-									treaty_draft_input_acceptance_icon = {}
 
 									custom_tooltip_textbox = {
 										parentanchor = vcenter
@@ -10530,7 +10581,6 @@ types article_input_types
 						using = Animation_Curve_Default
 						on_start = "[PdxGuiWidget.FindChild('goods_icon').InterruptThenTriggerAnimation('show','hide')]"
 					}
-
 
 					background = {
 						using = paper_bg
@@ -10605,13 +10655,6 @@ types article_input_types
 								}
 							}
 						}
-					}
-
-					### ACCEPTANCE ICON - GOODS - SELECTED
-					treaty_draft_input_acceptance_icon = {
-						visible = "[Not(PdxGuiWidget.HasContext('WarGoalDraft'))]"
-						parentanchor = right
-						position = { -5 5 }
 					}
 
 					icon = {
@@ -10854,20 +10897,6 @@ types article_input_types
 									spacing = 5
 									tooltip = "[TreatyDraft.GetArticleTypeAcceptanceBreakdownWithCompanyAndBuilding(ArticleType.Self, Country.Self, ArticleDraft.GetCompany.Self, BuildingType.Self)]"
 
-									treaty_draft_input_acceptance_icon = {
-										blockoverride "approval_visibility" {
-											visible = "[GreaterThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithCompanyAndBuilding(ArticleType.Self, Country.Self, ArticleDraft.GetCompany.Self, BuildingType.Self), '(int32)0')]"
-										}
-
-										blockoverride "disapproval_visibility" {
-											visible = "[LessThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithCompanyAndBuilding(ArticleType.Self, Country.Self, ArticleDraft.GetCompany.Self, BuildingType.Self), '(int32)0')]"
-										}
-
-										blockoverride "undecided_visibility" {
-											visible = "[EqualTo_int32(TreatyDraft.GetArticleTypeAcceptanceWithCompanyAndBuilding(ArticleType.Self, Country.Self, ArticleDraft.GetCompany.Self, BuildingType.Self), '(int32)0')]"
-										}
-									}
-
 									custom_tooltip_textbox = {
 										parentanchor = vcenter
 										max_width = 500
@@ -10908,26 +10937,6 @@ types article_input_types
 						using = default_button
 					}
 
-					blockoverride "additional_widgets" {
-						### ACCEPTANCE ICON - COMPANY & BUILDING TYPE - NOT SELECTED
-						treaty_draft_input_acceptance_button_icon = {
-							visible = "[And(Not(PdxGuiWidget.HasContext('WarGoalDraft')), TreatyDraft.GetRightCountry.IsAI)]"
-							parentanchor = right
-							position = { -5 5 }
-
-							blockoverride "approval_visibility" {
-								visible = "[GreaterThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithCompanyAndBuilding(ArticleType.Self, Country.Self, ArticleDraft.GetCompany.Self, BuildingType.Self), '(int32)0')]"
-				}
-
-							blockoverride "disapproval_visibility" {
-								visible = "[LessThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithCompanyAndBuilding(ArticleType.Self, Country.Self, ArticleDraft.GetCompany.Self, BuildingType.Self), '(int32)0')]"
-							}
-
-							blockoverride "undecided_visibility" {
-								visible = "[EqualTo_int32(TreatyDraft.GetArticleTypeAcceptanceWithCompanyAndBuilding(ArticleType.Self, Country.Self, ArticleDraft.GetCompany.Self, BuildingType.Self), '(int32)0')]"
-							}
-						}
-					}
 				}
 
 				widget = {
@@ -10942,8 +10951,6 @@ types article_input_types
 									visible = "[Not(PdxGuiWidget.HasContext('WarGoalDraft'))]"
 									spacing = 5
 									tooltip = "[ArticleDraft.GetAcceptanceBreakdown(TreatyDraft.GetRightCountry.Self)]"
-
-									treaty_draft_input_acceptance_icon = {}
 
 									custom_tooltip_textbox = {
 										parentanchor = vcenter
@@ -11001,13 +11008,6 @@ types article_input_types
 						margin_right = 5
 						alpha = "[Select_float(GreaterThan_int32(BuildingType.GetNumLevelsInCountryRaw(ArticleDraft.GetFirstOrSource.Self), '(int32)0'), '(float)1.0', '(float)0.5')]"
 						raw_text = "[SelectLocalization(GreaterThan_int32(BuildingType.GetNumLevelsInCountryRaw(ArticleDraft.GetFirstOrSource.Self),'(int32)0'), BuildingType.GetProductivitySpanDesc(ArticleDraft.GetFirstOrSource.Self),'NO_LEVELS')]"
-					}
-
-					### ACCEPTANCE ICON - COMPANY & BUILDING TYPE - SELECTED
-					treaty_draft_input_acceptance_icon = {
-						visible = "[Not(PdxGuiWidget.HasContext('WarGoalDraft'))]"
-						parentanchor = right
-						position = { -5 5 }
 					}
 
 					icon = {
@@ -11100,6 +11100,7 @@ types article_input_types
           		direction = vertical
 
 		   		country_panel_law_item = {
+					max_update_rate = 10
 		   			visible = "[Not(Law.IsBeingEnacted)]"
 		   			size = { 220 65 }
 
@@ -11145,6 +11146,8 @@ types article_input_types
              		dynamicgridbox = {
              			parentanchor = hcenter
 						datamodel = "[ArticleDraft.GetValidLaws(Law.GetLawType.Self)]"
+						max_update_rate = 10
+						datamodel_reuse_widgets = yes
 						flipdirection = yes
 						datamodel_wrap = 2
 
@@ -11161,20 +11164,6 @@ types article_input_types
 													visible = "[Not(PdxGuiWidget.HasContext('WarGoalDraft'))]"
 													spacing = 5
 													tooltip = "[TreatyDraft.GetArticleTypeAcceptanceBreakdownWithLaw(ArticleType.Self, Country.Self, LawType.Self)]"
-
-													treaty_draft_input_acceptance_icon = {
-														blockoverride "approval_visibility" {
-															visible = "[GreaterThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithLaw(ArticleType.Self, Country.Self, LawType.Self), '(int32)0')]"
-									}
-
-														blockoverride "disapproval_visibility" {
-															visible = "[LessThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithLaw(ArticleType.Self, Country.Self, LawType.Self), '(int32)0')]"
-														}
-
-														blockoverride "undecided_visibility" {
-															visible = "[EqualTo_int32(TreatyDraft.GetArticleTypeAcceptanceWithLaw(ArticleType.Self, Country.Self, LawType.Self), '(int32)0')]"
-														}
-													}
 
 													custom_tooltip_textbox = {
 														parentanchor = vcenter
@@ -11270,27 +11259,6 @@ types article_input_types
 										}
 									}
 
-									blockoverride "additional_widgets" {
-										### ACCEPTANCE ICON - LAW - NOT SELECTED
-										treaty_draft_input_acceptance_button_icon = {
-											visible = "[And(Not(PdxGuiWidget.HasContext('WarGoalDraft')), TreatyDraft.GetRightCountry.IsAI)]"
-											parentanchor = right
-											position = { -5 5 }
-
-											blockoverride "approval_visibility" {
-												visible = "[GreaterThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithLaw(ArticleType.Self, Country.Self, LawType.Self), '(int32)0')]"
-											}
-
-											blockoverride "disapproval_visibility" {
-												visible = "[LessThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithLaw(ArticleType.Self, Country.Self, LawType.Self), '(int32)0')]"
-											}
-
-											blockoverride "undecided_visibility" {
-												visible = "[EqualTo_int32(TreatyDraft.GetArticleTypeAcceptanceWithLaw(ArticleType.Self, Country.Self, LawType.Self), '(int32)0')]"
-											}
-										}
-									}
-
 									blockoverride "default_button" {
 										using = default_button
 									}
@@ -11308,20 +11276,6 @@ types article_input_types
 													visible = "[Not(PdxGuiWidget.HasContext('WarGoalDraft'))]"
 													spacing = 5
 													tooltip = "[TreatyDraft.GetArticleTypeAcceptanceBreakdownWithLaw(ArticleType.Self, Country.Self, LawType.Self)]"
-
-													treaty_draft_input_acceptance_icon = {
-														blockoverride "approval_visibility" {
-															visible = "[GreaterThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithLaw(ArticleType.Self, Country.Self, LawType.Self), '(int32)0')]"
-									}
-
-														blockoverride "disapproval_visibility" {
-															visible = "[LessThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithLaw(ArticleType.Self, Country.Self, LawType.Self), '(int32)0')]"
-														}
-
-														blockoverride "undecided_visibility" {
-															visible = "[EqualTo_int32(TreatyDraft.GetArticleTypeAcceptanceWithLaw(ArticleType.Self, Country.Self, LawType.Self), '(int32)0')]"
-														}
-													}
 
 													custom_tooltip_textbox = {
 														parentanchor = vcenter
@@ -11388,27 +11342,6 @@ types article_input_types
 										}
 									}
 
-									blockoverride "additional_widgets" {
-										### ACCEPTANCE ICON - LAW - NOT SELECTED
-										treaty_draft_input_acceptance_button_icon = {
-											visible = "[And(Not(PdxGuiWidget.HasContext('WarGoalDraft')), TreatyDraft.GetRightCountry.IsAI)]"
-											parentanchor = right
-											position = { -5 5 }
-
-											blockoverride "approval_visibility" {
-												visible = "[GreaterThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithLaw(ArticleType.Self, Country.Self, LawType.Self), '(int32)0')]"
-											}
-
-											blockoverride "disapproval_visibility" {
-												visible = "[LessThan_int32(TreatyDraft.GetArticleTypeAcceptanceWithLaw(ArticleType.Self, Country.Self, LawType.Self), '(int32)0')]"
-											}
-
-											blockoverride "undecided_visibility" {
-												visible = "[EqualTo_int32(TreatyDraft.GetArticleTypeAcceptanceWithLaw(ArticleType.Self, Country.Self, LawType.Self), '(int32)0')]"
-											}
-										}
-									}
-
 									blockoverride "default_button" {
 										using = default_button
 									}
@@ -11426,8 +11359,6 @@ types article_input_types
 													visible = "[Not(PdxGuiWidget.HasContext('WarGoalDraft'))]"
 													spacing = 5
 													tooltip = "[ArticleDraft.GetAcceptanceBreakdown(TreatyDraft.GetRightCountry.Self)]"
-
-													treaty_draft_input_acceptance_icon = {}
 
 													custom_tooltip_textbox = {
 														parentanchor = vcenter
@@ -11453,7 +11384,6 @@ types article_input_types
 										using = Animation_Curve_Default
 										on_start = "[PdxGuiWidget.FindChild('law_type_icon').InterruptThenTriggerAnimation('show','hide')]"
 									}
-
 
 									background = {
 										using = paper_bg
@@ -11594,13 +11524,6 @@ types article_input_types
 										}
 									}
 
-									### ACCEPTANCE ICON - LAW - SELECTED
-									treaty_draft_input_acceptance_icon = {
-										visible = "[Not(PdxGuiWidget.HasContext('WarGoalDraft'))]"
-										parentanchor = right
-										position = { -5 5 }
-									}
-
 									icon = {
 										using = highlighted_square_selection
 									}
@@ -11652,6 +11575,8 @@ types article_input_types
 				visible = "[Not(PdxGuiWidget.HasContext('WarGoalDraft'))]"
 				parentanchor = hcenter
 				datamodel = "[ArticleDraft.GetValidCompanies]"
+				max_update_rate = 10
+				datamodel_reuse_widgets = yes
 			}
 		}
 
@@ -11704,6 +11629,8 @@ types article_input_types
 				datacontext = "[ArticleDraft.GetCompany]"
 				visible = "[And(Company.IsValid,Not(IsDataModelEmpty(Company.GetBuildingTypes)))]"
 				datamodel = "[ArticleDraft.GetValidBuildingTypes]"
+				max_update_rate = 10
+				datamodel_reuse_widgets = yes
 			}
 		}
 	}
@@ -11951,7 +11878,7 @@ types article_input_types
 			}
 
 			flowcontainer = {
-				visible = "[ArticleDraft.HasInputValue('ship')]"
+				visible = "[And(ArticleDraft.HasInputValue('ship'), EqualTo_int32(ArticleDraft.GetNumSelectedShips, '(int32)0'))]"
 				parentanchor = vcenter
 				spacing = 5
 
@@ -11975,6 +11902,35 @@ types article_input_types
 					using = elide_fontsize_min
 					max_width = 200
 					text = "[ArticleDraft.GetShip.GetName]"
+				}
+			}
+
+			flowcontainer = {
+				visible = "[GreaterThan_int32(ArticleDraft.GetNumSelectedShips, '(int32)0')]"
+				parentanchor = vcenter
+				spacing = 5
+				tooltip = "[ArticleDraft.GetSelectedShipsDesc]"
+
+				textbox = {
+					parentanchor = vcenter
+					align = nobaseline
+					autoresize = yes
+					using = elide_fontsize_min
+					max_width = 150
+					text = "TREATY_TRANSFER"
+				}
+
+				tiny_flag_no_interact = {
+					parentanchor = vcenter
+				}
+
+				textbox = {
+					parentanchor = vcenter
+					align = nobaseline
+					autoresize = yes
+					using = elide_fontsize_min
+					max_width = 200
+					text = "TREATY_TRANSFER_NUM_SHIPS"
 				}
 			}
 		}
