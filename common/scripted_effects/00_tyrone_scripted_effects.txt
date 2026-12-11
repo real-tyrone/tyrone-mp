@@ -108394,3 +108394,160 @@ tyr_lap_grant_accelerated_claim = {
  scope:tyr_lap_claim_state.state_region = { add_claim = root }
  # Accelerated claims neither set nor clear the standard cooldown.
 }
+
+tyr_africa_setup_colony = {
+    if = {
+        limit = {
+            NOT = { exists = scope:existing_british_colonial_subject }
+            scope:newly_formed_colonial_nation_scope = {
+                any_scope_state = { is_in_geographic_region = geographic_region_africa }
+            }
+        }
+        save_scope_as = tyr_africa_colonizer
+        scope:newly_formed_colonial_nation_scope = {
+            set_variable = tyr_africa_created_colony
+            hidden_effect = { tyr_africa_clear_colonial_policy_modifiers = yes }
+            activate_law = law_type:law_tyr_africa_caste
+            if = {
+                limit = { scope:tyr_africa_colonizer = { has_law_or_variant = law_type:law_religious_schools } }
+                activate_law = law_type:law_tyr_africa_religious_schools
+            }
+            else_if = {
+                limit = { scope:tyr_africa_colonizer = { has_law_or_variant = law_type:law_private_schools } }
+                activate_law = law_type:law_tyr_africa_private_schools
+            }
+            else_if = {
+                limit = { scope:tyr_africa_colonizer = { has_law_or_variant = law_type:law_public_schools } }
+                activate_law = law_type:law_tyr_africa_public_schools
+            }
+            else = { activate_law = law_type:law_no_schools }
+            if = {
+                limit = { scope:tyr_africa_colonizer = { has_law_or_variant = law_type:law_charitable_health_system } }
+                activate_law = law_type:law_tyr_africa_charitable_health_system
+            }
+            else_if = {
+                limit = { scope:tyr_africa_colonizer = { has_law_or_variant = law_type:law_private_health_insurance } }
+                activate_law = law_type:law_tyr_africa_private_health_insurance
+            }
+            else_if = {
+                limit = { scope:tyr_africa_colonizer = { has_law_or_variant = law_type:law_public_health_insurance } }
+                activate_law = law_type:law_tyr_africa_public_health_insurance
+            }
+            else = { activate_law = law_type:law_no_health_system }
+        }
+    }
+}
+# One-time migration for old saves with per-building penalties.
+tyr_africa_cleanup_legacy_working_conditions = {
+    every_scope_state = {
+        every_scope_building = {
+            limit = { has_modifier = tyr_africa_dangerous_work }
+            remove_modifier = tyr_africa_dangerous_work
+        }
+    }
+    set_variable = tyr_africa_working_conditions_migrated
+}
+
+# Country scope: only the independent top overlord initializes subject states.
+tyr_africa_initialize_states = {
+    if = {
+        limit = { is_subject = no }
+        every_subject_or_below = {
+            every_scope_state = {
+                limit = {
+                    is_in_geographic_region = geographic_region_africa
+                    NOR = {
+                        has_state_trait = state_trait_tyr_africa_t1
+                        has_state_trait = state_trait_tyr_africa_t2
+                        has_state_trait = state_trait_tyr_africa_t3
+                        has_state_trait = state_trait_tyr_africa_t4
+                    }
+                }
+                state_region = { add_state_trait = state_trait_tyr_africa_t1 }
+            }
+        }
+    }
+}
+
+# Country scope. A coastal colonial administration needs an active navy law.
+tyr_colonial_ensure_navy_law = {
+    if = {
+        limit = {
+            is_country_type = colonial
+            any_scope_state = { is_coastal = yes }
+            NOT = { active_law:lawgroup_navy_model ?= { always = yes } }
+        }
+        activate_law = law_type:law_merchant_navy
+    }
+}
+
+# Country scope: count subject states and refresh weekly expenses monthly.
+tyr_africa_sync_costs = {
+    # Remove legacy country modifiers from saves using the previous version.
+    if = { limit = { has_modifier = tyr_africa_development_cost_t1 } remove_modifier = tyr_africa_development_cost_t1 }
+    if = { limit = { has_modifier = tyr_africa_development_cost_t2 } remove_modifier = tyr_africa_development_cost_t2 }
+    if = { limit = { has_modifier = tyr_africa_development_cost_t3 } remove_modifier = tyr_africa_development_cost_t3 }
+    # Clear legacy suspension flags in existing saves.
+    if = { limit = { has_variable = tyr_africa_development_paused } remove_variable = tyr_africa_development_paused }
+    if = { limit = { has_variable = tyr_africa_development_restart_cooldown } remove_variable = tyr_africa_development_restart_cooldown }
+    save_scope_as = tyr_africa_cost_owner
+    set_variable = { name = tyr_africa_count_t1 value = 0 }
+    set_variable = { name = tyr_africa_count_t2 value = 0 }
+    set_variable = { name = tyr_africa_count_t3 value = 0 }
+    if = {
+        limit = { is_subject = no }
+        every_subject_or_below = {
+            every_scope_state = {
+                limit = { is_in_geographic_region = geographic_region_africa }
+                if = { limit = { has_state_trait = state_trait_tyr_africa_t1 } scope:tyr_africa_cost_owner = { change_variable = { name = tyr_africa_count_t1 add = 1 } } }
+                if = { limit = { has_state_trait = state_trait_tyr_africa_t2 } scope:tyr_africa_cost_owner = { change_variable = { name = tyr_africa_count_t2 add = 1 } } }
+                if = { limit = { has_state_trait = state_trait_tyr_africa_t3 } scope:tyr_africa_cost_owner = { change_variable = { name = tyr_africa_count_t3 add = 1 } } }
+            }
+        }
+    }
+}
+
+# State-region traits persist across ownership. Reset regions currently held by subjects.
+# Country scope. Exactly one charter modifier follows the active colonial policy.
+tyr_africa_sync_colonial_policy_modifier = {
+    if = {
+        limit = {
+            has_variable = tyr_africa_created_colony
+            OR = {
+                has_law = law_type:law_tyr_africa_exploitation
+                has_law = law_type:law_tyr_africa_assimilation
+                has_law = law_type:law_tyr_africa_civilizing
+            }
+        }
+        remove_modifier = resource_extraction_charter_modifier
+        remove_modifier = resource_extraction_colony_modifier
+        remove_modifier = settlement_campaigns_modifier
+        remove_modifier = religious_missions_colonial_modifier
+        if = {
+            limit = { has_law = law_type:law_tyr_africa_exploitation }
+            if = {
+                limit = { is_subject_type = subject_type_chartered_company }
+                add_modifier = { name = resource_extraction_charter_modifier }
+            }
+            else = { add_modifier = { name = resource_extraction_colony_modifier } }
+        }
+        else_if = {
+            limit = { has_law = law_type:law_tyr_africa_assimilation }
+            add_modifier = { name = settlement_campaigns_modifier }
+        }
+        else_if = {
+            limit = { has_law = law_type:law_tyr_africa_civilizing }
+            add_modifier = { name = religious_missions_colonial_modifier }
+        }
+        set_variable = tyr_africa_policy_modifier_initialized
+    }
+}
+
+
+# Country scope: remove old charter modifiers before assigning the selected policy.
+tyr_africa_clear_colonial_policy_modifiers = {
+    if = { limit = { has_modifier = resource_extraction_charter_modifier } remove_modifier = resource_extraction_charter_modifier }
+    if = { limit = { has_modifier = resource_extraction_colony_modifier } remove_modifier = resource_extraction_colony_modifier }
+    if = { limit = { has_modifier = settlement_campaigns_modifier } remove_modifier = settlement_campaigns_modifier }
+    if = { limit = { has_modifier = religious_missions_colonial_modifier } remove_modifier = religious_missions_colonial_modifier }
+}
