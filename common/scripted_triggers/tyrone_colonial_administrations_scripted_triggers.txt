@@ -322,3 +322,66 @@ tyr_nile_colony_can_create = {
     }
     custom_tooltip = { text = tyr_nile_colony_not_established_tt hidden_trigger = { NOT = { c:EGY ?= { has_variable = tyr_nile_colony } } } }
 }
+
+
+# ROOT is the independent overlord throughout these country and state checks.
+tyr_east_indies_colonial_country = {
+    has_variable = tyr_east_indies_colony
+    is_subject = yes
+    OR = {
+        is_subject_type = subject_type_colony
+        is_subject_type = subject_type_dominion
+        is_subject_type = subject_type_chartered_company
+    }
+}
+tyr_colonial_policy_country = {
+    OR = { tyr_africa_colonial_country = yes tyr_east_indies_colonial_country = yes }
+}
+tyr_east_indies_select_dei = {
+    c:DEI ?= { top_overlord ?= root }
+    OR = {
+        c:IDN ?= { is_subject_of = c:DEI }
+        NOT = { c:IDN ?= { top_overlord ?= root } }
+    }
+}
+tyr_east_indies_select_idn = {
+    c:IDN ?= { top_overlord ?= root }
+    NOT = { tyr_east_indies_select_dei = yes }
+}
+tyr_east_indies_eligible_state = {
+    region = sr:region_indonesia
+    is_under_colonization = no
+    is_treaty_port = no
+    owner = {
+        OR = { this = root top_overlord ?= root }
+        is_at_war = no
+        is_diplomatic_play_committed_participant = no
+    }
+}
+tyr_east_indies_can_establish = {
+    is_subject = no
+    is_at_war = no
+    is_diplomatic_play_committed_participant = no
+    custom_tooltip = {
+        text = tyr_east_indies_available_tt
+        hidden_trigger = {
+            OR = {
+                AND = { tyr_east_indies_select_dei = yes c:DEI = { is_ai = yes is_at_war = no is_diplomatic_play_committed_participant = no } }
+                AND = { tyr_east_indies_select_idn = yes c:IDN = { is_ai = yes is_at_war = no is_diplomatic_play_committed_participant = no } }
+                AND = {
+                    NOT = { tyr_east_indies_select_dei = yes }
+                    NOT = { tyr_east_indies_select_idn = yes }
+                    OR = { NOT = { exists = c:DEI } NOT = { exists = c:IDN } }
+                }
+            }
+        }
+    }
+    custom_tooltip = {
+        text = tyr_east_indies_five_states_tt
+        hidden_trigger = { any_state_region = { count >= 5 any_scope_state = { tyr_east_indies_eligible_state = yes } } }
+    }
+    custom_tooltip = {
+        text = colonial_administration_cooldown
+        hidden_trigger = { NOT = { any_subject_or_below = { has_variable = newly_formed_colonial_nation_var } } }
+    }
+}
