@@ -1166,6 +1166,21 @@ tyr_lap_native_play_allows_join = {
   hidden_trigger = {
    OR = {
     tyr_lap_latin_american = yes
+    # Joining against a regional Great Power is permitted on either side.
+    scope:enemy_country ?= {
+     tyr_lap_regional_belligerent = yes
+     country_rank >= rank_value:great_power
+    }
+    # Only defense of the independent original target against subject-making goals.
+    AND = {
+     NOT = { scope:initiator ?= scope:target_country }
+     scope:enemy_country ?= scope:initiator
+     scope:target_country ?= { tyr_lap_regional_belligerent = yes is_subject = no }
+     scope:initiator ?= {
+      tyr_lap_regional_belligerent = yes
+      tyr_lap_subjugation_play_goal_against = { DEFENDER = scope:target_country }
+     }
+    }
     NOT = {
      trigger_if = {
       limit = { scope:initiator ?= scope:target_country }
@@ -1176,6 +1191,115 @@ tyr_lap_native_play_allows_join = {
      }
     }
    }
+  }
+ }
+}
+
+# LAP Batch D1: country-scoped, target-specific subject-making goals.
+# Do not include conquest, return state, annexation, or transfer of existing subjects.
+tyr_lap_subjugation_play_goal_against = {
+ OR = {
+  play_participant_has_war_goal_of_type_against = { type = make_protectorate target = $DEFENDER$ }
+  play_participant_has_war_goal_of_type_against = { type = make_dominion target = $DEFENDER$ }
+  play_participant_has_war_goal_of_type_against = { type = make_tributary target = $DEFENDER$ }
+  play_participant_has_war_goal_of_type_against = { type = make_personal_union target = $DEFENDER$ }
+  play_participant_has_war_goal_of_type_against = { type = make_chartered_company target = $DEFENDER$ }
+  play_participant_has_war_goal_of_type_against = { type = make_crown_land target = $DEFENDER$ }
+  play_participant_has_war_goal_of_type_against = { type = restore_union target = $DEFENDER$ }
+ }
+}
+
+tyr_lap_subjugation_war_goal_against = {
+ OR = {
+  war_participant_has_war_goal_of_type_against = { type = make_protectorate target = $DEFENDER$ }
+  war_participant_has_war_goal_of_type_against = { type = make_dominion target = $DEFENDER$ }
+  war_participant_has_war_goal_of_type_against = { type = make_tributary target = $DEFENDER$ }
+  war_participant_has_war_goal_of_type_against = { type = make_personal_union target = $DEFENDER$ }
+  war_participant_has_war_goal_of_type_against = { type = make_chartered_company target = $DEFENDER$ }
+  war_participant_has_war_goal_of_type_against = { type = make_crown_land target = $DEFENDER$ }
+  war_participant_has_war_goal_of_type_against = { type = restore_union target = $DEFENDER$ }
+ }
+}
+
+# Diplomatic play scope, including the play retained by an ongoing war.
+# Existing broad permission is preserved outside internal conflicts. New exceptions
+# are side-specific, and cannot override a non-aggression pact with the opponent.
+tyr_lap_play_allows_attack_side = {
+ OR = {
+  tyr_lap_play_allows_participant = { COUNTRY = $COUNTRY$ }
+  AND = {
+   target ?= {
+    tyr_lap_regional_belligerent = yes
+    country_rank >= rank_value:great_power
+    save_temporary_scope_as = tyr_lap_d1_opponent
+   }
+   $COUNTRY$ ?= {
+    exists = scope:tyr_lap_d1_opponent
+    NOT = { tyrone_has_non_aggression_pact_with_country_family = { TARGET = scope:tyr_lap_d1_opponent } }
+   }
+  }
+ }
+}
+
+tyr_lap_play_allows_defense_side = {
+ OR = {
+  tyr_lap_play_allows_participant = { COUNTRY = $COUNTRY$ }
+  AND = {
+   initiator ?= {
+    tyr_lap_regional_belligerent = yes
+    save_temporary_scope_as = tyr_lap_d1_opponent
+   }
+   $COUNTRY$ ?= {
+    exists = scope:tyr_lap_d1_opponent
+    NOT = { tyrone_has_non_aggression_pact_with_country_family = { TARGET = scope:tyr_lap_d1_opponent } }
+   }
+   OR = {
+    initiator ?= { country_rank >= rank_value:great_power }
+    AND = {
+     target ?= {
+      tyr_lap_regional_belligerent = yes
+      is_subject = no
+      save_temporary_scope_as = tyr_lap_d1_defender
+     }
+     trigger_if = {
+      limit = { is_war = yes }
+      initiator ?= { tyr_lap_subjugation_war_goal_against = { DEFENDER = scope:tyr_lap_d1_defender } }
+     }
+     trigger_else = {
+      initiator ?= { tyr_lap_subjugation_play_goal_against = { DEFENDER = scope:tyr_lap_d1_defender } }
+     }
+    }
+   }
+  }
+ }
+}
+
+# The requested partner must identify which original side is being supported.
+tyr_lap_play_allows_support = {
+ OR = {
+  tyr_lap_play_allows_participant = { COUNTRY = $COUNTRY$ }
+  AND = {
+   initiator_is = $SUPPORTED$
+   tyr_lap_play_allows_attack_side = { COUNTRY = $COUNTRY$ }
+  }
+  AND = {
+   target_is = $SUPPORTED$
+   tyr_lap_play_allows_defense_side = { COUNTRY = $COUNTRY$ }
+  }
+ }
+}
+
+# Concert membership stores the selected side on the prospective joiner.
+tyr_lap_play_allows_concert_side = {
+ OR = {
+  tyr_lap_play_allows_participant = { COUNTRY = root }
+  AND = {
+   root = { var:tyr_concert_side ?= 1 }
+   tyr_lap_play_allows_attack_side = { COUNTRY = root }
+  }
+  AND = {
+   root = { var:tyr_concert_side ?= 2 }
+   tyr_lap_play_allows_defense_side = { COUNTRY = root }
   }
  }
 }
