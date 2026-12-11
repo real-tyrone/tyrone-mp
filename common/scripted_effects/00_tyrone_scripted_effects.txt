@@ -108551,3 +108551,52 @@ tyr_africa_clear_colonial_policy_modifiers = {
     if = { limit = { has_modifier = settlement_campaigns_modifier } remove_modifier = settlement_campaigns_modifier }
     if = { limit = { has_modifier = religious_missions_colonial_modifier } remove_modifier = religious_missions_colonial_modifier }
 }
+
+
+# Country scope: re-establish EGY around a transferable Lower Egypt state.
+tyr_create_nile_colony = {
+    save_scope_as = tyr_nile_overlord
+    ordered_primary_culture = {
+        order_by = "root.culture_percent_country(this)"
+        position = 0
+        save_scope_as = tyr_nile_primary_culture
+    }
+    if = { limit = { exists = c:EGY } annex = c:EGY }
+    # A subject may own the eligible Cairo portion; bring it under our direct
+    # control before creating the fixed tag.
+    s:STATE_LOWER_EGYPT = {
+        random_scope_state = {
+            limit = { tyr_nile_colony_eligible_state = yes }
+            save_scope_as = tyr_nile_seed
+            if = { limit = { NOT = { owner = scope:tyr_nile_overlord } } set_state_owner = scope:tyr_nile_overlord }
+        }
+    }
+    if = {
+        limit = { NOT = { exists = c:EGY } exists = scope:tyr_nile_seed }
+        create_country = { tag = EGY origin = root state = scope:tyr_nile_seed }
+        c:EGY ?= {
+            set_country_type = colonial
+            set_variable = tyr_nile_colony
+            set_variable = { name = newly_formed_colonial_nation_var months = 3 }
+            tyr_colonial_tech_initialize = yes
+            activate_law = law_type:law_frontier_colonization
+            activate_law = law_type:law_colonial_administration
+            add_modifier = { name = colonial_administration }
+            add_primary_culture = cu:misri
+            if = { limit = { NOT = { scope:tyr_nile_primary_culture = { is_primary_culture_of = c:EGY } } } add_primary_culture = scope:tyr_nile_primary_culture }
+            save_scope_as = tyr_regional_colony
+            save_scope_as = newly_formed_colonial_administration_scope
+        }
+        if = {
+            limit = { exists = scope:tyr_regional_colony }
+            create_diplomatic_pact = { country = scope:tyr_regional_colony type = dominion }
+            tyr_regional_colony_transfer = { REGION = sr:region_nile_basin }
+            every_state_region = {
+                limit = { region = sr:region_nile_basin }
+                add_claim = scope:tyr_regional_colony
+            }
+            scope:tyr_regional_colony = { set_variable = { name = tyr_colonial_charter_offer_pending days = 7 } }
+            trigger_event = { id = colonial_administration_events.1 days = 1 popup = yes }
+        }
+    }
+}
