@@ -99296,7 +99296,7 @@ tyr_lap_dev_start_mission = {
    }
    set_variable = { name = tyr_lap_dev_term_counter value = scope:tyr_lap_dev_expiring_revision }
    set_variable = { name = tyr_lap_dev_term_revision_$MISSION$ value = scope:tyr_lap_dev_expiring_revision }
-   trigger_event = { id = tyr_lap_dev.4 days = 1826 }
+   trigger_event = { id = tyr_lap_dev.4 years = 5 }
    set_variable = tyr_lap_dev_notice_scheduled_$MISSION$
    trigger_event = { id = tyr_lap_dev.7 days = 1735 }
    if = {
@@ -99402,8 +99402,21 @@ tyr_lap_dev_accumulate = {
 }
 
 tyr_lap_dev_clear_mission = {
- tyr_lap_dev_$MISSION$_remove_reward = yes
  if = { limit = { has_modifier = tyr_lap_dev_$MISSION$ } remove_modifier = tyr_lap_dev_$MISSION$ }
+ if = {
+  limit = { NOT = { var:tyr_lap_dev_sponsor_$MISSION$ ?= this } }
+  var:tyr_lap_dev_sponsor_$MISSION$ ?= {
+   if = {
+    limit = { is_target_in_variable_list = { name = tyr_lap_ben_raw_$MISSION$ target = prev } }
+    remove_list_variable = { name = tyr_lap_ben_raw_$MISSION$ target = prev }
+   }
+   if = {
+    limit = { is_target_in_variable_list = { name = tyr_lap_ben_sorted_$MISSION$ target = prev } }
+    remove_list_variable = { name = tyr_lap_ben_sorted_$MISSION$ target = prev }
+   }
+   tyr_lap_bonus_refresh_slots = yes
+  }
+ }
  remove_variable = tyr_lap_dev_sponsor_$MISSION$
  remove_variable = tyr_lap_dev_cost_$MISSION$
  remove_variable = tyr_lap_dev_months_$MISSION$
@@ -100268,7 +100281,7 @@ tyr_lap_refresh = {
   }
 
   if = {
-   limit = { OR = { has_variable = tyr_lap_dev_total has_modifier = tyr_lap_dev_expense has_variable = tyr_lap_dev_reward_payer tyr_lap_active_foreign_patron = yes } }
+   limit = { OR = { has_variable = tyr_lap_dev_total has_modifier = tyr_lap_dev_expense has_variable = tyr_lap_dev_reward_payer tyr_lap_active_foreign_patron = yes tyr_lap_bonus_selected_count > 0 } }
    set_variable = { name = tyr_lap_dev_recount value = 0 }
    add_to_global_variable_list = { name = tyr_lap_dev_monthly_payers target = this }
   }
@@ -100432,6 +100445,12 @@ tyr_lap_refresh = {
    }
   }
   remove_variable = tyr_lap_dev_recount
+  if = {
+   limit = { tyr_lap_bonus_selected_count > 0 }
+   tyr_lap_bonus_reconcile_slots = yes
+   tyr_lap_bonus_sync_expense = yes
+  }
+  tyr_lap_bonus_ai_pick = yes
  }
  tyr_lap_ai_process_assistance = yes
  # Initiate offers for human as well as AI recipients; existing eligibility and AI budgets apply.
@@ -106859,8 +106878,7 @@ tyr_lap_dev_count_reward = {
   add_to_variable_list = { name = tyr_lap_dev_monthly_beneficiaries target = scope:tyr_lap_dev_counted_recipient }
  }
  if = {
-  limit = { NOT = { has_variable = tyr_lap_dev_reward_gdp_$MISSION$ } }
-  set_variable = { name = tyr_lap_dev_reward_gdp_$MISSION$ value = 0 }
+  limit = { NOT = { has_variable = tyr_lap_dev_reward_recount_$MISSION$ } }
   set_variable = { name = tyr_lap_dev_reward_recount_$MISSION$ value = 0 }
   set_variable = { name = tyr_lap_dev_reward_recount_expense_$MISSION$ value = 0 }
  }
@@ -106874,7 +106892,6 @@ tyr_lap_dev_count_reward = {
   scope:tyr_lap_dev_counted_recipient = {
    set_variable = { name = tyr_lap_dev_reward_paid_gdp_$RECORD$ value = var:tyr_lap_dev_region_gdp }
   }
-  change_variable = { name = tyr_lap_dev_reward_gdp_$MISSION$ add = scope:tyr_lap_dev_counted_recipient.var:tyr_lap_dev_region_gdp }
  }
 }
 
@@ -106883,19 +106900,15 @@ tyr_lap_dev_sync_reward = {
  if = {
   limit = { has_variable = tyr_lap_dev_reward_recount_$MISSION$ }
   set_variable = { name = tyr_lap_dev_reward_count_$MISSION$ value = var:tyr_lap_dev_reward_recount_$MISSION$ }
-  set_variable = { name = tyr_lap_dev_reward_active_gdp_$MISSION$ value = var:tyr_lap_dev_reward_gdp_$MISSION$ }
   set_variable = { name = tyr_lap_dev_reward_expense_$MISSION$ value = var:tyr_lap_dev_reward_recount_expense_$MISSION$ }
   remove_variable = tyr_lap_dev_reward_recount_expense_$MISSION$
   remove_variable = tyr_lap_dev_reward_recount_$MISSION$
-  remove_variable = tyr_lap_dev_reward_gdp_$MISSION$
  }
  else_if = {
   limit = { has_variable = tyr_lap_dev_reward_count_$MISSION$ }
   remove_variable = tyr_lap_dev_reward_count_$MISSION$
-  remove_variable = tyr_lap_dev_reward_active_gdp_$MISSION$
   if = { limit = { has_variable = tyr_lap_dev_reward_expense_$MISSION$ } remove_variable = tyr_lap_dev_reward_expense_$MISSION$ }
  }
- tyr_lap_dev_apply_reward = { MISSION = $MISSION$ }
 }
 
 tyr_lap_dev_sync_rewards = {
@@ -107022,41 +107035,7 @@ tyr_lap_dev_migrate_military = {
  }
 }
 
-tyr_lap_dev_apply_reward = {
- if = {
-  limit = { has_variable = tyr_lap_dev_reward_count_$MISSION$ var:tyr_lap_dev_reward_count_$MISSION$ > 0 tyr_lap_active_foreign_patron = yes }
-  set_variable = tyr_lap_dev_reward_payer
-  set_variable = {
-   name = tyr_lap_dev_reward_share_$MISSION$
-   value = {
-    value = 0
-    if = {
-     limit = { has_global_variable = tyr_lap_dev_eligible_gdp global_var:tyr_lap_dev_eligible_gdp > 0 }
-     add = var:tyr_lap_dev_reward_active_gdp_$MISSION$
-     divide = global_var:tyr_lap_dev_eligible_gdp
-     max = 1
-    }
-   }
-  }
-  save_temporary_scope_value_as = {
-   name = tyr_lap_dev_new_reward
-   value = { value = var:tyr_lap_dev_reward_share_$MISSION$ multiply = 0.70 add = 0.30 }
-  }
-  if = {
-   limit = { NAND = { var:tyr_lap_dev_reward_strength_$MISSION$ ?= scope:tyr_lap_dev_new_reward has_modifier = tyr_lap_dev_reward_$MISSION$ } }
-   if = { limit = { has_modifier = tyr_lap_dev_reward_$MISSION$ } remove_modifier = tyr_lap_dev_reward_$MISSION$ }
-   add_modifier = { name = tyr_lap_dev_reward_$MISSION$ multiplier = scope:tyr_lap_dev_new_reward }
-   set_variable = { name = tyr_lap_dev_reward_strength_$MISSION$ value = scope:tyr_lap_dev_new_reward }
-  }
- }
- else = {
-  if = { limit = { has_modifier = tyr_lap_dev_reward_$MISSION$ } remove_modifier = tyr_lap_dev_reward_$MISSION$ }
-  if = { limit = { has_variable = tyr_lap_dev_reward_strength_$MISSION$ } remove_variable = tyr_lap_dev_reward_strength_$MISSION$ }
-  if = { limit = { has_variable = tyr_lap_dev_reward_share_$MISSION$ } remove_variable = tyr_lap_dev_reward_share_$MISSION$ }
- }
-}
-
-# Each foreign mission owns one GDP contribution. Domestic missions never write it.
+# Register foreign funding for the existing beneficiary and expense displays.
 tyr_lap_dev_add_reward = {
  # Immediately register the funded recipient in the GUI lists.
  if = {
@@ -107070,7 +107049,6 @@ tyr_lap_dev_add_reward = {
  if = {
   limit = { NOT = { has_variable = tyr_lap_dev_reward_count_$MISSION$ } }
   set_variable = { name = tyr_lap_dev_reward_count_$MISSION$ value = 0 }
-  set_variable = { name = tyr_lap_dev_reward_active_gdp_$MISSION$ value = 0 }
  }
  if = {
   limit = { NOT = { has_variable = tyr_lap_dev_reward_expense_$MISSION$ } }
@@ -107085,117 +107063,7 @@ tyr_lap_dev_add_reward = {
    set_variable = { name = tyr_lap_dev_reward_paid_gdp_$MISSION$ value = var:tyr_lap_dev_region_gdp }
   }
  }
- change_variable = { name = tyr_lap_dev_reward_active_gdp_$MISSION$ add = scope:tyr_lap_dev_new_recipient.var:tyr_lap_dev_reward_paid_gdp_$MISSION$ }
- tyr_lap_dev_apply_reward = { MISSION = $MISSION$ }
 }
-
-tyr_lap_dev_remove_reward = {
- if = {
-  limit = { has_variable = tyr_lap_dev_reward_paid_gdp_$RECORD$ }
-  save_temporary_scope_as = tyr_lap_dev_releasing_recipient
-  var:tyr_lap_dev_sponsor_$RECORD$ ?= {
-   if = {
-    limit = { has_variable = tyr_lap_dev_reward_count_$REWARD$ var:tyr_lap_dev_reward_count_$REWARD$ > 0 }
-    if = {
-     limit = {
-      has_variable = tyr_lap_dev_reward_expense_$REWARD$
-      scope:tyr_lap_dev_releasing_recipient = { has_variable = tyr_lap_dev_cost_$RECORD$ }
-     }
-     change_variable = { name = tyr_lap_dev_reward_expense_$REWARD$ subtract = scope:tyr_lap_dev_releasing_recipient.var:tyr_lap_dev_cost_$RECORD$ }
-     if = { limit = { var:tyr_lap_dev_reward_expense_$REWARD$ < 0 } set_variable = { name = tyr_lap_dev_reward_expense_$REWARD$ value = 0 } }
-    }
-    change_variable = { name = tyr_lap_dev_reward_count_$REWARD$ subtract = 1 }
-    change_variable = { name = tyr_lap_dev_reward_active_gdp_$REWARD$ subtract = scope:tyr_lap_dev_releasing_recipient.var:tyr_lap_dev_reward_paid_gdp_$RECORD$ }
-    if = {
-     limit = { var:tyr_lap_dev_reward_count_$REWARD$ <= 0 }
-     remove_variable = tyr_lap_dev_reward_count_$REWARD$
-     remove_variable = tyr_lap_dev_reward_active_gdp_$REWARD$
-     if = { limit = { has_variable = tyr_lap_dev_reward_expense_$REWARD$ } remove_variable = tyr_lap_dev_reward_expense_$REWARD$ }
-    }
-    tyr_lap_dev_apply_reward = { MISSION = $REWARD$ }
-   }
-  }
-  remove_variable = tyr_lap_dev_reward_paid_gdp_$RECORD$
- }
-}
-
-tyr_lap_dev_technical_military_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = technical_military REWARD = technical_military } }
-
-tyr_lap_dev_technical_production_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = technical_production REWARD = technical_production } }
-
-tyr_lap_dev_technical_society_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = technical_society REWARD = technical_society } }
-
-tyr_lap_dev_legal_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = legal REWARD = legal } }
-
-tyr_lap_dev_immigration_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = immigration REWARD = immigration } }
-
-tyr_lap_dev_financial_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = financial REWARD = financial } }
-
-tyr_lap_dev_construction_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = construction REWARD = construction } }
-
-tyr_lap_dev_infrastructure_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = infrastructure REWARD = infrastructure } }
-
-tyr_lap_dev_agriculture_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = agriculture REWARD = agriculture } }
-
-tyr_lap_dev_military_logistics_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = military_logistics REWARD = military_logistics } }
-
-tyr_lap_dev_military_advisory_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = military_advisory REWARD = military_advisory } }
-
-tyr_lap_dev_naval_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = naval REWARD = naval } }
-
-tyr_lap_dev_british_resource_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = british_resource REWARD = british_resource } }
-
-tyr_lap_dev_british_maritime_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = british_maritime REWARD = british_maritime } }
-
-tyr_lap_dev_french_industrial_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = french_industrial REWARD = french_industrial } }
-
-tyr_lap_dev_french_science_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = french_science REWARD = french_science } }
-
-tyr_lap_dev_russian_agrarian_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = russian_agrarian REWARD = russian_agrarian } }
-
-tyr_lap_dev_russian_settlement_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = russian_settlement REWARD = russian_settlement } }
-
-tyr_lap_dev_austrian_education_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = austrian_education REWARD = austrian_education } }
-
-tyr_lap_dev_austrian_reform_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = austrian_reform REWARD = austrian_reform } }
-
-tyr_lap_dev_ottoman_plantations_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = ottoman_plantations REWARD = ottoman_plantations } }
-
-tyr_lap_dev_ottoman_exports_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = ottoman_exports REWARD = ottoman_exports } }
-
-tyr_lap_dev_spanish_resettlement_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = spanish_resettlement REWARD = spanish_resettlement } }
-
-tyr_lap_dev_spanish_institutions_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = spanish_institutions REWARD = spanish_institutions } }
-
-tyr_lap_dev_german_industrial_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = german_industrial REWARD = german_industrial } }
-
-tyr_lap_dev_german_military_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = german_military REWARD = german_military } }
-
-tyr_lap_dev_italian_settlement_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = italian_settlement REWARD = italian_settlement } }
-
-tyr_lap_dev_italian_consumer_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = italian_consumer REWARD = italian_consumer } }
-
-tyr_lap_dev_japanese_military_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = japanese_military REWARD = japanese_military } }
-
-tyr_lap_dev_japanese_naval_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = japanese_naval REWARD = japanese_naval } }
-
-tyr_lap_dev_american_commercial_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = american_commercial REWARD = american_commercial } }
-
-tyr_lap_dev_american_financial_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = american_financial REWARD = american_financial } }
-
-tyr_lap_dev_chinese_infrastructure_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = chinese_infrastructure REWARD = chinese_infrastructure } }
-
-tyr_lap_dev_chinese_industry_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = chinese_industry REWARD = chinese_industry } }
-
-tyr_lap_dev_brazilian_tropical_remove_reward = { }
-
-tyr_lap_dev_brazilian_demographic_remove_reward = { }
-
-tyr_lap_dev_mexican_industrial_remove_reward = { }
-
-tyr_lap_dev_mexican_military_remove_reward = { }
-
-tyr_lap_dev_military_remove_reward = { tyr_lap_dev_remove_reward = { RECORD = military REWARD = technical_military } }
 
 tyr_lap_dev_technical_military_add_reward = { tyr_lap_dev_add_reward = { MISSION = technical_military } }
 
@@ -107370,36 +107238,6 @@ tyr_lap_ai_fund_domestic = {
 
 # Retired request handlers remain readable by old saves.
 tyr_lap_dev_military_add_reward = { }
-
-tyr_lap_dev_preview_reward = {
- save_scope_value_as = {
-  name = tyr_lap_current_reward
-  value = {
-   value = 0
-   if = { limit = { has_variable = tyr_lap_dev_reward_strength_$MISSION$ } add = var:tyr_lap_dev_reward_strength_$MISSION$ }
-  }
- }
- save_scope_value_as = {
-  name = tyr_lap_projected_reward
-  value = {
-   value = 0
-   if = {
-    limit = { has_global_variable = tyr_lap_dev_eligible_gdp global_var:tyr_lap_dev_eligible_gdp > 0 }
-    if = { limit = { has_variable = tyr_lap_dev_reward_active_gdp_$MISSION$ } add = var:tyr_lap_dev_reward_active_gdp_$MISSION$ }
-    if = { limit = { scope:tyr_lap_dev_preview_recipient ?= { has_variable = tyr_lap_dev_region_gdp } } add = scope:tyr_lap_dev_preview_recipient.var:tyr_lap_dev_region_gdp }
-    divide = global_var:tyr_lap_dev_eligible_gdp
-    min = 0
-    max = 1
-   }
-   multiply = 0.70
-   add = 0.30
-  }
- }
- save_scope_value_as = {
-  name = tyr_lap_incremental_reward
-  value = { value = scope:tyr_lap_projected_reward subtract = scope:tyr_lap_current_reward min = 0 }
- }
-}
 
 # Withdrawal invalidates any open offer by removing the matching reservation.
 tyr_lap_dev_withdraw = {
