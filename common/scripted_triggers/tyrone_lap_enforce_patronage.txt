@@ -1,0 +1,136 @@
+﻿tyr_lap_e_patron_eligible = {
+ tyr_lap_agreement_patron = yes
+ OR = { tyr_lap_local_leader = yes tyr_lap_foreign_rank = yes }
+}
+
+tyr_lap_e_recipient_eligible = {
+ tyr_lap_agreement_recipient = yes
+ is_subject = no
+}
+
+# Country scope: candidate defending patron. The attacker must have declared rivalry.
+tyr_lap_e_rival_patron = {
+ tyr_lap_e_patron_eligible = yes
+ NOT = { this = scope:tyr_lap_e_attacker }
+ save_temporary_scope_as = tyr_lap_e_rival_candidate
+ scope:tyr_lap_e_attacker ?= {
+  has_diplomatic_pact = { who = scope:tyr_lap_e_rival_candidate type = rivalry }
+ }
+}
+
+tyr_lap_e_can_enforce = {
+ custom_tooltip = {
+  text = tyr_lap_e_attacker_eligible_tt
+  hidden_trigger = { tyr_lap_e_patron_eligible = yes }
+ }
+ save_temporary_scope_as = tyr_lap_e_attacker
+ scope:target_country ?= {
+  custom_tooltip = {
+   text = tyr_lap_e_target_eligible_tt
+   hidden_trigger = { tyr_lap_e_recipient_eligible = yes }
+  }
+  custom_tooltip = {
+   text = tyr_lap_e_rival_alignment_tt
+   hidden_trigger = {
+    NOT = { this = scope:tyr_lap_e_attacker }
+    NOT = { is_in_same_power_bloc = scope:tyr_lap_e_attacker }
+    is_in_power_bloc = yes
+    power_bloc ?= { power_bloc_leader ?= { tyr_lap_e_rival_patron = yes } }
+   }
+  }
+  trigger_if = {
+   limit = { scope:tyr_lap_e_attacker ?= { tyr_lap_usa_identity = yes } }
+   custom_tooltip = {
+    text = tyr_lap_e_usa_puppet_rank_tt
+    hidden_trigger = { tyr_lap_e_american_puppet_eligible = { PATRON = scope:tyr_lap_e_attacker } }
+   }
+  }
+  custom_tooltip = {
+   text = tyr_lap_e_settlement_pending_tt
+   hidden_trigger = { NOT = { has_variable = tyr_lap_e_pending_patron } }
+  }
+  custom_tooltip = {
+   text = tyr_lap_e_no_overlap_tt
+   hidden_trigger = { NOT = { tyr_lap_e_other_enforcement_active = { IGNORE = scope:diplomatic_play } } }
+  }
+ }
+}
+
+# Country scope: recipient. Exclude the current play when validating it.
+# Check both pre-war plays and wars, without any timed or persistent launch lock.
+tyr_lap_e_other_enforcement_active = {
+ save_temporary_scope_as = tyr_lap_e_overlap_target
+ OR = {
+  any_diplomatic_play = {
+   is_diplomatic_play_type = dp_tyr_lap_enforce_patronage
+   target_is = scope:tyr_lap_e_overlap_target
+   NOT = { $IGNORE$ ?= this }
+  }
+  any_scope_war = {
+   diplomatic_play ?= {
+    is_diplomatic_play_type = dp_tyr_lap_enforce_patronage
+    target_is = scope:tyr_lap_e_overlap_target
+    NOT = { $IGNORE$ ?= this }
+   }
+  }
+ }
+}
+
+# Country scope: prospective American puppet. Vanilla puppet ranks and types.
+# Also reject a USA which is not ranked above the prospective subject.
+tyr_lap_e_american_puppet_eligible = {
+ is_subject = no
+ is_power_bloc_leader = no
+ country_rank < rank_value:major_power
+ OR = {
+  AND = {
+   is_country_type = recognized
+   OR = { country_rank = rank_value:minor_power country_rank = rank_value:insignificant_power }
+  }
+  AND = {
+   is_country_type = unrecognized
+   OR = { country_rank = rank_value:unrecognized_regional_power country_rank = rank_value:unrecognized_power }
+  }
+ }
+ save_temporary_scope_as = tyr_lap_e_puppet_candidate
+ $PATRON$ ?= {
+  tyr_lap_usa_identity = yes
+  is_country_type = recognized
+  country_rank > scope:tyr_lap_e_puppet_candidate.country_rank
+ }
+}
+
+# Only American enforcement uses the puppet-rank restriction.
+tyr_lap_e_enforcement_rank_allowed = {
+ trigger_if = {
+  limit = { $PATRON$ ?= { tyr_lap_usa_identity = yes } }
+  tyr_lap_e_american_puppet_eligible = { PATRON = $PATRON$ }
+ }
+}
+
+# Preserve the existing scope of voluntary American puppeting (active LAP USA).
+tyr_lap_e_american_entry_applies = {
+ tyr_lap_foreign_recipient_eligible = yes
+ is_subject = no
+ $PATRON$ ?= { tyr_lap_usa_identity = yes tyr_lap_active_foreign_patron = yes }
+}
+
+tyr_lap_e_voluntary_entry_allowed = {
+ trigger_if = {
+  limit = { tyr_lap_e_american_entry_applies = { PATRON = $PATRON$ } }
+  custom_tooltip = {
+   text = tyr_lap_e_usa_voluntary_entry_tt
+   hidden_trigger = { tyr_lap_american_entry_risk = { PATRON = $PATRON$ } }
+  }
+ }
+}
+
+# Native Join Power Bloc must not be an alternate way around American puppeting.
+# Country scope: goal holder. Scope target_country: demanded bloc member.
+tyr_lap_e_native_bloc_goal_allowed = {
+ NAND = {
+  tyr_lap_usa_identity = yes
+  tyr_lap_active_foreign_patron = yes
+  scope:target_country ?= { tyr_lap_latin_american = yes is_subject = no }
+ }
+}

@@ -1,0 +1,63 @@
+﻿namespace = tyr_lap_enforcement
+
+tyr_lap_enforcement.1 = {
+ type = country_event
+ hidden = yes
+ trigger = { has_variable = tyr_lap_e_pending_patron }
+ immediate = {
+  tyr_lap_e_settle = yes
+  # Short event-driven retry window, then only the guarded monthly fallback.
+  if = {
+   limit = { has_variable = tyr_lap_e_pending_patron }
+   if = { limit = { NOT = { has_variable = tyr_lap_e_retry } } set_variable = { name = tyr_lap_e_retry value = 0 } }
+   change_variable = { name = tyr_lap_e_retry add = 1 }
+   if = { limit = { var:tyr_lap_e_retry < 15 } trigger_event = { id = tyr_lap_enforcement.1 days = 2 } }
+  }
+ }
+}
+
+# The saved diplomatic play identifies the exact crisis, not another play.
+tyr_lap_enforcement.2 = {
+ type = country_event
+ placement = root
+ title = tyr_lap_enforcement.2.t
+ desc = tyr_lap_enforcement.2.d
+ event_image = { video = "unspecific_military_parade" }
+ on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+ icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+ duration = 1
+ trigger = {
+  scope:tyr_lap_e_defense_play ?= {
+   is_diplomatic_play_type = dp_tyr_lap_enforce_patronage
+   escalation < 100
+   target.power_bloc.power_bloc_leader ?= root
+  }
+ }
+ option = {
+  name = tyr_lap_enforcement.2.a
+  ai_chance = { base = 100 }
+  if = {
+   limit = {
+    NOT = { is_diplomatic_play_ally_of = scope:tyr_lap_e_defense_target }
+    NOT = { is_diplomatic_play_enemy_of = scope:tyr_lap_e_defense_target }
+    scope:tyr_lap_e_defense_play ?= {
+     is_diplomatic_play_type = dp_tyr_lap_enforce_patronage
+     escalation < 100
+     target = scope:tyr_lap_e_defense_target
+     initiator = scope:tyr_lap_e_defense_attacker
+     target.power_bloc.power_bloc_leader ?= root
+    }
+   }
+   custom_tooltip = tyr_lap_e_defense_join_tt
+   hidden_effect = {
+    scope:tyr_lap_e_defense_play = { add_target_backers = { root } }
+   }
+  }
+ }
+ option = {
+  name = tyr_lap_enforcement.2.b
+  default_option = yes
+  ai_chance = { base = 0 }
+  custom_tooltip = tyr_lap_e_defense_decline_tt
+ }
+}

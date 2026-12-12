@@ -99835,17 +99835,27 @@ tyr_lap_sync_unsa_rivalry = {
 
 # Only called after a voluntary treaty joins the bloc.
 tyr_lap_voluntary_american_puppet = {
+ if = { limit = { has_variable = tyr_lap_e_usa_membership } remove_variable = tyr_lap_e_usa_membership }
  if = {
   limit = {
-   tyr_lap_american_entry_risk = { PATRON = scope:tyr_lap_join_leader }
+   tyr_lap_e_american_entry_applies = { PATRON = scope:tyr_lap_join_leader }
    is_in_same_power_bloc = scope:tyr_lap_join_leader
   }
-  scope:tyr_lap_join_leader = {
-   create_diplomatic_pact = { country = scope:tyr_lap_join_member type = puppet }
+  if = {
+   limit = { tyr_lap_american_entry_risk = { PATRON = scope:tyr_lap_join_leader } }
+   scope:tyr_lap_join_leader = {
+    create_diplomatic_pact = { country = scope:tyr_lap_join_member type = puppet }
+   }
   }
   if = {
    limit = { is_subject_of = scope:tyr_lap_join_leader }
    set_variable = tyr_lap_voluntary_puppet_done
+  }
+  else = {
+   # Fail closed if conditions changed between offer and acceptance or pact creation failed.
+   if = { limit = { is_in_same_power_bloc = scope:tyr_lap_join_leader } leave_power_bloc = yes }
+   tyr_lap_dev_recheck_alignment = yes
+   tyr_lap_sync_membership = yes
   }
  }
 }

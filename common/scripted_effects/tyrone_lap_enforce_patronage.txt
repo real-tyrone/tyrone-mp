@@ -1,0 +1,180 @@
+﻿# Recipient scope. The pending patron survives the peace-resolution callback.
+tyr_lap_e_settle = {
+ if = {
+  limit = {
+   has_variable = tyr_lap_e_pending_patron
+   OR = {
+    tyr_lap_e_recipient_eligible = no
+    NOT = { tyr_lap_e_enforcement_rank_allowed = { PATRON = var:tyr_lap_e_pending_patron } }
+    NOT = { var:tyr_lap_e_pending_patron ?= { tyr_lap_e_patron_eligible = yes } }
+    # Recheck the original bloc before the delayed first transfer, not after it.
+    AND = {
+     NOT = { has_variable = tyr_lap_e_phase }
+     has_variable = tyr_lap_e_pending_original_patron
+     NOT = { power_bloc ?= { power_bloc_leader = prev.var:tyr_lap_e_pending_original_patron } }
+    }
+   }
+  }
+  tyr_lap_e_finish = yes
+ }
+ else_if = {
+  limit = { has_variable = tyr_lap_e_pending_patron }
+  save_temporary_scope_as = tyr_lap_e_recipient
+  var:tyr_lap_e_pending_patron = { save_temporary_scope_as = tyr_lap_e_winner }
+  # American enforcement: establish the puppet pact before granting bloc entry.
+  # Never grant independent USA membership if the engine rejects the pact.
+  if = {
+   limit = { scope:tyr_lap_e_winner ?= { tyr_lap_usa_identity = yes } }
+   if = {
+    limit = { tyr_lap_e_american_puppet_eligible = { PATRON = scope:tyr_lap_e_winner } }
+    scope:tyr_lap_e_winner = {
+     create_diplomatic_pact = { country = scope:tyr_lap_e_recipient type = puppet }
+    }
+    if = {
+     limit = { is_subject_of = scope:tyr_lap_e_winner is_subject_type = subject_type_puppet }
+     if = {
+      limit = { NOT = { is_in_same_power_bloc = scope:tyr_lap_e_winner } }
+      if = { limit = { is_in_power_bloc = yes } leave_power_bloc = yes }
+      if = { limit = { is_in_power_bloc = no } join_power_bloc = scope:tyr_lap_e_winner }
+     }
+     if = { limit = { has_variable = tyr_lap_e_usa_membership } remove_variable = tyr_lap_e_usa_membership }
+     tyr_lap_dev_recheck_alignment = yes
+     tyr_lap_sync_membership = yes
+     tyr_lap_reconcile_agreements = yes
+    }
+   }
+   tyr_lap_e_finish = yes
+  }
+  # Ordinary patrons retain the existing five-year treaty settlement.
+  else = {
+  # Only invalidate old treaties after the native bloc transfer has succeeded.
+  if = {
+   limit = { NOT = { has_variable = tyr_lap_e_phase } }
+   if = {
+    limit = { NOT = { is_in_same_power_bloc = scope:tyr_lap_e_winner } }
+    if = { limit = { is_in_power_bloc = yes } leave_power_bloc = yes }
+    if = { limit = { is_in_power_bloc = no } join_power_bloc = scope:tyr_lap_e_winner }
+   }
+   if = {
+    limit = { is_in_same_power_bloc = scope:tyr_lap_e_winner }
+    set_variable = { name = tyr_lap_e_phase value = 1 }
+    if = { limit = { has_variable = tyr_lap_e_usa_membership } remove_variable = tyr_lap_e_usa_membership }
+    # Ordinary patrons preserve independence. Reuse normal alignment cleanup.
+    tyr_lap_dev_recheck_alignment = yes
+    tyr_lap_sync_membership = yes
+   }
+  }
+  # Do not re-force a country which has subsequently left the winner's bloc.
+  if = {
+   limit = { has_variable = tyr_lap_e_phase NOT = { is_in_same_power_bloc = scope:tyr_lap_e_winner } }
+   tyr_lap_e_finish = yes
+  }
+  else_if = {
+   limit = {
+    var:tyr_lap_e_phase ?= 1
+    NOT = { any_scope_treaty = { any_scope_article = { has_type = tyr_lap_patronage_agreement target_country = scope:tyr_lap_e_recipient } } }
+   }
+   set_variable = { name = tyr_lap_e_phase value = 2 }
+  }
+  if = {
+   limit = { var:tyr_lap_e_phase ?= 2 }
+   if = {
+    limit = {
+     NOT = { any_scope_treaty = { any_scope_article = { has_type = tyr_lap_patronage_agreement target_country = scope:tyr_lap_e_recipient source_country = scope:tyr_lap_e_winner } } }
+    }
+    create_treaty = {
+     name = treaty_name_tyr_lap_enforced_patronage
+     first_country = scope:tyr_lap_e_winner
+     second_country = scope:tyr_lap_e_recipient
+     is_draft = no
+     binding_period = { years = 5 }
+     articles_to_create = {
+      { article = tyr_lap_patronage_agreement source_country = scope:tyr_lap_e_winner target_country = scope:tyr_lap_e_recipient }
+     }
+    }
+   }
+   if = {
+    limit = { any_scope_treaty = { any_scope_article = { has_type = tyr_lap_patronage_agreement target_country = scope:tyr_lap_e_recipient source_country = scope:tyr_lap_e_winner } } }
+    tyr_lap_reconcile_agreements = yes
+    tyr_lap_e_finish = yes
+   }
+  }
+  }
+ }
+}
+
+tyr_lap_e_finish = {
+ if = { limit = { has_variable = tyr_lap_e_pending_patron } remove_variable = tyr_lap_e_pending_patron }
+ if = { limit = { has_variable = tyr_lap_e_phase } remove_variable = tyr_lap_e_phase }
+ if = { limit = { has_variable = tyr_lap_e_retry } remove_variable = tyr_lap_e_retry }
+ if = { limit = { has_variable = tyr_lap_e_pending_original_patron } remove_variable = tyr_lap_e_pending_original_patron }
+ tyr_lap_e_clear_launch = yes
+}
+
+# Diplomatic play scope. Use native play links rather than launch-only scopes.
+# Do not re-check rivalry: the play already passed eligibility at declaration.
+tyr_lap_e_force_defender = {
+ target = { save_scope_as = tyr_lap_e_defense_target }
+ initiator = { save_scope_as = tyr_lap_e_defense_attacker }
+ if = {
+  limit = {
+   target.power_bloc.power_bloc_leader ?= {
+    is_ai = yes
+    is_player = no
+    NOT = { this = scope:tyr_lap_e_defense_target }
+    NOT = { this = scope:tyr_lap_e_defense_attacker }
+    NOT = { is_diplomatic_play_ally_of = scope:tyr_lap_e_defense_target }
+   }
+  }
+  add_target_backers = { target.power_bloc.power_bloc_leader }
+ }
+}
+
+# Diplomatic play scope. One notification via the native start on-action.
+# Weekly retries remain AI-only, so declining is respected for human patrons.
+tyr_lap_e_notify_defender = {
+ save_scope_as = tyr_lap_e_defense_play
+ target = { save_scope_as = tyr_lap_e_defense_target }
+ initiator = { save_scope_as = tyr_lap_e_defense_attacker }
+ if = {
+  limit = {
+   target.power_bloc.power_bloc_leader ?= {
+    is_player = yes
+    NOT = { this = scope:tyr_lap_e_defense_target }
+    NOT = { this = scope:tyr_lap_e_defense_attacker }
+    NOT = { is_diplomatic_play_ally_of = scope:tyr_lap_e_defense_target }
+   }
+  }
+  target.power_bloc.power_bloc_leader = {
+   trigger_event = { id = tyr_lap_enforcement.2 popup = yes }
+  }
+ }
+ else = { tyr_lap_e_force_defender = yes }
+}
+
+# Diplomatic play scope. Snapshot the original bloc leader at declaration.
+# If an overlapping launch slipped through, it must not overwrite this snapshot.
+tyr_lap_e_record_launch = {
+ save_temporary_scope_as = tyr_lap_e_launch_play
+ initiator = { save_temporary_scope_as = tyr_lap_e_launch_initiator }
+ target.power_bloc.power_bloc_leader ?= { save_temporary_scope_as = tyr_lap_e_launch_leader }
+ if = {
+  limit = {
+   exists = scope:tyr_lap_e_launch_leader
+   target = {
+    NOT = { has_variable = tyr_lap_e_pending_patron }
+    NOT = { tyr_lap_e_other_enforcement_active = { IGNORE = scope:tyr_lap_e_launch_play } }
+   }
+  }
+  target = {
+   set_variable = { name = tyr_lap_e_launch_attacker value = scope:tyr_lap_e_launch_initiator }
+   set_variable = { name = tyr_lap_e_launch_patron value = scope:tyr_lap_e_launch_leader }
+  }
+ }
+}
+
+# Country scope. This snapshot is not used as a launch lock.
+tyr_lap_e_clear_launch = {
+ if = { limit = { has_variable = tyr_lap_e_launch_attacker } remove_variable = tyr_lap_e_launch_attacker }
+ if = { limit = { has_variable = tyr_lap_e_launch_patron } remove_variable = tyr_lap_e_launch_patron }
+}
