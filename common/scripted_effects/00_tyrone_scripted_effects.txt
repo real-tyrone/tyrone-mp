@@ -99200,6 +99200,39 @@ tyr_lap_dashboard_rankings = {
 
 # Recipient scope. Requests carry a revision so stale event windows cannot
 # accept or reject a later request of the same type.
+# Recipient scope. Snapshot on roster open, record changes and monthly reconciliation.
+tyr_lap_refresh_roster_row = {
+ if = {
+  limit = { power_bloc.power_bloc_leader ?= { has_variable = tyr_lap_policy_panel } }
+  set_variable = { name = tyr_lap_row_used value = tyr_lap_dev_committed }
+  set_variable = { name = tyr_lap_row_domestic value = tyr_lap_manage_domestic_count }
+  set_variable = { name = tyr_lap_row_count value = tyr_lap_manage_active_count }
+  set_variable = { name = tyr_lap_row_pending value = tyr_lap_manage_pending_count }
+  set_variable = { name = tyr_lap_row_spend value = tyr_lap_manage_weekly_spend }
+ }
+}
+
+# Patron scope. A former member may already be on another patron's roster.
+tyr_lap_release_roster_rows = {
+ if = {
+  limit = { has_variable_list = tyr_lap_policy_members }
+  every_in_list = {
+   variable = tyr_lap_policy_members
+   limit = {
+    OR = {
+     power_bloc.power_bloc_leader ?= prev
+     NOT = { power_bloc.power_bloc_leader ?= { has_variable = tyr_lap_policy_panel } }
+    }
+   }
+   if = { limit = { has_variable = tyr_lap_row_count } remove_variable = tyr_lap_row_count }
+   if = { limit = { has_variable = tyr_lap_row_pending } remove_variable = tyr_lap_row_pending }
+   if = { limit = { has_variable = tyr_lap_row_spend } remove_variable = tyr_lap_row_spend }
+   if = { limit = { has_variable = tyr_lap_row_used } remove_variable = tyr_lap_row_used }
+   if = { limit = { has_variable = tyr_lap_row_domestic } remove_variable = tyr_lap_row_domestic }
+  }
+ }
+}
+
 tyr_lap_dev_send_request = {
  if = {
   limit = { tyr_lap_dev_can_request = { MISSION = $MISSION$ REQUIREMENTS = $REQUIREMENTS$ } }
@@ -99211,6 +99244,7 @@ tyr_lap_dev_send_request = {
   set_variable = tyr_lap_dev_tracked
   power_bloc = { power_bloc_leader = { save_scope_as = tyr_lap_dev_request_patron } }
   set_variable = { name = tyr_lap_dev_pending_$MISSION$ value = scope:tyr_lap_dev_request_patron }
+  tyr_lap_refresh_roster_row = yes
   tyr_lap_policy_dispatch = { MISSION = $MISSION$ EVENT = $EVENT$ REQUIREMENTS = $REQUIREMENTS$ ACTION = $ACTION$ RECURRING = $RECURRING$ }
   custom_tooltip = tyr_lap_dev_request_sent
  }
@@ -99298,6 +99332,7 @@ tyr_lap_dev_start_mission = {
    set_variable = { name = tyr_lap_dev_term_revision_$MISSION$ value = scope:tyr_lap_dev_expiring_revision }
    trigger_event = { id = tyr_lap_dev.4 years = 5 }
    set_variable = tyr_lap_dev_notice_scheduled_$MISSION$
+   tyr_lap_refresh_roster_row = yes
    trigger_event = { id = tyr_lap_dev.7 days = 1735 }
    if = {
     limit = { is_player = yes }
@@ -99419,6 +99454,7 @@ tyr_lap_dev_clear_mission = {
  }
  remove_variable = tyr_lap_dev_sponsor_$MISSION$
  remove_variable = tyr_lap_dev_cost_$MISSION$
+ tyr_lap_refresh_roster_row = yes
  remove_variable = tyr_lap_dev_months_$MISSION$
  if = { limit = { has_variable = tyr_lap_dev_notice_scheduled_$MISSION$ } remove_variable = tyr_lap_dev_notice_scheduled_$MISSION$ }
  if = { limit = { has_variable = tyr_lap_dev_term_revision_$MISSION$ } remove_variable = tyr_lap_dev_term_revision_$MISSION$ }
@@ -99520,6 +99556,7 @@ tyr_lap_dev_reconcile_recipient = {
   remove_variable = tyr_lap_dev_keep_tracking
  }
  else = { remove_variable = tyr_lap_dev_tracked }
+ tyr_lap_refresh_roster_row = yes
 }
 
 # Called by a timed callback shortly after the native modifier expiry. The
@@ -107040,6 +107077,7 @@ tyr_lap_dev_migrate_military = {
    set_variable = { name = tyr_lap_dev_pending_technical_military value = var:tyr_lap_dev_pending_military }
   }
   remove_variable = tyr_lap_dev_pending_military
+  tyr_lap_refresh_roster_row = yes
  }
 }
 
@@ -107252,6 +107290,7 @@ tyr_lap_dev_withdraw = {
  if = {
   limit = { has_variable = tyr_lap_dev_pending_$MISSION$ }
   remove_variable = tyr_lap_dev_pending_$MISSION$
+  tyr_lap_refresh_roster_row = yes
  }
  if = {
   limit = { has_variable = tyr_lap_dev_delivered_$MISSION$ }
