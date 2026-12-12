@@ -108407,6 +108407,7 @@ tyr_africa_setup_colony = {
             NOT = { exists = scope:existing_british_colonial_subject }
             scope:newly_formed_colonial_nation_scope = {
                 NOT = { has_variable = tyr_east_indies_colony }
+                NOT = { has_variable = tyr_india_colony }
                 any_scope_state = { is_in_geographic_region = geographic_region_africa }
             }
         }
@@ -108617,8 +108618,8 @@ tyr_establish_east_indies = {
         position = 0
         save_scope_as = tyr_east_indies_culture
     }
-    if = { limit = { tyr_east_indies_select_dei = yes } c:DEI = { save_scope_as = tyr_regional_colony } }
-    else_if = { limit = { tyr_east_indies_select_idn = yes } c:IDN = { save_scope_as = tyr_regional_colony } }
+    if = { limit = { tyr_east_indies_select_dei = yes } c:DEI ?= { save_scope_as = tyr_regional_colony } }
+    else_if = { limit = { tyr_east_indies_select_idn = yes } c:IDN ?= { save_scope_as = tyr_regional_colony } }
     else = {
         # A fixed tag needs a state directly held by its founder.
         if = {
@@ -108637,61 +108638,220 @@ tyr_establish_east_indies = {
         if = {
             limit = { NOT = { exists = c:DEI } }
             create_country = { tag = DEI origin = root state = scope:tyr_east_indies_seed }
-            c:DEI = { save_scope_as = tyr_regional_colony }
+            c:DEI ?= { save_scope_as = tyr_regional_colony }
         }
         else = {
             create_country = { tag = IDN origin = root state = scope:tyr_east_indies_seed }
-            c:IDN = { save_scope_as = tyr_regional_colony }
+            c:IDN ?= { save_scope_as = tyr_regional_colony }
         }
-        scope:tyr_regional_colony = {
-            set_country_type = colonial
-            if = { limit = { NOT = { scope:tyr_east_indies_culture = { is_primary_culture_of = scope:tyr_regional_colony } } } add_primary_culture = scope:tyr_east_indies_culture }
-            every_primary_culture = {
-                limit = { NOT = { this = scope:tyr_east_indies_culture } }
-                save_temporary_scope_as = tyr_east_indies_culture_to_remove
-                scope:tyr_regional_colony = { remove_primary_culture = scope:tyr_east_indies_culture_to_remove }
+        # Recover the newly created country from the seed state if needed.
+        if = {
+            limit = { NOT = { exists = scope:tyr_regional_colony } exists = scope:tyr_east_indies_seed }
+            scope:tyr_east_indies_seed.owner ?= {
+                if = {
+                    limit = { OR = { c:DEI ?= this c:IDN ?= this } }
+                    save_scope_as = tyr_regional_colony
+                }
             }
         }
-        create_diplomatic_pact = { country = scope:tyr_regional_colony type = dominion }
+        if = {
+            limit = { exists = scope:tyr_regional_colony }
+            scope:tyr_regional_colony = {
+                set_country_type = colonial
+                if = { limit = { NOT = { scope:tyr_east_indies_culture = { is_primary_culture_of = scope:tyr_regional_colony } } } add_primary_culture = scope:tyr_east_indies_culture }
+                every_primary_culture = {
+                    limit = { NOT = { this = scope:tyr_east_indies_culture } }
+                    save_temporary_scope_as = tyr_east_indies_culture_to_remove
+                    scope:tyr_regional_colony = { remove_primary_culture = scope:tyr_east_indies_culture_to_remove }
+                }
+            }
+            create_diplomatic_pact = { country = scope:tyr_regional_colony type = dominion }
+        }
     }
+    # Creation can fail; never execute country effects without a target.
     if = {
-        limit = { NOT = { scope:tyr_regional_colony = { is_subject_of = root } } }
-        transfer_subject = scope:tyr_regional_colony
+        limit = { exists = scope:tyr_regional_colony }
+        if = {
+            limit = { NOT = { scope:tyr_regional_colony = { is_subject_of = root } } }
+            transfer_subject = scope:tyr_regional_colony
+        }
+        scope:tyr_regional_colony = {
+            if = { limit = { NOT = { is_subject_type = subject_type_dominion } } change_subject_type = subject_type_dominion }
+            set_variable = tyr_east_indies_colony
+            set_variable = { name = newly_formed_colonial_nation_var months = 3 }
+            set_variable = { name = tyr_colonial_charter_offer_pending days = 7 }
+            set_state_religion = root.religion
+            if = { limit = { NOT = { scope:tyr_east_indies_culture = { is_primary_culture_of = scope:tyr_regional_colony } } } add_primary_culture = scope:tyr_east_indies_culture }
+            if = { limit = { NOT = { has_modifier = colonial_administration } } add_modifier = { name = colonial_administration } }
+            if = { limit = { NOT = { has_variable = tyr_colonial_tech_dependent } } tyr_colonial_tech_initialize = yes }
+            tyr_colonial_tech_sync_from_root = yes
+            tyr_africa_clear_colonial_policy_modifiers = yes
+            save_scope_as = newly_formed_colonial_administration_scope
+        }
+        # Centralize every subject in our hierarchy that holds regional land.
+        # Outlying land passes to the sponsor before the subject is absorbed.
+        every_subject_or_below = {
+                limit = { NOT = { this = scope:tyr_regional_colony } any_scope_state = { region = sr:region_indonesia } }
+                save_scope_as = tyr_east_indies_absorbed_subject
+                every_scope_state = {
+                    limit = { NOT = { region = sr:region_indonesia } }
+                    set_state_owner = scope:tyr_east_indies_overlord
+                }
+                if = {
+                    limit = { exists = scope:tyr_east_indies_absorbed_subject }
+                    scope:tyr_regional_colony = {
+                        if = {
+                            limit = { NOT = { scope:tyr_east_indies_absorbed_subject = { is_subject_of = scope:tyr_regional_colony } } }
+                            transfer_subject = scope:tyr_east_indies_absorbed_subject
+                        }
+                        annex = scope:tyr_east_indies_absorbed_subject
+                    }
+                }
+        }
+        tyr_regional_colony_transfer = { REGION = sr:region_indonesia }
+        scope:tyr_regional_colony = {
+            if = { limit = { any_scope_state = { state_region = s:STATE_WEST_JAVA } } set_capital = STATE_WEST_JAVA }
+        }
+        every_state_region = { limit = { region = sr:region_indonesia } add_claim = scope:tyr_regional_colony }
+        trigger_event = { id = colonial_administration_events.1 days = 1 popup = yes }
     }
-    scope:tyr_regional_colony = {
-        if = { limit = { NOT = { is_subject_type = subject_type_dominion } } change_subject_type = subject_type_dominion }
-        set_variable = tyr_east_indies_colony
+}
+
+
+# ROOT is the sponsor, scope:newly_formed_colonial_nation_scope the subject.
+tyr_india_setup_colony = {
+    if = {
+        limit = { scope:newly_formed_colonial_nation_scope = { has_variable = tyr_india_colony } }
+        save_scope_as = tyr_india_colonizer
+        scope:newly_formed_colonial_nation_scope = {
+            activate_law = law_type:law_subjecthood
+            activate_law = law_type:law_total_separation
+            if = {
+                limit = { scope:tyr_india_colonizer = { has_law_or_variant = law_type:law_religious_schools } }
+                activate_law = law_type:law_tyr_africa_religious_schools
+            }
+            else_if = {
+                limit = { scope:tyr_india_colonizer = { has_law_or_variant = law_type:law_private_schools } }
+                activate_law = law_type:law_tyr_africa_private_schools
+            }
+            else_if = {
+                limit = { scope:tyr_india_colonizer = { has_law_or_variant = law_type:law_public_schools } }
+                activate_law = law_type:law_tyr_africa_public_schools
+            }
+            else = { activate_law = law_type:law_no_schools }
+            if = {
+                limit = { scope:tyr_india_colonizer = { has_law_or_variant = law_type:law_charitable_health_system } }
+                activate_law = law_type:law_tyr_africa_charitable_health_system
+            }
+            else_if = {
+                limit = { scope:tyr_india_colonizer = { has_law_or_variant = law_type:law_private_health_insurance } }
+                activate_law = law_type:law_tyr_africa_private_health_insurance
+            }
+            else_if = {
+                limit = { scope:tyr_india_colonizer = { has_law_or_variant = law_type:law_public_health_insurance } }
+                activate_law = law_type:law_tyr_africa_public_health_insurance
+            }
+            else = { activate_law = law_type:law_no_health_system }
+        }
+    }
+}
+
+# ROOT is the sponsor and scope:tyr_india_colony_target the receiving country.
+tyr_india_colony_transfer = {
+    every_scope_state = {
+        limit = { is_in_geographic_region = geographic_region_india is_under_colonization = no is_treaty_port = no }
+        set_state_owner = scope:tyr_india_colony_target
+    }
+    every_subject_or_below = {
+        limit = {
+            NOT = { this = scope:tyr_india_colony_target }
+            is_at_war = no
+            is_diplomatic_play_committed_participant = no
+        }
+        every_scope_state = {
+            limit = { is_in_geographic_region = geographic_region_india is_under_colonization = no is_treaty_port = no }
+            set_state_owner = scope:tyr_india_colony_target
+        }
+    }
+    scope:tyr_india_colony_target = {
+        every_scope_state = {
+            limit = { is_in_geographic_region = geographic_region_india }
+            remove_variable = state_to_cede
+            set_state_type = incorporated
+        }
+    }
+}
+
+# ROOT is the independent sponsor. A dynamic tag is founded from a valid state.
+tyr_establish_india_colony = {
+    save_scope_as = tyr_india_colonizer
+    ordered_primary_culture = {
+        order_by = "root.culture_percent_country(this)"
+        position = 0
+        save_scope_as = tyr_india_colony_culture
+    }
+    random_state_region = {
+        limit = { any_scope_state = { tyr_india_colony_eligible_state = yes } }
+        random_scope_state = {
+            limit = { tyr_india_colony_eligible_state = yes }
+            save_scope_as = tyr_india_colony_seed
+            owner = { save_scope_as = tyr_india_seed_owner }
+            if = { limit = { NOT = { owner = root } } set_state_owner = scope:tyr_india_colonizer }
+        }
+    }
+    create_dynamic_country = {
+        origin = root
+        country_type = recognized
+        tier = principality
+        culture = scope:tyr_india_colony_culture
+        capital = scope:tyr_india_colony_seed
+        on_created = { set_country_type = colonial }
+    }
+    scope:tyr_india_colony_seed.owner = {
+        save_scope_as = tyr_india_colony_target
+        save_scope_as = newly_formed_colonial_administration_scope
+        set_variable = tyr_india_colony
         set_variable = { name = newly_formed_colonial_nation_var months = 3 }
         set_variable = { name = tyr_colonial_charter_offer_pending days = 7 }
         set_state_religion = root.religion
-        if = { limit = { NOT = { scope:tyr_east_indies_culture = { is_primary_culture_of = scope:tyr_regional_colony } } } add_primary_culture = scope:tyr_east_indies_culture }
-        if = { limit = { NOT = { has_modifier = colonial_administration } } add_modifier = { name = colonial_administration } }
-        if = { limit = { NOT = { has_variable = tyr_colonial_tech_dependent } } tyr_colonial_tech_initialize = yes }
+        activate_law = law_type:law_frontier_colonization
+        activate_law = law_type:law_colonial_administration
+        activate_law = law_type:law_subjecthood
+        activate_law = law_type:law_total_separation
+        add_modifier = { name = colonial_administration }
+        tyr_colonial_tech_initialize = yes
         tyr_colonial_tech_sync_from_root = yes
-        tyr_africa_clear_colonial_policy_modifiers = yes
-        save_scope_as = newly_formed_colonial_administration_scope
     }
-    # Centralize every subject in our hierarchy that holds regional land.
-    # Outlying land passes to the sponsor before the subject is absorbed.
+    create_diplomatic_pact = { country = scope:tyr_india_colony_target type = dominion }
+    # Centralization occurs only on establishment, even for player subjects.
     every_subject_or_below = {
-            limit = { NOT = { this = scope:tyr_regional_colony } any_scope_state = { region = sr:region_indonesia } }
-            save_scope_as = tyr_east_indies_absorbed_subject
-            every_scope_state = {
-                limit = { NOT = { region = sr:region_indonesia } }
-                set_state_owner = scope:tyr_east_indies_overlord
+        limit = {
+            NOT = { this = scope:tyr_india_colony_target }
+            OR = {
+                any_scope_state = { is_in_geographic_region = geographic_region_india }
+                scope:tyr_india_seed_owner ?= this
             }
-            scope:tyr_regional_colony = {
+        }
+        save_scope_as = tyr_india_absorbed_subject
+        every_scope_state = {
+            limit = { NOT = { is_in_geographic_region = geographic_region_india } }
+            set_state_owner = scope:tyr_india_colonizer
+        }
+        if = {
+            limit = { exists = scope:tyr_india_absorbed_subject }
+            scope:tyr_india_colony_target = {
                 if = {
-                    limit = { NOT = { scope:tyr_east_indies_absorbed_subject = { is_subject_of = scope:tyr_regional_colony } } }
-                    transfer_subject = scope:tyr_east_indies_absorbed_subject
+                    limit = { NOT = { scope:tyr_india_absorbed_subject = { is_subject_of = scope:tyr_india_colony_target } } }
+                    transfer_subject = scope:tyr_india_absorbed_subject
                 }
-                annex = scope:tyr_east_indies_absorbed_subject
+                annex = scope:tyr_india_absorbed_subject
             }
+        }
     }
-    tyr_regional_colony_transfer = { REGION = sr:region_indonesia }
-    scope:tyr_regional_colony = {
-        if = { limit = { any_scope_state = { state_region = s:STATE_WEST_JAVA } } set_capital = STATE_WEST_JAVA }
+    tyr_india_colony_transfer = yes
+    every_state_region = {
+        limit = { is_in_geographic_region = geographic_region_india }
+        add_claim = scope:tyr_india_colony_target
     }
-    every_state_region = { limit = { region = sr:region_indonesia } add_claim = scope:tyr_regional_colony }
     trigger_event = { id = colonial_administration_events.1 days = 1 popup = yes }
 }
