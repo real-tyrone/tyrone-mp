@@ -263,7 +263,7 @@ build_powerplants_events.1 = {
                 limit = {
                     # ── Temel koşullar (orijinal) ──
                     sg:electricity = { state_goods_delta < 0 }
-                    sg:electricity = { state_goods_pricier > 0.20 }
+                    sg:electricity = { state_goods_pricier > 0.25 }
 
                     OR = {
                         any_scope_building = {
@@ -316,92 +316,59 @@ build_powerplants_events.1 = {
                     state_population >= 10000
                 }
 
-                # ── Teknolojiye göre üretim (orijinal) ──
-                set_variable = {
-                    name = electricity_per_plant
-                    value = {
-                        value = 25
-                        if = {
-                            limit = {
-                                owner = {
-                                    has_technology_researched = oil_turbine
-                                }
-                            }
-                            value = 80
-                        }
-                        else_if = {
-                            limit = {
-                                owner = {
-                                    has_technology_researched = steam_turbine
-                                }
-                            }
-                            value = 50
-                        }
-                    }
-                }
-
-                # ── Ceiling hesaplama (orijinal) ──
-                set_variable = {
-                    name = levels_to_build
-                    value = {
-                        value = sg:electricity.state_goods_delta
-                        multiply = -1
-                        add = var:electricity_per_plant
-                        subtract = 1
-                        divide = var:electricity_per_plant
-                    }
-                }
-
-                # ── Eyalet sınırı (orijinal) ──
+                # Use the actual base PM for existing plants. New plants use
+                # the conservative early-plant baseline; effective bonuses are
+                # not available as a verified script value in this version.
+                set_variable = { name = electricity_per_plant value = 0 }
                 if = {
-                    limit = { var:levels_to_build > 3 }
-                    set_variable = {
-                        name = levels_to_build value = 3
-                    }
+                    limit = { NOT = { any_scope_building = { is_building_type = building_power_plant } } }
+                    set_variable = { name = electricity_per_plant value = 25 }
+                }
+                else_if = {
+                    limit = { any_scope_building = { is_building_type = building_power_plant has_active_production_method = pm_oil-fired_plant } }
+                    set_variable = { name = electricity_per_plant value = 80 }
+                }
+                else_if = {
+                    limit = { any_scope_building = { is_building_type = building_power_plant has_active_production_method = pm_coal-fired_plant } }
+                    set_variable = { name = electricity_per_plant value = 50 }
+                }
+                else_if = {
+                    limit = { any_scope_building = { is_building_type = building_power_plant has_active_production_method = pm_early_power_plant } }
+                    set_variable = { name = electricity_per_plant value = 25 }
                 }
 
-                # ── Ülke sınırı (orijinal) ──
+                # Unknown active PMs are skipped. The no-construction guard
+                # above is retained because per-building queued levels cannot
+                # be read reliably. Round the deficit up, then cap at five.
                 if = {
-                    limit = {
-                        var:levels_to_build > 0
-                        owner.var:total_queued < 10
-                    }
+                    limit = { var:electricity_per_plant > 0 }
                     set_variable = {
-                        name = remaining_quota
+                        name = levels_to_build
                         value = {
-                            value = 10
-                            subtract = owner.var:total_queued
+                            value = sg:electricity.state_goods_delta
+                            multiply = -1
+                            divide = var:electricity_per_plant
+                            ceiling = yes
+                            max = 5
                         }
                     }
-                    if = {
-                        limit = {
-                            var:levels_to_build
-                                > var:remaining_quota
-                        }
-                        set_variable = {
-                            name = levels_to_build
-                            value = var:remaining_quota
-                        }
-                    }
-
                     while = {
-                        count = var:levels_to_build
-                        start_building_construction
-                            = building_power_plant
-                    }
-
-                    owner = {
-                        change_variable = {
-                            name = total_queued
-                            add = prev.var:levels_to_build
+                        limit = {
+                            var:levels_to_build > 0
+                            owner.var:total_queued < 50
+                            can_construct_building = building_power_plant
                         }
+                        start_building_construction = building_power_plant
+                        # Count eligible attempts conservatively: the effect
+                        # does not expose a success result to script.
+                        owner = { change_variable = { name = total_queued add = 1 } }
+                        change_variable = { name = levels_to_build subtract = 1 }
                     }
+                    remove_variable = levels_to_build
                 }
 
                 # ── Temizlik ──
                 remove_variable = electricity_per_plant
-                remove_variable = levels_to_build
-                remove_variable = remaining_quota
             }
         }
 

@@ -1,0 +1,60 @@
+﻿# The selector receives a live company and one of its listed building types.
+tyr_colonial_monopoly_select = {
+    scope = building_type
+    saved_scopes = { actor company }
+    is_shown = { always = yes }
+    is_valid = { tyr_colonial_monopoly_selection_valid = yes }
+    effect = {
+        if = {
+            limit = { tyr_colonial_monopoly_selection_valid = yes }
+            create_treaty = {
+                first_country = scope:actor
+                second_country = scope:actor.var:tyr_colonial_monopoly_target
+                is_draft = no
+                articles_to_create = {
+                    {
+                        article = acquire_monopoly_for_company
+                        source_country = scope:actor.var:tyr_colonial_monopoly_target
+                        target_country = scope:actor
+                        inputs = { { company = scope:company } { building_type = root } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+tyr_colonial_monopoly_close = {
+    scope = country
+    is_shown = { has_variable = tyr_colonial_monopoly_target }
+    is_valid = { has_variable = tyr_colonial_monopoly_target }
+    effect = { remove_variable = tyr_colonial_monopoly_target }
+}
+
+# Mark only an in-force monopoly for this subject, company and building type.
+tyr_colonial_monopoly_is_active = {
+    scope = building_type
+    saved_scopes = { actor company }
+    is_shown = {
+        exists = scope:actor
+        exists = scope:company
+        scope:actor.var:tyr_colonial_monopoly_target ?= {
+            is_subject_of = scope:actor
+            any_scope_treaty = {
+                any_scope_article = {
+                    OR = {
+                        has_type = acquire_monopoly_for_company
+                        has_type = pc_enforced_acquire_monopoly_for_company
+                    }
+                    source_country = scope:actor.var:tyr_colonial_monopoly_target
+                    target_country = scope:actor
+                    input_building_type = root
+                    exists = this.input_company
+                    input_company = { this = scope:company }
+                }
+            }
+        }
+    }
+    is_valid = { always = yes }
+    effect = { }
+}

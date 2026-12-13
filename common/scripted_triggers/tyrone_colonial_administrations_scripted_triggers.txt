@@ -436,3 +436,42 @@ tyr_india_colony_can_establish = {
         hidden_trigger = { NOT = { any_subject_or_below = { has_variable = newly_formed_colonial_nation_var } } }
     }
 }
+
+# Building type scope; actor and company come from the current company list.
+tyr_colonial_monopoly_selection_valid = {
+    exists = scope:actor
+    exists = scope:company
+    scope:actor = {
+        is_ai = no
+        has_variable = tyr_colonial_monopoly_target
+        has_dlc_feature = mp1_treaties
+        has_technology_researched = corporate_charters
+        is_revolutionary = no
+        var:tyr_colonial_monopoly_target ?= {
+            is_subject_of = scope:actor
+            is_revolutionary = no
+            tyr_colonial_charter_administration = yes
+            has_law = law_type:law_tyr_africa_civilizing
+            # Reject existing monopoly grants by this subject, including
+            # grants to another country or company.
+            NOT = {
+                any_scope_treaty = {
+                    any_scope_article = {
+                        OR = {
+                            has_type = acquire_monopoly_for_company
+                            has_type = pc_enforced_acquire_monopoly_for_company
+                        }
+                        source_country = scope:actor.var:tyr_colonial_monopoly_target
+                        exists = this.input_building_type
+                        input_building_type = root
+                    }
+                }
+            }
+        }
+    }
+    scope:company = { owner = scope:actor }
+    # Direct ratification uses the same verified scripted effect as the
+    # peace-conference monopoly; the subject, ownership and competing
+    # monopoly checks above are re-evaluated at execution.
+
+}

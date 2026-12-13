@@ -20,3 +20,9 @@ Victoria 3 1.13.9 replaced `country_law_enactment_time_mult` with `country_law_e
 
 - `country_authority_cost_add` is the native positive flat Authority expense in `common/modifier_type_definitions/00_modifier_types.txt`. Vanilla's `00_ep2_04_modifiers.txt` uses a value of 1 multiplied by the timed character-interaction cost. Tyrone now uses the same native expense for all eight interaction modifiers, preserving their existing magnitudes and lifetimes.
 - Vanilla 1.15.3 registers `country_law_enactment_speed_mult` natively. The smoke-test log reports that Tyrone's `script_only` flag conflicts with this registration. Hotfix III inherits the native definition and preserves the existing effect values. The historical owner test above describes the previous definition.
+
+## Mass Consumption and electricity: 1.15.3 static investigation
+
+- The 1.15.3 engine modifier dump lists `goods_output_electricity_mult` as a registered dynamic `goods_output` modifier. The installed Niagara state trait uses it. Its application from a company prosperity modifier has not been measured in-game.
+- The same dump lists `state_buy_orders_<good>_add` as potential dynamic state modifiers. The ammunition, artillery and small-arms variants are active and described as state buy orders. Tyrone explicitly registers its consumer-good variants and applies them to states. This supports the intended type and scope, but neither a listing nor registration proves that the consumer variants change market orders at runtime.
+- Source: [1.15.3 engine modifier dump](https://raw.githubusercontent.com/Victoria-3-Modding-Co-op/Modding-Digests/main/1.15.3/docs/modifiers.log). Compare a save before and after each modifier in a market with no other changes before marking it functional.
