@@ -13,6 +13,15 @@ tyr_lap_offer_accept = {
   tyr_lap_dev_start_mission = { MISSION = $MISSION$ }
  }
 }
+# Recipient scope. Preserve the declined offer's programme and country for the patron feed.
+tyr_lap_p5_notify_decline = {
+ save_scope_as = tyr_lap_p5_declined_recipient
+ save_scope_value_as = { name = tyr_lap_dev_notice_programme value = tyr_lap_dev_notice_index_$MISSION$ }
+ var:tyr_lap_offer_sponsor ?= {
+  if = { limit = { is_player = yes } post_notification = $MESSAGE$ }
+ }
+}
+
 tyr_lap_offer_send = {
  if = {
   limit = { tyr_lap_offer_can_send = { MISSION = $MISSION$ } }
@@ -26,6 +35,19 @@ tyr_lap_offer_send = {
   set_variable = { name = tyr_lap_offer_fresh_60 days = 60 }
   if = {
    limit = { OR = { var:tyr_lap_offer_policy ?= 2 AND = { is_ai = yes is_player = no NOT = { AND = { tyr_lap_offer_can_accept = { MISSION = $MISSION$ } tyr_lap_ai_priority_$MISSION$ >= 5 } } } } }
+   # Notify only human sponsors of an AI rejection, before clearing the reservation.
+   if = {
+    limit = { is_ai = yes is_player = no var:tyr_lap_offer_sponsor ?= { is_player = yes } }
+    if = {
+     limit = { var:tyr_lap_offer_policy ?= 2 }
+     tyr_lap_p5_notify_decline = { MISSION = $MISSION$ MESSAGE = tyr_lap_p5_offer_declined_policy }
+    }
+    else_if = {
+     limit = { NOT = { tyr_lap_offer_can_accept = { MISSION = $MISSION$ } } }
+     tyr_lap_p5_notify_decline = { MISSION = $MISSION$ MESSAGE = tyr_lap_p5_offer_declined_requirements }
+    }
+    else = { tyr_lap_p5_notify_decline = { MISSION = $MISSION$ MESSAGE = tyr_lap_p5_offer_declined_priority } }
+   }
    tyr_lap_offer_clear = yes
   }
   else_if = {

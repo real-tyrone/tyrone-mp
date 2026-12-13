@@ -111,19 +111,34 @@ tyr_lap_bonus_strip_investment = {
 tyr_lap_bonus_drop_record = {
  tyr_lap_bonus_strip_$KIND$ = { PACKAGE = $PACKAGE$ }
  remove_variable = tyr_lap_bonus_slot_$SLOT$
+ if = {
+  limit = { has_variable = tyr_lap_bonus_suspended_$SLOT$ }
+  remove_variable = tyr_lap_bonus_suspended_$SLOT$
+ }
 }
 
+# Funding loss still clears the selection. Capacity loss only suspends it.
+# The original timed commitment is never removed or renewed here.
 tyr_lap_bonus_refresh_record = {
  if = {
-  limit = {
-   OR = {
-    tyr_lap_bonus_capacity < $SLOT$
-    tyr_lap_bonus_funded_$PACKAGE$ = no
-   }
-  }
+  limit = { tyr_lap_bonus_funded_$PACKAGE$ = no }
   tyr_lap_bonus_drop_record = { PACKAGE = $PACKAGE$ KIND = $KIND$ SLOT = $SLOT$ }
  }
- else = { tyr_lap_bonus_apply_$KIND$ = { PACKAGE = $PACKAGE$ } }
+ else_if = {
+  limit = { tyr_lap_bonus_capacity < $SLOT$ }
+  tyr_lap_bonus_strip_$KIND$ = { PACKAGE = $PACKAGE$ }
+  if = {
+   limit = { NOT = { has_variable = tyr_lap_bonus_suspended_$SLOT$ } }
+   set_variable = { name = tyr_lap_bonus_suspended_$SLOT$ value = 1 }
+  }
+ }
+ else = {
+  if = {
+   limit = { has_variable = tyr_lap_bonus_suspended_$SLOT$ }
+   remove_variable = tyr_lap_bonus_suspended_$SLOT$
+  }
+  tyr_lap_bonus_apply_$KIND$ = { PACKAGE = $PACKAGE$ }
+ }
 }
 
 tyr_lap_bonus_reconcile_slots = {
@@ -137,14 +152,14 @@ tyr_lap_bonus_reconcile_slots = {
  }
 }
 
-# Event-driven callers only reprice when a selection actually drops.
+# Event-driven callers reprice when the number of active selections changes.
 tyr_lap_bonus_refresh_slots = {
- set_local_variable = { name = tyr_lap_bonus_before_reconcile value = tyr_lap_bonus_selected_count }
  if = {
-  limit = { local_var:tyr_lap_bonus_before_reconcile > 0 }
+  limit = { tyr_lap_bonus_selected_count > 0 }
+  set_local_variable = { name = tyr_lap_bonus_before_reconcile value = tyr_lap_bonus_active_count }
   tyr_lap_bonus_reconcile_slots = yes
   if = {
-   limit = { tyr_lap_bonus_selected_count < local_var:tyr_lap_bonus_before_reconcile }
+   limit = { NOT = { tyr_lap_bonus_active_count = local_var:tyr_lap_bonus_before_reconcile } }
    tyr_lap_bonus_sync_expense = yes
   }
  }
@@ -152,7 +167,7 @@ tyr_lap_bonus_refresh_slots = {
 
 tyr_lap_bonus_sync_expense = {
  if = {
-  limit = { tyr_lap_bonus_selected_count > 0 }
+  limit = { tyr_lap_bonus_active_count > 0 }
   set_variable = { name = tyr_lap_bonus_rate value = tyr_lap_bonus_live_package_cost }
   if = {
    limit = {
