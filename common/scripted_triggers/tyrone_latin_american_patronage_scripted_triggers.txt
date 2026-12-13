@@ -1,5 +1,5 @@
-﻿# Reuse the active patron gate, including American foreign policy, and the
-# entry-rank gate, including Spain. A rank-protected member gets no AI grants.
+﻿# Apply the live funding rank to AI patrons as well as players.
+# Admitted patrons can retain membership and still lose funding eligibility.
 tyr_lap_ai_foreign_patron = {
  is_ai = yes
  is_player = no
@@ -31,6 +31,17 @@ tyr_lap_dev_can_request = {
  power_bloc ?= { power_bloc_leader ?= { trigger_if = { limit = { tyr_lap_hf_patron_needs_scope = yes } save_temporary_scope_as = tyr_lap_policy_patron } } }
  tyr_lap_policy_renewal_permitted = { MISSION = $MISSION$ }
  $REQUIREMENTS$ = yes
+}
+
+# AI recipient scope, with the current bloc leader bound by the monthly picker.
+tyr_lap_ai_request_candidate = {
+ NOT = { has_variable = tyr_lap_ai_retry_$MISSION$ }
+ tyr_lap_dev_can_request = { MISSION = $MISSION$ REQUIREMENTS = tyr_lap_dev_$MISSION$_requirements }
+ trigger_if = {
+  limit = { scope:tyr_lap_policy_patron ?= { is_ai = yes is_player = no } }
+  tyr_lap_ai_patron_can_fund = { MISSION = $MISSION$ }
+  tyr_lap_ai_patron_values_mission = { MISSION = $MISSION$ }
+ }
 }
 
 tyr_lap_dev_request_matches = {
@@ -382,6 +393,11 @@ tyr_lap_dollar_investment = {
 }
 
 tyr_lap_occupation_applies = {
+ # American Globalism: exempt the existing Mexican annexation state list.
+ NAND = {
+  tyr_lap_globalism_mexico_state = yes
+  owner ?= { tyr_lap_usa_identity = yes has_modifier = tyr_us_globalism }
+ }
  # USA Mexican Cession exemption
  NAND = {
   owner ?= { tyr_lap_usa_identity = yes }
@@ -596,13 +612,7 @@ tyr_lap_local_leader = {
 }
 
 tyr_lap_foreign_rank = {
- OR = {
-  country_rank >= rank_value:great_power
-  AND = {
-   tyr_lap_spain_identity = yes
-   country_rank >= rank_value:major_power
-  }
- }
+ country_rank >= rank_value:major_power
 }
 
 tyr_lap_foreign_patron = {
@@ -842,15 +852,18 @@ tyr_lap_agreement_draft_allowed = {
 tyr_lap_recruitment_agreement = {
  tyr_lap_agreement_recipient = yes
  scope:target_country = { tyr_lap_agreement_patron = yes }
- any_scope_treaty = {
-  binds = scope:target_country
-  any_scope_article = {
-   trigger_if = {
-    limit = { has_type = tyr_lap_patronage_agreement }
-    source_country = scope:target_country
-    target_country = scope:source_country
+ custom_tooltip = {
+  text = tyr_lap_voluntary_join_agreement_tt
+  any_scope_treaty = {
+   binds = scope:target_country
+   any_scope_article = {
+    trigger_if = {
+     limit = { has_type = tyr_lap_patronage_agreement }
+     source_country = scope:target_country
+     target_country = scope:source_country
+    }
+    trigger_else = { always = no }
    }
-   trigger_else = { always = no }
   }
  }
 }
@@ -1329,6 +1342,7 @@ tyr_lap_dev_bloc_participant = {
   hidden_trigger = {
    OR = {
     tyr_lap_local_leader = yes
+    tyr_lap_independent_bloc_leader = yes
     power_bloc ?= { power_bloc_leader ?= { tyr_lap_local_leader = yes } }
     tyr_lap_dev_recipient = yes
    }
@@ -1392,7 +1406,18 @@ tyr_lap_dev_can_fund_domestic = {
   in_default = no
   taking_loans = no
   principal = 0
-  net_fixed_income > tyr_lap_dev_domestic_weekly_$MISSION$
+  OR = {
+   net_fixed_income > tyr_lap_dev_domestic_weekly_$MISSION$
+   AND = {
+    net_fixed_income > 0
+    # Six-year reserve runway: five-year programme term plus a one-year buffer.
+    gold_reserves >= {
+     value = tyr_lap_dev_domestic_weekly_$MISSION$
+     subtract = net_fixed_income
+     multiply = 312
+    }
+   }
+  }
  }
 }
 

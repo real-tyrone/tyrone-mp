@@ -1,4 +1,4 @@
-# Patron scope. A slot variable holds a stable package ID.
+﻿# Patron scope. A slot variable holds a stable package ID.
 # Its native timed modifier owns the commitment and survives removal of the selection.
 tyr_lap_bonus_dispatch = {
  switch = {
@@ -117,11 +117,17 @@ tyr_lap_bonus_drop_record = {
  }
 }
 
-# Funding loss still clears the selection. Capacity loss only suspends it.
+# Funding loss clears the selection and notifies a human patron.
+# Capacity loss suspends the bonus and notifies only on the transition.
 # The original timed commitment is never removed or renewed here.
 tyr_lap_bonus_refresh_record = {
  if = {
   limit = { tyr_lap_bonus_funded_$PACKAGE$ = no }
+  if = {
+   limit = { is_player = yes }
+   save_scope_value_as = { name = tyr_lap_bonus_notice_package value = var:tyr_lap_bonus_slot_$SLOT$ }
+   post_notification = tyr_lap_bonus_lost
+  }
   tyr_lap_bonus_drop_record = { PACKAGE = $PACKAGE$ KIND = $KIND$ SLOT = $SLOT$ }
  }
  else_if = {
@@ -130,6 +136,11 @@ tyr_lap_bonus_refresh_record = {
   if = {
    limit = { NOT = { has_variable = tyr_lap_bonus_suspended_$SLOT$ } }
    set_variable = { name = tyr_lap_bonus_suspended_$SLOT$ value = 1 }
+   if = {
+    limit = { is_player = yes }
+    save_scope_value_as = { name = tyr_lap_bonus_notice_package value = var:tyr_lap_bonus_slot_$SLOT$ }
+    post_notification = tyr_lap_bonus_suspended
+   }
   }
  }
  else = {
