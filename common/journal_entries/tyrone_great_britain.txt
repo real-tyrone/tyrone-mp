@@ -1,0 +1,821 @@
+﻿je_britain_industrialize = {
+	activation_description = {
+		always = yes
+	}
+#industrialize je
+	icon = "gfx/interface/icons/event_icons/british_industrialization.dds"
+
+	group = je_group_internal_affairs
+
+	modifiers_while_active = {
+		modifier_capitalist_distrust
+	}
+
+	immediate = {
+		c:FRA ?= {
+            save_scope_as = FRA_scope
+        }
+        c:SPA ?= {
+            save_scope_as = SPA_scope
+        }
+		g:coal = {
+			save_scope_as = coal_scope
+		}
+		g:iron = {
+			save_scope_as = iron_scope
+		}
+		g:steel = {
+			save_scope_as = steel_scope
+		}
+	}
+
+
+
+
+
+	weight = 100
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			any_scope_state = {	
+			state_region = s:STATE_HOME_COUNTIES
+			any_scope_building = {
+					is_building_type = building_urban_center
+					level >= 25
+				}
+		}
+		any_scope_state = {	
+			state_region = s:STATE_EAST_ANGLIA
+			any_scope_building = {
+					is_building_type = building_urban_center
+					level >= 15
+				}
+		}
+		any_scope_state = {	
+			state_region = s:STATE_WEST_COUNTRY
+			any_scope_building = {
+					is_building_type = building_urban_center
+					level >= 15
+				}
+		}
+		any_scope_state = {	
+			state_region = s:STATE_MIDLANDS
+			any_scope_building = {
+					is_building_type = building_urban_center
+					level >= 20
+				}
+		}
+		any_scope_state = {	
+			state_region = s:STATE_YORKSHIRE
+			any_scope_building = {
+					is_building_type = building_urban_center
+					level >= 20
+				}
+		}
+		any_scope_state = {	
+			state_region = s:STATE_LANCASHIRE
+			any_scope_building = {
+					is_building_type = building_urban_center
+					level >= 20
+				}
+		}
+		any_scope_state = {	
+			state_region = s:STATE_LOWLANDS
+			any_scope_building = {
+					is_building_type = building_urban_center
+					level >= 10
+				}
+		}
+		any_scope_state = {	
+			state_region = s:STATE_WALES
+			any_scope_building = {
+					is_building_type = building_urban_center
+					level >= 5
+				}
+		}
+	}
+		effect = {
+		add_modifier = {
+			name = industrialized_britain
+			years = 25
+			is_decaying = yes
+		}
+		custom_tooltip = {
+			text = "gbr_path_tt"
+			trigger_event = {
+				id = gbr_path.1
+				popup = yes
+			}
+		}
+	}
+	}
+}
+
+
+je_british_commonwealth = {
+	activation_description = {
+		always = yes
+	}
+
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+	group = je_group_british_empire_affairs
+
+	should_be_involved = {
+		OR = {
+			c:GBR = THIS
+			c:CAN ?= THIS    c:QUE ?= THIS
+			c:ONT ?= THIS    c:NVS ?= THIS    c:NBS ?= THIS
+			c:ORG ?= THIS    c:WAS ?= THIS
+			c:AST ?= THIS    c:NSW ?= THIS    c:KAU ?= THIS
+			c:SAS ?= THIS    c:TAS ?= THIS
+			c:SAF ?= THIS
+			c:IRE ?= THIS
+			c:HBC = THIS
+			c:UNT = this
+		}
+	}
+
+	should_show_when_not_involved = {
+		always = no
+	}
+
+	is_shown_in_lobby = { c:GBR = THIS }
+
+
+
+
+
+
+
+
+
+	immediate = {
+		c:GBR = { save_scope_as = gbr_scope }
+		if = {
+			limit = { exists = c:CAN }
+			c:CAN = { save_scope_as = can_scope }
+		}
+		else_if = {
+			limit = { exists = c:QUE }
+			c:QUE = { save_scope_as = can_scope }
+		}
+		if = {
+			limit = { exists = c:AST }
+			c:AST = { save_scope_as = aus_scope }
+		}
+		else_if = {
+			limit = { exists = c:NSW }
+			c:NSW = { save_scope_as = aus_scope }
+		}
+		c:SAF ?= { save_scope_as = saf_scope }
+		if = {
+			limit = { exists = c:IRE }
+			c:IRE = { save_scope_as = ire_scope }
+		}
+		else = {
+			set_global_variable = commonwealth_ire_inactive
+		}
+		set_global_variable = imp_commonwealth_started
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			every_country = {
+				limit = {
+					is_involved_in_journal_entry = je_british_commonwealth
+					NOT = { c:GBR ?= this }
+					is_subject = no
+				}
+				scope:journal_entry = {
+					remove_involved_country = PREV
+				}
+			}
+
+			# --- CAN bar thresholds ---
+			if = {
+				limit = {
+					NOT = { has_global_variable = commonwealth_can_100 }
+					scope:journal_entry = { "scripted_bar_progress(bar_can_commonwealth)" >= 100 }
+				}
+				set_global_variable = commonwealth_can_100
+				scope:can_scope ?= { trigger_event = { id = gbr_commonwealth_events.1 popup = yes } }
+				if = {
+					limit = { NOT = { has_global_variable = commonwealth_gbr_100 } }
+					set_global_variable = commonwealth_gbr_100
+					c:GBR ?= { trigger_event = { id = gbr_commonwealth_events.10 popup = yes } }
+				}
+			}
+			if = {
+				limit = {
+					NOT = { has_global_variable = commonwealth_can_200 }
+					scope:journal_entry = { "scripted_bar_progress(bar_can_commonwealth)" >= 200 }
+				}
+				set_global_variable = commonwealth_can_200
+				scope:can_scope ?= { trigger_event = { id = gbr_commonwealth_events.2 popup = yes } }
+				if = {
+					limit = { NOT = { has_global_variable = commonwealth_gbr_200 } }
+					set_global_variable = commonwealth_gbr_200
+					c:GBR ?= { trigger_event = { id = gbr_commonwealth_events.11 popup = yes } }
+				}
+			}
+			if = {
+				limit = {
+					NOT = { has_global_variable = commonwealth_can_300 }
+					scope:journal_entry = { "scripted_bar_progress(bar_can_commonwealth)" >= 300 }
+				}
+				set_global_variable = commonwealth_can_300
+				scope:can_scope ?= { trigger_event = { id = gbr_commonwealth_events.30 popup = yes } }
+				if = {
+					limit = { NOT = { has_global_variable = commonwealth_gbr_300 } }
+					set_global_variable = commonwealth_gbr_300
+					c:GBR ?= { trigger_event = { id = gbr_commonwealth_events.12 popup = yes } }
+				}
+			}
+			# --- AST bar thresholds ---
+			if = {
+				limit = {
+					NOT = { has_global_variable = commonwealth_ast_100 }
+					scope:journal_entry = { "scripted_bar_progress(bar_ast_commonwealth)" >= 100 }
+				}
+				set_global_variable = commonwealth_ast_100
+				scope:aus_scope ?= { trigger_event = { id = gbr_commonwealth_events.1 popup = yes } }
+				if = {
+					limit = { NOT = { has_global_variable = commonwealth_gbr_100 } }
+					set_global_variable = commonwealth_gbr_100
+					c:GBR ?= { trigger_event = { id = gbr_commonwealth_events.10 popup = yes } }
+				}
+			}
+			if = {
+				limit = {
+					NOT = { has_global_variable = commonwealth_ast_200 }
+					scope:journal_entry = { "scripted_bar_progress(bar_ast_commonwealth)" >= 200 }
+				}
+				set_global_variable = commonwealth_ast_200
+				scope:aus_scope ?= { trigger_event = { id = gbr_commonwealth_events.2 popup = yes } }
+				if = {
+					limit = { NOT = { has_global_variable = commonwealth_gbr_200 } }
+					set_global_variable = commonwealth_gbr_200
+					c:GBR ?= { trigger_event = { id = gbr_commonwealth_events.11 popup = yes } }
+				}
+			}
+			if = {
+				limit = {
+					NOT = { has_global_variable = commonwealth_ast_300 }
+					scope:journal_entry = { "scripted_bar_progress(bar_ast_commonwealth)" >= 300 }
+				}
+				set_global_variable = commonwealth_ast_300
+				scope:aus_scope ?= { trigger_event = { id = gbr_commonwealth_events.31 popup = yes } }
+				if = {
+					limit = { NOT = { has_global_variable = commonwealth_gbr_300 } }
+					set_global_variable = commonwealth_gbr_300
+					c:GBR ?= { trigger_event = { id = gbr_commonwealth_events.12 popup = yes } }
+				}
+			}
+			# --- SAF bar thresholds ---
+			if = {
+				limit = {
+					NOT = { has_global_variable = commonwealth_saf_100 }
+					scope:journal_entry = { "scripted_bar_progress(bar_saf_commonwealth)" >= 100 }
+				}
+				set_global_variable = commonwealth_saf_100
+				scope:saf_scope ?= { trigger_event = { id = gbr_commonwealth_events.1 popup = yes } }
+				if = {
+					limit = { NOT = { has_global_variable = commonwealth_gbr_100 } }
+					set_global_variable = commonwealth_gbr_100
+					c:GBR ?= { trigger_event = { id = gbr_commonwealth_events.10 popup = yes } }
+				}
+			}
+			if = {
+				limit = {
+					NOT = { has_global_variable = commonwealth_saf_200 }
+					scope:journal_entry = { "scripted_bar_progress(bar_saf_commonwealth)" >= 200 }
+				}
+				set_global_variable = commonwealth_saf_200
+				scope:saf_scope ?= { trigger_event = { id = gbr_commonwealth_events.2 popup = yes } }
+				if = {
+					limit = { NOT = { has_global_variable = commonwealth_gbr_200 } }
+					set_global_variable = commonwealth_gbr_200
+					c:GBR ?= { trigger_event = { id = gbr_commonwealth_events.11 popup = yes } }
+				}
+			}
+			if = {
+				limit = {
+					NOT = { has_global_variable = commonwealth_saf_300 }
+					scope:journal_entry = { "scripted_bar_progress(bar_saf_commonwealth)" >= 300 }
+				}
+				set_global_variable = commonwealth_saf_300
+				scope:saf_scope ?= { trigger_event = { id = gbr_commonwealth_events.3 popup = yes } }
+				if = {
+					limit = { NOT = { has_global_variable = commonwealth_gbr_300 } }
+					set_global_variable = commonwealth_gbr_300
+					c:GBR ?= { trigger_event = { id = gbr_commonwealth_events.12 popup = yes } }
+				}
+			}
+			# --- IRE bar thresholds (only fire if IRE is active) ---
+			if = {
+				limit = {
+					NOT = { has_global_variable = commonwealth_ire_100 }
+					NOT = { has_global_variable = commonwealth_ire_inactive }
+					scope:journal_entry = { "scripted_bar_progress(bar_ire_commonwealth)" >= 100 }
+				}
+				set_global_variable = commonwealth_ire_100
+				scope:ire_scope ?= { trigger_event = { id = gbr_commonwealth_events.1 popup = yes } }
+				if = {
+					limit = { NOT = { has_global_variable = commonwealth_gbr_100 } }
+					set_global_variable = commonwealth_gbr_100
+					c:GBR ?= { trigger_event = { id = gbr_commonwealth_events.10 popup = yes } }
+				}
+			}
+			if = {
+				limit = {
+					NOT = { has_global_variable = commonwealth_ire_200 }
+					NOT = { has_global_variable = commonwealth_ire_inactive }
+					scope:journal_entry = { "scripted_bar_progress(bar_ire_commonwealth)" >= 200 }
+				}
+				set_global_variable = commonwealth_ire_200
+				scope:ire_scope ?= { trigger_event = { id = gbr_commonwealth_events.2 popup = yes } }
+				if = {
+					limit = { NOT = { has_global_variable = commonwealth_gbr_200 } }
+					set_global_variable = commonwealth_gbr_200
+					c:GBR ?= { trigger_event = { id = gbr_commonwealth_events.11 popup = yes } }
+				}
+			}
+			if = {
+				limit = {
+					NOT = { has_global_variable = commonwealth_ire_300 }
+					NOT = { has_global_variable = commonwealth_ire_inactive }
+					scope:journal_entry = { "scripted_bar_progress(bar_ire_commonwealth)" >= 300 }
+				}
+				set_global_variable = commonwealth_ire_300
+				scope:ire_scope ?= { trigger_event = { id = gbr_commonwealth_events.3 popup = yes } }
+				if = {
+					limit = { NOT = { has_global_variable = commonwealth_gbr_300 } }
+					set_global_variable = commonwealth_gbr_300
+					c:GBR ?= { trigger_event = { id = gbr_commonwealth_events.12 popup = yes } }
+				}
+			}
+		}
+	}
+
+
+
+
+
+
+
+	scripted_progress_bar = bar_can_commonwealth
+	scripted_progress_bar = bar_ast_commonwealth
+	scripted_progress_bar = bar_saf_commonwealth
+	scripted_progress_bar = bar_ire_commonwealth
+
+	weight = 500
+	should_be_pinned_by_default_involved = yes
+	should_be_pinned_by_default_uninvolved_or_context = no
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+		custom_tooltip = {
+		text = commonwealth_progress_complete_tt
+			scope:journal_entry = { "scripted_bar_progress(bar_can_commonwealth)" >= 300 }
+			scope:journal_entry = { "scripted_bar_progress(bar_ast_commonwealth)" >= 300 }
+			scope:journal_entry = { "scripted_bar_progress(bar_saf_commonwealth)" >= 300 }
+			scope:journal_entry = { "scripted_bar_progress(bar_ire_commonwealth)" >= 300 }
+		}
+	}
+		effect = {
+		set_global_variable = british_commonwealth_var
+	}
+		effect_all_involved = {
+		if = {
+			limit = {
+				is_subject = yes
+			}
+			change_subject_type = subject_type_commonwealth_member
+		}
+		trigger_event = { id = imperial_events.3 popup = yes }
+	}
+		event_outcome_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = event_effects_gbr_commonwealth_tt
+			}
+		}
+	}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = { 
+		OR = {
+			has_global_variable = imperial_federation_var
+			c:GBR = { has_variable = chose_fed_path }
+			NOT = { exists = c:GBR } 
+		}
+	}
+		effect = {
+		if = {
+			limit = {
+				c:GBR = exists
+				c:GBR = {
+					has_variable = chose_fed_path
+				}
+			}
+			add_contextless_journal_entry = je_imperial_federation
+		}
+	}
+	}
+}
+
+
+
+# je_imperial_federation replaces the definition in 00_imperial.txt (cleared)
+
+je_imperial_federation = {
+	activation_description = {
+		always = yes
+	}
+
+	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+
+	group = je_group_british_empire_affairs
+
+	should_be_involved = {
+		OR = {
+			c:GBR ?= this
+			c:BIC ?= this
+			c:SAF ?= this
+			c:CAN ?= this
+			c:HBC ?= this
+			c:QUE ?= this
+			c:QUE ?= this
+			c:BHT ?= this
+			c:ONT ?= this
+			c:NVS ?= this
+			c:NBS ?= this
+			c:ORG ?= this
+			c:WAS ?= this
+			c:KAU ?= this
+			c:SAS ?= this
+			c:TAS ?= this
+			c:NSW ?= this
+			c:AST ?= this
+			c:UNT ?= this
+		}
+	}
+
+	should_show_when_not_involved = {
+		OR = {
+			any_scope_state = {
+				is_in_geographic_region = geographic_region_england_old
+			}
+            top_overlord ?= {
+                any_scope_state = {
+					is_in_geographic_region = geographic_region_england_old
+                }
+            }
+		}
+	}
+
+	is_shown_in_lobby = {
+		c:GBR ?= THIS
+	}
+
+
+
+
+
+	immediate = {
+		c:BIC = {
+			save_scope_as = company_scope
+		}
+		c:GBR = {
+			save_scope_as = gbr_scope
+		}
+		set_global_variable = imp_fed_started
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			every_country = {
+				limit = {
+					is_involved_in_journal_entry = je_imperial_federation
+					NOT = { c:GBR ?= this }
+					is_subject = no
+				}
+				scope:journal_entry = {
+					remove_involved_country = PREV
+				}
+			}
+
+				if = {
+					limit = {
+						NOT = { has_global_variable = fed_milestone_10 }
+						scope:journal_entry = { "scripted_bar_progress(bar_federation_progress)" >= 10 }
+					}
+					set_global_variable = fed_milestone_10
+					c:GBR ?= {
+						trigger_event = { id = gbr_fed_events.1 popup = yes }
+					}
+				}
+				if = {
+					limit = {
+						NOT = { has_global_variable = fed_milestone_25 }
+						scope:journal_entry = { "scripted_bar_progress(bar_federation_progress)" >= 25 }
+					}
+					set_global_variable = fed_milestone_25
+					c:GBR ?= {
+						trigger_event = { id = gbr_fed_events.2 popup = yes }
+					}
+				}
+				if = {
+					limit = {
+						NOT = { has_global_variable = fed_milestone_40 }
+						scope:journal_entry = { "scripted_bar_progress(bar_federation_progress)" >= 40 }
+					}
+					set_global_variable = fed_milestone_40
+					c:GBR ?= {
+						trigger_event = { id = gbr_fed_events.3 popup = yes }
+					}
+				}
+				if = {
+					limit = {
+						NOT = { has_global_variable = fed_milestone_45 }
+						scope:journal_entry = { "scripted_bar_progress(bar_federation_progress)" >= 45 }
+					}
+					set_global_variable = fed_milestone_45
+					c:GBR ?= {
+						trigger_event = { id = gbr_fed_events.7 popup = yes }
+					}
+				}
+				if = {
+					limit = {
+						NOT = { has_global_variable = fed_milestone_60 }
+						scope:journal_entry = { "scripted_bar_progress(bar_federation_progress)" >= 60 }
+					}
+					set_global_variable = fed_milestone_60
+					c:GBR ?= {
+						trigger_event = { id = gbr_fed_events.4 popup = yes }
+					}
+				}
+				if = {
+					limit = {
+						NOT = { has_global_variable = fed_milestone_75 }
+						scope:journal_entry = { "scripted_bar_progress(bar_federation_progress)" >= 75 }
+					}
+					set_global_variable = fed_milestone_75
+					c:GBR ?= {
+						trigger_event = { id = gbr_fed_events.5 popup = yes }
+					}
+				}
+				if = {
+					limit = {
+						NOT = { has_global_variable = fed_milestone_90 }
+						scope:journal_entry = { "scripted_bar_progress(bar_federation_progress)" >= 90 }
+					}
+					set_global_variable = fed_milestone_90
+					c:GBR ?= {
+						trigger_event = { id = gbr_fed_events.6 popup = yes }
+					}
+				}
+				if = {
+					limit = {
+						NOT = { has_global_variable = fed_milestone_95 }
+						scope:journal_entry = { "scripted_bar_progress(bar_federation_progress)" >= 95 }
+					}
+					set_global_variable = fed_milestone_95
+					c:GBR ?= {
+						trigger_event = { id = gbr_fed_events.7 popup = yes }
+					}
+				}
+			}
+	}
+
+
+
+
+
+
+
+
+
+	scripted_progress_bar = bar_federation_progress
+
+	weight = 500
+	should_be_pinned_by_default_involved = yes
+	should_be_pinned_by_default_uninvolved_or_context = no
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+		c:GBR ?= {
+			has_technology_researched = pan-nationalism
+			OR = {
+				has_law = law_type:law_cultural_exclusion
+				has_law = law_type:law_multicultural
+			}
+		}
+		custom_tooltip = {
+		text = federation_progress_complete_tt
+		scope:journal_entry = {
+			"scripted_bar_progress(bar_federation_progress)" >= 100
+		}
+	}
+	}
+		effect = {
+		set_global_variable = imperial_federation_var
+		
+		c:GBR ?= {
+			trigger_event = { id = imperial_events.2 popup = yes } 
+		}
+	}
+		event_outcome_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = event_effects_gbr_imperial_federation_tt
+			}
+		}
+	}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+		OR = {
+			has_global_variable = british_commonwealth_var
+			c:GBR = { has_variable = chose_commonwealth_path }
+			NOT = { exists = c:GBR }
+		}
+	}
+		effect = {
+		if = {
+			limit = {
+				c:GBR = exists
+				c:GBR = {
+					has_variable = chose_commonwealth_path
+				}
+			}
+			add_contextless_journal_entry = je_british_commonwealth
+		}
+	}
+	}
+}
+
+
+
+REPLACE:je_british_dictate_law = {
+    icon = "gfx/interface/icons/event_icons/event_scales.dds"
+
+	group = je_group_british_india
+
+	timeout = 1825
+
+    immediate = {
+		top_overlord = {
+			save_scope_as = overlord_scope
+		}
+		save_scope_as = country_imposed_upon
+		imposed_law = {
+			save_scope_as = foreign_imposition_law
+		}
+		imposer_of_law = {
+			save_scope_as = foreign_imposition_country
+		}
+		remove_modifier = impose_law_cooldown 			# the cooldown variable is replicated in this journal entry
+		scope:journal_entry = {
+			add_modifier = foreign_legislative_interference
+		}
+	}
+
+	modifiers_while_active = {
+		impose_law_cooldown
+	}
+
+	scripted_button = button_implement_law_imposition
+	scripted_button = button_refuse_law_imposition
+
+    status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_law_imposition_status_enacting
+				trigger = { exists = currently_enacting_law
+				currently_enacting_law ?= { this = scope:foreign_imposition_law } }
+			}
+			triggered_desc = {
+				desc = je_law_imposition_status_not_yet_enacting
+			}
+		}
+	}
+
+	on_weekly_pulse = {
+		effect = {
+			if = {
+				limit = {
+					scope:journal_entry = { NOT = { has_variable = notification_sent_var } }
+					exists = currently_enacting_law
+				currently_enacting_law ?= { this = scope:foreign_imposition_law }
+				}
+				imposer_of_law = { post_notification = imposition_started }
+				scope:journal_entry = { set_variable = notification_sent_var }
+			}
+		}
+	}
+
+    weight = 1000
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			OR = {
+				scope:journal_entry = {
+					has_variable = has_been_abandoned
+				}
+				scope:foreign_imposition_country ?= {
+					NOT = {
+						has_law_imposition_rights = {
+							target_country = root
+							law_type = scope:foreign_imposition_law.type
+						}
+					}
+				}
+			}
+		}
+		effect = {
+			if = {
+				limit = { exists = currently_enacting_law
+					currently_enacting_law ?= { this = scope:foreign_imposition_law } }
+				cancel_enactment = yes
+			}
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			has_law = scope:foreign_imposition_law.type
+		}
+		effect = {
+			change_relations = {
+						country = scope:foreign_imposition_country
+						value = 20
+					}
+
+					every_political_lobby = {
+						limit = { pro_foreign_imposition_country = yes }
+						change_appeasement = { amount = 3 factor = appeasement_imposed_law_enacted }
+					}
+					every_political_lobby = {
+						limit = { anti_foreign_imposition_country = yes }
+						change_appeasement = { amount = -3 factor = appeasement_imposed_law_enacted }
+					}
+			        add_modifier = {
+			            name = successfully_met_foreign_imposition_legitimacy
+			            days = normal_modifier_time
+			            is_decaying = yes
+			        }
+		}
+	}
+
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			change_relations = {
+				country = top_overlord
+				value = -15
+			}
+			random_political_lobby = {
+				limit = {
+					is_political_lobby_type = lobby_pro_overlord
+				}
+				change_appeasement = {
+					amount = -5
+					factor = appeasement_british_dictate_failed
+				}
+			}
+		}
+	}
+}
+
