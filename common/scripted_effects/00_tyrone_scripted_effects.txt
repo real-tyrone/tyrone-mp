@@ -99197,11 +99197,6 @@ tyr_lap_ai_regional_involvement = {
 # Called once per refresh after calculating the cached participant shares.
 tyr_lap_dashboard_rankings = {
  tyr_lap_dashboard_rank_region = { REGION = overall }
- tyr_lap_dashboard_rank_region = { REGION = central_america }
- tyr_lap_dashboard_rank_region = { REGION = gran_colombia }
- tyr_lap_dashboard_rank_region = { REGION = andes }
- tyr_lap_dashboard_rank_region = { REGION = brazil }
- tyr_lap_dashboard_rank_region = { REGION = la_plata }
 }
 
 # Recipient scope. Requests carry a revision so stale event windows cannot
@@ -99773,7 +99768,7 @@ tyr_lap_roster_rebuild = {
    limit = { has_variable_list = tyr_lap_roster_unsorted }
    ordered_in_list = {
     variable = tyr_lap_roster_unsorted
-    order_by = gdp
+    order_by = tyr_lap_pm_rank
     max = 1000
     check_range_bounds = no
     scope:tyr_lap_roster_patron = {
@@ -100507,8 +100502,7 @@ tyr_lap_policy_resolve_approval = {
  }
 }
 
-# Foreign renewal ignores saved programme-specific legacy overrides.
-# A patron-set recipient-specific override takes precedence; otherwise use the patron global default.
+# Renewal precedence: programme, recipient, patron.
 # The recipient's domestic self-funded programme overrides are never consulted.
 tyr_lap_policy_resolve_renewal = {
  save_temporary_scope_value_as = {
@@ -100516,6 +100510,10 @@ tyr_lap_policy_resolve_renewal = {
   value = {
    value = 0
    if = {
+    limit = { var:tyr_lap_policy_owner ?= scope:tyr_lap_policy_patron has_variable = tyr_lap_policy_renewal_$MISSION$ }
+    value = var:tyr_lap_policy_renewal_$MISSION$
+   }
+   else_if = {
     limit = { var:tyr_lap_policy_owner ?= scope:tyr_lap_policy_patron has_variable = tyr_lap_policy_renewal_recipient }
     value = var:tyr_lap_policy_renewal_recipient
    }
@@ -100617,7 +100615,7 @@ tyr_lap_policy_renew = {
    tyr_lap_dev_ai_requests_allowed = yes
    tyr_lap_policy_member = { PATRON = scope:tyr_lap_policy_patron }
   }
-  tyr_lap_policy_resolve_renewal = {}
+  tyr_lap_policy_resolve_renewal = { MISSION = $MISSION$ }
   if = {
    limit = { scope:tyr_lap_policy_result = 1 }
    if = {
@@ -100805,11 +100803,11 @@ tyr_lap_refresh = {
  set_global_variable = { name = tyr_lap_dev_eligible_gdp value = 0 }
  clear_global_variable_list = tyr_lap_dev_monthly_payers
  tyr_lap_reset_region = { REGION = overall }
- tyr_lap_reset_region = { REGION = gran_colombia }
- tyr_lap_reset_region = { REGION = andes }
- tyr_lap_reset_region = { REGION = brazil }
- tyr_lap_reset_region = { REGION = la_plata }
- tyr_lap_reset_region = { REGION = central_america }
+ set_global_variable = { name = tyr_lap_gran_colombia_states value = 0 }
+ set_global_variable = { name = tyr_lap_andes_states value = 0 }
+ set_global_variable = { name = tyr_lap_brazil_states value = 0 }
+ set_global_variable = { name = tyr_lap_la_plata_states value = 0 }
+ set_global_variable = { name = tyr_lap_central_america_states value = 0 }
 
  every_country = {
   tyr_lap_clear_contributions = yes
@@ -100880,11 +100878,11 @@ tyr_lap_refresh = {
    limit = { has_variable = tyr_lap_active }
    remove_variable = tyr_lap_active
    tyr_lap_clear_participant_region = { REGION = overall }
-   tyr_lap_clear_participant_region = { REGION = gran_colombia }
-   tyr_lap_clear_participant_region = { REGION = andes }
-   tyr_lap_clear_participant_region = { REGION = brazil }
-   tyr_lap_clear_participant_region = { REGION = la_plata }
-   tyr_lap_clear_participant_region = { REGION = central_america }
+   remove_variable = tyr_lap_gran_colombia_states
+   remove_variable = tyr_lap_andes_states
+   remove_variable = tyr_lap_brazil_states
+   remove_variable = tyr_lap_la_plata_states
+   remove_variable = tyr_lap_central_america_states
   }
 
   if = {
@@ -100981,11 +100979,6 @@ tyr_lap_refresh = {
  }
 
  tyr_lap_calculate_neutral_share = { REGION = overall }
- tyr_lap_calculate_neutral_share = { REGION = gran_colombia }
- tyr_lap_calculate_neutral_share = { REGION = andes }
- tyr_lap_calculate_neutral_share = { REGION = brazil }
- tyr_lap_calculate_neutral_share = { REGION = la_plata }
- tyr_lap_calculate_neutral_share = { REGION = central_america }
  every_in_list = { list = tyr_lap_american_rivalry_targets tyr_lap_sync_unsa_rivalry = yes }
  every_in_global_list = {
   variable = tyr_lap_participants
@@ -100996,11 +100989,6 @@ tyr_lap_refresh = {
  every_in_global_list = {
   variable = tyr_lap_participants
   tyr_lap_calculate_participant_share = { REGION = overall }
-  tyr_lap_calculate_participant_share = { REGION = gran_colombia }
-  tyr_lap_calculate_participant_share = { REGION = andes }
-  tyr_lap_calculate_participant_share = { REGION = brazil }
-  tyr_lap_calculate_participant_share = { REGION = la_plata }
-  tyr_lap_calculate_participant_share = { REGION = central_america }
   tyr_lap_complete_achievements = yes
   tyr_lap_british_dominance = yes
   tyr_lap_sync_influence_reward = yes
@@ -101119,11 +101107,11 @@ tyr_lap_register_participant = {
  add_to_global_variable_list = { name = tyr_lap_participants target = this }
  tyr_concert_cache_country_color = yes
  tyr_lap_reset_participant_region = { REGION = overall }
- tyr_lap_reset_participant_region = { REGION = gran_colombia }
- tyr_lap_reset_participant_region = { REGION = andes }
- tyr_lap_reset_participant_region = { REGION = brazil }
- tyr_lap_reset_participant_region = { REGION = la_plata }
- tyr_lap_reset_participant_region = { REGION = central_america }
+ set_variable = { name = tyr_lap_gran_colombia_states value = 0 }
+ set_variable = { name = tyr_lap_andes_states value = 0 }
+ set_variable = { name = tyr_lap_brazil_states value = 0 }
+ set_variable = { name = tyr_lap_la_plata_states value = 0 }
+ set_variable = { name = tyr_lap_central_america_states value = 0 }
 }
 
 tyr_lap_set_identity = {
@@ -101192,8 +101180,6 @@ tyr_lap_clear_participant_region = {
 
 # State scope. Every owned portion counts toward coverage, including portions with zero GDP.
 tyr_lap_account_state = {
- set_variable = { name = tyr_lap_map_region value = flag:$REGION$ }
- change_global_variable = { name = tyr_lap_$REGION$_gdp add = gdp }
  change_global_variable = { name = tyr_lap_overall_gdp add = gdp }
  change_global_variable = { name = tyr_lap_$REGION$_states add = 1 }
  owner = {
@@ -101224,7 +101210,6 @@ tyr_lap_account_state = {
     if = { limit = { has_variable = tyr_lap_map_patron } remove_variable = tyr_lap_map_patron }
     if = { limit = { has_variable = tyr_lap_map_color } remove_variable = tyr_lap_map_color }
    }
-   change_global_variable = { name = tyr_lap_$REGION$_neutral_gdp add = scope:tyr_lap_accounted_state.gdp }
    change_global_variable = { name = tyr_lap_overall_neutral_gdp add = scope:tyr_lap_accounted_state.gdp }
   }
  }
@@ -101237,12 +101222,11 @@ tyr_lap_credit_participant = {
   set_variable = { name = tyr_lap_map_color value = prev.var:tyr_concert_country_color }
   set_variable = { name = tyr_lap_map_relation value = $RELATION$ }
  }
- change_variable = { name = tyr_lap_$REGION$_gdp add = scope:tyr_lap_accounted_state.gdp }
  change_variable = { name = tyr_lap_overall_gdp add = scope:tyr_lap_accounted_state.gdp }
  change_variable = { name = tyr_lap_$REGION$_states add = 1 }
  if = {
   limit = { scope:tyr_lap_accounted_state.gdp > 0 }
-  tyr_lap_credit_contribution = { REGION = $REGION$ RELATION = $RELATION$ }
+  tyr_lap_credit_contribution = { RELATION = $RELATION$ }
  }
 }
 
@@ -106672,22 +106656,12 @@ tyr_lap_clear_contributions = {
   remove_variable = tyr_lap_contribution_role
   remove_variable = tyr_lap_contribution_credit
   remove_variable = tyr_lap_contribution_overall_gdp
-  remove_variable = tyr_lap_contribution_central_america_gdp
-  remove_variable = tyr_lap_contribution_gran_colombia_gdp
-  remove_variable = tyr_lap_contribution_andes_gdp
-  remove_variable = tyr_lap_contribution_brazil_gdp
-  remove_variable = tyr_lap_contribution_la_plata_gdp
  }
  if = {
   limit = { has_variable = tyr_lap_has_contributors }
   remove_variable = tyr_lap_has_contributors
   clear_variable_list = tyr_lap_contributors
   clear_variable_list = tyr_lap_contributors_overall
-  clear_variable_list = tyr_lap_contributors_central_america
-  clear_variable_list = tyr_lap_contributors_gran_colombia
-  clear_variable_list = tyr_lap_contributors_andes
-  clear_variable_list = tyr_lap_contributors_brazil
-  clear_variable_list = tyr_lap_contributors_la_plata
  }
 }
 
@@ -106708,14 +106682,9 @@ tyr_lap_credit_contribution = {
    }
   }
   if = {
-   limit = { NOT = { has_variable = tyr_lap_contribution_$REGION$_gdp } }
-   set_variable = { name = tyr_lap_contribution_$REGION$_gdp value = 0 }
-  }
-  if = {
    limit = { NOT = { has_variable = tyr_lap_contribution_overall_gdp } }
    set_variable = { name = tyr_lap_contribution_overall_gdp value = 0 }
   }
-  change_variable = { name = tyr_lap_contribution_$REGION$_gdp add = scope:tyr_lap_accounted_state.gdp }
   change_variable = { name = tyr_lap_contribution_overall_gdp add = scope:tyr_lap_accounted_state.gdp }
  }
 }
@@ -107991,7 +107960,7 @@ tyr_lap_dev_warn_one = {
     power_bloc ?= { power_bloc_leader = prev.var:tyr_lap_dev_sponsor_$MISSION$ }
    }
    var:tyr_lap_dev_sponsor_$MISSION$ = { save_temporary_scope_as = tyr_lap_policy_patron }
-   tyr_lap_policy_resolve_renewal = {}
+   tyr_lap_policy_resolve_renewal = { MISSION = $MISSION$ }
    if = {
     limit = { NOT = { scope:tyr_lap_policy_result = 1 } }
     save_scope_value_as = { name = tyr_lap_dev_notice_programme value = $NOTICE$ }
@@ -108281,7 +108250,7 @@ tyr_lap_policy_preview_effective = {
  scope:tyr_lap_policy_target ?= {
   tyr_lap_policy_resolve_approval = { KIND = approval MISSION = $MISSION$ }
   save_scope_value_as = { name = tyr_lap_policy_preview_approval value = scope:tyr_lap_policy_result }
-  tyr_lap_policy_resolve_renewal = {}
+  tyr_lap_policy_resolve_renewal = { MISSION = $MISSION$ }
   save_scope_value_as = { name = tyr_lap_policy_preview_renewal value = scope:tyr_lap_policy_result }
   custom_tooltip_no_bullet = tyr_lap_policy_effective_tt
  }
