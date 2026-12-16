@@ -4174,3 +4174,132 @@ INJECT:on_state_owner_change = {
         }
     }
 }
+
+
+
+
+tyr_lap_refresh_patron_protection = {
+ trigger = {
+  tyr_lap_latin_american = yes
+  any_scope_treaty = {
+   any_scope_article = {
+    has_type = tyr_lap_patronage_agreement
+    target_country = root
+   }
+  }
+ }
+ effect = {
+  every_scope_treaty = {
+   limit = {
+    any_scope_article = {
+     has_type = tyr_lap_patronage_agreement
+     target_country = root
+    }
+   }
+   every_scope_article = {
+    limit = {
+     has_type = tyr_lap_patronage_agreement
+     target_country = root
+    }
+    source_country ?= {
+     if = {
+      limit = {
+       is_ai = yes
+       is_player = no
+       NOT = { has_secret_goal = { who = root secret_goal = protect } }
+      }
+      set_secret_goal = { country = root secret_goal = protect }
+     }
+    }
+   }
+  }
+ }
+}
+
+
+
+
+tyr_lap_strip_foreign_starting_demographics = {
+ trigger = {
+  game_date < 1856.1.1
+  OR = {
+   has_modifier = tyr_lap_demographic_development_large
+   has_modifier = tyr_lap_demographic_development
+   has_modifier = tyr_lap_demographic_development_small
+  }
+  owner ?= { exists = capital }
+  OR = {
+   tyr_lap_state_in_area = no
+   owner = {
+    NOR = {
+     tyr_lap_latin_american = yes
+     country_definition = cd:CUB
+     country_definition = cd:PCO
+    }
+   }
+  }
+ }
+ effect = {
+  if = { limit = { has_modifier = tyr_lap_demographic_development_large } remove_modifier = tyr_lap_demographic_development_large }
+  if = { limit = { has_modifier = tyr_lap_demographic_development } remove_modifier = tyr_lap_demographic_development }
+  if = { limit = { has_modifier = tyr_lap_demographic_development_small } remove_modifier = tyr_lap_demographic_development_small }
+ }
+}
+
+
+
+
+tyr_lap_e_call_defender = {
+ trigger = { is_diplomatic_play_type = dp_tyr_lap_enforce_patronage }
+ effect = {
+  tyr_lap_e_record_launch = yes
+  tyr_lap_e_notify_defender = yes
+ }
+}
+
+tyr_lap_e_monthly = {
+ trigger = {
+  OR = { has_variable = tyr_lap_e_pending_patron has_variable = tyr_lap_e_usa_membership has_variable = tyr_lap_e_launch_attacker }
+ }
+ effect = {
+  if = {
+   limit = { has_variable = tyr_lap_e_usa_membership NOT = { var:tyr_lap_e_usa_membership ?= { is_in_same_power_bloc = prev } } }
+   remove_variable = tyr_lap_e_usa_membership
+  }
+  if = {
+   limit = { has_variable = tyr_lap_e_pending_patron }
+   tyr_lap_e_settle = yes
+  }
+  if = {
+   limit = {
+    has_variable = tyr_lap_e_launch_attacker
+    NOT = { has_variable = tyr_lap_e_pending_patron }
+    NOT = { tyr_lap_e_other_enforcement_active = { IGNORE = scope:diplomatic_play } }
+   }
+   tyr_lap_e_clear_launch = yes
+  }
+ }
+}
+
+
+
+
+tyr_lap_postwar_recovery_apply = {
+ trigger = {
+  is_country_alive = yes
+  tyr_lap_latin_american = yes
+  exists = scope:war
+  scope:diplomatic_play ?= {
+   initiator ?= { tyr_lap_regional_belligerent = yes }
+   target ?= { tyr_lap_regional_belligerent = yes }
+  }
+ }
+ effect = {
+  # Only one modifier instance. A subsequent qualifying war can renew it.
+  if = {
+   limit = { has_modifier = tyr_lap_regional_reconstruction }
+   remove_modifier = tyr_lap_regional_reconstruction
+  }
+  add_modifier = { name = tyr_lap_regional_reconstruction years = 5 }
+ }
+}
