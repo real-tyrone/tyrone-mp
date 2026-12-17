@@ -1,0 +1,130 @@
+﻿
+
+tyr_spa_capture_vote = {
+	trigger = { tyr_spa_isa_active = yes currently_enacting_law ?= { type = { is_same_law_group_as = law_type:law_oligarchy } } }
+	effect = { tyr_spa_before_vote = yes }
+}
+tyr_spa_after_vote = {
+	trigger = { owner ?= { OR = { has_variable = tyr_spa_settled has_modifier = tyr_spa_retention } } }
+	effect = {
+		owner = {
+			if = { limit = { has_modifier = tyr_spa_retention has_law = law_type:law_slavery_banned } remove_modifier = tyr_spa_retention }
+			if = { limit = { tyr_spa_isa_active = yes active_law:lawgroup_distribution_of_power ?= ROOT } tyr_spa_cortes = yes }
+			if = { limit = { active_law:lawgroup_governance_principles ?= ROOT } tyr_spa_reconcile = yes }
+		}
+	}
+}
+
+tyr_spa_scientific_progress = {
+	trigger = { has_variable = tyr_spa_science_active tyr_spa_valid_french_union = yes }
+	effect = { change_variable = { name = tyr_spa_new_tech add = 1 } }
+}
+
+tyr_spa_record_defeat = {
+	trigger = {
+		exists = scope:victim_of_wargoal
+		exists = scope:enemy_country
+		OR = {
+			AND = { tyr_crown_country = yes scope:enemy_country = c:FRA }
+			AND = { this = c:FRA scope:enemy_country = { tyr_crown_country = yes } }
+		}
+	}
+	effect = { set_variable = { name = tyr_spa_lost_to days = 1825 value = scope:enemy_country } }
+}
+
+tyr_spa_end_dependency = {
+	trigger = {
+		OR = {
+			has_variable = tyr_spa_senior
+			has_variable = tyr_spa_voluntary_iberia
+			has_variable = tyr_spa_federal_partner
+			has_variable = tyr_spa_brazil_observed
+			has_modifier = tyr_crown_union_benefit
+		}
+	}
+	effect = {
+		if = {
+			limit = { OR = { this = c:FRA this = c:SPA } }
+			c:SPA ?= {
+				if = { limit = { has_variable = tyr_spa_french_union } tyr_spa_dissolve_partnership = yes }
+			}
+		}
+		tyr_spa_clear_union = yes
+		if = {
+			limit = { has_variable = tyr_spa_voluntary_iberia }
+			remove_variable = tyr_spa_voluntary_iberia
+		}
+		if = {
+			limit = { has_variable = tyr_spa_federal_partner }
+			remove_variable = tyr_spa_federal_partner
+		}
+		if = {
+			limit = { has_variable = tyr_spa_brazil_observed }
+			remove_variable = tyr_spa_brazil_observed
+		}
+		if = {
+			limit = { has_variable = tyr_spa_brazil_young }
+			remove_variable = tyr_spa_brazil_young
+		}
+		if = {
+			limit = { has_modifier = tyr_spa_associated }
+			remove_modifier = tyr_spa_associated
+		}
+		if = {
+			limit = { has_modifier = tyr_crown_union_benefit }
+			remove_modifier = tyr_crown_union_benefit
+		}
+	}
+}
+
+tyr_spa_check_partner = {
+	trigger = { has_variable = tyr_spa_programme_origin }
+	effect = {
+		if = {
+			limit = {
+				NOT = { var:tyr_spa_programme_origin ?= { tyr_crown_country = yes } }
+			}
+			if = { limit = { has_modifier = tyr_spa_works_partner } remove_modifier = tyr_spa_works_partner }
+			if = { limit = { has_modifier = tyr_spa_science_partner } remove_modifier = tyr_spa_science_partner }
+			if = { limit = { has_modifier = tyr_spa_army_partner } remove_modifier = tyr_spa_army_partner }
+			if = { limit = { has_modifier = tyr_spa_army_domestic } remove_modifier = tyr_spa_army_domestic }
+			if = { limit = { has_modifier = tyr_spa_navy_partner } remove_modifier = tyr_spa_navy_partner }
+			if = { limit = { has_modifier = tyr_spa_navy_domestic } remove_modifier = tyr_spa_navy_domestic }
+			if = { limit = { has_modifier = tyr_spa_transport_partner } remove_modifier = tyr_spa_transport_partner }
+			if = { limit = { has_modifier = tyr_spa_transport_domestic } remove_modifier = tyr_spa_transport_domestic }
+			if = { limit = { has_modifier = tyr_spa_engineers_partner } remove_modifier = tyr_spa_engineers_partner }
+			if = { limit = { has_modifier = tyr_spa_mission_partner } remove_modifier = tyr_spa_mission_partner }
+			remove_variable = tyr_spa_programme_origin
+		}
+	}
+}
+
+# Communal privileges belong to the country that earned them.
+tyr_spa_commons_owner_changed = {
+	trigger = { has_modifier = tyr_spa_hist_111a_state }
+	effect = {
+		if = {
+			limit = { NOT = { AND = { var:tyr_spa_commons_owner ?= owner owner ?= { tyr_spa_car_active = yes } } } }
+			remove_modifier = tyr_spa_hist_111a_state
+		}
+	}
+}
+
+# Native on_new_ruler supplies the new character as ROOT. Accession events handle provisional governments themselves.
+tyr_spa_ruler_selected = {
+	trigger = {
+		owner ?= {
+			tyr_crown_country = yes
+			has_variable = tyr_spa_settled
+			has_gov_regency = no
+			NOT = { has_journal_entry = je_spain_provisional_government }
+			ruler ?= ROOT
+		}
+	}
+	effect = {
+		owner ?= {
+			tyr_spa_reconcile_ruling_house = yes
+			tyr_spa_reconcile = yes
+		}
+	}
+}
