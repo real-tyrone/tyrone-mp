@@ -1,0 +1,61 @@
+﻿tyr_fra_start_demography = {
+	effect = {
+		c:FRA ?= {
+			every_scope_state = { tyr_fra_sync_demography = yes }
+		}
+	}
+}
+
+tyr_fra_state_transition = {
+	trigger = {
+		OR = {
+			owner ?= c:FRA
+			has_modifier = tyr_fra_demographic_transition
+			has_modifier = tyr_fra_african_settlement
+		}
+	}
+	effect = {
+		if = {
+			limit = { has_variable = tyr_fra_scale NOT = { owner ?= c:FRA } }
+			tyr_fra_cleanup_state = yes
+			c:FRA ?= { tyr_fra_sync_cost = yes }
+		}
+		tyr_fra_sync_demography = yes
+		if = {
+			limit = {
+				tyr_fra_african_state = yes
+				owner = { has_journal_entry = je_tyr_fra_grande_france }
+			}
+			tyr_fra_refresh_state = yes
+			owner = {
+				tyr_fra_sync_cost = yes
+				if = { limit = { has_variable = tyr_fra_rail_quiet } remove_variable = tyr_fra_rail_quiet }
+			}
+		}
+	}
+}
+
+# Law scope, including scripted law activation. Do not advance clocks here.
+tyr_fra_law_change = {
+	trigger = {
+		owner ?= c:FRA
+		owner = { has_variable = tyr_fra_grande_france_active }
+	}
+	effect = { owner = { tyr_fra_cancel_incompatible_dynasty = yes tyr_fra_refresh_law_agenda = yes } }
+}
+
+tyr_fra_rank_changed = {
+	trigger = {
+		has_variable = tyr_fra_d06_source
+		NOT = { tyr_fra_top_three = yes }
+	}
+	effect = { set_variable = { name = tyr_fra_d06_hold value = 0 } }
+}
+
+tyr_fra_mark_map_dirty = {
+	trigger = {
+		c:FRA ?= { has_variable = tyr_fra_grande_france_active NOT = { has_variable = tyr_fra_map_dirty } }
+		is_in_geographic_region = geographic_region_africa
+	}
+	effect = { c:FRA = { set_variable = tyr_fra_map_dirty } }
+}

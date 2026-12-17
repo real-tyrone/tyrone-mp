@@ -1,0 +1,4286 @@
+﻿# State scope. Called for French holdings at startup and on legal transfers.
+tyr_fra_sync_demography = {
+	if = {
+		limit = { owner ?= c:FRA tyr_fra_mainland = yes }
+		if = {
+			limit = { NOT = { has_modifier = tyr_fra_demographic_transition } }
+			add_modifier = { name = tyr_fra_demographic_transition }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = tyr_fra_demographic_transition }
+		remove_modifier = tyr_fra_demographic_transition
+	}
+	if = {
+		limit = {
+			tyr_fra_african_state = yes
+			owner = { has_variable = tyr_fra_grande_france_active }
+		}
+		if = {
+			limit = { NOT = { has_modifier = tyr_fra_african_settlement } }
+			add_modifier = { name = tyr_fra_african_settlement }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = tyr_fra_african_settlement }
+		remove_modifier = tyr_fra_african_settlement
+	}
+}
+
+# Country scope. Bound each resolution independently, including simultaneous awards.
+tyr_fra_change_fiat = {
+	if = {
+		limit = { has_journal_entry = je_tyr_fra_grande_france }
+		set_variable = {
+			name = tyr_fra_fiat_score
+			value = { value = tyr_fra_fiat add = $AMOUNT$ min = 0 max = 100 }
+		}
+	}
+}
+
+# Only replace the national charge when the number of valid districts changes.
+tyr_fra_sync_cost = {
+	set_variable = { name = tyr_fra_new_count value = tyr_fra_district_total }
+	tyr_fra_commit_cost = yes
+}
+
+tyr_fra_commit_cost = {
+	if = {
+		limit = {
+			has_variable = tyr_fra_new_count
+			OR = {
+				NOT = { var:tyr_fra_district_count ?= tyr_fra_pending_district_total }
+				AND = { tyr_fra_pending_district_total > 0 NOT = { has_modifier = tyr_fra_district_administration } }
+				AND = { tyr_fra_pending_district_total = 0 has_modifier = tyr_fra_district_administration }
+			}
+		}
+		set_variable = { name = tyr_fra_district_count value = tyr_fra_pending_district_total }
+		if = {
+			limit = { has_modifier = tyr_fra_district_administration }
+			remove_modifier = tyr_fra_district_administration
+		}
+		if = {
+			limit = { var:tyr_fra_district_count > 0 }
+			add_modifier = { name = tyr_fra_district_administration multiplier = tyr_fra_district_charge }
+		}
+	}
+	remove_variable = tyr_fra_new_count
+}
+
+tyr_fra_strip_district = {
+
+	if = {
+		limit = { var:tyr_fra_district ?= 1 }
+		every_scope_building = {
+			limit = { has_modifier = tyr_fra_resource }
+			remove_modifier = tyr_fra_resource
+		}
+	}
+
+	if = { limit = { has_modifier = tyr_fra_military } remove_modifier = tyr_fra_military }
+
+	if = {
+		limit = { var:tyr_fra_district ?= 3 }
+		every_scope_building = {
+			limit = { has_modifier = tyr_fra_agricultural }
+			remove_modifier = tyr_fra_agricultural
+		}
+	}
+
+	if = { limit = { has_modifier = tyr_fra_industrial } remove_modifier = tyr_fra_industrial }
+}
+
+tyr_fra_apply_district = {
+
+	if = {
+		limit = { var:tyr_fra_district ?= 1 }
+		save_scope_as = tyr_fra_district_state
+		every_scope_building = {
+			limit = {
+				OR = { is_building_group = bg_mining is_building_group = bg_logging is_building_group = bg_rubber }
+				NOT = { has_modifier = tyr_fra_resource }
+			}
+			add_modifier = { name = tyr_fra_resource multiplier = scope:tyr_fra_district_state.var:tyr_fra_scale }
+		}
+	}
+
+	if = {
+		limit = { var:tyr_fra_district ?= 2 NOT = { has_modifier = tyr_fra_military } }
+		add_modifier = { name = tyr_fra_military multiplier = var:tyr_fra_scale }
+	}
+
+	if = {
+		limit = { var:tyr_fra_district ?= 3 }
+		save_scope_as = tyr_fra_district_state
+		every_scope_building = {
+			limit = {
+				OR = { is_building_group = bg_agriculture is_building_group = bg_plantations }
+				NOT = { has_modifier = tyr_fra_agricultural }
+			}
+			add_modifier = { name = tyr_fra_agricultural multiplier = scope:tyr_fra_district_state.var:tyr_fra_scale }
+		}
+	}
+
+	if = {
+		limit = { var:tyr_fra_district ?= 4 NOT = { has_modifier = tyr_fra_industrial } }
+		add_modifier = { name = tyr_fra_industrial multiplier = var:tyr_fra_scale }
+	}
+}
+
+tyr_fra_reset_district = {
+	if = {
+		limit = { has_variable = tyr_fra_district }
+		tyr_fra_strip_district = yes
+		remove_variable = tyr_fra_district
+	}
+	if = {
+		limit = { has_variable = tyr_fra_district_lock }
+		remove_variable = tyr_fra_district_lock
+	}
+}
+
+tyr_fra_assign = {
+	if = {
+		limit = { tyr_fra_can_assign = { TYPE = $TYPE$ } }
+		if = {
+			limit = { has_variable = tyr_fra_district }
+			tyr_fra_strip_district = yes
+		}
+		set_variable = { name = tyr_fra_district value = $TYPE$ }
+		set_variable = { name = tyr_fra_district_lock years = tyr_fra_district_term }
+		tyr_fra_refresh_state = yes
+		owner = { tyr_fra_sync_cost = yes }
+	}
+}
+
+tyr_fra_revoke = {
+	if = {
+		limit = { tyr_fra_african_state = yes has_variable = tyr_fra_district }
+		tyr_fra_strip_district = yes
+		remove_variable = tyr_fra_district
+		owner = { tyr_fra_sync_cost = yes }
+	}
+}
+
+# State scope. Keep time-limited objective rewards separate.
+tyr_fra_refresh_state = {
+	if = {
+		limit = { is_split_state = yes }
+		tyr_fra_reset_district = yes
+	}
+	if = {
+		limit = {
+			OR = {
+				NOT = { var:tyr_fra_scale ?= owner.tyr_fra_district_scale }
+				NOT = { has_modifier = tyr_fra_african_decrees }
+			}
+		}
+		if = { limit = { has_variable = tyr_fra_district } tyr_fra_strip_district = yes }
+		if = { limit = { has_modifier = tyr_fra_african_decrees } remove_modifier = tyr_fra_african_decrees }
+		set_variable = { name = tyr_fra_scale value = owner.tyr_fra_district_scale }
+		add_modifier = { name = tyr_fra_african_decrees multiplier = var:tyr_fra_scale }
+	}
+	if = { limit = { has_variable = tyr_fra_district } tyr_fra_apply_district = yes }
+
+	# Remove threshold bonuses inherited from pre-action saves.
+	if = { limit = { has_modifier = tyr_fra_territorial_settlement } remove_modifier = tyr_fra_territorial_settlement }
+	if = { limit = { has_modifier = tyr_fra_mise_en_valeur } remove_modifier = tyr_fra_mise_en_valeur }
+}
+
+tyr_fra_cleanup_state = {
+	tyr_fra_reset_district = yes
+	if = { limit = { has_variable = tyr_fra_scale } remove_variable = tyr_fra_scale }
+	if = { limit = { has_modifier = tyr_fra_african_decrees } remove_modifier = tyr_fra_african_decrees }
+	if = { limit = { has_modifier = tyr_fra_territorial_settlement } remove_modifier = tyr_fra_territorial_settlement }
+	if = { limit = { has_modifier = tyr_fra_mise_en_valeur } remove_modifier = tyr_fra_mise_en_valeur }
+	if = { limit = { has_modifier = tyr_fra_works_bonus } remove_modifier = tyr_fra_works_bonus }
+	if = { limit = { has_modifier = tyr_fra_farms_bonus } remove_modifier = tyr_fra_farms_bonus }
+	if = { limit = { has_modifier = tyr_fra_mines_bonus } remove_modifier = tyr_fra_mines_bonus }
+	if = { limit = { has_modifier = tyr_fra_army_bonus } remove_modifier = tyr_fra_army_bonus }
+	if = { limit = { has_modifier = tyr_fra_concessions_bonus } remove_modifier = tyr_fra_concessions_bonus }
+	if = { limit = { has_modifier = tyr_fra_families_bonus } remove_modifier = tyr_fra_families_bonus }
+	if = { limit = { has_modifier = tyr_fra_depots_bonus } remove_modifier = tyr_fra_depots_bonus }
+	if = { limit = { has_modifier = tyr_fra_survey_bonus } remove_modifier = tyr_fra_survey_bonus }
+}
+
+tyr_fra_reconcile = {
+	set_variable = { name = tyr_fra_regions value = tyr_fra_complete_regions }
+	set_variable = { name = tyr_fra_new_count value = 0 }
+	every_scope_state = {
+		limit = { tyr_fra_african_state = yes }
+		tyr_fra_refresh_state = yes
+		if = {
+			limit = { has_variable = tyr_fra_district }
+			owner = { change_variable = { name = tyr_fra_new_count add = 1 } }
+		}
+	}
+	tyr_fra_commit_cost = yes
+}
+
+
+
+# Scope is the recipient at the time the event option is chosen.
+tyr_fra_recognise_identity = {
+	set_variable = tyr_fra_identity_active
+	if = {
+		limit = { cu:tyr_francafrique = { NOT = { is_primary_culture_of = root } } }
+		add_primary_culture = cu:tyr_francafrique
+	}
+}
+
+# Source 1 is the general pool, 2 the Favourite, 3 dynasty, 4 history, 5 law, 6 railway.
+tyr_fra_open_objective = {
+	set_variable = { name = tyr_fra_$ID$_source value = $SOURCE$ }
+	set_variable = { name = tyr_fra_$ID$_gain value = tyr_fra_$RANK$_gain }
+	set_variable = { name = tyr_fra_$ID$_loss value = tyr_fra_$RANK$_loss }
+	if = {
+		limit = { NOT = { has_journal_entry = je_tyr_fra_$ID$ } }
+		add_journal_entry = { type = je_tyr_fra_$ID$ }
+	}
+}
+
+tyr_fra_clear_objective = {
+	remove_variable = tyr_fra_$ID$_source
+	remove_variable = tyr_fra_$ID$_gain
+	remove_variable = tyr_fra_$ID$_loss
+	if = { limit = { has_variable = tyr_fra_$ID$_base } remove_variable = tyr_fra_$ID$_base }
+	if = { limit = { has_variable = tyr_fra_$ID$_base2 } remove_variable = tyr_fra_$ID$_base2 }
+	if = { limit = { has_variable = tyr_fra_$ID$_target } remove_variable = tyr_fra_$ID$_target }
+	if = { limit = { has_variable = tyr_fra_$ID$_target2 } remove_variable = tyr_fra_$ID$_target2 }
+	if = { limit = { has_variable = tyr_fra_$ID$_current } remove_variable = tyr_fra_$ID$_current }
+	if = { limit = { has_variable = tyr_fra_$ID$_current2 } remove_variable = tyr_fra_$ID$_current2 }
+	if = { limit = { has_variable = tyr_fra_$ID$_hold } remove_variable = tyr_fra_$ID$_hold }
+	if = { limit = { has_variable = tyr_fra_$ID$_area } remove_variable = tyr_fra_$ID$_area }
+	if = { limit = { has_variable = tyr_fra_$ID$_sector } remove_variable = tyr_fra_$ID$_sector }
+	if = { limit = { has_variable = tyr_fra_$ID$_coast } remove_variable = tyr_fra_$ID$_coast }
+}
+
+tyr_fra_cancel_objective = {
+	if = {
+		limit = { has_variable = tyr_fra_$ID$_source }
+		tyr_fra_clear_objective = { ID = $ID$ }
+		if = {
+			limit = { has_journal_entry = je_tyr_fra_$ID$ }
+			conclude_journal_entry = { type = je_tyr_fra_$ID$ outcome = tyr_fra_withdrawn_header hidden = yes }
+		}
+	}
+}
+
+tyr_fra_timeout_objective = {
+	if = {
+		limit = { has_variable = tyr_fra_$ID$_source }
+		save_scope_as = tyr_fra_recipient
+		set_variable = { name = tyr_fra_resolution value = var:tyr_fra_$ID$_loss }
+		tyr_fra_change_fiat = { AMOUNT = scope:tyr_fra_recipient.var:tyr_fra_resolution }
+		remove_variable = tyr_fra_resolution
+		tyr_fra_clear_objective = { ID = $ID$ }
+		set_variable = { name = tyr_fra_$ID$_cooldown years = tyr_fra_objective_retry_years }
+	}
+}
+
+tyr_fra_award_objective = {
+	if = {
+		limit = { has_variable = tyr_fra_$ID$_source }
+		save_scope_as = tyr_fra_recipient
+		set_variable = { name = tyr_fra_resolution value = var:tyr_fra_$ID$_gain }
+		tyr_fra_change_fiat = { AMOUNT = scope:tyr_fra_recipient.var:tyr_fra_resolution }
+		remove_variable = tyr_fra_resolution
+		tyr_fra_clear_objective = { ID = $ID$ }
+	}
+}
+
+# Grand is terminal. Coalesce successful progressions until the old entries have closed.
+tyr_fra_repeat_objective = {
+	if = {
+		limit = { has_variable = tyr_fra_$ID$_source }
+		if = {
+			limit = { var:tyr_fra_$ID$_stage >= 3 }
+			tyr_fra_finish_unique = { ID = $ID$ }
+		}
+		else = {
+			tyr_fra_award_objective = { ID = $ID$ }
+			change_variable = { name = tyr_fra_$ID$_stage add = 1 }
+		}
+	}
+}
+
+tyr_fra_finish_unique = {
+	if = {
+		limit = { has_variable = tyr_fra_$ID$_source }
+		set_variable = tyr_fra_$ID$_done
+		tyr_fra_award_objective = { ID = $ID$ }
+	}
+}
+
+tyr_fra_temporary_reward = {
+	if = { limit = { has_modifier = $MODIFIER$ } remove_modifier = $MODIFIER$ }
+	add_modifier = { name = $MODIFIER$ years = tyr_fra_objective_reward_years }
+}
+
+tyr_fra_discard_candidate = {
+	if = { limit = { has_variable = tyr_fra_$ID$_base } remove_variable = tyr_fra_$ID$_base }
+	if = { limit = { has_variable = tyr_fra_$ID$_base2 } remove_variable = tyr_fra_$ID$_base2 }
+	if = { limit = { has_variable = tyr_fra_$ID$_target } remove_variable = tyr_fra_$ID$_target }
+	if = { limit = { has_variable = tyr_fra_$ID$_target2 } remove_variable = tyr_fra_$ID$_target2 }
+	if = { limit = { has_variable = tyr_fra_$ID$_current } remove_variable = tyr_fra_$ID$_current }
+	if = { limit = { has_variable = tyr_fra_$ID$_current2 } remove_variable = tyr_fra_$ID$_current2 }
+	if = { limit = { has_variable = tyr_fra_$ID$_hold } remove_variable = tyr_fra_$ID$_hold }
+	if = { limit = { has_variable = tyr_fra_$ID$_area } remove_variable = tyr_fra_$ID$_area }
+	if = { limit = { has_variable = tyr_fra_$ID$_sector } remove_variable = tyr_fra_$ID$_sector }
+	if = { limit = { has_variable = tyr_fra_$ID$_coast } remove_variable = tyr_fra_$ID$_coast }
+	if = { limit = { has_variable = tyr_fra_$ID$_candidate } remove_variable = tyr_fra_$ID$_candidate }
+}
+tyr_fra_g01_discard = {
+	tyr_fra_discard_candidate = { ID = g01 }
+}
+tyr_fra_g01_prepare = {
+	if = {
+		limit = { tyr_fra_objective_available = { ID = g01 } NOT = { has_variable = tyr_fra_g01_next } any_scope_state = { tyr_fra_northern_algeria = yes state_population > 0 } }
+		set_variable = { name = tyr_fra_g01_current value = tyr_fra_algeria_french }
+		set_variable = { name = tyr_fra_g01_base value = var:tyr_fra_g01_current }
+		if = {
+			limit = { var:tyr_fra_g01_stage = 1 }
+			set_variable = { name = tyr_fra_g01_target value = { value = var:tyr_fra_g01_base add = { value = var:tyr_fra_g01_base multiply = 0.1 ceiling = yes min = 10000 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g01_stage = 2 }
+			set_variable = { name = tyr_fra_g01_target value = { value = var:tyr_fra_g01_base add = { value = var:tyr_fra_g01_base multiply = 0.2 ceiling = yes min = 25000 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g01_stage = 3 }
+			set_variable = { name = tyr_fra_g01_target value = { value = var:tyr_fra_g01_base add = { value = var:tyr_fra_g01_base multiply = 0.3 ceiling = yes min = 50000 } } }
+		}
+		if = {
+			limit = { any_scope_state = { tyr_fra_northern_algeria = yes state_population > 0 } }
+			set_variable = tyr_fra_g01_candidate
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g01_candidate } }
+			tyr_fra_g01_discard = yes
+		}
+	}
+}
+tyr_fra_g01_accept = {
+	if = {
+		limit = { has_variable = tyr_fra_g01_candidate tyr_fra_objective_available = { ID = g01 } }
+		if = {
+			limit = { var:tyr_fra_g01_stage = 1 }
+			tyr_fra_open_objective = { ID = g01 SOURCE = $SOURCE$ RANK = minor }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g01_stage = 2 }
+			tyr_fra_open_objective = { ID = g01 SOURCE = $SOURCE$ RANK = major }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g01_stage = 3 }
+			tyr_fra_open_objective = { ID = g01 SOURCE = $SOURCE$ RANK = grand }
+		}
+		if = { limit = { has_variable = tyr_fra_g01_candidate } remove_variable = tyr_fra_g01_candidate }
+		if = { limit = { has_variable = tyr_fra_g01_pending } remove_variable = tyr_fra_g01_pending }
+	}
+}
+tyr_fra_g01_assign = {
+	tyr_fra_g01_prepare = yes
+	tyr_fra_g01_accept = { SOURCE = $SOURCE$ }
+}
+tyr_fra_g01_tick = {
+	set_variable = { name = tyr_fra_g01_current value = tyr_fra_algeria_french }
+
+}
+tyr_fra_g02_discard = {
+	tyr_fra_discard_candidate = { ID = g02 }
+}
+tyr_fra_g02_prepare = {
+	if = {
+		limit = { tyr_fra_objective_available = { ID = g02 } NOT = { has_variable = tyr_fra_g02_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } has_technology_researched = standing_army }
+		set_variable = { name = tyr_fra_g02_current value = tyr_fra_africa_barracks }
+		set_variable = { name = tyr_fra_g02_current2 value = tyr_fra_national_projection }
+		set_variable = { name = tyr_fra_g02_base value = var:tyr_fra_g02_current }
+		set_variable = { name = tyr_fra_g02_base2 value = var:tyr_fra_g02_current2 }
+		if = {
+			limit = { var:tyr_fra_g02_stage = 1 }
+			set_variable = { name = tyr_fra_g02_target value = { value = var:tyr_fra_g02_base add = { value = var:tyr_fra_g02_base multiply = 0.15 ceiling = yes min = 5 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g02_stage = 2 }
+			set_variable = { name = tyr_fra_g02_target value = { value = var:tyr_fra_g02_base add = { value = var:tyr_fra_g02_base multiply = 0.25 ceiling = yes min = 10 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g02_stage = 3 }
+			set_variable = { name = tyr_fra_g02_target value = { value = var:tyr_fra_g02_base add = { value = var:tyr_fra_g02_base multiply = 0.4 ceiling = yes min = 20 } } }
+		}
+		if = {
+			limit = { var:tyr_fra_g02_stage = 1 }
+			set_variable = { name = tyr_fra_g02_target2 value = { value = var:tyr_fra_g02_base2 add = { value = var:tyr_fra_g02_base2 multiply = 0.1 ceiling = yes min = 5 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g02_stage = 2 }
+			set_variable = { name = tyr_fra_g02_target2 value = { value = var:tyr_fra_g02_base2 add = { value = var:tyr_fra_g02_base2 multiply = 0.2 ceiling = yes min = 10 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g02_stage = 3 }
+			set_variable = { name = tyr_fra_g02_target2 value = { value = var:tyr_fra_g02_base2 add = { value = var:tyr_fra_g02_base2 multiply = 0.3 ceiling = yes min = 20 } } }
+		}
+		if = {
+			limit = { any_scope_state = { tyr_fra_african_state = yes state_population > 0 } tyr_fra_africa_barrack_limit >= var:tyr_fra_g02_target }
+			set_variable = tyr_fra_g02_candidate
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g02_candidate } }
+			tyr_fra_g02_discard = yes
+		}
+	}
+}
+tyr_fra_g02_accept = {
+	if = {
+		limit = { has_variable = tyr_fra_g02_candidate tyr_fra_objective_available = { ID = g02 } }
+		if = {
+			limit = { var:tyr_fra_g02_stage = 1 }
+			tyr_fra_open_objective = { ID = g02 SOURCE = $SOURCE$ RANK = minor }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g02_stage = 2 }
+			tyr_fra_open_objective = { ID = g02 SOURCE = $SOURCE$ RANK = major }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g02_stage = 3 }
+			tyr_fra_open_objective = { ID = g02 SOURCE = $SOURCE$ RANK = grand }
+		}
+		if = { limit = { has_variable = tyr_fra_g02_candidate } remove_variable = tyr_fra_g02_candidate }
+		if = { limit = { has_variable = tyr_fra_g02_pending } remove_variable = tyr_fra_g02_pending }
+	}
+}
+tyr_fra_g02_assign = {
+	tyr_fra_g02_prepare = yes
+	tyr_fra_g02_accept = { SOURCE = $SOURCE$ }
+}
+tyr_fra_g02_tick = {
+	set_variable = { name = tyr_fra_g02_current value = tyr_fra_africa_barracks }
+	set_variable = { name = tyr_fra_g02_current2 value = tyr_fra_national_projection }
+
+}
+tyr_fra_g03_discard = {
+	tyr_fra_discard_candidate = { ID = g03 }
+}
+tyr_fra_g03_prepare = {
+	if = {
+		limit = { tyr_fra_objective_available = { ID = g03 } NOT = { has_variable = tyr_fra_g03_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+		set_variable = { name = tyr_fra_g03_current value = tyr_fra_complete_regions }
+		set_variable = { name = tyr_fra_g03_base value = var:tyr_fra_g03_current }
+		if = {
+			limit = { var:tyr_fra_g03_stage = 1 }
+			set_variable = { name = tyr_fra_g03_target value = { value = var:tyr_fra_g03_base add = 3 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g03_stage = 2 }
+			set_variable = { name = tyr_fra_g03_target value = { value = var:tyr_fra_g03_base add = 6 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g03_stage = 3 }
+			set_variable = { name = tyr_fra_g03_target value = { value = var:tyr_fra_g03_base add = 10 } }
+		}
+		if = {
+			limit = { any_scope_state = { tyr_fra_african_state = yes state_population > 0 } has_variable = tyr_fra_g03_target var:tyr_fra_g03_target <= tyr_fra_region_ceiling }
+			set_variable = tyr_fra_g03_candidate
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g03_candidate } }
+			tyr_fra_g03_discard = yes
+		}
+	}
+}
+tyr_fra_g03_accept = {
+	if = {
+		limit = { has_variable = tyr_fra_g03_candidate tyr_fra_objective_available = { ID = g03 } }
+		if = {
+			limit = { var:tyr_fra_g03_stage = 1 }
+			tyr_fra_open_objective = { ID = g03 SOURCE = $SOURCE$ RANK = minor }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g03_stage = 2 }
+			tyr_fra_open_objective = { ID = g03 SOURCE = $SOURCE$ RANK = major }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g03_stage = 3 }
+			tyr_fra_open_objective = { ID = g03 SOURCE = $SOURCE$ RANK = grand }
+		}
+		if = { limit = { has_variable = tyr_fra_g03_candidate } remove_variable = tyr_fra_g03_candidate }
+		if = { limit = { has_variable = tyr_fra_g03_pending } remove_variable = tyr_fra_g03_pending }
+	}
+}
+tyr_fra_g03_assign = {
+	tyr_fra_g03_prepare = yes
+	tyr_fra_g03_accept = { SOURCE = $SOURCE$ }
+}
+
+tyr_fra_g04_discard = {
+	tyr_fra_discard_candidate = { ID = g04 }
+}
+tyr_fra_g04_prepare = {
+	if = {
+		limit = { tyr_fra_objective_available = { ID = g04 } NOT = { has_variable = tyr_fra_g04_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+		set_variable = { name = tyr_fra_g04_sector value = 3 }
+		if = {
+			limit = { tyr_fra_africa_mines >= tyr_fra_africa_farms tyr_fra_africa_mines >= tyr_fra_africa_factories tyr_fra_africa_mine_cap > tyr_fra_africa_mines }
+			set_variable = { name = tyr_fra_g04_sector value = 1 }
+		}
+		else_if = {
+			limit = { tyr_fra_africa_farms >= tyr_fra_africa_factories tyr_fra_africa_arable > 0 }
+			set_variable = { name = tyr_fra_g04_sector value = 2 }
+		}
+		if = {
+			limit = { var:tyr_fra_g04_sector ?= 1 }
+			set_variable = { name = tyr_fra_g04_current value = tyr_fra_africa_mines }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g04_sector ?= 2 }
+			set_variable = { name = tyr_fra_g04_current value = tyr_fra_africa_farms }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g04_sector ?= 3 }
+			set_variable = { name = tyr_fra_g04_current value = tyr_fra_africa_factories }
+		}
+		set_variable = { name = tyr_fra_g04_base value = var:tyr_fra_g04_current }
+		if = {
+			limit = { var:tyr_fra_g04_stage = 1 }
+			set_variable = { name = tyr_fra_g04_target value = { value = var:tyr_fra_g04_base add = { value = var:tyr_fra_g04_base multiply = 0.15 ceiling = yes min = 5 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g04_stage = 2 }
+			set_variable = { name = tyr_fra_g04_target value = { value = var:tyr_fra_g04_base add = { value = var:tyr_fra_g04_base multiply = 0.25 ceiling = yes min = 15 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g04_stage = 3 }
+			set_variable = { name = tyr_fra_g04_target value = { value = var:tyr_fra_g04_base add = { value = var:tyr_fra_g04_base multiply = 0.4 ceiling = yes min = 30 } } }
+		}
+		if = {
+			limit = { any_scope_state = { tyr_fra_african_state = yes state_population > 0 } OR = { AND = { var:tyr_fra_g04_sector ?= 1 tyr_fra_africa_mine_cap >= var:tyr_fra_g04_target } AND = { var:tyr_fra_g04_sector ?= 2 tyr_fra_africa_arable >= { value = var:tyr_fra_g04_target subtract = var:tyr_fra_g04_base } } AND = { var:tyr_fra_g04_sector ?= 3 tyr_fra_africa_population >= 25000 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 1 has_variable = tyr_fra_g05_source var:tyr_fra_g05_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 2 has_variable = tyr_fra_g06_source var:tyr_fra_g06_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 3 has_variable = tyr_fra_g07_source var:tyr_fra_g07_area ?= 0 } } }
+			set_variable = tyr_fra_g04_candidate
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g04_candidate } NOT = { var:tyr_fra_g04_sector ?= 1 } }
+			set_variable = { name = tyr_fra_g04_sector value = 1 }
+			if = {
+				limit = { var:tyr_fra_g04_sector ?= 1 }
+				set_variable = { name = tyr_fra_g04_current value = tyr_fra_africa_mines }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g04_sector ?= 2 }
+				set_variable = { name = tyr_fra_g04_current value = tyr_fra_africa_farms }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g04_sector ?= 3 }
+				set_variable = { name = tyr_fra_g04_current value = tyr_fra_africa_factories }
+			}
+			set_variable = { name = tyr_fra_g04_base value = var:tyr_fra_g04_current }
+			if = {
+				limit = { var:tyr_fra_g04_stage = 1 }
+				set_variable = { name = tyr_fra_g04_target value = { value = var:tyr_fra_g04_base add = { value = var:tyr_fra_g04_base multiply = 0.15 ceiling = yes min = 5 } } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g04_stage = 2 }
+				set_variable = { name = tyr_fra_g04_target value = { value = var:tyr_fra_g04_base add = { value = var:tyr_fra_g04_base multiply = 0.25 ceiling = yes min = 15 } } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g04_stage = 3 }
+				set_variable = { name = tyr_fra_g04_target value = { value = var:tyr_fra_g04_base add = { value = var:tyr_fra_g04_base multiply = 0.4 ceiling = yes min = 30 } } }
+			}
+			if = {
+				limit = { any_scope_state = { tyr_fra_african_state = yes state_population > 0 } OR = { AND = { var:tyr_fra_g04_sector ?= 1 tyr_fra_africa_mine_cap >= var:tyr_fra_g04_target } AND = { var:tyr_fra_g04_sector ?= 2 tyr_fra_africa_arable >= { value = var:tyr_fra_g04_target subtract = var:tyr_fra_g04_base } } AND = { var:tyr_fra_g04_sector ?= 3 tyr_fra_africa_population >= 25000 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 1 has_variable = tyr_fra_g05_source var:tyr_fra_g05_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 2 has_variable = tyr_fra_g06_source var:tyr_fra_g06_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 3 has_variable = tyr_fra_g07_source var:tyr_fra_g07_area ?= 0 } } }
+				set_variable = tyr_fra_g04_candidate
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g04_candidate } NOT = { var:tyr_fra_g04_sector ?= 2 } }
+			set_variable = { name = tyr_fra_g04_sector value = 2 }
+			if = {
+				limit = { var:tyr_fra_g04_sector ?= 1 }
+				set_variable = { name = tyr_fra_g04_current value = tyr_fra_africa_mines }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g04_sector ?= 2 }
+				set_variable = { name = tyr_fra_g04_current value = tyr_fra_africa_farms }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g04_sector ?= 3 }
+				set_variable = { name = tyr_fra_g04_current value = tyr_fra_africa_factories }
+			}
+			set_variable = { name = tyr_fra_g04_base value = var:tyr_fra_g04_current }
+			if = {
+				limit = { var:tyr_fra_g04_stage = 1 }
+				set_variable = { name = tyr_fra_g04_target value = { value = var:tyr_fra_g04_base add = { value = var:tyr_fra_g04_base multiply = 0.15 ceiling = yes min = 5 } } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g04_stage = 2 }
+				set_variable = { name = tyr_fra_g04_target value = { value = var:tyr_fra_g04_base add = { value = var:tyr_fra_g04_base multiply = 0.25 ceiling = yes min = 15 } } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g04_stage = 3 }
+				set_variable = { name = tyr_fra_g04_target value = { value = var:tyr_fra_g04_base add = { value = var:tyr_fra_g04_base multiply = 0.4 ceiling = yes min = 30 } } }
+			}
+			if = {
+				limit = { any_scope_state = { tyr_fra_african_state = yes state_population > 0 } OR = { AND = { var:tyr_fra_g04_sector ?= 1 tyr_fra_africa_mine_cap >= var:tyr_fra_g04_target } AND = { var:tyr_fra_g04_sector ?= 2 tyr_fra_africa_arable >= { value = var:tyr_fra_g04_target subtract = var:tyr_fra_g04_base } } AND = { var:tyr_fra_g04_sector ?= 3 tyr_fra_africa_population >= 25000 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 1 has_variable = tyr_fra_g05_source var:tyr_fra_g05_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 2 has_variable = tyr_fra_g06_source var:tyr_fra_g06_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 3 has_variable = tyr_fra_g07_source var:tyr_fra_g07_area ?= 0 } } }
+				set_variable = tyr_fra_g04_candidate
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g04_candidate } NOT = { var:tyr_fra_g04_sector ?= 3 } }
+			set_variable = { name = tyr_fra_g04_sector value = 3 }
+			if = {
+				limit = { var:tyr_fra_g04_sector ?= 1 }
+				set_variable = { name = tyr_fra_g04_current value = tyr_fra_africa_mines }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g04_sector ?= 2 }
+				set_variable = { name = tyr_fra_g04_current value = tyr_fra_africa_farms }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g04_sector ?= 3 }
+				set_variable = { name = tyr_fra_g04_current value = tyr_fra_africa_factories }
+			}
+			set_variable = { name = tyr_fra_g04_base value = var:tyr_fra_g04_current }
+			if = {
+				limit = { var:tyr_fra_g04_stage = 1 }
+				set_variable = { name = tyr_fra_g04_target value = { value = var:tyr_fra_g04_base add = { value = var:tyr_fra_g04_base multiply = 0.15 ceiling = yes min = 5 } } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g04_stage = 2 }
+				set_variable = { name = tyr_fra_g04_target value = { value = var:tyr_fra_g04_base add = { value = var:tyr_fra_g04_base multiply = 0.25 ceiling = yes min = 15 } } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g04_stage = 3 }
+				set_variable = { name = tyr_fra_g04_target value = { value = var:tyr_fra_g04_base add = { value = var:tyr_fra_g04_base multiply = 0.4 ceiling = yes min = 30 } } }
+			}
+			if = {
+				limit = { any_scope_state = { tyr_fra_african_state = yes state_population > 0 } OR = { AND = { var:tyr_fra_g04_sector ?= 1 tyr_fra_africa_mine_cap >= var:tyr_fra_g04_target } AND = { var:tyr_fra_g04_sector ?= 2 tyr_fra_africa_arable >= { value = var:tyr_fra_g04_target subtract = var:tyr_fra_g04_base } } AND = { var:tyr_fra_g04_sector ?= 3 tyr_fra_africa_population >= 25000 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 1 has_variable = tyr_fra_g05_source var:tyr_fra_g05_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 2 has_variable = tyr_fra_g06_source var:tyr_fra_g06_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 3 has_variable = tyr_fra_g07_source var:tyr_fra_g07_area ?= 0 } } }
+				set_variable = tyr_fra_g04_candidate
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g04_candidate } }
+			tyr_fra_g04_discard = yes
+		}
+	}
+}
+tyr_fra_g04_accept = {
+	if = {
+		limit = { has_variable = tyr_fra_g04_candidate tyr_fra_objective_available = { ID = g04 } }
+		if = {
+			limit = { var:tyr_fra_g04_stage = 1 }
+			tyr_fra_open_objective = { ID = g04 SOURCE = $SOURCE$ RANK = minor }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g04_stage = 2 }
+			tyr_fra_open_objective = { ID = g04 SOURCE = $SOURCE$ RANK = major }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g04_stage = 3 }
+			tyr_fra_open_objective = { ID = g04 SOURCE = $SOURCE$ RANK = grand }
+		}
+		if = { limit = { has_variable = tyr_fra_g04_candidate } remove_variable = tyr_fra_g04_candidate }
+		if = { limit = { has_variable = tyr_fra_g04_pending } remove_variable = tyr_fra_g04_pending }
+	}
+}
+tyr_fra_g04_assign = {
+	tyr_fra_g04_prepare = yes
+	tyr_fra_g04_accept = { SOURCE = $SOURCE$ }
+}
+tyr_fra_g04_tick = {
+	if = {
+		limit = { var:tyr_fra_g04_sector ?= 1 }
+		set_variable = { name = tyr_fra_g04_current value = tyr_fra_africa_mines }
+	}
+	else_if = {
+		limit = { var:tyr_fra_g04_sector ?= 2 }
+		set_variable = { name = tyr_fra_g04_current value = tyr_fra_africa_farms }
+	}
+	else_if = {
+		limit = { var:tyr_fra_g04_sector ?= 3 }
+		set_variable = { name = tyr_fra_g04_current value = tyr_fra_africa_factories }
+	}
+
+}
+tyr_fra_g05_discard = {
+	tyr_fra_discard_candidate = { ID = g05 }
+}
+tyr_fra_g05_prepare = {
+	if = {
+		limit = { tyr_fra_objective_available = { ID = g05 } NOT = { has_variable = tyr_fra_g05_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+		set_variable = { name = tyr_fra_g05_area value = 0 }
+		if = {
+			limit = { any_scope_state = { tyr_fra_african_state = yes var:tyr_fra_district ?= 1 state_population > 0 } }
+			set_variable = { name = tyr_fra_g05_area value = 1 }
+		}
+		set_variable = { name = tyr_fra_g05_current value = tyr_fra_g05_mines }
+		set_variable = { name = tyr_fra_g05_base value = var:tyr_fra_g05_current }
+		if = {
+			limit = { var:tyr_fra_g05_stage = 1 }
+			set_variable = { name = tyr_fra_g05_target value = { value = var:tyr_fra_g05_base add = { value = var:tyr_fra_g05_base multiply = 0.15 ceiling = yes min = 5 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g05_stage = 2 }
+			set_variable = { name = tyr_fra_g05_target value = { value = var:tyr_fra_g05_base add = { value = var:tyr_fra_g05_base multiply = 0.25 ceiling = yes min = 15 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g05_stage = 3 }
+			set_variable = { name = tyr_fra_g05_target value = { value = var:tyr_fra_g05_base add = { value = var:tyr_fra_g05_base multiply = 0.35 ceiling = yes min = 30 } } }
+		}
+		if = {
+			limit = { any_scope_state = { tyr_fra_g05_state = yes state_population > 0 } NOT = { AND = { var:tyr_fra_g05_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 1 } } tyr_fra_g05_mine_cap >= var:tyr_fra_g05_target }
+			set_variable = tyr_fra_g05_candidate
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g05_candidate } has_variable = tyr_fra_g05_area NOT = { var:tyr_fra_g05_area ?= 0 } }
+			set_variable = { name = tyr_fra_g05_area value = 0 }
+			set_variable = { name = tyr_fra_g05_current value = tyr_fra_g05_mines }
+			set_variable = { name = tyr_fra_g05_base value = var:tyr_fra_g05_current }
+			if = {
+				limit = { var:tyr_fra_g05_stage = 1 }
+				set_variable = { name = tyr_fra_g05_target value = { value = var:tyr_fra_g05_base add = { value = var:tyr_fra_g05_base multiply = 0.15 ceiling = yes min = 5 } } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g05_stage = 2 }
+				set_variable = { name = tyr_fra_g05_target value = { value = var:tyr_fra_g05_base add = { value = var:tyr_fra_g05_base multiply = 0.25 ceiling = yes min = 15 } } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g05_stage = 3 }
+				set_variable = { name = tyr_fra_g05_target value = { value = var:tyr_fra_g05_base add = { value = var:tyr_fra_g05_base multiply = 0.35 ceiling = yes min = 30 } } }
+			}
+			if = {
+				limit = { any_scope_state = { tyr_fra_g05_state = yes state_population > 0 } NOT = { AND = { var:tyr_fra_g05_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 1 } } tyr_fra_g05_mine_cap >= var:tyr_fra_g05_target }
+				set_variable = tyr_fra_g05_candidate
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g05_candidate } }
+			tyr_fra_g05_discard = yes
+		}
+	}
+}
+tyr_fra_g05_accept = {
+	if = {
+		limit = { has_variable = tyr_fra_g05_candidate tyr_fra_objective_available = { ID = g05 } }
+		if = {
+			limit = { var:tyr_fra_g05_stage = 1 }
+			tyr_fra_open_objective = { ID = g05 SOURCE = $SOURCE$ RANK = minor }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g05_stage = 2 }
+			tyr_fra_open_objective = { ID = g05 SOURCE = $SOURCE$ RANK = major }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g05_stage = 3 }
+			tyr_fra_open_objective = { ID = g05 SOURCE = $SOURCE$ RANK = grand }
+		}
+		if = { limit = { has_variable = tyr_fra_g05_candidate } remove_variable = tyr_fra_g05_candidate }
+	}
+}
+tyr_fra_g05_assign = {
+	tyr_fra_g05_prepare = yes
+	tyr_fra_g05_accept = { SOURCE = $SOURCE$ }
+}
+tyr_fra_g05_tick = {
+	set_variable = { name = tyr_fra_g05_current value = tyr_fra_g05_mines }
+
+}
+tyr_fra_g06_discard = {
+	tyr_fra_discard_candidate = { ID = g06 }
+}
+tyr_fra_g06_prepare = {
+	if = {
+		limit = { tyr_fra_objective_available = { ID = g06 } NOT = { has_variable = tyr_fra_g06_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+		set_variable = { name = tyr_fra_g06_area value = 0 }
+		if = {
+			limit = { any_scope_state = { tyr_fra_african_state = yes var:tyr_fra_district ?= 3 state_population > 0 } }
+			set_variable = { name = tyr_fra_g06_area value = 3 }
+		}
+		set_variable = { name = tyr_fra_g06_current value = tyr_fra_g06_farms }
+		set_variable = { name = tyr_fra_g06_base value = var:tyr_fra_g06_current }
+		if = {
+			limit = { var:tyr_fra_g06_stage = 1 }
+			set_variable = { name = tyr_fra_g06_target value = { value = var:tyr_fra_g06_base add = { value = var:tyr_fra_g06_base multiply = 0.15 ceiling = yes min = 10 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g06_stage = 2 }
+			set_variable = { name = tyr_fra_g06_target value = { value = var:tyr_fra_g06_base add = { value = var:tyr_fra_g06_base multiply = 0.25 ceiling = yes min = 20 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g06_stage = 3 }
+			set_variable = { name = tyr_fra_g06_target value = { value = var:tyr_fra_g06_base add = { value = var:tyr_fra_g06_base multiply = 0.35 ceiling = yes min = 40 } } }
+		}
+		if = {
+			limit = { any_scope_state = { tyr_fra_g06_state = yes state_population > 0 } NOT = { AND = { var:tyr_fra_g06_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 2 } } tyr_fra_g06_arable >= { value = var:tyr_fra_g06_target subtract = var:tyr_fra_g06_base } }
+			set_variable = tyr_fra_g06_candidate
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g06_candidate } has_variable = tyr_fra_g06_area NOT = { var:tyr_fra_g06_area ?= 0 } }
+			set_variable = { name = tyr_fra_g06_area value = 0 }
+			set_variable = { name = tyr_fra_g06_current value = tyr_fra_g06_farms }
+			set_variable = { name = tyr_fra_g06_base value = var:tyr_fra_g06_current }
+			if = {
+				limit = { var:tyr_fra_g06_stage = 1 }
+				set_variable = { name = tyr_fra_g06_target value = { value = var:tyr_fra_g06_base add = { value = var:tyr_fra_g06_base multiply = 0.15 ceiling = yes min = 10 } } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g06_stage = 2 }
+				set_variable = { name = tyr_fra_g06_target value = { value = var:tyr_fra_g06_base add = { value = var:tyr_fra_g06_base multiply = 0.25 ceiling = yes min = 20 } } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g06_stage = 3 }
+				set_variable = { name = tyr_fra_g06_target value = { value = var:tyr_fra_g06_base add = { value = var:tyr_fra_g06_base multiply = 0.35 ceiling = yes min = 40 } } }
+			}
+			if = {
+				limit = { any_scope_state = { tyr_fra_g06_state = yes state_population > 0 } NOT = { AND = { var:tyr_fra_g06_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 2 } } tyr_fra_g06_arable >= { value = var:tyr_fra_g06_target subtract = var:tyr_fra_g06_base } }
+				set_variable = tyr_fra_g06_candidate
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g06_candidate } }
+			tyr_fra_g06_discard = yes
+		}
+	}
+}
+tyr_fra_g06_accept = {
+	if = {
+		limit = { has_variable = tyr_fra_g06_candidate tyr_fra_objective_available = { ID = g06 } }
+		if = {
+			limit = { var:tyr_fra_g06_stage = 1 }
+			tyr_fra_open_objective = { ID = g06 SOURCE = $SOURCE$ RANK = minor }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g06_stage = 2 }
+			tyr_fra_open_objective = { ID = g06 SOURCE = $SOURCE$ RANK = major }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g06_stage = 3 }
+			tyr_fra_open_objective = { ID = g06 SOURCE = $SOURCE$ RANK = grand }
+		}
+		if = { limit = { has_variable = tyr_fra_g06_candidate } remove_variable = tyr_fra_g06_candidate }
+	}
+}
+tyr_fra_g06_assign = {
+	tyr_fra_g06_prepare = yes
+	tyr_fra_g06_accept = { SOURCE = $SOURCE$ }
+}
+tyr_fra_g06_tick = {
+	set_variable = { name = tyr_fra_g06_current value = tyr_fra_g06_farms }
+
+}
+tyr_fra_g07_discard = {
+	tyr_fra_discard_candidate = { ID = g07 }
+}
+tyr_fra_g07_prepare = {
+	if = {
+		limit = { tyr_fra_objective_available = { ID = g07 } NOT = { has_variable = tyr_fra_g07_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+		set_variable = { name = tyr_fra_g07_area value = 0 }
+		if = {
+			limit = { any_scope_state = { tyr_fra_african_state = yes var:tyr_fra_district ?= 4 state_population > 0 } }
+			set_variable = { name = tyr_fra_g07_area value = 4 }
+		}
+		set_variable = { name = tyr_fra_g07_current value = tyr_fra_g07_factories }
+		set_variable = { name = tyr_fra_g07_base value = var:tyr_fra_g07_current }
+		if = {
+			limit = { var:tyr_fra_g07_stage = 1 }
+			set_variable = { name = tyr_fra_g07_target value = { value = var:tyr_fra_g07_base add = { value = var:tyr_fra_g07_base multiply = 0.15 ceiling = yes min = 5 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g07_stage = 2 }
+			set_variable = { name = tyr_fra_g07_target value = { value = var:tyr_fra_g07_base add = { value = var:tyr_fra_g07_base multiply = 0.25 ceiling = yes min = 15 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g07_stage = 3 }
+			set_variable = { name = tyr_fra_g07_target value = { value = var:tyr_fra_g07_base add = { value = var:tyr_fra_g07_base multiply = 0.4 ceiling = yes min = 30 } } }
+		}
+		if = {
+			limit = { any_scope_state = { tyr_fra_g07_state = yes state_population > 0 } NOT = { AND = { var:tyr_fra_g07_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 3 } } tyr_fra_g07_population >= { value = var:tyr_fra_g07_target subtract = var:tyr_fra_g07_base multiply = 5000 } }
+			set_variable = tyr_fra_g07_candidate
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g07_candidate } has_variable = tyr_fra_g07_area NOT = { var:tyr_fra_g07_area ?= 0 } }
+			set_variable = { name = tyr_fra_g07_area value = 0 }
+			set_variable = { name = tyr_fra_g07_current value = tyr_fra_g07_factories }
+			set_variable = { name = tyr_fra_g07_base value = var:tyr_fra_g07_current }
+			if = {
+				limit = { var:tyr_fra_g07_stage = 1 }
+				set_variable = { name = tyr_fra_g07_target value = { value = var:tyr_fra_g07_base add = { value = var:tyr_fra_g07_base multiply = 0.15 ceiling = yes min = 5 } } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g07_stage = 2 }
+				set_variable = { name = tyr_fra_g07_target value = { value = var:tyr_fra_g07_base add = { value = var:tyr_fra_g07_base multiply = 0.25 ceiling = yes min = 15 } } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g07_stage = 3 }
+				set_variable = { name = tyr_fra_g07_target value = { value = var:tyr_fra_g07_base add = { value = var:tyr_fra_g07_base multiply = 0.4 ceiling = yes min = 30 } } }
+			}
+			if = {
+				limit = { any_scope_state = { tyr_fra_g07_state = yes state_population > 0 } NOT = { AND = { var:tyr_fra_g07_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 3 } } tyr_fra_g07_population >= { value = var:tyr_fra_g07_target subtract = var:tyr_fra_g07_base multiply = 5000 } }
+				set_variable = tyr_fra_g07_candidate
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g07_candidate } }
+			tyr_fra_g07_discard = yes
+		}
+	}
+}
+tyr_fra_g07_accept = {
+	if = {
+		limit = { has_variable = tyr_fra_g07_candidate tyr_fra_objective_available = { ID = g07 } }
+		if = {
+			limit = { var:tyr_fra_g07_stage = 1 }
+			tyr_fra_open_objective = { ID = g07 SOURCE = $SOURCE$ RANK = minor }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g07_stage = 2 }
+			tyr_fra_open_objective = { ID = g07 SOURCE = $SOURCE$ RANK = major }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g07_stage = 3 }
+			tyr_fra_open_objective = { ID = g07 SOURCE = $SOURCE$ RANK = grand }
+		}
+		if = { limit = { has_variable = tyr_fra_g07_candidate } remove_variable = tyr_fra_g07_candidate }
+	}
+}
+tyr_fra_g07_assign = {
+	tyr_fra_g07_prepare = yes
+	tyr_fra_g07_accept = { SOURCE = $SOURCE$ }
+}
+tyr_fra_g07_tick = {
+	set_variable = { name = tyr_fra_g07_current value = tyr_fra_g07_factories }
+
+}
+tyr_fra_g08_discard = {
+	tyr_fra_discard_candidate = { ID = g08 }
+}
+tyr_fra_g08_prepare = {
+	if = {
+		limit = { tyr_fra_objective_available = { ID = g08 } NOT = { has_variable = tyr_fra_g08_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } has_technology_researched = railways }
+		set_variable = { name = tyr_fra_g08_area value = 0 }
+		random_list = {
+			1 = { set_variable = { name = tyr_fra_g08_area value = 0 } }
+			1 = {
+				random_scope_state = {
+					limit = { tyr_fra_african_state = yes state_population > 0 }
+					if = {
+						limit = { region = sr:region_nile_basin }
+						owner = {
+							set_variable = { name = tyr_fra_g08_area value = 1 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_north_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g08_area value = 2 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_west_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g08_area value = 3 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_equatorial_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g08_area value = 4 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_southern_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g08_area value = 5 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_east_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g08_area value = 6 }
+						}
+					}
+				}
+			}
+		}
+		if = {
+			limit = { any_scope_state = { tyr_fra_g08_state = yes is_coastal = yes } }
+			set_variable = tyr_fra_g08_coast
+		}
+		set_variable = { name = tyr_fra_g08_current value = tyr_fra_g08_rails }
+		set_variable = { name = tyr_fra_g08_current2 value = tyr_fra_g08_ports }
+		set_variable = { name = tyr_fra_g08_base value = var:tyr_fra_g08_current }
+		set_variable = { name = tyr_fra_g08_base2 value = var:tyr_fra_g08_current2 }
+		if = {
+			limit = { var:tyr_fra_g08_stage = 1 }
+			set_variable = { name = tyr_fra_g08_target value = { value = var:tyr_fra_g08_base add = { value = var:tyr_fra_g08_base multiply = 0.15 ceiling = yes min = 5 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g08_stage = 2 }
+			set_variable = { name = tyr_fra_g08_target value = { value = var:tyr_fra_g08_base add = { value = var:tyr_fra_g08_base multiply = 0.25 ceiling = yes min = 15 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g08_stage = 3 }
+			set_variable = { name = tyr_fra_g08_target value = { value = var:tyr_fra_g08_base add = { value = var:tyr_fra_g08_base multiply = 0.4 ceiling = yes min = 30 } } }
+		}
+		if = {
+			limit = { has_variable = tyr_fra_g08_coast }
+			if = {
+				limit = { var:tyr_fra_g08_stage = 1 }
+				set_variable = { name = tyr_fra_g08_target2 value = { value = var:tyr_fra_g08_base2 add = 2 } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g08_stage = 2 }
+				set_variable = { name = tyr_fra_g08_target2 value = { value = var:tyr_fra_g08_base2 add = 5 } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g08_stage = 3 }
+				set_variable = { name = tyr_fra_g08_target2 value = { value = var:tyr_fra_g08_base2 add = 10 } }
+			}
+		}
+		else = {
+			set_variable = { name = tyr_fra_g08_target2 value = 0 }
+		}
+		if = {
+			limit = { any_scope_state = { tyr_fra_g08_state = yes state_population > 0 } trigger_if = { limit = { has_variable = tyr_fra_g08_coast } has_technology_researched = navigation } }
+			set_variable = tyr_fra_g08_candidate
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g08_candidate } }
+			tyr_fra_g08_discard = yes
+		}
+	}
+}
+tyr_fra_g08_accept = {
+	if = {
+		limit = { has_variable = tyr_fra_g08_candidate tyr_fra_objective_available = { ID = g08 } }
+		if = {
+			limit = { var:tyr_fra_g08_stage = 1 }
+			tyr_fra_open_objective = { ID = g08 SOURCE = $SOURCE$ RANK = minor }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g08_stage = 2 }
+			tyr_fra_open_objective = { ID = g08 SOURCE = $SOURCE$ RANK = major }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g08_stage = 3 }
+			tyr_fra_open_objective = { ID = g08 SOURCE = $SOURCE$ RANK = grand }
+		}
+		if = { limit = { has_variable = tyr_fra_g08_candidate } remove_variable = tyr_fra_g08_candidate }
+	}
+}
+tyr_fra_g08_assign = {
+	tyr_fra_g08_prepare = yes
+	tyr_fra_g08_accept = { SOURCE = $SOURCE$ }
+}
+tyr_fra_g08_tick = {
+	set_variable = { name = tyr_fra_g08_current value = tyr_fra_g08_rails }
+	set_variable = { name = tyr_fra_g08_current2 value = tyr_fra_g08_ports }
+
+}
+tyr_fra_g09_discard = {
+	tyr_fra_discard_candidate = { ID = g09 }
+}
+tyr_fra_g09_prepare = {
+	if = {
+		limit = { tyr_fra_objective_available = { ID = g09 } NOT = { has_variable = tyr_fra_g09_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+		set_variable = { name = tyr_fra_g09_area value = 0 }
+		random_list = {
+			1 = { set_variable = { name = tyr_fra_g09_area value = 0 } }
+			1 = {
+				random_scope_state = {
+					limit = { tyr_fra_african_state = yes state_population > 0 }
+					if = {
+						limit = { region = sr:region_nile_basin }
+						owner = {
+							set_variable = { name = tyr_fra_g09_area value = 1 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_north_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g09_area value = 2 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_west_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g09_area value = 3 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_equatorial_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g09_area value = 4 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_southern_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g09_area value = 5 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_east_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g09_area value = 6 }
+						}
+					}
+				}
+			}
+		}
+		set_variable = { name = tyr_fra_g09_current value = tyr_fra_g09_population }
+		set_variable = { name = tyr_fra_g09_base value = var:tyr_fra_g09_current }
+		if = {
+			limit = { var:tyr_fra_g09_stage = 1 }
+			set_variable = { name = tyr_fra_g09_target value = { value = var:tyr_fra_g09_base add = { value = var:tyr_fra_g09_base multiply = 0.05 ceiling = yes min = 25000 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g09_stage = 2 }
+			set_variable = { name = tyr_fra_g09_target value = { value = var:tyr_fra_g09_base add = { value = var:tyr_fra_g09_base multiply = 0.1 ceiling = yes min = 50000 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g09_stage = 3 }
+			set_variable = { name = tyr_fra_g09_target value = { value = var:tyr_fra_g09_base add = { value = var:tyr_fra_g09_base multiply = 0.2 ceiling = yes min = 100000 } } }
+		}
+		if = {
+			limit = { any_scope_state = { tyr_fra_g09_state = yes state_population > 0 } }
+			set_variable = tyr_fra_g09_candidate
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g09_candidate } }
+			tyr_fra_g09_discard = yes
+		}
+	}
+}
+tyr_fra_g09_accept = {
+	if = {
+		limit = { has_variable = tyr_fra_g09_candidate tyr_fra_objective_available = { ID = g09 } }
+		if = {
+			limit = { var:tyr_fra_g09_stage = 1 }
+			tyr_fra_open_objective = { ID = g09 SOURCE = $SOURCE$ RANK = minor }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g09_stage = 2 }
+			tyr_fra_open_objective = { ID = g09 SOURCE = $SOURCE$ RANK = major }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g09_stage = 3 }
+			tyr_fra_open_objective = { ID = g09 SOURCE = $SOURCE$ RANK = grand }
+		}
+		if = { limit = { has_variable = tyr_fra_g09_candidate } remove_variable = tyr_fra_g09_candidate }
+	}
+}
+tyr_fra_g09_assign = {
+	tyr_fra_g09_prepare = yes
+	tyr_fra_g09_accept = { SOURCE = $SOURCE$ }
+}
+tyr_fra_g09_tick = {
+	set_variable = { name = tyr_fra_g09_current value = tyr_fra_g09_population }
+
+}
+tyr_fra_g10_discard = {
+	tyr_fra_discard_candidate = { ID = g10 }
+}
+tyr_fra_g10_prepare = {
+	if = {
+		limit = { tyr_fra_objective_available = { ID = g10 } NOT = { has_variable = tyr_fra_g10_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } has_technology_researched = academia }
+		set_variable = { name = tyr_fra_g10_area value = 0 }
+		random_list = {
+			1 = { set_variable = { name = tyr_fra_g10_area value = 0 } }
+			1 = {
+				random_scope_state = {
+					limit = { tyr_fra_african_state = yes state_population > 0 }
+					if = {
+						limit = { region = sr:region_nile_basin }
+						owner = {
+							set_variable = { name = tyr_fra_g10_area value = 1 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_north_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g10_area value = 2 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_west_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g10_area value = 3 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_equatorial_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g10_area value = 4 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_southern_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g10_area value = 5 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_east_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g10_area value = 6 }
+						}
+					}
+				}
+			}
+		}
+		set_variable = { name = tyr_fra_g10_current value = tyr_fra_g10_literacy }
+		set_variable = { name = tyr_fra_g10_current2 value = tyr_fra_g10_universities }
+		set_variable = { name = tyr_fra_g10_base value = var:tyr_fra_g10_current }
+		set_variable = { name = tyr_fra_g10_base2 value = var:tyr_fra_g10_current2 }
+		if = {
+			limit = { var:tyr_fra_g10_stage = 1 }
+			set_variable = { name = tyr_fra_g10_target value = { value = var:tyr_fra_g10_base add = 0.03 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g10_stage = 2 }
+			set_variable = { name = tyr_fra_g10_target value = { value = var:tyr_fra_g10_base add = 0.05 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g10_stage = 3 }
+			set_variable = { name = tyr_fra_g10_target value = { value = var:tyr_fra_g10_base add = 0.08 } }
+		}
+		if = {
+			limit = { var:tyr_fra_g10_stage = 1 }
+			set_variable = { name = tyr_fra_g10_target2 value = { value = var:tyr_fra_g10_base2 add = 1 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g10_stage = 2 }
+			set_variable = { name = tyr_fra_g10_target2 value = { value = var:tyr_fra_g10_base2 add = 3 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g10_stage = 3 }
+			set_variable = { name = tyr_fra_g10_target2 value = { value = var:tyr_fra_g10_base2 add = 5 } }
+		}
+		if = {
+			limit = { any_scope_state = { tyr_fra_g10_state = yes state_population > 0 } var:tyr_fra_g10_target <= 1 }
+			set_variable = tyr_fra_g10_candidate
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g10_candidate } has_variable = tyr_fra_g10_area NOT = { var:tyr_fra_g10_area ?= 0 } }
+			set_variable = { name = tyr_fra_g10_area value = 0 }
+			set_variable = { name = tyr_fra_g10_current value = tyr_fra_g10_literacy }
+			set_variable = { name = tyr_fra_g10_current2 value = tyr_fra_g10_universities }
+			set_variable = { name = tyr_fra_g10_base value = var:tyr_fra_g10_current }
+			set_variable = { name = tyr_fra_g10_base2 value = var:tyr_fra_g10_current2 }
+			if = {
+				limit = { var:tyr_fra_g10_stage = 1 }
+				set_variable = { name = tyr_fra_g10_target value = { value = var:tyr_fra_g10_base add = 0.03 } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g10_stage = 2 }
+				set_variable = { name = tyr_fra_g10_target value = { value = var:tyr_fra_g10_base add = 0.05 } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g10_stage = 3 }
+				set_variable = { name = tyr_fra_g10_target value = { value = var:tyr_fra_g10_base add = 0.08 } }
+			}
+			if = {
+				limit = { var:tyr_fra_g10_stage = 1 }
+				set_variable = { name = tyr_fra_g10_target2 value = { value = var:tyr_fra_g10_base2 add = 1 } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g10_stage = 2 }
+				set_variable = { name = tyr_fra_g10_target2 value = { value = var:tyr_fra_g10_base2 add = 3 } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g10_stage = 3 }
+				set_variable = { name = tyr_fra_g10_target2 value = { value = var:tyr_fra_g10_base2 add = 5 } }
+			}
+			if = {
+				limit = { any_scope_state = { tyr_fra_g10_state = yes state_population > 0 } var:tyr_fra_g10_target <= 1 }
+				set_variable = tyr_fra_g10_candidate
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g10_candidate } }
+			tyr_fra_g10_discard = yes
+		}
+	}
+}
+tyr_fra_g10_accept = {
+	if = {
+		limit = { has_variable = tyr_fra_g10_candidate tyr_fra_objective_available = { ID = g10 } }
+		if = {
+			limit = { var:tyr_fra_g10_stage = 1 }
+			tyr_fra_open_objective = { ID = g10 SOURCE = $SOURCE$ RANK = minor }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g10_stage = 2 }
+			tyr_fra_open_objective = { ID = g10 SOURCE = $SOURCE$ RANK = major }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g10_stage = 3 }
+			tyr_fra_open_objective = { ID = g10 SOURCE = $SOURCE$ RANK = grand }
+		}
+		if = { limit = { has_variable = tyr_fra_g10_candidate } remove_variable = tyr_fra_g10_candidate }
+	}
+}
+tyr_fra_g10_assign = {
+	tyr_fra_g10_prepare = yes
+	tyr_fra_g10_accept = { SOURCE = $SOURCE$ }
+}
+tyr_fra_g10_tick = {
+	set_variable = { name = tyr_fra_g10_current value = tyr_fra_g10_literacy }
+	set_variable = { name = tyr_fra_g10_current2 value = tyr_fra_g10_universities }
+
+}
+tyr_fra_g11_discard = {
+	tyr_fra_discard_candidate = { ID = g11 }
+}
+tyr_fra_g11_prepare = {
+	if = {
+		limit = { tyr_fra_objective_available = { ID = g11 } NOT = { has_variable = tyr_fra_g11_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+		set_variable = { name = tyr_fra_g11_area value = 0 }
+		random_list = {
+			1 = { set_variable = { name = tyr_fra_g11_area value = 0 } }
+			1 = {
+				random_scope_state = {
+					limit = { tyr_fra_african_state = yes state_population > 0 }
+					if = {
+						limit = { region = sr:region_nile_basin }
+						owner = {
+							set_variable = { name = tyr_fra_g11_area value = 1 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_north_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g11_area value = 2 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_west_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g11_area value = 3 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_equatorial_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g11_area value = 4 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_southern_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g11_area value = 5 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_east_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g11_area value = 6 }
+						}
+					}
+				}
+			}
+		}
+		set_variable = { name = tyr_fra_g11_current value = tyr_fra_g11_living }
+		set_variable = { name = tyr_fra_g11_base value = var:tyr_fra_g11_current }
+		if = {
+			limit = { var:tyr_fra_g11_stage = 1 }
+			set_variable = { name = tyr_fra_g11_target value = { value = var:tyr_fra_g11_base add = 1 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g11_stage = 2 }
+			set_variable = { name = tyr_fra_g11_target value = { value = var:tyr_fra_g11_base add = 2 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g11_stage = 3 }
+			set_variable = { name = tyr_fra_g11_target value = { value = var:tyr_fra_g11_base add = 3 } }
+		}
+		if = {
+			limit = { any_scope_state = { tyr_fra_g11_state = yes state_population > 0 } var:tyr_fra_g11_target <= 99 }
+			set_variable = tyr_fra_g11_candidate
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g11_candidate } has_variable = tyr_fra_g11_area NOT = { var:tyr_fra_g11_area ?= 0 } }
+			set_variable = { name = tyr_fra_g11_area value = 0 }
+			set_variable = { name = tyr_fra_g11_current value = tyr_fra_g11_living }
+			set_variable = { name = tyr_fra_g11_base value = var:tyr_fra_g11_current }
+			if = {
+				limit = { var:tyr_fra_g11_stage = 1 }
+				set_variable = { name = tyr_fra_g11_target value = { value = var:tyr_fra_g11_base add = 1 } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g11_stage = 2 }
+				set_variable = { name = tyr_fra_g11_target value = { value = var:tyr_fra_g11_base add = 2 } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g11_stage = 3 }
+				set_variable = { name = tyr_fra_g11_target value = { value = var:tyr_fra_g11_base add = 3 } }
+			}
+			if = {
+				limit = { any_scope_state = { tyr_fra_g11_state = yes state_population > 0 } var:tyr_fra_g11_target <= 99 }
+				set_variable = tyr_fra_g11_candidate
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g11_candidate } }
+			tyr_fra_g11_discard = yes
+		}
+	}
+}
+tyr_fra_g11_accept = {
+	if = {
+		limit = { has_variable = tyr_fra_g11_candidate tyr_fra_objective_available = { ID = g11 } }
+		if = {
+			limit = { var:tyr_fra_g11_stage = 1 }
+			tyr_fra_open_objective = { ID = g11 SOURCE = $SOURCE$ RANK = minor }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g11_stage = 2 }
+			tyr_fra_open_objective = { ID = g11 SOURCE = $SOURCE$ RANK = major }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g11_stage = 3 }
+			tyr_fra_open_objective = { ID = g11 SOURCE = $SOURCE$ RANK = grand }
+		}
+		if = { limit = { has_variable = tyr_fra_g11_candidate } remove_variable = tyr_fra_g11_candidate }
+		set_variable = { name = tyr_fra_g11_hold value = 0 }
+	}
+}
+tyr_fra_g11_assign = {
+	tyr_fra_g11_prepare = yes
+	tyr_fra_g11_accept = { SOURCE = $SOURCE$ }
+}
+tyr_fra_g11_tick = {
+	set_variable = { name = tyr_fra_g11_current value = tyr_fra_g11_living }
+	if = {
+		limit = { any_scope_state = { tyr_fra_g11_state = yes state_population > 0 } var:tyr_fra_g11_current >= var:tyr_fra_g11_target }
+		change_variable = { name = tyr_fra_g11_hold add = 1 }
+	}
+	else = {
+		set_variable = { name = tyr_fra_g11_hold value = 0 }
+	}
+
+}
+tyr_fra_g12_discard = {
+	tyr_fra_discard_candidate = { ID = g12 }
+}
+tyr_fra_g12_prepare = {
+	if = {
+		limit = { tyr_fra_objective_available = { ID = g12 } NOT = { has_variable = tyr_fra_g12_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+		set_variable = { name = tyr_fra_g12_area value = 0 }
+		random_list = {
+			1 = { set_variable = { name = tyr_fra_g12_area value = 0 } }
+			1 = {
+				random_scope_state = {
+					limit = { tyr_fra_african_state = yes state_population > 0 }
+					if = {
+						limit = { region = sr:region_nile_basin }
+						owner = {
+							set_variable = { name = tyr_fra_g12_area value = 1 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_north_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g12_area value = 2 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_west_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g12_area value = 3 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_equatorial_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g12_area value = 4 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_southern_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g12_area value = 5 }
+						}
+					}
+					else_if = {
+						limit = { region = sr:region_east_africa }
+						owner = {
+							set_variable = { name = tyr_fra_g12_area value = 6 }
+						}
+					}
+				}
+			}
+		}
+		set_variable = { name = tyr_fra_g12_current value = tyr_fra_g12_offices }
+		set_variable = { name = tyr_fra_g12_base value = var:tyr_fra_g12_current }
+		if = {
+			limit = { var:tyr_fra_g12_stage = 1 }
+			set_variable = { name = tyr_fra_g12_target value = { value = var:tyr_fra_g12_base add = { value = var:tyr_fra_g12_base multiply = 0.15 ceiling = yes min = 5 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g12_stage = 2 }
+			set_variable = { name = tyr_fra_g12_target value = { value = var:tyr_fra_g12_base add = { value = var:tyr_fra_g12_base multiply = 0.25 ceiling = yes min = 15 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g12_stage = 3 }
+			set_variable = { name = tyr_fra_g12_target value = { value = var:tyr_fra_g12_base add = { value = var:tyr_fra_g12_base multiply = 0.35 ceiling = yes min = 30 } } }
+		}
+		if = {
+			limit = { any_scope_state = { tyr_fra_g12_state = yes state_population > 0 } tyr_fra_g12_population >= { value = var:tyr_fra_g12_target subtract = var:tyr_fra_g12_base multiply = 5000 } }
+			set_variable = tyr_fra_g12_candidate
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g12_candidate } has_variable = tyr_fra_g12_area NOT = { var:tyr_fra_g12_area ?= 0 } }
+			set_variable = { name = tyr_fra_g12_area value = 0 }
+			set_variable = { name = tyr_fra_g12_current value = tyr_fra_g12_offices }
+			set_variable = { name = tyr_fra_g12_base value = var:tyr_fra_g12_current }
+			if = {
+				limit = { var:tyr_fra_g12_stage = 1 }
+				set_variable = { name = tyr_fra_g12_target value = { value = var:tyr_fra_g12_base add = { value = var:tyr_fra_g12_base multiply = 0.15 ceiling = yes min = 5 } } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g12_stage = 2 }
+				set_variable = { name = tyr_fra_g12_target value = { value = var:tyr_fra_g12_base add = { value = var:tyr_fra_g12_base multiply = 0.25 ceiling = yes min = 15 } } }
+			}
+			else_if = {
+				limit = { var:tyr_fra_g12_stage = 3 }
+				set_variable = { name = tyr_fra_g12_target value = { value = var:tyr_fra_g12_base add = { value = var:tyr_fra_g12_base multiply = 0.35 ceiling = yes min = 30 } } }
+			}
+			if = {
+				limit = { any_scope_state = { tyr_fra_g12_state = yes state_population > 0 } tyr_fra_g12_population >= { value = var:tyr_fra_g12_target subtract = var:tyr_fra_g12_base multiply = 5000 } }
+				set_variable = tyr_fra_g12_candidate
+			}
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_g12_candidate } }
+			tyr_fra_g12_discard = yes
+		}
+	}
+}
+tyr_fra_g12_accept = {
+	if = {
+		limit = { has_variable = tyr_fra_g12_candidate tyr_fra_objective_available = { ID = g12 } }
+		if = {
+			limit = { var:tyr_fra_g12_stage = 1 }
+			tyr_fra_open_objective = { ID = g12 SOURCE = $SOURCE$ RANK = minor }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g12_stage = 2 }
+			tyr_fra_open_objective = { ID = g12 SOURCE = $SOURCE$ RANK = major }
+		}
+		else_if = {
+			limit = { var:tyr_fra_g12_stage = 3 }
+			tyr_fra_open_objective = { ID = g12 SOURCE = $SOURCE$ RANK = grand }
+		}
+		if = { limit = { has_variable = tyr_fra_g12_candidate } remove_variable = tyr_fra_g12_candidate }
+	}
+}
+tyr_fra_g12_assign = {
+	tyr_fra_g12_prepare = yes
+	tyr_fra_g12_accept = { SOURCE = $SOURCE$ }
+}
+tyr_fra_g12_tick = {
+	set_variable = { name = tyr_fra_g12_current value = tyr_fra_g12_offices }
+
+}
+
+
+
+tyr_fra_start_objectives = {
+	set_variable = { name = tyr_fra_g01_stage value = 1 }
+	set_variable = { name = tyr_fra_g02_stage value = 1 }
+	set_variable = { name = tyr_fra_g03_stage value = 2 }
+	set_variable = { name = tyr_fra_g04_stage value = 1 }
+	set_variable = { name = tyr_fra_g05_stage value = 1 }
+	set_variable = { name = tyr_fra_g06_stage value = 1 }
+	set_variable = { name = tyr_fra_g07_stage value = 1 }
+	set_variable = { name = tyr_fra_g08_stage value = 1 }
+	set_variable = { name = tyr_fra_g09_stage value = 1 }
+	set_variable = { name = tyr_fra_g10_stage value = 1 }
+	set_variable = { name = tyr_fra_g11_stage value = 1 }
+	set_variable = { name = tyr_fra_g12_stage value = 1 }
+}
+tyr_fra_update_objectives = {
+	tyr_fra_update_agenda = yes
+	tyr_fra_update_dynasty = yes
+	tyr_fra_update_laws = yes
+	tyr_fra_update_history = yes
+	if = {
+		limit = { has_variable = tyr_fra_g01_source }
+		tyr_fra_g01_tick = yes
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g02_source }
+		tyr_fra_g02_tick = yes
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g04_source }
+		tyr_fra_g04_tick = yes
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g05_source }
+		tyr_fra_g05_tick = yes
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g06_source }
+		tyr_fra_g06_tick = yes
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g07_source }
+		tyr_fra_g07_tick = yes
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g08_source }
+		tyr_fra_g08_tick = yes
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g09_source }
+		tyr_fra_g09_tick = yes
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g10_source }
+		tyr_fra_g10_tick = yes
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g11_source }
+		tyr_fra_g11_tick = yes
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g12_source }
+		tyr_fra_g12_tick = yes
+	}
+	if = {
+		limit = { NOT = { has_variable = tyr_fra_inauguration } }
+		if = {
+			limit = { var:tyr_fra_agenda_months ?= 1 }
+			tyr_fra_schedule_agenda = yes
+			if = {
+				limit = { tyr_fra_national_count < 5 }
+				tyr_fra_offer_agenda = yes
+			}
+		}
+		else_if = {
+			limit = { var:tyr_fra_agenda_months ?= 2 }
+			set_variable = { name = tyr_fra_agenda_months value = 1 }
+		}
+		else = {
+			# Also normalise older saves with a missing or longer random delay.
+			set_variable = { name = tyr_fra_agenda_months value = 2 }
+		}
+	}
+}
+
+# State region scope. A single shared trait survives both demolition and transfer.
+tyr_fra_rail_link = {
+	if = {
+		limit = { NOT = { any_scope_state = { has_state_trait = state_trait_tyr_fra_african_railways } } }
+		add_state_trait = state_trait_tyr_fra_african_railways
+	}
+}
+
+
+
+
+
+
+
+
+
+
+
+
+tyr_fra_h01_assign = {
+	tyr_fra_open_objective = { ID = h01 SOURCE = 4 RANK = grand }
+}
+
+tyr_fra_h02_assign = {
+	set_variable = { name = tyr_fra_h02_target value = 2 }
+	set_variable = { name = tyr_fra_h02_target2 value = tyr_fra_h02_barracks }
+	set_variable = { name = tyr_fra_h02_current value = tyr_fra_sahara_count }
+	set_variable = { name = tyr_fra_h02_current2 value = tyr_fra_sahara_barracks }
+	set_variable = { name = tyr_fra_h02_base value = tyr_fra_sahara_stationed }
+	tyr_fra_open_objective = { ID = h02 SOURCE = 4 RANK = major }
+}
+tyr_fra_h02_tick = {
+	set_variable = { name = tyr_fra_h02_current value = tyr_fra_sahara_count }
+	set_variable = { name = tyr_fra_h02_current2 value = tyr_fra_sahara_barracks }
+	set_variable = { name = tyr_fra_h02_base value = tyr_fra_sahara_stationed }
+
+}
+tyr_fra_h03_assign = {
+	set_variable = { name = tyr_fra_h03_target value = tyr_fra_h03_regions }
+	set_variable = { name = tyr_fra_h03_target2 value = tyr_fra_h03_universities }
+	set_variable = { name = tyr_fra_h03_current value = tyr_fra_complete_regions }
+	set_variable = { name = tyr_fra_h03_current2 value = tyr_fra_university_states }
+	set_variable = { name = tyr_fra_h03_base value = "institution_investment_level(institution_health_system)" }
+	tyr_fra_open_objective = { ID = h03 SOURCE = 4 RANK = major }
+}
+tyr_fra_h03_tick = {
+	set_variable = { name = tyr_fra_h03_current value = tyr_fra_complete_regions }
+	set_variable = { name = tyr_fra_h03_current2 value = tyr_fra_university_states }
+	set_variable = { name = tyr_fra_h03_base value = "institution_investment_level(institution_health_system)" }
+
+}
+tyr_fra_h04_assign = {
+	set_variable = { name = tyr_fra_h04_base value = tyr_fra_africa_gdp }
+	set_variable = { name = tyr_fra_h04_target value = { value = var:tyr_fra_h04_base multiply = tyr_fra_h04_factor } }
+	set_variable = { name = tyr_fra_h04_target2 value = tyr_fra_h04_urban }
+	set_variable = { name = tyr_fra_h04_hold value = 0 }
+	set_variable = { name = tyr_fra_h04_current value = tyr_fra_africa_gdp }
+	set_variable = { name = tyr_fra_h04_current2 value = tyr_fra_africa_urban }
+	tyr_fra_open_objective = { ID = h04 SOURCE = 4 RANK = grand }
+}
+tyr_fra_h04_tick = {
+	set_variable = { name = tyr_fra_h04_current value = tyr_fra_africa_gdp }
+	set_variable = { name = tyr_fra_h04_current2 value = tyr_fra_africa_urban }
+	if = {
+		limit = { var:tyr_fra_h04_current >= var:tyr_fra_h04_target var:tyr_fra_h04_hold < tyr_fra_h04_months }
+		change_variable = { name = tyr_fra_h04_hold add = 1 }
+	}
+	else_if = {
+		limit = { var:tyr_fra_h04_current < var:tyr_fra_h04_target }
+		set_variable = { name = tyr_fra_h04_hold value = 0 }
+	}
+
+}
+tyr_fra_update_history = {
+	if = { limit = { has_variable = tyr_fra_h02_source } tyr_fra_h02_tick = yes }
+	if = { limit = { has_variable = tyr_fra_h03_source } tyr_fra_h03_tick = yes }
+	if = { limit = { has_variable = tyr_fra_h04_source } tyr_fra_h04_tick = yes }
+}
+
+tyr_fra_l01_assign = {
+	if = {
+		limit = { tyr_fra_l01_eligible = yes }
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_l01_stage } }
+			set_variable = { name = tyr_fra_l01_stage value = 1 }
+		}
+		if = {
+			limit = { any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+			if = {
+				limit = { var:tyr_fra_l01_stage = 1 }
+				set_variable = { name = tyr_fra_l01_target value = tyr_fra_l01_states_1 }
+				tyr_fra_open_objective = { ID = l01 SOURCE = 5 RANK = minor }
+			}
+			else_if = {
+				limit = { var:tyr_fra_l01_stage = 2 }
+				set_variable = { name = tyr_fra_l01_target value = tyr_fra_l01_states_2 }
+				tyr_fra_open_objective = { ID = l01 SOURCE = 5 RANK = major }
+			}
+			else_if = {
+				limit = { var:tyr_fra_l01_stage = 3 }
+				set_variable = { name = tyr_fra_l01_target value = tyr_fra_l01_states_3 }
+				tyr_fra_open_objective = { ID = l01 SOURCE = 5 RANK = grand }
+			}
+		}
+		else = {
+			tyr_fra_discard_candidate = { ID = l01 }
+		}
+	}
+}
+
+tyr_fra_l02_assign = {
+	if = {
+		limit = { tyr_fra_l02_eligible = yes }
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_l02_stage } }
+			set_variable = { name = tyr_fra_l02_stage value = 2 }
+		}
+		set_variable = { name = tyr_fra_l02_current value = tyr_fra_agricultural_levels }
+		set_variable = { name = tyr_fra_l02_current2 value = tyr_fra_agricultural_count }
+		set_variable = { name = tyr_fra_l02_base value = var:tyr_fra_l02_current }
+		set_variable = { name = tyr_fra_l02_target value = { value = var:tyr_fra_l02_base add = 30 } }
+		set_variable = { name = tyr_fra_l02_target2 value = 3 }
+		if = {
+			limit = { tyr_fra_full_farm_capacity >= var:tyr_fra_l02_target }
+			tyr_fra_open_objective = { ID = l02 SOURCE = 5 RANK = major }
+		}
+		else = {
+			tyr_fra_discard_candidate = { ID = l02 }
+		}
+	}
+}
+tyr_fra_l02_tick = {
+	set_variable = { name = tyr_fra_l02_current value = tyr_fra_agricultural_levels }
+	set_variable = { name = tyr_fra_l02_current2 value = tyr_fra_agricultural_count }
+
+}
+tyr_fra_l03_assign = {
+	if = {
+		limit = { tyr_fra_l03_eligible = yes }
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_l03_stage } }
+			set_variable = { name = tyr_fra_l03_stage value = 1 }
+		}
+		set_variable = { name = tyr_fra_l03_current value = tyr_fra_africa_mines }
+		set_variable = { name = tyr_fra_l03_base value = var:tyr_fra_l03_current }
+		if = {
+			limit = { var:tyr_fra_l03_stage = 1 }
+			set_variable = { name = tyr_fra_l03_target value = { value = var:tyr_fra_l03_base add = { value = var:tyr_fra_l03_base multiply = 0.2 ceiling = yes min = 10 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_l03_stage = 2 }
+			set_variable = { name = tyr_fra_l03_target value = { value = var:tyr_fra_l03_base add = { value = var:tyr_fra_l03_base multiply = 0.3 ceiling = yes min = 20 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_l03_stage = 3 }
+			set_variable = { name = tyr_fra_l03_target value = { value = var:tyr_fra_l03_base add = { value = var:tyr_fra_l03_base multiply = 0.4 ceiling = yes min = 40 } } }
+		}
+		if = {
+			limit = { tyr_fra_africa_mine_cap >= var:tyr_fra_l03_target }
+			if = {
+				limit = { var:tyr_fra_l03_stage = 1 }
+				tyr_fra_open_objective = { ID = l03 SOURCE = 5 RANK = minor }
+			}
+			else_if = {
+				limit = { var:tyr_fra_l03_stage = 2 }
+				tyr_fra_open_objective = { ID = l03 SOURCE = 5 RANK = major }
+			}
+			else_if = {
+				limit = { var:tyr_fra_l03_stage = 3 }
+				tyr_fra_open_objective = { ID = l03 SOURCE = 5 RANK = grand }
+			}
+		}
+		else = {
+			tyr_fra_discard_candidate = { ID = l03 }
+		}
+	}
+}
+tyr_fra_l03_tick = {
+	set_variable = { name = tyr_fra_l03_current value = tyr_fra_africa_mines }
+
+}
+tyr_fra_l04_assign = {
+	if = {
+		limit = { tyr_fra_l04_eligible = yes }
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_l04_stage } }
+			set_variable = { name = tyr_fra_l04_stage value = 3 }
+		}
+		set_variable = { name = tyr_fra_l04_current value = tyr_fra_resource_levels }
+		set_variable = { name = tyr_fra_l04_current2 value = tyr_fra_resource_count }
+		set_variable = { name = tyr_fra_l04_base value = var:tyr_fra_l04_current }
+		set_variable = { name = tyr_fra_l04_target value = { value = var:tyr_fra_l04_base add = 50 } }
+		set_variable = { name = tyr_fra_l04_target2 value = 5 }
+		if = {
+			limit = { tyr_fra_full_mine_capacity >= var:tyr_fra_l04_target }
+			tyr_fra_open_objective = { ID = l04 SOURCE = 5 RANK = grand }
+		}
+		else = {
+			tyr_fra_discard_candidate = { ID = l04 }
+		}
+	}
+}
+tyr_fra_l04_tick = {
+	set_variable = { name = tyr_fra_l04_current value = tyr_fra_resource_levels }
+	set_variable = { name = tyr_fra_l04_current2 value = tyr_fra_resource_count }
+
+}
+tyr_fra_l05_assign = {
+	if = {
+		limit = { tyr_fra_l05_eligible = yes }
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_l05_stage } }
+			set_variable = { name = tyr_fra_l05_stage value = 1 }
+		}
+		set_variable = { name = tyr_fra_l05_current value = tyr_fra_complete_regions }
+		set_variable = { name = tyr_fra_l05_base value = var:tyr_fra_l05_current }
+		if = {
+			limit = { var:tyr_fra_l05_stage = 1 }
+			set_variable = { name = tyr_fra_l05_target value = { value = var:tyr_fra_l05_base add = 2 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_l05_stage = 2 }
+			set_variable = { name = tyr_fra_l05_target value = { value = var:tyr_fra_l05_base add = 5 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_l05_stage = 3 }
+			set_variable = { name = tyr_fra_l05_target value = { value = var:tyr_fra_l05_base add = 8 } }
+		}
+		if = {
+			limit = { var:tyr_fra_l05_target <= tyr_fra_region_ceiling }
+			if = {
+				limit = { var:tyr_fra_l05_stage = 1 }
+				tyr_fra_open_objective = { ID = l05 SOURCE = 5 RANK = minor }
+			}
+			else_if = {
+				limit = { var:tyr_fra_l05_stage = 2 }
+				tyr_fra_open_objective = { ID = l05 SOURCE = 5 RANK = major }
+			}
+			else_if = {
+				limit = { var:tyr_fra_l05_stage = 3 }
+				tyr_fra_open_objective = { ID = l05 SOURCE = 5 RANK = grand }
+			}
+		}
+		else = {
+			tyr_fra_discard_candidate = { ID = l05 }
+		}
+	}
+}
+tyr_fra_l05_tick = {
+	set_variable = { name = tyr_fra_l05_current value = tyr_fra_complete_regions }
+
+}
+tyr_fra_l06_assign = {
+	if = {
+		limit = { tyr_fra_l06_eligible = yes }
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_l06_stage } }
+			set_variable = { name = tyr_fra_l06_stage value = 2 }
+		}
+		set_variable = { name = tyr_fra_l06_current value = tyr_fra_military_levels }
+		set_variable = { name = tyr_fra_l06_current2 value = tyr_fra_military_count }
+		set_variable = { name = tyr_fra_l06_base value = var:tyr_fra_l06_current }
+		set_variable = { name = tyr_fra_l06_target value = { value = var:tyr_fra_l06_base add = 30 } }
+		set_variable = { name = tyr_fra_l06_target2 value = 3 }
+		if = {
+			limit = { tyr_fra_full_barrack_capacity >= var:tyr_fra_l06_target }
+			tyr_fra_open_objective = { ID = l06 SOURCE = 5 RANK = major }
+		}
+		else = {
+			tyr_fra_discard_candidate = { ID = l06 }
+		}
+	}
+}
+tyr_fra_l06_tick = {
+	set_variable = { name = tyr_fra_l06_current value = tyr_fra_military_levels }
+	set_variable = { name = tyr_fra_l06_current2 value = tyr_fra_military_count }
+
+}
+tyr_fra_l07_assign = {
+	if = {
+		limit = { tyr_fra_l07_eligible = yes }
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_l07_stage } }
+			set_variable = { name = tyr_fra_l07_stage value = 1 }
+		}
+		set_variable = { name = tyr_fra_l07_current value = tyr_fra_incorporated_count }
+		set_variable = { name = tyr_fra_l07_base value = var:tyr_fra_l07_current }
+		if = {
+			limit = { var:tyr_fra_l07_stage = 1 }
+			set_variable = { name = tyr_fra_l07_target value = { value = var:tyr_fra_l07_base add = 2 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_l07_stage = 2 }
+			set_variable = { name = tyr_fra_l07_target value = { value = var:tyr_fra_l07_base add = 4 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_l07_stage = 3 }
+			set_variable = { name = tyr_fra_l07_target value = { value = var:tyr_fra_l07_base add = 6 } }
+		}
+		if = {
+			limit = { OR = { AND = { var:tyr_fra_l07_stage = 1 tyr_fra_incorporable_5 >= var:tyr_fra_l07_target } AND = { var:tyr_fra_l07_stage = 2 tyr_fra_incorporable_10 >= var:tyr_fra_l07_target } AND = { var:tyr_fra_l07_stage = 3 tyr_fra_incorporable_15 >= var:tyr_fra_l07_target } } }
+			if = {
+				limit = { var:tyr_fra_l07_stage = 1 }
+				tyr_fra_open_objective = { ID = l07 SOURCE = 5 RANK = minor }
+			}
+			else_if = {
+				limit = { var:tyr_fra_l07_stage = 2 }
+				tyr_fra_open_objective = { ID = l07 SOURCE = 5 RANK = major }
+			}
+			else_if = {
+				limit = { var:tyr_fra_l07_stage = 3 }
+				tyr_fra_open_objective = { ID = l07 SOURCE = 5 RANK = grand }
+			}
+		}
+		else = {
+			tyr_fra_discard_candidate = { ID = l07 }
+		}
+	}
+}
+
+tyr_fra_l08_assign = {
+	if = {
+		limit = { tyr_fra_l08_eligible = yes }
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_l08_stage } }
+			set_variable = { name = tyr_fra_l08_stage value = 2 }
+		}
+		set_variable = { name = tyr_fra_l08_current value = tyr_fra_incorporated_offices }
+		set_variable = { name = tyr_fra_l08_current2 value = tyr_fra_incorporated_count }
+		set_variable = { name = tyr_fra_l08_base value = var:tyr_fra_l08_current }
+		set_variable = { name = tyr_fra_l08_target value = { value = var:tyr_fra_l08_base add = 25 } }
+		set_variable = { name = tyr_fra_l08_target2 value = 5 }
+		if = {
+			limit = { tyr_fra_incorporable_10 >= 5 tyr_fra_africa_population >= 125000 }
+			tyr_fra_open_objective = { ID = l08 SOURCE = 5 RANK = major }
+		}
+		else = {
+			tyr_fra_discard_candidate = { ID = l08 }
+		}
+	}
+}
+tyr_fra_l08_tick = {
+	set_variable = { name = tyr_fra_l08_current value = tyr_fra_incorporated_offices }
+	set_variable = { name = tyr_fra_l08_current2 value = tyr_fra_incorporated_count }
+
+}
+tyr_fra_cancel_incompatible_laws = {
+	if = {
+		limit = { has_variable = tyr_fra_l01_source NOT = { has_law_or_variant = law_type:law_colonial_resettlement } }
+		tyr_fra_cancel_objective = { ID = l01 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_l02_source NOT = { has_law_or_variant = law_type:law_colonial_resettlement } }
+		tyr_fra_cancel_objective = { ID = l02 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_l03_source NOT = { has_law_or_variant = law_type:law_colonial_exploitation } }
+		tyr_fra_cancel_objective = { ID = l03 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_l04_source NOT = { has_law_or_variant = law_type:law_colonial_exploitation } }
+		tyr_fra_cancel_objective = { ID = l04 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_l05_source NOT = { has_law_or_variant = law_type:law_frontier_colonization } }
+		tyr_fra_cancel_objective = { ID = l05 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_l06_source NOT = { has_law_or_variant = law_type:law_frontier_colonization } }
+		tyr_fra_cancel_objective = { ID = l06 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_l07_source NOT = { has_law_or_variant = law_type:law_no_colonial_affairs } }
+		tyr_fra_cancel_objective = { ID = l07 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_l08_source NOT = { has_law_or_variant = law_type:law_no_colonial_affairs } }
+		tyr_fra_cancel_objective = { ID = l08 }
+	}
+}
+tyr_fra_refresh_law_agenda = {
+	tyr_fra_cancel_incompatible_laws = yes
+}
+tyr_fra_update_laws = {
+	tyr_fra_cancel_incompatible_laws = yes
+	if = { limit = { has_variable = tyr_fra_l02_source } tyr_fra_l02_tick = yes }
+	if = { limit = { has_variable = tyr_fra_l03_source } tyr_fra_l03_tick = yes }
+	if = { limit = { has_variable = tyr_fra_l04_source } tyr_fra_l04_tick = yes }
+	if = { limit = { has_variable = tyr_fra_l05_source } tyr_fra_l05_tick = yes }
+	if = { limit = { has_variable = tyr_fra_l06_source } tyr_fra_l06_tick = yes }
+	if = { limit = { has_variable = tyr_fra_l08_source } tyr_fra_l08_tick = yes }
+}
+
+tyr_fra_d01_assign = {
+	set_variable = { name = tyr_fra_d01_current value = tyr_fra_resource_levels }
+	set_variable = { name = tyr_fra_d01_current2 value = tyr_fra_resource_count }
+	set_variable = { name = tyr_fra_d01_base value = var:tyr_fra_d01_current }
+	set_variable = { name = tyr_fra_d01_target value = { value = var:tyr_fra_d01_base add = 30 } }
+	set_variable = { name = tyr_fra_d01_target2 value = 3 }
+	if = {
+		limit = { tyr_fra_full_mine_capacity >= var:tyr_fra_d01_target }
+		tyr_fra_open_objective = { ID = d01 SOURCE = 3 RANK = major }
+	}
+	else = {
+		tyr_fra_discard_candidate = { ID = d01 }
+	}
+}
+tyr_fra_d01_tick = {
+	set_variable = { name = tyr_fra_d01_current value = tyr_fra_resource_levels }
+	set_variable = { name = tyr_fra_d01_current2 value = tyr_fra_resource_count }
+
+}
+tyr_fra_d02_assign = {
+	set_variable = { name = tyr_fra_d02_current value = tyr_fra_africa_ports }
+	set_variable = { name = tyr_fra_d02_current2 value = tyr_fra_africa_trade }
+	set_variable = { name = tyr_fra_d02_base value = var:tyr_fra_d02_current }
+	set_variable = { name = tyr_fra_d02_base2 value = var:tyr_fra_d02_current2 }
+	set_variable = { name = tyr_fra_d02_target value = { value = var:tyr_fra_d02_base multiply = 2 ceiling = yes } }
+	set_variable = { name = tyr_fra_d02_target2 value = { value = var:tyr_fra_d02_base2 multiply = 1.5 ceiling = yes } }
+	if = {
+		limit = { var:tyr_fra_d02_base > 0 var:tyr_fra_d02_base2 > 0 }
+		tyr_fra_open_objective = { ID = d02 SOURCE = 3 RANK = major }
+	}
+	else = {
+		tyr_fra_discard_candidate = { ID = d02 }
+	}
+}
+tyr_fra_d02_tick = {
+	set_variable = { name = tyr_fra_d02_current value = tyr_fra_africa_ports }
+	set_variable = { name = tyr_fra_d02_current2 value = tyr_fra_africa_trade }
+
+}
+# D03. One visit per POP, one local increment, no persistent per-POP data.
+tyr_fra_measure_peasant_share = {
+	set_local_variable = { name = tyr_fra_peasants value = 0 }
+	set_local_variable = { name = tyr_fra_other_workers value = 0 }
+	every_scope_state = {
+		limit = { tyr_fra_african_state = yes }
+		every_scope_pop = {
+			if = {
+				limit = { is_pop_type = peasants }
+				change_local_variable = { name = tyr_fra_peasants add = workforce }
+			}
+			else = { change_local_variable = { name = tyr_fra_other_workers add = workforce } }
+		}
+	}
+	set_variable = {
+		name = tyr_fra_d03_current
+		value = {
+			value = local_var:tyr_fra_peasants
+			divide = {
+				value = local_var:tyr_fra_peasants
+				add = local_var:tyr_fra_other_workers
+				min = 1
+			}
+		}
+	}
+}
+
+tyr_fra_d03_assign = {
+	set_variable = { name = tyr_fra_d03_current2 value = tyr_fra_africa_factories }
+	set_variable = { name = tyr_fra_d03_base2 value = var:tyr_fra_d03_current2 }
+	set_variable = { name = tyr_fra_d03_target2 value = { value = var:tyr_fra_d03_base2 multiply = 1.25 ceiling = yes } }
+	# Use the same staffing proxy as G07 before sampling the workforce.
+	if = {
+		limit = {
+			var:tyr_fra_d03_base2 > 0
+			tyr_fra_africa_population >= { value = var:tyr_fra_d03_target2 subtract = var:tyr_fra_d03_base2 multiply = 5000 }
+		}
+		tyr_fra_measure_peasant_share = yes
+		set_variable = { name = tyr_fra_d03_base value = var:tyr_fra_d03_current }
+		set_variable = { name = tyr_fra_d03_target value = { value = var:tyr_fra_d03_base multiply = 0.75 } }
+	}
+	if = {
+		limit = {
+			has_variable = tyr_fra_d03_base
+			var:tyr_fra_d03_base > 0
+			var:tyr_fra_d03_target < var:tyr_fra_d03_base
+		}
+		tyr_fra_open_objective = { ID = d03 SOURCE = 3 RANK = grand }
+	}
+	else = { tyr_fra_discard_candidate = { ID = d03 } }
+}
+tyr_fra_d03_tick = {
+	tyr_fra_measure_peasant_share = yes
+	set_variable = { name = tyr_fra_d03_current2 value = tyr_fra_africa_factories }
+
+}
+tyr_fra_d04_assign = {
+	set_variable = { name = tyr_fra_d04_current value = tyr_fra_africa_barracks }
+	set_variable = { name = tyr_fra_d04_current2 value = tyr_fra_national_projection }
+	set_variable = { name = tyr_fra_d04_base value = var:tyr_fra_d04_current }
+	set_variable = { name = tyr_fra_d04_base2 value = var:tyr_fra_d04_current2 }
+	set_variable = { name = tyr_fra_d04_target value = { value = var:tyr_fra_d04_base multiply = 1.5 ceiling = yes } }
+	set_variable = { name = tyr_fra_d04_target2 value = { value = var:tyr_fra_d04_base2 multiply = 1.25 } }
+	if = {
+		limit = { var:tyr_fra_d04_base > 0 var:tyr_fra_d04_base2 > 0 tyr_fra_africa_barrack_limit >= var:tyr_fra_d04_target }
+		tyr_fra_open_objective = { ID = d04 SOURCE = 3 RANK = major }
+	}
+	else = {
+		tyr_fra_discard_candidate = { ID = d04 }
+	}
+}
+tyr_fra_d04_tick = {
+	set_variable = { name = tyr_fra_d04_current value = tyr_fra_africa_barracks }
+	set_variable = { name = tyr_fra_d04_current2 value = tyr_fra_national_projection }
+
+}
+tyr_fra_d05_assign = {
+	set_variable = { name = tyr_fra_d05_current value = tyr_fra_africa_living }
+	set_variable = { name = tyr_fra_d05_current2 value = tyr_fra_algeria_count }
+	set_variable = { name = tyr_fra_d05_base value = var:tyr_fra_d05_current }
+	set_variable = { name = tyr_fra_d05_target value = { value = var:tyr_fra_d05_base add = 3 } }
+	set_variable = { name = tyr_fra_d05_target2 value = 3 }
+	set_variable = { name = tyr_fra_d05_hold value = 0 }
+	tyr_fra_open_objective = { ID = d05 SOURCE = 3 RANK = major }
+}
+tyr_fra_d05_tick = {
+	set_variable = { name = tyr_fra_d05_current value = tyr_fra_africa_living }
+	set_variable = { name = tyr_fra_d05_current2 value = tyr_fra_algeria_count }
+	if = {
+		limit = { var:tyr_fra_d05_current >= var:tyr_fra_d05_target }
+		if = {
+			limit = { var:tyr_fra_d05_hold < tyr_fra_short_hold }
+			change_variable = { name = tyr_fra_d05_hold add = 1 }
+		}
+	}
+	else = {
+		set_variable = { name = tyr_fra_d05_hold value = 0 }
+	}
+
+}
+tyr_fra_d06_assign = {
+	set_variable = { name = tyr_fra_d06_current value = tyr_fra_complete_regions }
+	set_variable = { name = tyr_fra_d06_current2 value = global_country_ranking }
+	set_variable = { name = tyr_fra_d06_target value = 25 }
+	set_variable = { name = tyr_fra_d06_hold value = 0 }
+	tyr_fra_open_objective = { ID = d06 SOURCE = 3 RANK = grand }
+}
+tyr_fra_d06_tick = {
+	set_variable = { name = tyr_fra_d06_current value = tyr_fra_complete_regions }
+	set_variable = { name = tyr_fra_d06_current2 value = global_country_ranking }
+	if = {
+		limit = { tyr_fra_top_three = yes }
+		if = {
+			limit = { var:tyr_fra_d06_hold < tyr_fra_year_hold }
+			change_variable = { name = tyr_fra_d06_hold add = 1 }
+		}
+	}
+	else = {
+		set_variable = { name = tyr_fra_d06_hold value = 0 }
+	}
+
+}
+tyr_fra_d07_assign = {
+	set_variable = { name = tyr_fra_d07_current value = tyr_fra_africa_catholics }
+	set_variable = { name = tyr_fra_d07_base value = var:tyr_fra_d07_current }
+	set_variable = { name = tyr_fra_d07_target value = { value = var:tyr_fra_d07_base multiply = 1.25 ceiling = yes } }
+	if = {
+		limit = { var:tyr_fra_d07_base > 0 }
+		tyr_fra_open_objective = { ID = d07 SOURCE = 3 RANK = minor }
+	}
+	else = {
+		tyr_fra_discard_candidate = { ID = d07 }
+	}
+}
+tyr_fra_d07_tick = {
+	set_variable = { name = tyr_fra_d07_current value = tyr_fra_africa_catholics }
+
+}
+tyr_fra_d08_assign = {
+	set_variable = { name = tyr_fra_d08_current value = tyr_fra_africa_farms }
+	set_variable = { name = tyr_fra_d08_current2 value = tyr_fra_agricultural_count }
+	set_variable = { name = tyr_fra_d08_base value = var:tyr_fra_d08_current }
+	set_variable = { name = tyr_fra_d08_base2 value = var:tyr_fra_d08_current2 }
+	set_variable = { name = tyr_fra_d08_target value = { value = var:tyr_fra_d08_base multiply = 1.3 ceiling = yes } }
+	set_variable = { name = tyr_fra_d08_target2 value = { value = var:tyr_fra_d08_base2 add = 3 } }
+	if = {
+		limit = { var:tyr_fra_d08_base > 0 tyr_fra_africa_arable >= { value = var:tyr_fra_d08_target subtract = var:tyr_fra_d08_base } }
+		tyr_fra_open_objective = { ID = d08 SOURCE = 3 RANK = major }
+	}
+	else = {
+		tyr_fra_discard_candidate = { ID = d08 }
+	}
+}
+tyr_fra_d08_tick = {
+	set_variable = { name = tyr_fra_d08_current value = tyr_fra_africa_farms }
+	set_variable = { name = tyr_fra_d08_current2 value = tyr_fra_agricultural_count }
+
+}
+tyr_fra_d09_assign = {
+	set_variable = { name = tyr_fra_d09_current value = tyr_fra_africa_missions }
+	set_variable = { name = tyr_fra_d09_target value = 10 }
+	set_variable = { name = tyr_fra_d09_hold value = 0 }
+	tyr_fra_open_objective = { ID = d09 SOURCE = 3 RANK = major }
+}
+tyr_fra_d09_tick = {
+	set_variable = { name = tyr_fra_d09_current value = tyr_fra_africa_missions }
+	if = {
+		limit = { var:tyr_fra_d09_current >= var:tyr_fra_d09_target }
+		if = {
+			limit = { var:tyr_fra_d09_hold < tyr_fra_year_hold }
+			change_variable = { name = tyr_fra_d09_hold add = 1 }
+		}
+	}
+	else = {
+		set_variable = { name = tyr_fra_d09_hold value = 0 }
+	}
+
+}
+tyr_fra_d10_assign = {
+	set_variable = { name = tyr_fra_d10_current value = tyr_fra_africa_literacy }
+	set_variable = { name = tyr_fra_d10_current2 value = tyr_fra_school_shortfall }
+	set_variable = { name = tyr_fra_d10_base value = var:tyr_fra_d10_current }
+	set_variable = { name = tyr_fra_d10_target value = { value = var:tyr_fra_d10_base add = 0.1 } }
+	if = {
+		limit = { var:tyr_fra_d10_target <= 1 }
+		tyr_fra_open_objective = { ID = d10 SOURCE = 3 RANK = major }
+	}
+	else = {
+		tyr_fra_discard_candidate = { ID = d10 }
+	}
+}
+tyr_fra_d10_tick = {
+	set_variable = { name = tyr_fra_d10_current value = tyr_fra_africa_literacy }
+	set_variable = { name = tyr_fra_d10_current2 value = tyr_fra_school_shortfall }
+
+}
+tyr_fra_d11_assign = {
+	set_variable = { name = tyr_fra_d11_target value = 8 }
+	tyr_fra_open_objective = { ID = d11 SOURCE = 3 RANK = major }
+}
+
+tyr_fra_d12_assign = {
+	set_variable = { name = tyr_fra_d12_current value = tyr_fra_africa_radicals }
+	tyr_fra_open_objective = { ID = d12 SOURCE = 3 RANK = grand }
+}
+tyr_fra_d12_tick = {
+	set_variable = { name = tyr_fra_d12_current value = tyr_fra_africa_radicals }
+
+}
+tyr_fra_cancel_incompatible_dynasty = {
+	if = {
+		limit = { has_variable = tyr_fra_d01_source NOT = { tyr_fra_orleanist = yes } }
+		tyr_fra_cancel_objective = { ID = d01 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_d02_source NOT = { tyr_fra_orleanist = yes } }
+		tyr_fra_cancel_objective = { ID = d02 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_d03_source NOT = { tyr_fra_orleanist = yes } }
+		tyr_fra_cancel_objective = { ID = d03 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_d04_source NOT = { tyr_fra_bonapartist = yes } }
+		tyr_fra_cancel_objective = { ID = d04 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_d05_source NOT = { tyr_fra_bonapartist = yes } }
+		tyr_fra_cancel_objective = { ID = d05 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_d06_source NOT = { tyr_fra_bonapartist = yes } }
+		tyr_fra_cancel_objective = { ID = d06 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_d07_source NOT = { tyr_fra_legitimist = yes } }
+		tyr_fra_cancel_objective = { ID = d07 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_d08_source NOT = { tyr_fra_legitimist = yes } }
+		tyr_fra_cancel_objective = { ID = d08 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_d09_source NOT = { tyr_fra_legitimist = yes } }
+		tyr_fra_cancel_objective = { ID = d09 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_d10_source NOT = { tyr_fra_republican = yes } }
+		tyr_fra_cancel_objective = { ID = d10 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_d11_source NOT = { tyr_fra_republican = yes } }
+		tyr_fra_cancel_objective = { ID = d11 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_d12_source NOT = { tyr_fra_republican = yes } }
+		tyr_fra_cancel_objective = { ID = d12 }
+	}
+}
+tyr_fra_update_dynasty = {
+	tyr_fra_cancel_incompatible_dynasty = yes
+	if = { limit = { has_variable = tyr_fra_d01_source } tyr_fra_d01_tick = yes }
+	if = { limit = { has_variable = tyr_fra_d02_source } tyr_fra_d02_tick = yes }
+	if = { limit = { has_variable = tyr_fra_d03_source } tyr_fra_d03_tick = yes }
+	if = { limit = { has_variable = tyr_fra_d04_source } tyr_fra_d04_tick = yes }
+	if = { limit = { has_variable = tyr_fra_d05_source } tyr_fra_d05_tick = yes }
+	if = { limit = { has_variable = tyr_fra_d06_source } tyr_fra_d06_tick = yes }
+	if = { limit = { has_variable = tyr_fra_d07_source } tyr_fra_d07_tick = yes }
+	if = { limit = { has_variable = tyr_fra_d08_source } tyr_fra_d08_tick = yes }
+	if = { limit = { has_variable = tyr_fra_d09_source } tyr_fra_d09_tick = yes }
+	if = { limit = { has_variable = tyr_fra_d10_source } tyr_fra_d10_tick = yes }
+	if = { limit = { has_variable = tyr_fra_d12_source } tyr_fra_d12_tick = yes }
+}
+
+tyr_fra_i01_prepare = {
+	if = {
+		limit = { tyr_fra_i01_eligible = yes }
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_i01_stage } }
+			set_variable = { name = tyr_fra_i01_stage value = 1 }
+		}
+		set_variable = { name = tyr_fra_i01_current value = tyr_fra_industrial_levels }
+		set_variable = { name = tyr_fra_i01_current2 value = tyr_fra_industrial_count }
+		set_variable = { name = tyr_fra_i01_base value = var:tyr_fra_i01_current }
+		set_variable = { name = tyr_fra_i01_base2 value = var:tyr_fra_i01_current2 }
+		if = {
+			limit = { var:tyr_fra_i01_stage = 1 }
+			set_variable = { name = tyr_fra_i01_target value = { value = var:tyr_fra_i01_base add = { value = var:tyr_fra_i01_base multiply = 0.15 ceiling = yes min = 5 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i01_stage = 2 }
+			set_variable = { name = tyr_fra_i01_target value = { value = var:tyr_fra_i01_base add = { value = var:tyr_fra_i01_base multiply = 0.25 ceiling = yes min = 15 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i01_stage = 3 }
+			set_variable = { name = tyr_fra_i01_target value = { value = var:tyr_fra_i01_base add = { value = var:tyr_fra_i01_base multiply = 0.4 ceiling = yes min = 30 } } }
+		}
+		set_variable = { name = tyr_fra_i01_target2 value = { value = var:tyr_fra_i01_base2 min = var:tyr_fra_i01_stage } }
+		if = {
+			limit = { tyr_fra_complete_regions >= var:tyr_fra_i01_target2 OR = { var:tyr_fra_i01_base2 >= var:tyr_fra_i01_target2 bureaucracy >= { value = var:tyr_fra_i01_target2 subtract = var:tyr_fra_i01_base2 multiply = tyr_fra_district_cost } } }
+			set_variable = tyr_fra_i01_candidate
+		}
+		else = {
+			tyr_fra_discard_candidate = { ID = i01 }
+		}
+	}
+}
+tyr_fra_i01_accept = {
+	if = {
+		limit = { has_variable = tyr_fra_i01_candidate tyr_fra_i01_eligible = yes }
+		if = {
+			limit = { var:tyr_fra_i01_stage = 1 }
+			tyr_fra_open_objective = { ID = i01 SOURCE = 2 RANK = minor }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i01_stage = 2 }
+			tyr_fra_open_objective = { ID = i01 SOURCE = 2 RANK = major }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i01_stage = 3 }
+			tyr_fra_open_objective = { ID = i01 SOURCE = 2 RANK = grand }
+		}
+		if = { limit = { has_variable = tyr_fra_i01_candidate } remove_variable = tyr_fra_i01_candidate }
+	}
+}
+tyr_fra_i01_tick = {
+	set_variable = { name = tyr_fra_i01_current value = tyr_fra_industrial_levels }
+	set_variable = { name = tyr_fra_i01_current2 value = tyr_fra_industrial_count }
+
+}
+tyr_fra_i02_prepare = {
+	if = {
+		limit = { tyr_fra_i02_eligible = yes }
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_i02_stage } }
+			set_variable = { name = tyr_fra_i02_stage value = 1 }
+		}
+		set_variable = { name = tyr_fra_i02_current value = tyr_fra_military_levels }
+		set_variable = { name = tyr_fra_i02_current2 value = tyr_fra_national_projection }
+		set_variable = { name = tyr_fra_i02_base value = var:tyr_fra_i02_current }
+		set_variable = { name = tyr_fra_i02_base2 value = var:tyr_fra_i02_current2 }
+		if = {
+			limit = { var:tyr_fra_i02_stage = 1 }
+			set_variable = { name = tyr_fra_i02_target value = { value = var:tyr_fra_i02_base add = { value = var:tyr_fra_i02_base multiply = 0.15 ceiling = yes min = 5 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i02_stage = 2 }
+			set_variable = { name = tyr_fra_i02_target value = { value = var:tyr_fra_i02_base add = { value = var:tyr_fra_i02_base multiply = 0.3 ceiling = yes min = 15 } } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i02_stage = 3 }
+			set_variable = { name = tyr_fra_i02_target value = { value = var:tyr_fra_i02_base add = { value = var:tyr_fra_i02_base multiply = 0.45 ceiling = yes min = 30 } } }
+		}
+		if = {
+			limit = { var:tyr_fra_i02_stage = 1 }
+			set_variable = { name = tyr_fra_i02_target2 value = { value = var:tyr_fra_i02_base2 multiply = 1.1 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i02_stage = 2 }
+			set_variable = { name = tyr_fra_i02_target2 value = { value = var:tyr_fra_i02_base2 multiply = 1.2 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i02_stage = 3 }
+			set_variable = { name = tyr_fra_i02_target2 value = { value = var:tyr_fra_i02_base2 multiply = 1.3 } }
+		}
+		if = {
+			limit = { var:tyr_fra_i02_base2 > 0 var:tyr_fra_i02_target2 > var:tyr_fra_i02_base2 tyr_fra_full_barrack_capacity >= var:tyr_fra_i02_target }
+			set_variable = tyr_fra_i02_candidate
+		}
+		else = {
+			tyr_fra_discard_candidate = { ID = i02 }
+		}
+	}
+}
+tyr_fra_i02_accept = {
+	if = {
+		limit = { has_variable = tyr_fra_i02_candidate tyr_fra_i02_eligible = yes }
+		if = {
+			limit = { var:tyr_fra_i02_stage = 1 }
+			tyr_fra_open_objective = { ID = i02 SOURCE = 2 RANK = minor }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i02_stage = 2 }
+			tyr_fra_open_objective = { ID = i02 SOURCE = 2 RANK = major }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i02_stage = 3 }
+			tyr_fra_open_objective = { ID = i02 SOURCE = 2 RANK = grand }
+		}
+		if = { limit = { has_variable = tyr_fra_i02_candidate } remove_variable = tyr_fra_i02_candidate }
+	}
+}
+tyr_fra_i02_tick = {
+	set_variable = { name = tyr_fra_i02_current value = tyr_fra_military_levels }
+	set_variable = { name = tyr_fra_i02_current2 value = tyr_fra_national_projection }
+
+}
+tyr_fra_i03_prepare = {
+	if = {
+		limit = { tyr_fra_i03_eligible = yes }
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_i03_stage } }
+			set_variable = { name = tyr_fra_i03_stage value = 1 }
+		}
+		set_variable = { name = tyr_fra_i03_current value = tyr_fra_africa_universities }
+		set_variable = { name = tyr_fra_i03_current2 value = "institution_investment_level(institution_health_system)" }
+		set_variable = { name = tyr_fra_i03_base value = var:tyr_fra_i03_current }
+		set_variable = { name = tyr_fra_i03_base2 value = var:tyr_fra_i03_current2 }
+		if = {
+			limit = { var:tyr_fra_i03_stage = 1 }
+			set_variable = { name = tyr_fra_i03_target value = { value = var:tyr_fra_i03_base add = 3 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i03_stage = 2 }
+			set_variable = { name = tyr_fra_i03_target value = { value = var:tyr_fra_i03_base add = 8 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i03_stage = 3 }
+			set_variable = { name = tyr_fra_i03_target value = { value = var:tyr_fra_i03_base add = 15 } }
+		}
+		set_variable = { name = tyr_fra_i03_target2 value = { value = var:tyr_fra_i03_stage add = 1 } }
+		if = {
+			limit = {
+				trigger_if = {
+					limit = { var:tyr_fra_i03_stage = 1 }
+					any_scope_state = {
+						count >= tyr_fra_i03_states_1
+						tyr_fra_african_state = yes
+					}
+				}
+				trigger_else_if = {
+					limit = { var:tyr_fra_i03_stage = 2 }
+					any_scope_state = {
+						count >= tyr_fra_i03_states_2
+						tyr_fra_african_state = yes
+					}
+				}
+				trigger_else_if = {
+					limit = { var:tyr_fra_i03_stage = 3 }
+					any_scope_state = {
+						count >= tyr_fra_i03_states_3
+						tyr_fra_african_state = yes
+					}
+				}
+				OR = { modifier:country_institution_health_system_max_investment_add >= var:tyr_fra_i03_target2 var:tyr_fra_i03_current2 >= var:tyr_fra_i03_target2 } }
+			set_variable = tyr_fra_i03_candidate
+		}
+		else = {
+			tyr_fra_discard_candidate = { ID = i03 }
+		}
+	}
+}
+tyr_fra_i03_accept = {
+	if = {
+		limit = { has_variable = tyr_fra_i03_candidate tyr_fra_i03_eligible = yes }
+		if = {
+			limit = { var:tyr_fra_i03_stage = 1 }
+			tyr_fra_open_objective = { ID = i03 SOURCE = 2 RANK = minor }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i03_stage = 2 }
+			tyr_fra_open_objective = { ID = i03 SOURCE = 2 RANK = major }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i03_stage = 3 }
+			tyr_fra_open_objective = { ID = i03 SOURCE = 2 RANK = grand }
+		}
+		if = { limit = { has_variable = tyr_fra_i03_candidate } remove_variable = tyr_fra_i03_candidate }
+	}
+}
+tyr_fra_i03_tick = {
+	set_variable = { name = tyr_fra_i03_current value = tyr_fra_africa_universities }
+	set_variable = { name = tyr_fra_i03_current2 value = "institution_investment_level(institution_health_system)" }
+
+}
+tyr_fra_i04_prepare = {
+	if = {
+		limit = { tyr_fra_i04_eligible = yes }
+		if = {
+			limit = { NOT = { has_variable = tyr_fra_i04_stage } }
+			set_variable = { name = tyr_fra_i04_stage value = 1 }
+		}
+		set_variable = { name = tyr_fra_i04_current value = tyr_fra_africa_living }
+		set_variable = { name = tyr_fra_i04_current2 value = "institution_investment_level(institution_workplace_safety)" }
+		set_variable = { name = tyr_fra_i04_base value = var:tyr_fra_i04_current }
+		set_variable = { name = tyr_fra_i04_base2 value = var:tyr_fra_i04_current2 }
+		if = {
+			limit = { var:tyr_fra_i04_stage = 1 }
+			set_variable = { name = tyr_fra_i04_target value = { value = var:tyr_fra_i04_base add = 1 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i04_stage = 2 }
+			set_variable = { name = tyr_fra_i04_target value = { value = var:tyr_fra_i04_base add = 2 } }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i04_stage = 3 }
+			set_variable = { name = tyr_fra_i04_target value = { value = var:tyr_fra_i04_base add = 3 } }
+		}
+		set_variable = { name = tyr_fra_i04_target2 value = { value = var:tyr_fra_i04_stage multiply = 2 subtract = 1 } }
+		set_variable = { name = tyr_fra_i04_hold value = 0 }
+		if = {
+			limit = { OR = { modifier:country_institution_workplace_safety_max_investment_add >= var:tyr_fra_i04_target2 var:tyr_fra_i04_current2 >= var:tyr_fra_i04_target2 } }
+			set_variable = tyr_fra_i04_candidate
+		}
+		else = {
+			tyr_fra_discard_candidate = { ID = i04 }
+		}
+	}
+}
+tyr_fra_i04_accept = {
+	if = {
+		limit = { has_variable = tyr_fra_i04_candidate tyr_fra_i04_eligible = yes }
+		if = {
+			limit = { var:tyr_fra_i04_stage = 1 }
+			tyr_fra_open_objective = { ID = i04 SOURCE = 2 RANK = minor }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i04_stage = 2 }
+			tyr_fra_open_objective = { ID = i04 SOURCE = 2 RANK = major }
+		}
+		else_if = {
+			limit = { var:tyr_fra_i04_stage = 3 }
+			tyr_fra_open_objective = { ID = i04 SOURCE = 2 RANK = grand }
+		}
+		if = { limit = { has_variable = tyr_fra_i04_candidate } remove_variable = tyr_fra_i04_candidate }
+	}
+}
+tyr_fra_i04_tick = {
+	set_variable = { name = tyr_fra_i04_current value = tyr_fra_africa_living }
+	set_variable = { name = tyr_fra_i04_current2 value = "institution_investment_level(institution_workplace_safety)" }
+	if = {
+		limit = { var:tyr_fra_i04_current >= var:tyr_fra_i04_target var:tyr_fra_i04_current2 >= var:tyr_fra_i04_target2 }
+		change_variable = { name = tyr_fra_i04_hold add = 1 }
+	}
+	else = {
+		set_variable = { name = tyr_fra_i04_hold value = 0 }
+	}
+
+}
+tyr_fra_map_ideology = {
+	if = {
+		limit = { var:tyr_fra_patron ?= { OR = { has_ideology = ideology:ideology_abolitionist has_ideology = ideology:ideology_corporatist_leader has_ideology = ideology:ideology_feminist has_ideology = ideology:ideology_humanitarian has_ideology = ideology:ideology_humanitarian_royalist has_ideology = ideology:ideology_pacifist has_ideology = ideology:ideology_radical has_ideology = ideology:ideology_reformer has_ideology = ideology:ideology_social_democrat has_ideology = ideology:ideology_state_socialist has_ideology = ideology:ideology_utilitarian_leader has_ideology = ideology:ideology_utopian } } }
+		set_variable = tyr_fra_family_sr
+	}
+	if = {
+		limit = { var:tyr_fra_patron ?= { OR = { has_ideology = ideology:ideology_bonapartist has_ideology = ideology:ideology_fascist has_ideology = ideology:ideology_jingoist_leader } } }
+		set_variable = tyr_fra_family_ie
+	}
+	if = {
+		limit = { var:tyr_fra_patron ?= { OR = { has_ideology = ideology:ideology_liberal_leader has_ideology = ideology:ideology_market_liberal has_ideology = ideology:ideology_modernizer_leader has_ideology = ideology:ideology_orleanist has_ideology = ideology:ideology_positivist has_ideology = ideology:ideology_utilitarian_leader } } }
+		set_variable = tyr_fra_family_el
+	}
+	if = {
+		limit = { var:tyr_fra_patron ?= { OR = { has_ideology = ideology:ideology_authoritarian has_ideology = ideology:ideology_carlist has_ideology = ideology:ideology_carlist_2 has_ideology = ideology:ideology_corporatist_leader has_ideology = ideology:ideology_humanitarian_royalist has_ideology = ideology:ideology_integralist has_ideology = ideology:ideology_legitimist has_ideology = ideology:ideology_luddite has_ideology = ideology:ideology_miguelist has_ideology = ideology:ideology_miguelist_2 has_ideology = ideology:ideology_mitogaku has_ideology = ideology:ideology_orleanist has_ideology = ideology:ideology_royalist has_ideology = ideology:ideology_shojoi has_ideology = ideology:ideology_slaver has_ideology = ideology:ideology_theocrat has_ideology = ideology:ideology_traditionalist has_ideology = ideology:ideology_traditionalist_minoritarian } } }
+		set_variable = tyr_fra_family_tc
+	}
+	if = {
+		limit = { var:tyr_fra_patron ?= { OR = { has_ideology = ideology:ideology_abolitionist has_ideology = ideology:ideology_feminist has_ideology = ideology:ideology_humanitarian has_ideology = ideology:ideology_ilustrado_leader has_ideology = ideology:ideology_jacksonian_democrat has_ideology = ideology:ideology_liberal_leader has_ideology = ideology:ideology_nihilist has_ideology = ideology:ideology_positivist has_ideology = ideology:ideology_radical has_ideology = ideology:ideology_reformer has_ideology = ideology:ideology_republican_leader } } }
+		set_variable = tyr_fra_family_ri
+	}
+	if = {
+		limit = { var:tyr_fra_patron ?= { OR = { has_ideology = ideology:ideology_anarchist has_ideology = ideology:ideology_communist_leader has_ideology = ideology:ideology_despotic_utopian has_ideology = ideology:ideology_nihilist has_ideology = ideology:ideology_state_socialist has_ideology = ideology:ideology_utopian has_ideology = ideology:ideology_vanguardist } } }
+		set_variable = tyr_fra_family_rs
+	}
+	if = {
+		limit = { var:tyr_fra_patron ?= { OR = { has_ideology = ideology:ideology_jacksonian_democrat has_ideology = ideology:ideology_land_reformer has_ideology = ideology:ideology_luddite } } }
+		set_variable = tyr_fra_family_ar
+	}
+	if = {
+		limit = { var:tyr_fra_patron ?= { OR = { has_ideology = ideology:ideology_authoritarian has_ideology = ideology:ideology_bonapartist has_ideology = ideology:ideology_ethno_nationalist has_ideology = ideology:ideology_fascist has_ideology = ideology:ideology_ilustrado_leader has_ideology = ideology:ideology_integralist has_ideology = ideology:ideology_mitogaku has_ideology = ideology:ideology_modernizer_leader has_ideology = ideology:ideology_protectionist has_ideology = ideology:ideology_shojoi has_ideology = ideology:ideology_sovereignist_leader } } }
+		set_variable = tyr_fra_family_ni
+	}
+}
+tyr_fra_map_group = {
+	if = {
+		limit = { var:tyr_fra_patron ?= { interest_group ?= { OR = { is_interest_group_type = ig_trade_unions is_interest_group_type = ig_devout is_interest_group_type = ig_intelligentsia } } } }
+		set_variable = tyr_fra_family_sr
+	}
+	if = {
+		limit = { var:tyr_fra_patron ?= { interest_group ?= { OR = { is_interest_group_type = ig_armed_forces } } } }
+		set_variable = tyr_fra_family_ie
+	}
+	if = {
+		limit = { var:tyr_fra_patron ?= { interest_group ?= { OR = { is_interest_group_type = ig_industrialists is_interest_group_type = ig_petty_bourgeoisie } } } }
+		set_variable = tyr_fra_family_el
+	}
+	if = {
+		limit = { var:tyr_fra_patron ?= { interest_group ?= { OR = { is_interest_group_type = ig_landowners is_interest_group_type = ig_devout is_interest_group_type = ig_rural_folk } } } }
+		set_variable = tyr_fra_family_tc
+	}
+	if = {
+		limit = { var:tyr_fra_patron ?= { interest_group ?= { OR = { is_interest_group_type = ig_intelligentsia } } } }
+		set_variable = tyr_fra_family_ri
+	}
+	if = {
+		limit = { var:tyr_fra_patron ?= { interest_group ?= { OR = { is_interest_group_type = ig_trade_unions } } } }
+		set_variable = tyr_fra_family_rs
+	}
+	if = {
+		limit = { var:tyr_fra_patron ?= { interest_group ?= { OR = { is_interest_group_type = ig_landowners is_interest_group_type = ig_rural_folk } } } }
+		set_variable = tyr_fra_family_ar
+	}
+	if = {
+		limit = { var:tyr_fra_patron ?= { interest_group ?= { OR = { is_interest_group_type = ig_armed_forces is_interest_group_type = ig_petty_bourgeoisie } } } }
+		set_variable = tyr_fra_family_ni
+	}
+}
+tyr_fra_match_families = {
+	if = {
+		limit = { has_variable = tyr_fra_g01_candidate OR = { has_variable = tyr_fra_family_tc has_variable = tyr_fra_family_ni } }
+		set_variable = tyr_fra_g01_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g02_candidate OR = { has_variable = tyr_fra_family_ie has_variable = tyr_fra_family_ni } }
+		set_variable = tyr_fra_g02_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g03_candidate OR = { has_variable = tyr_fra_family_ie has_variable = tyr_fra_family_ni } }
+		set_variable = tyr_fra_g03_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g04_candidate OR = { has_variable = tyr_fra_family_el } }
+		set_variable = tyr_fra_g04_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g05_candidate OR = { has_variable = tyr_fra_family_ie has_variable = tyr_fra_family_el } }
+		set_variable = tyr_fra_g05_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g06_candidate OR = { has_variable = tyr_fra_family_tc has_variable = tyr_fra_family_rs has_variable = tyr_fra_family_ar } }
+		set_variable = tyr_fra_g06_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g07_candidate OR = { has_variable = tyr_fra_family_el has_variable = tyr_fra_family_ri has_variable = tyr_fra_family_rs } }
+		set_variable = tyr_fra_g07_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g08_candidate OR = { has_variable = tyr_fra_family_ie has_variable = tyr_fra_family_el has_variable = tyr_fra_family_ar } }
+		set_variable = tyr_fra_g08_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g09_candidate OR = { has_variable = tyr_fra_family_sr has_variable = tyr_fra_family_tc has_variable = tyr_fra_family_rs has_variable = tyr_fra_family_ar } }
+		set_variable = tyr_fra_g09_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g10_candidate OR = { has_variable = tyr_fra_family_sr has_variable = tyr_fra_family_ri has_variable = tyr_fra_family_rs has_variable = tyr_fra_family_ni } }
+		set_variable = tyr_fra_g10_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g11_candidate OR = { has_variable = tyr_fra_family_sr has_variable = tyr_fra_family_ri has_variable = tyr_fra_family_rs has_variable = tyr_fra_family_ar } }
+		set_variable = tyr_fra_g11_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g12_candidate OR = { has_variable = tyr_fra_family_sr has_variable = tyr_fra_family_el has_variable = tyr_fra_family_tc has_variable = tyr_fra_family_ri has_variable = tyr_fra_family_ni } }
+		set_variable = tyr_fra_g12_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_i01_candidate OR = { has_variable = tyr_fra_family_el has_variable = tyr_fra_family_ar } }
+		set_variable = tyr_fra_i01_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_i02_candidate OR = { has_variable = tyr_fra_family_ie has_variable = tyr_fra_family_ni } }
+		set_variable = tyr_fra_i02_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_i03_candidate OR = { has_variable = tyr_fra_family_sr has_variable = tyr_fra_family_ri has_variable = tyr_fra_family_rs } }
+		set_variable = tyr_fra_i03_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_i04_candidate OR = { has_variable = tyr_fra_family_sr has_variable = tyr_fra_family_rs has_variable = tyr_fra_family_ar } }
+		set_variable = tyr_fra_i04_match
+	}
+	if = { limit = { has_variable = tyr_fra_family_sr } remove_variable = tyr_fra_family_sr }
+	if = { limit = { has_variable = tyr_fra_family_ie } remove_variable = tyr_fra_family_ie }
+	if = { limit = { has_variable = tyr_fra_family_el } remove_variable = tyr_fra_family_el }
+	if = { limit = { has_variable = tyr_fra_family_tc } remove_variable = tyr_fra_family_tc }
+	if = { limit = { has_variable = tyr_fra_family_ri } remove_variable = tyr_fra_family_ri }
+	if = { limit = { has_variable = tyr_fra_family_rs } remove_variable = tyr_fra_family_rs }
+	if = { limit = { has_variable = tyr_fra_family_ar } remove_variable = tyr_fra_family_ar }
+	if = { limit = { has_variable = tyr_fra_family_ni } remove_variable = tyr_fra_family_ni }
+}
+tyr_fra_match_generic = {
+	if = {
+		limit = { has_variable = tyr_fra_g01_candidate }
+		set_variable = tyr_fra_g01_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g02_candidate }
+		set_variable = tyr_fra_g02_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g03_candidate }
+		set_variable = tyr_fra_g03_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g04_candidate }
+		set_variable = tyr_fra_g04_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g05_candidate }
+		set_variable = tyr_fra_g05_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g06_candidate }
+		set_variable = tyr_fra_g06_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g07_candidate }
+		set_variable = tyr_fra_g07_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g08_candidate }
+		set_variable = tyr_fra_g08_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g09_candidate }
+		set_variable = tyr_fra_g09_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g10_candidate }
+		set_variable = tyr_fra_g10_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g11_candidate }
+		set_variable = tyr_fra_g11_match
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g12_candidate }
+		set_variable = tyr_fra_g12_match
+	}
+}
+tyr_fra_draw_agenda = {
+	if = {
+		limit = { var:tyr_fra_slots < 1 OR = { has_variable = tyr_fra_g01_match has_variable = tyr_fra_g02_match has_variable = tyr_fra_g03_match has_variable = tyr_fra_g04_match has_variable = tyr_fra_g05_match has_variable = tyr_fra_g06_match has_variable = tyr_fra_g07_match has_variable = tyr_fra_g08_match has_variable = tyr_fra_g09_match has_variable = tyr_fra_g10_match has_variable = tyr_fra_g11_match has_variable = tyr_fra_g12_match has_variable = tyr_fra_i01_match has_variable = tyr_fra_i02_match has_variable = tyr_fra_i03_match has_variable = tyr_fra_i04_match } }
+		random_list = {
+			1 = {
+				trigger = { has_variable = tyr_fra_g01_match has_variable = tyr_fra_g01_candidate }
+				trigger_event = { id = tyr_grande_france.300 popup = yes }
+				remove_variable = tyr_fra_g01_match
+				change_variable = { name = tyr_fra_slots add = 1 }
+			}
+			1 = {
+				trigger = { has_variable = tyr_fra_g02_match has_variable = tyr_fra_g02_candidate }
+				trigger_event = { id = tyr_grande_france.301 popup = yes }
+				remove_variable = tyr_fra_g02_match
+				change_variable = { name = tyr_fra_slots add = 1 }
+			}
+			1 = {
+				trigger = { has_variable = tyr_fra_g03_match has_variable = tyr_fra_g03_candidate }
+				trigger_event = { id = tyr_grande_france.302 popup = yes }
+				remove_variable = tyr_fra_g03_match
+				change_variable = { name = tyr_fra_slots add = 1 }
+			}
+			1 = {
+				trigger = { has_variable = tyr_fra_g04_match has_variable = tyr_fra_g04_candidate }
+				trigger_event = { id = tyr_grande_france.303 popup = yes }
+				remove_variable = tyr_fra_g04_match
+				change_variable = { name = tyr_fra_slots add = 1 }
+			}
+			1 = {
+				trigger = { has_variable = tyr_fra_g05_match has_variable = tyr_fra_g05_candidate }
+				trigger_event = { id = tyr_grande_france.304 popup = yes }
+				remove_variable = tyr_fra_g05_match
+				change_variable = { name = tyr_fra_slots add = 1 }
+			}
+			1 = {
+				trigger = { has_variable = tyr_fra_g06_match has_variable = tyr_fra_g06_candidate }
+				trigger_event = { id = tyr_grande_france.305 popup = yes }
+				remove_variable = tyr_fra_g06_match
+				change_variable = { name = tyr_fra_slots add = 1 }
+			}
+			1 = {
+				trigger = { has_variable = tyr_fra_g07_match has_variable = tyr_fra_g07_candidate }
+				trigger_event = { id = tyr_grande_france.306 popup = yes }
+				remove_variable = tyr_fra_g07_match
+				change_variable = { name = tyr_fra_slots add = 1 }
+			}
+			1 = {
+				trigger = { has_variable = tyr_fra_g08_match has_variable = tyr_fra_g08_candidate }
+				trigger_event = { id = tyr_grande_france.307 popup = yes }
+				remove_variable = tyr_fra_g08_match
+				change_variable = { name = tyr_fra_slots add = 1 }
+			}
+			1 = {
+				trigger = { has_variable = tyr_fra_g09_match has_variable = tyr_fra_g09_candidate }
+				trigger_event = { id = tyr_grande_france.308 popup = yes }
+				remove_variable = tyr_fra_g09_match
+				change_variable = { name = tyr_fra_slots add = 1 }
+			}
+			1 = {
+				trigger = { has_variable = tyr_fra_g10_match has_variable = tyr_fra_g10_candidate }
+				trigger_event = { id = tyr_grande_france.309 popup = yes }
+				remove_variable = tyr_fra_g10_match
+				change_variable = { name = tyr_fra_slots add = 1 }
+			}
+			1 = {
+				trigger = { has_variable = tyr_fra_g11_match has_variable = tyr_fra_g11_candidate }
+				trigger_event = { id = tyr_grande_france.310 popup = yes }
+				remove_variable = tyr_fra_g11_match
+				change_variable = { name = tyr_fra_slots add = 1 }
+			}
+			1 = {
+				trigger = { has_variable = tyr_fra_g12_match has_variable = tyr_fra_g12_candidate }
+				trigger_event = { id = tyr_grande_france.311 popup = yes }
+				remove_variable = tyr_fra_g12_match
+				change_variable = { name = tyr_fra_slots add = 1 }
+			}
+			1 = {
+				trigger = { has_variable = tyr_fra_i01_match has_variable = tyr_fra_i01_candidate }
+				trigger_event = { id = tyr_grande_france.336 popup = yes }
+				remove_variable = tyr_fra_i01_match
+				change_variable = { name = tyr_fra_slots add = 1 }
+			}
+			1 = {
+				trigger = { has_variable = tyr_fra_i02_match has_variable = tyr_fra_i02_candidate }
+				trigger_event = { id = tyr_grande_france.337 popup = yes }
+				remove_variable = tyr_fra_i02_match
+				change_variable = { name = tyr_fra_slots add = 1 }
+			}
+			1 = {
+				trigger = { has_variable = tyr_fra_i03_match has_variable = tyr_fra_i03_candidate }
+				trigger_event = { id = tyr_grande_france.338 popup = yes }
+				remove_variable = tyr_fra_i03_match
+				change_variable = { name = tyr_fra_slots add = 1 }
+			}
+			1 = {
+				trigger = { has_variable = tyr_fra_i04_match has_variable = tyr_fra_i04_candidate }
+				trigger_event = { id = tyr_grande_france.339 popup = yes }
+				remove_variable = tyr_fra_i04_match
+				change_variable = { name = tyr_fra_slots add = 1 }
+			}
+		}
+	}
+}
+tyr_fra_fill_agenda = {
+	tyr_fra_draw_agenda = yes
+	if = { limit = { has_variable = tyr_fra_g01_match } remove_variable = tyr_fra_g01_match }
+	if = { limit = { has_variable = tyr_fra_g02_match } remove_variable = tyr_fra_g02_match }
+	if = { limit = { has_variable = tyr_fra_g03_match } remove_variable = tyr_fra_g03_match }
+	if = { limit = { has_variable = tyr_fra_g04_match } remove_variable = tyr_fra_g04_match }
+	if = { limit = { has_variable = tyr_fra_g05_match } remove_variable = tyr_fra_g05_match }
+	if = { limit = { has_variable = tyr_fra_g06_match } remove_variable = tyr_fra_g06_match }
+	if = { limit = { has_variable = tyr_fra_g07_match } remove_variable = tyr_fra_g07_match }
+	if = { limit = { has_variable = tyr_fra_g08_match } remove_variable = tyr_fra_g08_match }
+	if = { limit = { has_variable = tyr_fra_g09_match } remove_variable = tyr_fra_g09_match }
+	if = { limit = { has_variable = tyr_fra_g10_match } remove_variable = tyr_fra_g10_match }
+	if = { limit = { has_variable = tyr_fra_g11_match } remove_variable = tyr_fra_g11_match }
+	if = { limit = { has_variable = tyr_fra_g12_match } remove_variable = tyr_fra_g12_match }
+	if = { limit = { has_variable = tyr_fra_i01_match } remove_variable = tyr_fra_i01_match }
+	if = { limit = { has_variable = tyr_fra_i02_match } remove_variable = tyr_fra_i02_match }
+	if = { limit = { has_variable = tyr_fra_i03_match } remove_variable = tyr_fra_i03_match }
+	if = { limit = { has_variable = tyr_fra_i04_match } remove_variable = tyr_fra_i04_match }
+}
+tyr_fra_appoint_patron = {
+	tyr_fra_clear_patron_agenda = yes
+	set_variable = { name = tyr_fra_patron value = scope:tyr_fra_appointee }
+	set_variable = { name = tyr_fra_slots value = 0 }
+	tyr_fra_g01_prepare = yes
+	tyr_fra_g02_prepare = yes
+	tyr_fra_g03_prepare = yes
+	tyr_fra_g04_prepare = yes
+	tyr_fra_g05_prepare = yes
+	tyr_fra_g06_prepare = yes
+	tyr_fra_g07_prepare = yes
+	tyr_fra_g08_prepare = yes
+	tyr_fra_g09_prepare = yes
+	tyr_fra_g10_prepare = yes
+	tyr_fra_g11_prepare = yes
+	tyr_fra_g12_prepare = yes
+	tyr_fra_i01_prepare = yes
+	tyr_fra_i02_prepare = yes
+	tyr_fra_i03_prepare = yes
+	tyr_fra_i04_prepare = yes
+	tyr_fra_map_ideology = yes
+	tyr_fra_match_families = yes
+	tyr_fra_fill_agenda = yes
+	if = {
+		limit = { var:tyr_fra_slots < 1 }
+		tyr_fra_map_group = yes
+		tyr_fra_match_families = yes
+		tyr_fra_fill_agenda = yes
+	}
+	if = {
+		limit = { var:tyr_fra_slots < 1 }
+		tyr_fra_match_generic = yes
+		tyr_fra_fill_agenda = yes
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g01_candidate }
+		tyr_fra_discard_candidate = { ID = g01 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g02_candidate }
+		tyr_fra_discard_candidate = { ID = g02 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g03_candidate }
+		tyr_fra_discard_candidate = { ID = g03 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g04_candidate }
+		tyr_fra_discard_candidate = { ID = g04 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g05_candidate }
+		tyr_fra_discard_candidate = { ID = g05 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g06_candidate }
+		tyr_fra_discard_candidate = { ID = g06 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g07_candidate }
+		tyr_fra_discard_candidate = { ID = g07 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g08_candidate }
+		tyr_fra_discard_candidate = { ID = g08 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g09_candidate }
+		tyr_fra_discard_candidate = { ID = g09 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g10_candidate }
+		tyr_fra_discard_candidate = { ID = g10 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g11_candidate }
+		tyr_fra_discard_candidate = { ID = g11 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g12_candidate }
+		tyr_fra_discard_candidate = { ID = g12 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_i01_candidate }
+		tyr_fra_discard_candidate = { ID = i01 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_i02_candidate }
+		tyr_fra_discard_candidate = { ID = i02 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_i03_candidate }
+		tyr_fra_discard_candidate = { ID = i03 }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_i04_candidate }
+		tyr_fra_discard_candidate = { ID = i04 }
+	}
+	remove_variable = tyr_fra_slots
+}
+tyr_fra_update_agenda = {
+	if = {
+		limit = { tyr_fra_favorite_count > 0 NOT = { tyr_fra_current_patron = yes } }
+		tyr_fra_clear_patron_agenda = yes
+	}
+	if = {
+		limit = { has_variable = tyr_fra_i01_source }
+		tyr_fra_i01_tick = yes
+	}
+	if = {
+		limit = { has_variable = tyr_fra_i02_source }
+		tyr_fra_i02_tick = yes
+	}
+	if = {
+		limit = { has_variable = tyr_fra_i03_source }
+		tyr_fra_i03_tick = yes
+	}
+	if = {
+		limit = { has_variable = tyr_fra_i04_source }
+		tyr_fra_i04_tick = yes
+	}
+}
+
+# State scope. One flag per legal owner, including split regions.
+tyr_fra_add_map_owner = {
+	c:FRA = {
+		if = {
+			limit = { NOT = { is_target_in_variable_list = { name = $LIST$ target = prev.owner } } }
+			add_to_variable_list = { name = $LIST$ target = prev.owner }
+			if = { limit = { prev.owner = this } set_variable = $LIST$_fra }
+		}
+	}
+}
+
+# Country scope. Coalesce all African border changes into one monthly refresh.
+tyr_fra_update_map = {
+	if = { limit = { has_variable = tyr_fra_map_dirty } remove_variable = tyr_fra_map_dirty }
+	clear_variable_list = tyr_fra_map_west_africa
+	if = { limit = { has_variable = tyr_fra_map_west_africa_fra } remove_variable = tyr_fra_map_west_africa_fra }
+	clear_variable_list = tyr_fra_map_equatorial_africa
+	if = { limit = { has_variable = tyr_fra_map_equatorial_africa_fra } remove_variable = tyr_fra_map_equatorial_africa_fra }
+	clear_variable_list = tyr_fra_map_togo
+	if = { limit = { has_variable = tyr_fra_map_togo_fra } remove_variable = tyr_fra_map_togo_fra }
+	clear_variable_list = tyr_fra_map_niger
+	if = { limit = { has_variable = tyr_fra_map_niger_fra } remove_variable = tyr_fra_map_niger_fra }
+	clear_variable_list = tyr_fra_map_gold_coast
+	if = { limit = { has_variable = tyr_fra_map_gold_coast_fra } remove_variable = tyr_fra_map_gold_coast_fra }
+	clear_variable_list = tyr_fra_map_congo
+	if = { limit = { has_variable = tyr_fra_map_congo_fra } remove_variable = tyr_fra_map_congo_fra }
+	clear_variable_list = tyr_fra_map_cameroon
+	if = { limit = { has_variable = tyr_fra_map_cameroon_fra } remove_variable = tyr_fra_map_cameroon_fra }
+	clear_variable_list = tyr_fra_map_gabon
+	if = { limit = { has_variable = tyr_fra_map_gabon_fra } remove_variable = tyr_fra_map_gabon_fra }
+	clear_variable_list = tyr_fra_map_south_africa
+	if = { limit = { has_variable = tyr_fra_map_south_africa_fra } remove_variable = tyr_fra_map_south_africa_fra }
+	clear_variable_list = tyr_fra_map_zambezi
+	if = { limit = { has_variable = tyr_fra_map_zambezi_fra } remove_variable = tyr_fra_map_zambezi_fra }
+	clear_variable_list = tyr_fra_map_angola
+	if = { limit = { has_variable = tyr_fra_map_angola_fra } remove_variable = tyr_fra_map_angola_fra }
+	clear_variable_list = tyr_fra_map_namibia
+	if = { limit = { has_variable = tyr_fra_map_namibia_fra } remove_variable = tyr_fra_map_namibia_fra }
+	clear_variable_list = tyr_fra_map_zambia
+	if = { limit = { has_variable = tyr_fra_map_zambia_fra } remove_variable = tyr_fra_map_zambia_fra }
+	clear_variable_list = tyr_fra_map_east_africa
+	if = { limit = { has_variable = tyr_fra_map_east_africa_fra } remove_variable = tyr_fra_map_east_africa_fra }
+	clear_variable_list = tyr_fra_map_kenya
+	if = { limit = { has_variable = tyr_fra_map_kenya_fra } remove_variable = tyr_fra_map_kenya_fra }
+	clear_variable_list = tyr_fra_map_madagascar
+	if = { limit = { has_variable = tyr_fra_map_madagascar_fra } remove_variable = tyr_fra_map_madagascar_fra }
+	clear_variable_list = tyr_fra_map_ethiopia
+	if = { limit = { has_variable = tyr_fra_map_ethiopia_fra } remove_variable = tyr_fra_map_ethiopia_fra }
+	clear_variable_list = tyr_fra_map_mozambique
+	if = { limit = { has_variable = tyr_fra_map_mozambique_fra } remove_variable = tyr_fra_map_mozambique_fra }
+	# Retire the former legend-only list on the next refresh.
+	clear_variable_list = tyr_fra_map_other
+	if = { limit = { has_variable = tyr_fra_map_other_fra } remove_variable = tyr_fra_map_other_fra }
+	every_state_in_africa = {
+		limit = { exists = owner }
+		if = {
+			limit = { OR = { state_region = s:STATE_GUINEA state_region = s:STATE_WINDWARD_COAST state_region = s:STATE_IVORY_COAST state_region = s:STATE_DAHOMEY state_region = s:STATE_MAURITANIA state_region = s:STATE_INNER_MAURITANIA state_region = s:STATE_TIMBUKTU state_region = s:STATE_WESTERN_MALI state_region = s:STATE_EASTERN_MALI state_region = s:STATE_VOLTA state_region = s:STATE_SENEGAL state_region = s:STATE_OUTER_HAUSALAND state_region = s:STATE_NIGER } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_west_africa }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_CHAD state_region = s:STATE_WADDAI state_region = s:STATE_UBANGI_SHARI } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_equatorial_africa }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_TOGO } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_togo }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_NIGER_DELTA state_region = s:STATE_BENIN state_region = s:STATE_YORUBA_STATES state_region = s:STATE_HAUSALAND state_region = s:STATE_EAST_HAUSALAND state_region = s:STATE_NIGERIA state_region = s:STATE_BORNU } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_niger }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_GOLD_COAST } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_gold_coast }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_BAS_CONGO state_region = s:STATE_EQUATEUR state_region = s:STATE_KASAI state_region = s:STATE_KATANGA state_region = s:STATE_CONGO_ORIENTALE } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_congo }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_NORTH_CAMEROON state_region = s:STATE_SOUTH_CAMEROON } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_cameroon }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_GABON state_region = s:STATE_CONGO } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_gabon }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_CAPE_COLONY state_region = s:STATE_NORTHERN_CAPE state_region = s:STATE_EASTERN_CAPE state_region = s:STATE_ZULULAND state_region = s:STATE_VRYSTAAT state_region = s:STATE_TRANSVAAL state_region = s:STATE_BOTSWANA } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_south_africa }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_ZAMBEZI } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_zambezi }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_NORTH_ANGOLA state_region = s:STATE_SOUTH_ANGOLA state_region = s:STATE_EAST_ANGOLA } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_angola }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_HEREROLAND state_region = s:STATE_NAMAQUALAND } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_namibia }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_ZAMBIA state_region = s:STATE_KAZEMBE } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_zambia }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_ZANZIBAR state_region = s:STATE_LINDI state_region = s:STATE_TANGANYIKA } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_east_africa }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_KENYA state_region = s:STATE_RIFT_VALLEY state_region = s:STATE_UGANDA } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_kenya }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_NORTH_MADAGASCAR state_region = s:STATE_SOUTH_MADAGASCAR } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_madagascar }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_SOMALILAND state_region = s:STATE_OROMIA state_region = s:STATE_AMHARA state_region = s:STATE_GONDER state_region = s:STATE_ERITREA } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_ethiopia }
+		}
+		else_if = {
+			limit = { OR = { state_region = s:STATE_MOCAMBIQUE state_region = s:STATE_ZAMBEZIA state_region = s:STATE_LOURENCO_MARQUES } }
+			tyr_fra_add_map_owner = { LIST = tyr_fra_map_mozambique }
+		}
+	}
+}
+
+# Resolve the pending stage after the engine has removed the previous native instance.
+tyr_fra_promote_objectives = {
+	remove_variable = tyr_fra_promotion_queued
+	if = { limit = { has_variable = tyr_fra_g01_next } remove_variable = tyr_fra_g01_next }
+	if = { limit = { has_variable = tyr_fra_g02_next } remove_variable = tyr_fra_g02_next }
+	if = { limit = { has_variable = tyr_fra_g03_next } remove_variable = tyr_fra_g03_next }
+	if = { limit = { has_variable = tyr_fra_g04_next } remove_variable = tyr_fra_g04_next }
+	if = { limit = { has_variable = tyr_fra_g05_next } remove_variable = tyr_fra_g05_next }
+	if = { limit = { has_variable = tyr_fra_g06_next } remove_variable = tyr_fra_g06_next }
+	if = { limit = { has_variable = tyr_fra_g07_next } remove_variable = tyr_fra_g07_next }
+	if = { limit = { has_variable = tyr_fra_g08_next } remove_variable = tyr_fra_g08_next }
+	if = { limit = { has_variable = tyr_fra_g09_next } remove_variable = tyr_fra_g09_next }
+	if = { limit = { has_variable = tyr_fra_g10_next } remove_variable = tyr_fra_g10_next }
+	if = { limit = { has_variable = tyr_fra_g11_next } remove_variable = tyr_fra_g11_next }
+	if = { limit = { has_variable = tyr_fra_g12_next } remove_variable = tyr_fra_g12_next }
+	if = { limit = { has_variable = tyr_fra_l01_next } remove_variable = tyr_fra_l01_next }
+	if = { limit = { has_variable = tyr_fra_l03_next } remove_variable = tyr_fra_l03_next }
+	if = { limit = { has_variable = tyr_fra_l05_next } remove_variable = tyr_fra_l05_next }
+	if = { limit = { has_variable = tyr_fra_l07_next } remove_variable = tyr_fra_l07_next }
+	if = { limit = { has_variable = tyr_fra_i01_next } remove_variable = tyr_fra_i01_next }
+	if = { limit = { has_variable = tyr_fra_i02_next } remove_variable = tyr_fra_i02_next }
+	if = { limit = { has_variable = tyr_fra_i03_next } remove_variable = tyr_fra_i03_next }
+	if = { limit = { has_variable = tyr_fra_i04_next } remove_variable = tyr_fra_i04_next }
+}
+
+
+
+tyr_fra_g01_success = {
+	if = {
+		limit = { has_variable = tyr_fra_g01_source }
+		every_scope_state = {
+			limit = { tyr_fra_northern_algeria = yes }
+			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_settler_families }
+		}
+		tyr_fra_repeat_objective = { ID = g01 }
+	}
+}
+
+tyr_fra_g02_success = {
+	if = {
+		limit = { has_variable = tyr_fra_g02_source }
+		tyr_fra_repeat_objective = { ID = g02 }
+	}
+}
+
+tyr_fra_g03_success = {
+	if = {
+		limit = { has_variable = tyr_fra_g03_source }
+		tyr_fra_repeat_objective = { ID = g03 }
+	}
+}
+
+tyr_fra_g04_success = {
+	if = {
+		limit = { has_variable = tyr_fra_g04_source }
+		tyr_fra_repeat_objective = { ID = g04 }
+	}
+}
+
+tyr_fra_g05_success = {
+	if = {
+		limit = { has_variable = tyr_fra_g05_source }
+		tyr_fra_repeat_objective = { ID = g05 }
+	}
+}
+
+tyr_fra_g06_success = {
+	if = {
+		limit = { has_variable = tyr_fra_g06_source }
+		tyr_fra_repeat_objective = { ID = g06 }
+	}
+}
+
+tyr_fra_g07_success = {
+	if = {
+		limit = { has_variable = tyr_fra_g07_source }
+		tyr_fra_repeat_objective = { ID = g07 }
+	}
+}
+
+tyr_fra_g08_success = {
+	if = {
+		limit = { has_variable = tyr_fra_g08_source }
+		tyr_fra_repeat_objective = { ID = g08 }
+	}
+}
+
+tyr_fra_g09_success = {
+	if = {
+		limit = { has_variable = tyr_fra_g09_source }
+		every_scope_state = {
+			limit = { tyr_fra_g09_state = yes }
+			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_growing_communities }
+		}
+		tyr_fra_repeat_objective = { ID = g09 }
+	}
+}
+
+tyr_fra_g10_success = {
+	if = {
+		limit = { has_variable = tyr_fra_g10_source }
+		tyr_fra_repeat_objective = { ID = g10 }
+	}
+}
+
+tyr_fra_g11_success = {
+	if = {
+		limit = { has_variable = tyr_fra_g11_source }
+		every_scope_state = {
+			limit = { tyr_fra_g11_state = yes }
+			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_colonial_sanitation }
+		}
+		tyr_fra_repeat_objective = { ID = g11 }
+	}
+}
+
+tyr_fra_g12_success = {
+	if = {
+		limit = { has_variable = tyr_fra_g12_source }
+		tyr_fra_repeat_objective = { ID = g12 }
+	}
+}
+
+tyr_fra_d01_success = {
+	if = {
+		limit = { has_variable = tyr_fra_d01_source }
+		tyr_fra_finish_unique = { ID = d01 }
+		trigger_event = { id = tyr_grande_france.31 popup = yes }
+	}
+}
+
+tyr_fra_d02_success = {
+	if = {
+		limit = { has_variable = tyr_fra_d02_source }
+		tyr_fra_finish_unique = { ID = d02 }
+		trigger_event = { id = tyr_grande_france.32 popup = yes }
+	}
+}
+
+tyr_fra_d03_success = {
+	if = {
+		limit = { has_variable = tyr_fra_d03_source }
+		every_scope_state = {
+			limit = { tyr_fra_african_state = yes }
+			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_industrial_works }
+		}
+		tyr_fra_finish_unique = { ID = d03 }
+		trigger_event = { id = tyr_grande_france.33 popup = yes }
+	}
+}
+
+tyr_fra_d04_success = {
+	if = {
+		limit = { has_variable = tyr_fra_d04_source }
+		tyr_fra_finish_unique = { ID = d04 }
+		trigger_event = { id = tyr_grande_france.34 popup = yes }
+	}
+}
+
+tyr_fra_d05_success = {
+	if = {
+		limit = { has_variable = tyr_fra_d05_source }
+		every_scope_state = {
+			limit = { tyr_fra_northern_algeria = yes }
+			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_algerian_health }
+		}
+		tyr_fra_finish_unique = { ID = d05 }
+		trigger_event = { id = tyr_grande_france.35 popup = yes }
+	}
+}
+
+tyr_fra_d06_success = {
+	if = {
+		limit = { has_variable = tyr_fra_d06_source }
+		tyr_fra_finish_unique = { ID = d06 }
+		trigger_event = { id = tyr_grande_france.36 popup = yes }
+	}
+}
+
+tyr_fra_d07_success = {
+	if = {
+		limit = { has_variable = tyr_fra_d07_source }
+		tyr_fra_finish_unique = { ID = d07 }
+		trigger_event = { id = tyr_grande_france.37 popup = yes }
+	}
+}
+
+tyr_fra_d08_success = {
+	if = {
+		limit = { has_variable = tyr_fra_d08_source }
+		every_scope_state = {
+			limit = { tyr_fra_district_of_type = { TYPE = 3 } }
+			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_agricultural_families }
+		}
+		tyr_fra_finish_unique = { ID = d08 }
+		trigger_event = { id = tyr_grande_france.38 popup = yes }
+	}
+}
+
+tyr_fra_d09_success = {
+	if = {
+		limit = { has_variable = tyr_fra_d09_source }
+		tyr_fra_finish_unique = { ID = d09 }
+		trigger_event = { id = tyr_grande_france.39 popup = yes }
+	}
+}
+
+tyr_fra_d10_success = {
+	if = {
+		limit = { has_variable = tyr_fra_d10_source }
+		tyr_fra_finish_unique = { ID = d10 }
+		trigger_event = { id = tyr_grande_france.40 popup = yes }
+	}
+}
+
+tyr_fra_d11_success = {
+	if = {
+		limit = { has_variable = tyr_fra_d11_source }
+		tyr_fra_finish_unique = { ID = d11 }
+		trigger_event = { id = tyr_grande_france.41 popup = yes }
+	}
+}
+
+tyr_fra_d12_success = {
+	if = {
+		limit = { has_variable = tyr_fra_d12_source }
+		tyr_fra_finish_unique = { ID = d12 }
+		trigger_event = { id = tyr_grande_france.42 popup = yes }
+	}
+}
+
+tyr_fra_h01_success = {
+	if = {
+		limit = { has_variable = tyr_fra_h01_source }
+		tyr_fra_finish_unique = { ID = h01 }
+		trigger_event = { id = tyr_grande_france.21 popup = yes }
+	}
+}
+
+tyr_fra_h02_success = {
+	if = {
+		limit = { has_variable = tyr_fra_h02_source }
+		tyr_fra_finish_unique = { ID = h02 }
+		trigger_event = { id = tyr_grande_france.22 popup = yes }
+	}
+}
+
+tyr_fra_h03_success = {
+	if = {
+		limit = { has_variable = tyr_fra_h03_source }
+		every_scope_state = {
+			limit = { tyr_fra_african_state = yes }
+			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_pasteur_network }
+		}
+		tyr_fra_finish_unique = { ID = h03 }
+		trigger_event = { id = tyr_grande_france.23 popup = yes }
+	}
+}
+
+tyr_fra_h04_success = {
+	if = {
+		limit = { has_variable = tyr_fra_h04_source }
+		every_scope_state = {
+			limit = { tyr_fra_african_state = yes }
+			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_exposition_works }
+		}
+		tyr_fra_finish_unique = { ID = h04 }
+		trigger_event = { id = tyr_grande_france.24 popup = yes }
+	}
+}
+
+tyr_fra_l01_success = {
+	if = {
+		limit = { has_variable = tyr_fra_l01_source }
+		tyr_fra_repeat_objective = { ID = l01 }
+	}
+}
+
+tyr_fra_l02_success = {
+	if = {
+		limit = { has_variable = tyr_fra_l02_source }
+		tyr_fra_finish_unique = { ID = l02 }
+	}
+}
+
+tyr_fra_l03_success = {
+	if = {
+		limit = { has_variable = tyr_fra_l03_source }
+		set_variable = tyr_fra_l03_succeeded
+		tyr_fra_repeat_objective = { ID = l03 }
+	}
+}
+
+tyr_fra_l04_success = {
+	if = {
+		limit = { has_variable = tyr_fra_l04_source }
+		every_scope_state = {
+			limit = { tyr_fra_district_of_type = { TYPE = 1 } }
+			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_company_works }
+		}
+		tyr_fra_finish_unique = { ID = l04 }
+	}
+}
+
+tyr_fra_l05_success = {
+	if = {
+		limit = { has_variable = tyr_fra_l05_source }
+		tyr_fra_repeat_objective = { ID = l05 }
+	}
+}
+
+tyr_fra_l06_success = {
+	if = {
+		limit = { has_variable = tyr_fra_l06_source }
+		tyr_fra_finish_unique = { ID = l06 }
+	}
+}
+
+tyr_fra_l07_success = {
+	if = {
+		limit = { has_variable = tyr_fra_l07_source }
+		tyr_fra_repeat_objective = { ID = l07 }
+	}
+}
+
+tyr_fra_l08_success = {
+	if = {
+		limit = { has_variable = tyr_fra_l08_source }
+		tyr_fra_finish_unique = { ID = l08 }
+	}
+}
+
+tyr_fra_i01_success = {
+	if = {
+		limit = { has_variable = tyr_fra_i01_source }
+		tyr_fra_repeat_objective = { ID = i01 }
+	}
+}
+
+tyr_fra_i02_success = {
+	if = {
+		limit = { has_variable = tyr_fra_i02_source }
+		tyr_fra_repeat_objective = { ID = i02 }
+	}
+}
+
+tyr_fra_i03_success = {
+	if = {
+		limit = { has_variable = tyr_fra_i03_source }
+		every_scope_state = {
+			limit = { tyr_fra_african_state = yes }
+			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_colonial_sanitation }
+		}
+		tyr_fra_repeat_objective = { ID = i03 }
+	}
+}
+
+tyr_fra_i04_success = {
+	if = {
+		limit = { has_variable = tyr_fra_i04_source }
+		tyr_fra_repeat_objective = { ID = i04 }
+	}
+}
+
+tyr_fra_r01_success = {
+	if = {
+		limit = { has_variable = tyr_fra_r01_source }
+		s:STATE_ALGIERS = { tyr_fra_rail_link = yes }
+		s:STATE_SAHARA = { tyr_fra_rail_link = yes }
+		s:STATE_EAST_SAHARA = { tyr_fra_rail_link = yes }
+		s:STATE_NIGER = { tyr_fra_rail_link = yes }
+		tyr_fra_finish_unique = { ID = r01 }
+		trigger_event = { id = tyr_grande_france.111 popup = yes }
+	}
+}
+
+tyr_fra_r02_success = {
+	if = {
+		limit = { has_variable = tyr_fra_r02_source }
+		s:STATE_ALGIERS = { tyr_fra_rail_link = yes }
+		s:STATE_CONSTANTINE = { tyr_fra_rail_link = yes }
+		s:STATE_EAST_SAHARA = { tyr_fra_rail_link = yes }
+		s:STATE_TRIPOLI = { tyr_fra_rail_link = yes }
+		s:STATE_LIBYAN_DESERT = { tyr_fra_rail_link = yes }
+		s:STATE_LIBYA = { tyr_fra_rail_link = yes }
+		s:STATE_CHAD = { tyr_fra_rail_link = yes }
+		s:STATE_DARFUR = { tyr_fra_rail_link = yes }
+		s:STATE_KORDOFAN = { tyr_fra_rail_link = yes }
+		s:STATE_BLUE_NILE = { tyr_fra_rail_link = yes }
+		tyr_fra_finish_unique = { ID = r02 }
+		trigger_event = { id = tyr_grande_france.112 popup = yes }
+	}
+}
+
+tyr_fra_r03_success = {
+	if = {
+		limit = { has_variable = tyr_fra_r03_source }
+		s:STATE_SENEGAL = { tyr_fra_rail_link = yes }
+		s:STATE_WESTERN_MALI = { tyr_fra_rail_link = yes }
+		s:STATE_EASTERN_MALI = { tyr_fra_rail_link = yes }
+		s:STATE_TIMBUKTU = { tyr_fra_rail_link = yes }
+		s:STATE_NIGER = { tyr_fra_rail_link = yes }
+		tyr_fra_finish_unique = { ID = r03 }
+		trigger_event = { id = tyr_grande_france.113 popup = yes }
+	}
+}
+
+tyr_fra_r04_success = {
+	if = {
+		limit = { has_variable = tyr_fra_r04_source }
+		s:STATE_ALGIERS = { tyr_fra_rail_link = yes }
+		s:STATE_ORAN = { tyr_fra_rail_link = yes }
+		s:STATE_INNER_MOROCCO = { tyr_fra_rail_link = yes }
+		s:STATE_WEST_SAHARA = { tyr_fra_rail_link = yes }
+		s:STATE_MAURITANIA = { tyr_fra_rail_link = yes }
+		s:STATE_SENEGAL = { tyr_fra_rail_link = yes }
+		tyr_fra_finish_unique = { ID = r04 }
+		trigger_event = { id = tyr_grande_france.114 popup = yes }
+	}
+}
+
+tyr_fra_r05_success = {
+	if = {
+		limit = { has_variable = tyr_fra_r05_source }
+		s:STATE_ALGIERS = { tyr_fra_rail_link = yes }
+		s:STATE_SAHARA = { tyr_fra_rail_link = yes }
+		s:STATE_EAST_SAHARA = { tyr_fra_rail_link = yes }
+		s:STATE_NIGER = { tyr_fra_rail_link = yes }
+		s:STATE_CHAD = { tyr_fra_rail_link = yes }
+		s:STATE_WADDAI = { tyr_fra_rail_link = yes }
+		s:STATE_NORTH_CAMEROON = { tyr_fra_rail_link = yes }
+		s:STATE_SOUTH_CAMEROON = { tyr_fra_rail_link = yes }
+		s:STATE_GABON = { tyr_fra_rail_link = yes }
+		tyr_fra_finish_unique = { ID = r05 }
+		trigger_event = { id = tyr_grande_france.115 popup = yes }
+	}
+}
+
+tyr_fra_r06_success = {
+	if = {
+		limit = { has_variable = tyr_fra_r06_source }
+		s:STATE_SENEGAL = { tyr_fra_rail_link = yes }
+		s:STATE_WESTERN_MALI = { tyr_fra_rail_link = yes }
+		s:STATE_EASTERN_MALI = { tyr_fra_rail_link = yes }
+		s:STATE_TIMBUKTU = { tyr_fra_rail_link = yes }
+		s:STATE_NIGER = { tyr_fra_rail_link = yes }
+		s:STATE_CHAD = { tyr_fra_rail_link = yes }
+		s:STATE_DARFUR = { tyr_fra_rail_link = yes }
+		s:STATE_KORDOFAN = { tyr_fra_rail_link = yes }
+		s:STATE_BLUE_NILE = { tyr_fra_rail_link = yes }
+		tyr_fra_finish_unique = { ID = r06 }
+		trigger_event = { id = tyr_grande_france.116 popup = yes }
+	}
+}
+
+tyr_fra_r07_success = {
+	if = {
+		limit = { has_variable = tyr_fra_r07_source }
+		s:STATE_NIGERIA = { tyr_fra_rail_link = yes }
+		s:STATE_BORNU = { tyr_fra_rail_link = yes }
+		s:STATE_WADDAI = { tyr_fra_rail_link = yes }
+		s:STATE_CHAD = { tyr_fra_rail_link = yes }
+		s:STATE_DARFUR = { tyr_fra_rail_link = yes }
+		s:STATE_KORDOFAN = { tyr_fra_rail_link = yes }
+		s:STATE_BLUE_NILE = { tyr_fra_rail_link = yes }
+		s:STATE_DONGOLA = { tyr_fra_rail_link = yes }
+		s:STATE_UPPER_EGYPT = { tyr_fra_rail_link = yes }
+		s:STATE_MIDDLE_EGYPT = { tyr_fra_rail_link = yes }
+		s:STATE_LOWER_EGYPT = { tyr_fra_rail_link = yes }
+		tyr_fra_finish_unique = { ID = r07 }
+		trigger_event = { id = tyr_grande_france.117 popup = yes }
+	}
+}
+
+tyr_fra_r08_success = {
+	if = {
+		limit = { has_variable = tyr_fra_r08_source }
+		s:STATE_KENYA = { tyr_fra_rail_link = yes }
+		s:STATE_RIFT_VALLEY = { tyr_fra_rail_link = yes }
+		s:STATE_UGANDA = { tyr_fra_rail_link = yes }
+		s:STATE_CONGO_ORIENTALE = { tyr_fra_rail_link = yes }
+		s:STATE_EQUATEUR = { tyr_fra_rail_link = yes }
+		s:STATE_CONGO = { tyr_fra_rail_link = yes }
+		s:STATE_GABON = { tyr_fra_rail_link = yes }
+		tyr_fra_finish_unique = { ID = r08 }
+		trigger_event = { id = tyr_grande_france.118 popup = yes }
+	}
+}
+
+
+tyr_fra_offer_agenda = {
+	tyr_fra_g01_prepare = yes
+	tyr_fra_g02_prepare = yes
+	tyr_fra_g03_prepare = yes
+	tyr_fra_g04_prepare = yes
+	tyr_fra_g05_prepare = yes
+	tyr_fra_g06_prepare = yes
+	tyr_fra_g07_prepare = yes
+	tyr_fra_g08_prepare = yes
+	tyr_fra_g09_prepare = yes
+	tyr_fra_g10_prepare = yes
+	tyr_fra_g11_prepare = yes
+	tyr_fra_g12_prepare = yes
+	random_list = {
+		1 = {
+			trigger = { has_variable = tyr_fra_g01_candidate }
+			trigger_event = { id = tyr_grande_france.200 popup = yes }
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g02_candidate }
+			trigger_event = { id = tyr_grande_france.201 popup = yes }
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g03_candidate }
+			trigger_event = { id = tyr_grande_france.202 popup = yes }
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g04_candidate }
+			trigger_event = { id = tyr_grande_france.203 popup = yes }
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g05_candidate }
+			trigger_event = { id = tyr_grande_france.204 popup = yes }
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g06_candidate }
+			trigger_event = { id = tyr_grande_france.205 popup = yes }
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g07_candidate }
+			trigger_event = { id = tyr_grande_france.206 popup = yes }
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g08_candidate }
+			trigger_event = { id = tyr_grande_france.207 popup = yes }
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g09_candidate }
+			trigger_event = { id = tyr_grande_france.208 popup = yes }
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g10_candidate }
+			trigger_event = { id = tyr_grande_france.209 popup = yes }
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g11_candidate }
+			trigger_event = { id = tyr_grande_france.210 popup = yes }
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g12_candidate }
+			trigger_event = { id = tyr_grande_france.211 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_d01_eligible = yes }
+			trigger_event = { id = tyr_grande_france.212 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_d02_eligible = yes }
+			trigger_event = { id = tyr_grande_france.213 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_d03_eligible = yes }
+			trigger_event = { id = tyr_grande_france.214 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_d04_eligible = yes }
+			trigger_event = { id = tyr_grande_france.215 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_d05_eligible = yes }
+			trigger_event = { id = tyr_grande_france.216 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_d06_eligible = yes }
+			trigger_event = { id = tyr_grande_france.217 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_d07_eligible = yes }
+			trigger_event = { id = tyr_grande_france.218 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_d08_eligible = yes }
+			trigger_event = { id = tyr_grande_france.219 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_d09_eligible = yes }
+			trigger_event = { id = tyr_grande_france.220 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_d10_eligible = yes }
+			trigger_event = { id = tyr_grande_france.221 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_d11_eligible = yes }
+			trigger_event = { id = tyr_grande_france.222 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_d12_eligible = yes }
+			trigger_event = { id = tyr_grande_france.223 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_h01_eligible = yes }
+			trigger_event = { id = tyr_grande_france.224 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_h02_eligible = yes }
+			trigger_event = { id = tyr_grande_france.225 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_h03_eligible = yes }
+			trigger_event = { id = tyr_grande_france.226 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_h04_eligible = yes }
+			trigger_event = { id = tyr_grande_france.227 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_l01_eligible = yes }
+			trigger_event = { id = tyr_grande_france.228 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_l02_eligible = yes }
+			trigger_event = { id = tyr_grande_france.229 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_l03_eligible = yes }
+			trigger_event = { id = tyr_grande_france.230 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_l04_eligible = yes }
+			trigger_event = { id = tyr_grande_france.231 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_l05_eligible = yes }
+			trigger_event = { id = tyr_grande_france.232 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_l06_eligible = yes }
+			trigger_event = { id = tyr_grande_france.233 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_l07_eligible = yes }
+			trigger_event = { id = tyr_grande_france.234 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_l08_eligible = yes }
+			trigger_event = { id = tyr_grande_france.235 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_r01_eligible = yes has_technology_researched = railways NOT = { has_variable = tyr_fra_r01_proposal } }
+			set_variable = { name = tyr_fra_r01_proposal days = 90 }
+			trigger_event = { id = tyr_grande_france.101 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_r02_eligible = yes has_technology_researched = railways NOT = { has_variable = tyr_fra_r02_proposal } }
+			set_variable = { name = tyr_fra_r02_proposal days = 90 }
+			trigger_event = { id = tyr_grande_france.102 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_r03_eligible = yes has_technology_researched = railways NOT = { has_variable = tyr_fra_r03_proposal } }
+			set_variable = { name = tyr_fra_r03_proposal days = 90 }
+			trigger_event = { id = tyr_grande_france.103 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_r04_eligible = yes has_technology_researched = railways NOT = { has_variable = tyr_fra_r04_proposal } }
+			set_variable = { name = tyr_fra_r04_proposal days = 90 }
+			trigger_event = { id = tyr_grande_france.104 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_r05_eligible = yes has_technology_researched = railways NOT = { has_variable = tyr_fra_r05_proposal } }
+			set_variable = { name = tyr_fra_r05_proposal days = 90 }
+			trigger_event = { id = tyr_grande_france.105 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_r06_eligible = yes has_technology_researched = railways NOT = { has_variable = tyr_fra_r06_proposal } }
+			set_variable = { name = tyr_fra_r06_proposal days = 90 }
+			trigger_event = { id = tyr_grande_france.106 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_r07_eligible = yes has_technology_researched = railways NOT = { has_variable = tyr_fra_r07_proposal } }
+			set_variable = { name = tyr_fra_r07_proposal days = 90 }
+			trigger_event = { id = tyr_grande_france.107 popup = yes }
+		}
+		1 = {
+			trigger = { tyr_fra_r08_eligible = yes has_technology_researched = railways NOT = { has_variable = tyr_fra_r08_proposal } }
+			set_variable = { name = tyr_fra_r08_proposal days = 90 }
+			trigger_event = { id = tyr_grande_france.108 popup = yes }
+		}
+	}
+	if = { limit = { has_variable = tyr_fra_g01_candidate } tyr_fra_discard_candidate = { ID = g01 } }
+	if = { limit = { has_variable = tyr_fra_g02_candidate } tyr_fra_discard_candidate = { ID = g02 } }
+	if = { limit = { has_variable = tyr_fra_g03_candidate } tyr_fra_discard_candidate = { ID = g03 } }
+	if = { limit = { has_variable = tyr_fra_g04_candidate } tyr_fra_discard_candidate = { ID = g04 } }
+	if = { limit = { has_variable = tyr_fra_g05_candidate } tyr_fra_discard_candidate = { ID = g05 } }
+	if = { limit = { has_variable = tyr_fra_g06_candidate } tyr_fra_discard_candidate = { ID = g06 } }
+	if = { limit = { has_variable = tyr_fra_g07_candidate } tyr_fra_discard_candidate = { ID = g07 } }
+	if = { limit = { has_variable = tyr_fra_g08_candidate } tyr_fra_discard_candidate = { ID = g08 } }
+	if = { limit = { has_variable = tyr_fra_g09_candidate } tyr_fra_discard_candidate = { ID = g09 } }
+	if = { limit = { has_variable = tyr_fra_g10_candidate } tyr_fra_discard_candidate = { ID = g10 } }
+	if = { limit = { has_variable = tyr_fra_g11_candidate } tyr_fra_discard_candidate = { ID = g11 } }
+	if = { limit = { has_variable = tyr_fra_g12_candidate } tyr_fra_discard_candidate = { ID = g12 } }
+}
+
+
+tyr_fra_clear_patron_agenda = {
+	if = { limit = { var:tyr_fra_g01_next ?= 2 } remove_variable = tyr_fra_g01_next }
+	if = { limit = { var:tyr_fra_g02_next ?= 2 } remove_variable = tyr_fra_g02_next }
+	if = { limit = { var:tyr_fra_g03_next ?= 2 } remove_variable = tyr_fra_g03_next }
+	if = { limit = { var:tyr_fra_g04_next ?= 2 } remove_variable = tyr_fra_g04_next }
+	if = { limit = { var:tyr_fra_g05_next ?= 2 } remove_variable = tyr_fra_g05_next }
+	if = { limit = { var:tyr_fra_g06_next ?= 2 } remove_variable = tyr_fra_g06_next }
+	if = { limit = { var:tyr_fra_g07_next ?= 2 } remove_variable = tyr_fra_g07_next }
+	if = { limit = { var:tyr_fra_g08_next ?= 2 } remove_variable = tyr_fra_g08_next }
+	if = { limit = { var:tyr_fra_g09_next ?= 2 } remove_variable = tyr_fra_g09_next }
+	if = { limit = { var:tyr_fra_g10_next ?= 2 } remove_variable = tyr_fra_g10_next }
+	if = { limit = { var:tyr_fra_g11_next ?= 2 } remove_variable = tyr_fra_g11_next }
+	if = { limit = { var:tyr_fra_g12_next ?= 2 } remove_variable = tyr_fra_g12_next }
+	if = { limit = { var:tyr_fra_i01_next ?= 2 } remove_variable = tyr_fra_i01_next }
+	if = { limit = { var:tyr_fra_i02_next ?= 2 } remove_variable = tyr_fra_i02_next }
+	if = { limit = { var:tyr_fra_i03_next ?= 2 } remove_variable = tyr_fra_i03_next }
+	if = { limit = { var:tyr_fra_i04_next ?= 2 } remove_variable = tyr_fra_i04_next }
+	if = {
+		limit = { var:tyr_fra_g01_source ?= 2 }
+		tyr_fra_cancel_objective = { ID = g01 }
+	}
+	if = {
+		limit = { var:tyr_fra_g02_source ?= 2 }
+		tyr_fra_cancel_objective = { ID = g02 }
+	}
+	if = {
+		limit = { var:tyr_fra_g03_source ?= 2 }
+		tyr_fra_cancel_objective = { ID = g03 }
+	}
+	if = {
+		limit = { var:tyr_fra_g04_source ?= 2 }
+		tyr_fra_cancel_objective = { ID = g04 }
+	}
+	if = {
+		limit = { var:tyr_fra_g05_source ?= 2 }
+		tyr_fra_cancel_objective = { ID = g05 }
+	}
+	if = {
+		limit = { var:tyr_fra_g06_source ?= 2 }
+		tyr_fra_cancel_objective = { ID = g06 }
+	}
+	if = {
+		limit = { var:tyr_fra_g07_source ?= 2 }
+		tyr_fra_cancel_objective = { ID = g07 }
+	}
+	if = {
+		limit = { var:tyr_fra_g08_source ?= 2 }
+		tyr_fra_cancel_objective = { ID = g08 }
+	}
+	if = {
+		limit = { var:tyr_fra_g09_source ?= 2 }
+		tyr_fra_cancel_objective = { ID = g09 }
+	}
+	if = {
+		limit = { var:tyr_fra_g10_source ?= 2 }
+		tyr_fra_cancel_objective = { ID = g10 }
+	}
+	if = {
+		limit = { var:tyr_fra_g11_source ?= 2 }
+		tyr_fra_cancel_objective = { ID = g11 }
+	}
+	if = {
+		limit = { var:tyr_fra_g12_source ?= 2 }
+		tyr_fra_cancel_objective = { ID = g12 }
+	}
+	if = {
+		limit = { var:tyr_fra_i01_source ?= 2 }
+		tyr_fra_cancel_objective = { ID = i01 }
+	}
+	if = {
+		limit = { var:tyr_fra_i02_source ?= 2 }
+		tyr_fra_cancel_objective = { ID = i02 }
+	}
+	if = {
+		limit = { var:tyr_fra_i03_source ?= 2 }
+		tyr_fra_cancel_objective = { ID = i03 }
+	}
+	if = {
+		limit = { var:tyr_fra_i04_source ?= 2 }
+		tyr_fra_cancel_objective = { ID = i04 }
+	}
+}
+
+
+tyr_fra_prepare_inauguration = {
+	tyr_fra_g01_prepare = yes
+	tyr_fra_g02_prepare = yes
+	tyr_fra_g03_prepare = yes
+	tyr_fra_g05_prepare = yes
+	tyr_fra_g06_prepare = yes
+	tyr_fra_g07_prepare = yes
+	tyr_fra_g08_prepare = yes
+	tyr_fra_g09_prepare = yes
+	tyr_fra_g10_prepare = yes
+	tyr_fra_g11_prepare = yes
+	tyr_fra_g12_prepare = yes
+}
+
+
+tyr_fra_clear_inauguration = {
+	if = { limit = { has_variable = tyr_fra_g01_candidate } tyr_fra_g01_discard = yes }
+	if = { limit = { has_variable = tyr_fra_g02_candidate } tyr_fra_g02_discard = yes }
+	if = { limit = { has_variable = tyr_fra_g03_candidate } tyr_fra_g03_discard = yes }
+	if = { limit = { has_variable = tyr_fra_g05_candidate } tyr_fra_g05_discard = yes }
+	if = { limit = { has_variable = tyr_fra_g06_candidate } tyr_fra_g06_discard = yes }
+	if = { limit = { has_variable = tyr_fra_g07_candidate } tyr_fra_g07_discard = yes }
+	if = { limit = { has_variable = tyr_fra_g08_candidate } tyr_fra_g08_discard = yes }
+	if = { limit = { has_variable = tyr_fra_g09_candidate } tyr_fra_g09_discard = yes }
+	if = { limit = { has_variable = tyr_fra_g10_candidate } tyr_fra_g10_discard = yes }
+	if = { limit = { has_variable = tyr_fra_g11_candidate } tyr_fra_g11_discard = yes }
+	if = { limit = { has_variable = tyr_fra_g12_candidate } tyr_fra_g12_discard = yes }
+}
+
+
+tyr_fra_nominate = {
+	random_list = {
+		1 = {
+			trigger = { has_variable = tyr_fra_g01_candidate NOT = { has_variable = tyr_fra_g01_nomination } }
+			set_variable = tyr_fra_g01_nomination
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g02_candidate NOT = { has_variable = tyr_fra_g02_nomination } }
+			set_variable = tyr_fra_g02_nomination
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g03_candidate NOT = { has_variable = tyr_fra_g03_nomination } }
+			set_variable = tyr_fra_g03_nomination
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g05_candidate NOT = { has_variable = tyr_fra_g05_nomination } }
+			set_variable = tyr_fra_g05_nomination
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g06_candidate NOT = { has_variable = tyr_fra_g06_nomination } }
+			set_variable = tyr_fra_g06_nomination
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g07_candidate NOT = { has_variable = tyr_fra_g07_nomination } }
+			set_variable = tyr_fra_g07_nomination
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g08_candidate NOT = { has_variable = tyr_fra_g08_nomination } }
+			set_variable = tyr_fra_g08_nomination
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g09_candidate NOT = { has_variable = tyr_fra_g09_nomination } }
+			set_variable = tyr_fra_g09_nomination
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g10_candidate NOT = { has_variable = tyr_fra_g10_nomination } }
+			set_variable = tyr_fra_g10_nomination
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g11_candidate NOT = { has_variable = tyr_fra_g11_nomination } }
+			set_variable = tyr_fra_g11_nomination
+		}
+		1 = {
+			trigger = { has_variable = tyr_fra_g12_candidate NOT = { has_variable = tyr_fra_g12_nomination } }
+			set_variable = tyr_fra_g12_nomination
+		}
+		1 = {
+			trigger = { tyr_fra_d05_eligible = yes NOT = { has_variable = tyr_fra_d05_nomination } }
+			set_variable = tyr_fra_d05_nomination
+		}
+		1 = {
+			trigger = { tyr_fra_d06_eligible = yes NOT = { has_variable = tyr_fra_d06_nomination } }
+			set_variable = tyr_fra_d06_nomination
+		}
+		1 = {
+			trigger = { tyr_fra_d09_eligible = yes NOT = { has_variable = tyr_fra_d09_nomination } }
+			set_variable = tyr_fra_d09_nomination
+		}
+		1 = {
+			trigger = { tyr_fra_d11_eligible = yes NOT = { has_variable = tyr_fra_d11_nomination } }
+			set_variable = tyr_fra_d11_nomination
+		}
+		1 = {
+			trigger = { tyr_fra_d12_eligible = yes NOT = { has_variable = tyr_fra_d12_nomination } }
+			set_variable = tyr_fra_d12_nomination
+		}
+		1 = {
+			trigger = { tyr_fra_h01_eligible = yes NOT = { has_variable = tyr_fra_h01_nomination } }
+			set_variable = tyr_fra_h01_nomination
+		}
+		1 = {
+			trigger = { tyr_fra_h02_eligible = yes NOT = { has_variable = tyr_fra_h02_nomination } }
+			set_variable = tyr_fra_h02_nomination
+		}
+		1 = {
+			trigger = { tyr_fra_h03_eligible = yes NOT = { has_variable = tyr_fra_h03_nomination } }
+			set_variable = tyr_fra_h03_nomination
+		}
+		1 = {
+			trigger = { tyr_fra_h04_eligible = yes NOT = { has_variable = tyr_fra_h04_nomination } }
+			set_variable = tyr_fra_h04_nomination
+		}
+	}
+}
+
+
+tyr_fra_replace_nomination = {
+	if = {
+		limit = { tyr_fra_national_count < 3 }
+		random_list = {
+			1 = { trigger = { has_variable = tyr_fra_g01_candidate } tyr_fra_g01_accept = { SOURCE = 1 } }
+			1 = { trigger = { has_variable = tyr_fra_g02_candidate } tyr_fra_g02_accept = { SOURCE = 1 } }
+			1 = { trigger = { has_variable = tyr_fra_g03_candidate } tyr_fra_g03_accept = { SOURCE = 1 } }
+			1 = { trigger = { has_variable = tyr_fra_g05_candidate } tyr_fra_g05_accept = { SOURCE = 1 } }
+			1 = { trigger = { has_variable = tyr_fra_g06_candidate } tyr_fra_g06_accept = { SOURCE = 1 } }
+			1 = { trigger = { has_variable = tyr_fra_g07_candidate } tyr_fra_g07_accept = { SOURCE = 1 } }
+			1 = { trigger = { has_variable = tyr_fra_g08_candidate } tyr_fra_g08_accept = { SOURCE = 1 } }
+			1 = { trigger = { has_variable = tyr_fra_g09_candidate } tyr_fra_g09_accept = { SOURCE = 1 } }
+			1 = { trigger = { has_variable = tyr_fra_g10_candidate } tyr_fra_g10_accept = { SOURCE = 1 } }
+			1 = { trigger = { has_variable = tyr_fra_g11_candidate } tyr_fra_g11_accept = { SOURCE = 1 } }
+			1 = { trigger = { has_variable = tyr_fra_g12_candidate } tyr_fra_g12_accept = { SOURCE = 1 } }
+			1 = { trigger = { tyr_fra_d05_eligible = yes } tyr_fra_d05_assign = yes }
+			1 = { trigger = { tyr_fra_d06_eligible = yes } tyr_fra_d06_assign = yes }
+			1 = { trigger = { tyr_fra_d09_eligible = yes } tyr_fra_d09_assign = yes }
+			1 = { trigger = { tyr_fra_d11_eligible = yes } tyr_fra_d11_assign = yes }
+			1 = { trigger = { tyr_fra_d12_eligible = yes } tyr_fra_d12_assign = yes }
+			1 = { trigger = { tyr_fra_h01_eligible = yes } tyr_fra_h01_assign = yes }
+			1 = { trigger = { tyr_fra_h02_eligible = yes } tyr_fra_h02_assign = yes }
+			1 = { trigger = { tyr_fra_h03_eligible = yes } tyr_fra_h03_assign = yes }
+			1 = { trigger = { tyr_fra_h04_eligible = yes } tyr_fra_h04_assign = yes }
+		}
+	}
+}
+
+
+tyr_fra_inaugurate = {
+	tyr_fra_prepare_inauguration = yes
+	if = {
+		limit = { has_variable = tyr_fra_g01_nomination }
+		remove_variable = tyr_fra_g01_nomination
+		if = { limit = { has_variable = tyr_fra_g01_candidate tyr_fra_national_count < 3 } tyr_fra_g01_accept = { SOURCE = 1 } }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g02_nomination }
+		remove_variable = tyr_fra_g02_nomination
+		if = { limit = { has_variable = tyr_fra_g02_candidate tyr_fra_national_count < 3 } tyr_fra_g02_accept = { SOURCE = 1 } }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g03_nomination }
+		remove_variable = tyr_fra_g03_nomination
+		if = { limit = { has_variable = tyr_fra_g03_candidate tyr_fra_national_count < 3 } tyr_fra_g03_accept = { SOURCE = 1 } }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g05_nomination }
+		remove_variable = tyr_fra_g05_nomination
+		if = { limit = { has_variable = tyr_fra_g05_candidate tyr_fra_national_count < 3 } tyr_fra_g05_accept = { SOURCE = 1 } }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g06_nomination }
+		remove_variable = tyr_fra_g06_nomination
+		if = { limit = { has_variable = tyr_fra_g06_candidate tyr_fra_national_count < 3 } tyr_fra_g06_accept = { SOURCE = 1 } }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g07_nomination }
+		remove_variable = tyr_fra_g07_nomination
+		if = { limit = { has_variable = tyr_fra_g07_candidate tyr_fra_national_count < 3 } tyr_fra_g07_accept = { SOURCE = 1 } }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g08_nomination }
+		remove_variable = tyr_fra_g08_nomination
+		if = { limit = { has_variable = tyr_fra_g08_candidate tyr_fra_national_count < 3 } tyr_fra_g08_accept = { SOURCE = 1 } }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g09_nomination }
+		remove_variable = tyr_fra_g09_nomination
+		if = { limit = { has_variable = tyr_fra_g09_candidate tyr_fra_national_count < 3 } tyr_fra_g09_accept = { SOURCE = 1 } }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g10_nomination }
+		remove_variable = tyr_fra_g10_nomination
+		if = { limit = { has_variable = tyr_fra_g10_candidate tyr_fra_national_count < 3 } tyr_fra_g10_accept = { SOURCE = 1 } }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g11_nomination }
+		remove_variable = tyr_fra_g11_nomination
+		if = { limit = { has_variable = tyr_fra_g11_candidate tyr_fra_national_count < 3 } tyr_fra_g11_accept = { SOURCE = 1 } }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_g12_nomination }
+		remove_variable = tyr_fra_g12_nomination
+		if = { limit = { has_variable = tyr_fra_g12_candidate tyr_fra_national_count < 3 } tyr_fra_g12_accept = { SOURCE = 1 } }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_d05_nomination }
+		remove_variable = tyr_fra_d05_nomination
+		if = { limit = { tyr_fra_d05_eligible = yes tyr_fra_national_count < 3 } tyr_fra_d05_assign = yes }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_d06_nomination }
+		remove_variable = tyr_fra_d06_nomination
+		if = { limit = { tyr_fra_d06_eligible = yes tyr_fra_national_count < 3 } tyr_fra_d06_assign = yes }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_d09_nomination }
+		remove_variable = tyr_fra_d09_nomination
+		if = { limit = { tyr_fra_d09_eligible = yes tyr_fra_national_count < 3 } tyr_fra_d09_assign = yes }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_d11_nomination }
+		remove_variable = tyr_fra_d11_nomination
+		if = { limit = { tyr_fra_d11_eligible = yes tyr_fra_national_count < 3 } tyr_fra_d11_assign = yes }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_d12_nomination }
+		remove_variable = tyr_fra_d12_nomination
+		if = { limit = { tyr_fra_d12_eligible = yes tyr_fra_national_count < 3 } tyr_fra_d12_assign = yes }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_h01_nomination }
+		remove_variable = tyr_fra_h01_nomination
+		if = { limit = { tyr_fra_h01_eligible = yes tyr_fra_national_count < 3 } tyr_fra_h01_assign = yes }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_h02_nomination }
+		remove_variable = tyr_fra_h02_nomination
+		if = { limit = { tyr_fra_h02_eligible = yes tyr_fra_national_count < 3 } tyr_fra_h02_assign = yes }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_h03_nomination }
+		remove_variable = tyr_fra_h03_nomination
+		if = { limit = { tyr_fra_h03_eligible = yes tyr_fra_national_count < 3 } tyr_fra_h03_assign = yes }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_h04_nomination }
+		remove_variable = tyr_fra_h04_nomination
+		if = { limit = { tyr_fra_h04_eligible = yes tyr_fra_national_count < 3 } tyr_fra_h04_assign = yes }
+	}
+	tyr_fra_replace_nomination = yes
+	tyr_fra_replace_nomination = yes
+	tyr_fra_replace_nomination = yes
+	tyr_fra_clear_inauguration = yes
+	remove_variable = tyr_fra_inauguration
+	tyr_fra_schedule_agenda = yes
+}
+
+tyr_fra_charge_order = {
+	set_variable = {
+		name = tyr_fra_fiat_score
+		value = { value = tyr_fra_fiat subtract = $COST$ min = 0 }
+	}
+}
+
+tyr_fra_begin_survey = {
+	every_scope_state = {
+		limit = { tyr_fra_african_state = yes }
+		if = { limit = { has_modifier = tyr_fra_survey_bonus } remove_modifier = tyr_fra_survey_bonus }
+		add_modifier = { name = tyr_fra_survey_bonus months = tyr_fra_action_quarter }
+	}
+}
+
+tyr_fra_passage_order = {
+	ordered_scope_state = {
+		limit = { tyr_fra_passage_origin = yes }
+		order_by = tyr_fra_passage_weight
+		position = 0
+		check_range_bounds = no
+		save_scope_as = tyr_fra_departure
+	}
+	if = {
+		limit = { exists = scope:tyr_fra_departure }
+		capital = { save_scope_as = tyr_fra_destination }
+		trigger_event = { id = tyr_grande_france.5 popup = yes }
+	}
+}
+
+# Fixed quarterly cadence, including months at the national agenda cap.
+tyr_fra_schedule_agenda = {
+	set_variable = { name = tyr_fra_agenda_months value = 3 }
+}

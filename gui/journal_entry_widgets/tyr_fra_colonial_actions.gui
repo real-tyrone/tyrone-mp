@@ -1,0 +1,307 @@
+﻿types tyr_fra_action_types
+{
+	type tyr_fra_action_button = widget {
+		size = { 256 124 }
+		alpha = "[TransparentIfFalse(IsValid( ScriptedButton.ExecuteEffect ))]"
+		tooltip = "tyr_fra_action_tt"
+
+		background = {
+			using = entry_bg_fancy_dark
+
+			modify_texture = {
+				spriteType = Corneredstretched
+				spriteborder = { 0 0 }
+				blend_mode = add
+				alpha = 0.3
+				texture = "gfx/interface/backgrounds/paper_texture.dds"
+			}
+		}
+
+		background = {
+			visible = "[ScriptedButton.HasIcon]"
+			alpha = 0.2
+			using = top_illu_properties
+			texture = "[ScriptedButton.GetIcon]"
+		}
+
+		background = {
+			visible = "[Not(ScriptedButton.HasIcon)]"
+			alpha = 0.2
+			using = top_illu_properties
+			texture = "gfx/interface/illustrations/journal/game_obj_illu_economic_dominance.dds"
+		}
+
+		vbox = {
+			size = { 100% 100% }
+			margin = { 6 6 }
+
+			default_header_clean = {
+				blockoverride "size" {
+					layoutpolicy_horizontal = expanding
+					size = { 0 34 }
+				}
+
+				blockoverride "text_mod" {
+					max_width = 244
+				}
+
+				blockoverride "margin" {
+					margin = { 6 0 }
+				}
+
+				blockoverride "header_background" {
+					background = {
+						color = { 0.0 0.0 0.0 1.0 }
+						alpha = 0.3
+						using = entry_bg_mask_top
+						texture = "gfx/interface/backgrounds/white.dds"
+
+						modify_texture = {
+							spriteType = Corneredstretched
+							spriteborder = { 0 0 }
+							blend_mode = alphamultiply
+							texture = "gfx/interface/masks/fade_vertical_top.dds"
+						}
+					}
+				}
+
+				blockoverride "text_size" {
+					fontsize = 18
+				}
+
+				blockoverride "text" {
+					raw_text = "#b [ScriptedButton.GetName]#!"
+				}
+			}
+
+			hbox = {
+				name = "decree_icon_row"
+				layoutpolicy_horizontal = expanding
+				spacing = 6
+				margin = { 5 2 }
+				margin_top = 6
+
+				widget = {
+					layoutpolicy_horizontal = expanding
+				}
+
+				flowcontainer = {
+					name = "decree_cost_cell"
+					spacing = 2
+					margin = { 5 0 }
+
+					background = {
+						margin = { 1 2 }
+						using = entry_bg_simple_solid
+
+						modify_texture = {
+							spriteType = Corneredstretched
+							spriteborder = { 0 0 }
+							color = { 0.45 0.45 0.45 1.0 }
+							blend_mode = multiply
+							texture = "gfx/interface/backgrounds/white.dds"
+						}
+					}
+
+					icon = {
+						size = { 24 24 }
+						parentanchor = vcenter
+						texture = "gfx/interface/icons/event_icons/tyr_fra_colonial_mandate.dds"
+					}
+
+					textbox = {
+						parentanchor = vcenter
+						autoresize = yes
+						align = nobaseline
+						raw_text = "#r [ScriptedButton.GetCost|0]#!"
+					}
+				}
+
+				widget = {
+					name = "decree_action_cell"
+					size = { 32 32 }
+
+					icon = {
+						visible = "[ScriptedButton.HasCooldown]"
+						size = { 26 26 }
+						parentanchor = center
+						texture = "gfx/interface/icons/tsarpoint_icons/repeatable_action.dds"
+					}
+
+					icon = {
+						visible = "[Not(ScriptedButton.HasCooldown)]"
+						size = { 26 26 }
+						parentanchor = center
+						texture = "gfx/interface/icons/tsarpoint_icons/single_use_action.dds"
+					}
+				}
+
+
+				widget = {
+					layoutpolicy_horizontal = expanding
+				}
+			}
+
+			widget = {
+				layoutpolicy_vertical = expanding
+			}
+
+			button = {
+				size = { 218 31 }
+				enabled = "[And(IsValid( ScriptedButton.ExecuteEffect ), Or(Not(ScriptedButton.HasTag('tyr_fra_bloc_order')), GreaterThan_int32(GetDefine('NPowerBlocs','MAX_MANDATES'), GetPlayer.GetPowerBloc.GetNumMandates)))]"
+				onclick = "[Execute( ScriptedButton.ExecuteEffect )]"
+				using = default_button_action
+
+				widget = {
+					visible = "[ScriptedButton.IsSelected]"
+					size = { 218 31 }
+
+					background = {
+						using = paper_bg
+					}
+				}
+
+				textbox = {
+					parentanchor = center
+					autoresize = yes
+					align = center|nobaseline
+					text = "tyr_fra_issue"
+				}
+
+				icon = {
+					visible = "[ScriptedButton.IsSelected]"
+					using = highlighted_square_selection
+				}
+			}
+
+			widget = {
+				size = { 0 4 }
+			}
+		}
+	}
+}
+
+flowcontainer = {
+	name = "tyr_fra_actions"
+	ignoreinvisible = yes
+
+		flowcontainer = {
+			direction = vertical
+			parentanchor = hcenter
+			spacing = 6
+			ignoreinvisible = yes
+
+			background = {
+				alpha = 0.2
+				margin = { 10 0 }
+				using = entry_bg_fancy_dark
+			}
+
+			panel_dropdown = {
+				blockoverride "section_header_left_text" {
+					text = "tyr_fra_actions_header"
+				}
+
+				blockoverride "section_header_right_text" {
+					raw_text = "#v [GetDataModelSize(JournalEntry.GetScriptedButtons)]#!"
+				}
+
+				blockoverride "onclick" {
+					onclick = "[GetVariableSystem.Toggle('tyr_fra_actions_collapsed')]"
+				}
+
+				blockoverride "onclick_showmore" {
+					visible = "[GetVariableSystem.Exists('tyr_fra_actions_collapsed')]"
+				}
+
+				blockoverride "onclick_showless" {
+					visible = "[Not(GetVariableSystem.Exists('tyr_fra_actions_collapsed'))]"
+				}
+
+				blockoverride "items_visibility" { visible = no }
+				blockoverride "dropdown_datamodel" { datamodel = "[DataModelRepeatedItem('(int32)0')]" }
+				blockoverride "item" {}
+				blockoverride "second_list" {
+					textbox = {
+						visible = "[Not(GetVariableSystem.Exists('tyr_fra_actions_collapsed'))]"
+						parentanchor = hcenter
+						size = { 520 22 }
+						align = left|vcenter|nobaseline
+						fontsize = 15
+						default_format = "#title"
+						text = "tyr_fra_orders_heading_1"
+					}
+					dynamicgridbox = {
+						parentanchor = hcenter
+						visible = "[Not(GetVariableSystem.Exists('tyr_fra_actions_collapsed'))]"
+						minimumsize = { 528 -1 }
+						maximumsize = { 528 -1 }
+						flipdirection = yes
+						ignoreinvisible = yes
+						datamodel_wrap = 2
+						datamodel = "[DataModelFirst(JournalEntry.GetScriptedButtons, '(int32)5')]"
+						item = {
+							widget = {
+								size = { 264 128 }
+								tyr_fra_action_button = { parentanchor = center }
+							}
+						}
+					}
+					textbox = {
+						visible = "[Not(GetVariableSystem.Exists('tyr_fra_actions_collapsed'))]"
+						parentanchor = hcenter
+						size = { 520 22 }
+						align = left|vcenter|nobaseline
+						fontsize = 15
+						default_format = "#title"
+						text = "tyr_fra_orders_heading_2"
+					}
+					dynamicgridbox = {
+						parentanchor = hcenter
+						visible = "[Not(GetVariableSystem.Exists('tyr_fra_actions_collapsed'))]"
+						minimumsize = { 528 -1 }
+						maximumsize = { 528 -1 }
+						flipdirection = yes
+						ignoreinvisible = yes
+						datamodel_wrap = 2
+						datamodel = "[DataModelFirst(DataModelSkipFirst(JournalEntry.GetScriptedButtons, '(int32)5'), '(int32)6')]"
+						item = {
+							widget = {
+								size = { 264 128 }
+								tyr_fra_action_button = { parentanchor = center }
+							}
+						}
+					}
+					textbox = {
+						visible = "[And(Not(GetVariableSystem.Exists('tyr_fra_actions_collapsed')), Not(IsDataModelEmpty(DataModelSkipFirst(JournalEntry.GetScriptedButtons, '(int32)11'))))]"
+						parentanchor = hcenter
+						size = { 520 22 }
+						align = left|vcenter|nobaseline
+						fontsize = 15
+						default_format = "#title"
+						text = "tyr_fra_orders_heading_3"
+					}
+					dynamicgridbox = {
+						parentanchor = hcenter
+						visible = "[And(Not(GetVariableSystem.Exists('tyr_fra_actions_collapsed')), Not(IsDataModelEmpty(DataModelSkipFirst(JournalEntry.GetScriptedButtons, '(int32)11'))))]"
+						minimumsize = { 528 -1 }
+						maximumsize = { 528 -1 }
+						flipdirection = yes
+						ignoreinvisible = yes
+						datamodel_wrap = 2
+						datamodel = "[DataModelSkipFirst(JournalEntry.GetScriptedButtons, '(int32)11')]"
+						item = {
+							widget = {
+								size = { 264 128 }
+								tyr_fra_action_button = { parentanchor = center }
+							}
+						}
+					}
+				}
+
+				blockoverride "empty_state_visibility" {
+					visible = no
+				}
+			}
+		}
+}
