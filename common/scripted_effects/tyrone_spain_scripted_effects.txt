@@ -7013,3 +7013,396 @@ tyr_spa_forced_union_cleanup = {
 		if = { limit = { var:tyr_spa_voluntary_iberia ?= ROOT } remove_variable = tyr_spa_voluntary_iberia }
 	}
 }
+
+# Country scope. The heir is the sovereign during a regency. Never register the regent.
+tyr_spa_record_court = {
+	if = {
+		limit = { has_gov_regency = yes }
+		heir ?= { tyr_spa_record_royal = { LINE = $LINE$ OTHER = $OTHER$ SLOT = claimant } }
+	}
+	else = {
+		ruler ?= { tyr_spa_record_royal = { LINE = $LINE$ OTHER = $OTHER$ SLOT = claimant } }
+		heir ?= { tyr_spa_record_royal = { LINE = $LINE$ OTHER = $OTHER$ SLOT = successor } }
+	}
+}
+
+tyr_spa_record_royal = {
+	if = {
+		limit = {
+			is_character_alive = yes
+			NOT = { has_variable = tyr_spa_$OTHER$_line }
+			NOT = { has_variable = deposed_spanish_monarch }
+		}
+		set_variable = tyr_spa_$LINE$_line
+		set_global_variable = { name = tyr_spa_$LINE$_$SLOT$ value = this }
+		if = {
+			limit = {
+				global_var:tyr_spa_$LINE$_claimant ?= this
+				global_var:tyr_spa_$LINE$_successor ?= this
+			}
+			remove_global_variable = tyr_spa_$LINE$_successor
+		}
+	}
+}
+
+# Capture both courts from either player's initial JE, before any annexation.
+tyr_spa_track_bourbons = {
+	if = {
+		limit = { tyr_spa_bourbon_war = yes }
+		c:SPA ?= { if = { limit = { NOT = { has_variable = tyr_spa_court_evacuated } } tyr_spa_record_court = { LINE = isa OTHER = car } } }
+		c:SPC ?= { if = { limit = { NOT = { has_variable = tyr_spa_court_evacuated } } tyr_spa_record_court = { LINE = car OTHER = isa } } }
+	}
+	else_if = {
+		limit = { tyr_spa_isa_active = yes }
+		tyr_spa_record_court = { LINE = isa OTHER = car }
+	}
+	else_if = {
+		limit = { tyr_spa_car_active = yes }
+		tyr_spa_record_court = { LINE = car OTHER = isa }
+	}
+}
+
+# On capitulation only the losing court leaves play. Retention extends beyond
+# the campaign. This is not a scripted lifespan or an immortality effect.
+tyr_spa_exile_court = {
+	tyr_spa_record_court = { LINE = $LINE$ OTHER = $OTHER$ }
+	set_variable = tyr_spa_court_evacuated
+	global_var:tyr_spa_$LINE$_successor ?= {
+		if = {
+			limit = { is_character_alive = yes is_in_void = no is_heir_of_own_country = yes owner ?= prev }
+			place_character_in_void = 1500
+		}
+	}
+	global_var:tyr_spa_$LINE$_claimant ?= {
+		if = {
+			limit = { is_character_alive = yes is_in_void = no owner ?= prev }
+			place_character_in_void = 1500
+		}
+	}
+}
+
+# Promote the recorded native heir, including generated heirs. A voluntary
+# abdication relinquishes precedence to the heir, as in the original event.
+tyr_spa_promote_claim = {
+	if = {
+		limit = { NOT = { tyr_spa_living_claim = { LINE = $LINE$ } } }
+		if = {
+			limit = { has_global_variable = tyr_spa_$LINE$_claimant }
+			remove_global_variable = tyr_spa_$LINE$_claimant
+		}
+		global_var:tyr_spa_$LINE$_successor ?= {
+			if = {
+				limit = { is_character_alive = yes has_variable = tyr_spa_$LINE$_line NOT = { has_variable = deposed_spanish_monarch } }
+				set_global_variable = { name = tyr_spa_$LINE$_claimant value = this }
+			}
+		}
+	}
+	if = {
+		limit = {
+			has_global_variable = tyr_spa_$LINE$_successor
+			OR = {
+				NOT = { exists = global_var:tyr_spa_$LINE$_successor }
+				global_var:tyr_spa_$LINE$_successor ?= {
+					OR = { is_character_alive = no global_var:tyr_spa_$LINE$_claimant ?= this }
+				}
+			}
+		}
+		remove_global_variable = tyr_spa_$LINE$_successor
+	}
+}
+
+# Resolve displaced history only when the senior claim falls vacant. Never
+# generate an extra heir alongside the engine's reigning succession chain.
+tyr_spa_find_bourbon = {
+	if = {
+		limit = { has_global_variable = tyr_spa_checked_$TEMPLATE$ }
+		# This historical person has already been resolved or ruled out.
+	}
+	else_if = {
+		limit = { is_template_used = $TEMPLATE$ any_character_in_void = { has_template = $TEMPLATE$ is_character_alive = yes NOT = { has_variable = deposed_spanish_monarch } } }
+		random_character_in_void = {
+			limit = { has_template = $TEMPLATE$ is_character_alive = yes NOT = { has_variable = deposed_spanish_monarch } }
+			tyr_spa_record_royal = { LINE = $LINE$ OTHER = $OTHER$ SLOT = claimant }
+		}
+	}
+	else_if = {
+		limit = { is_template_used = $TEMPLATE$ }
+		random_character = {
+			limit = {
+				has_template = $TEMPLATE$
+				is_character_alive = yes
+				is_ruler_of_any_country = no
+				is_heir_of_own_country = no
+				NOT = { has_variable = deposed_spanish_monarch }
+			}
+			tyr_spa_record_royal = { LINE = $LINE$ OTHER = $OTHER$ SLOT = claimant }
+		}
+	}
+	else = {
+		create_character = {
+			template = $TEMPLATE$
+			heir = no
+			ruler = no
+			on_created = {
+				tyr_spa_record_royal = { LINE = $LINE$ OTHER = $OTHER$ SLOT = claimant }
+				place_character_in_void = 1500
+			}
+		}
+	}
+	if = {
+		limit = { NOT = { has_global_variable = tyr_spa_checked_$TEMPLATE$ } }
+		set_global_variable = tyr_spa_checked_$TEMPLATE$
+	}
+}
+
+# Vanilla succession windows, additionally bounded by actual template births.
+tyr_spa_resolve_isa = {
+	tyr_spa_promote_claim = { LINE = isa }
+	if = {
+		limit = {
+			NOT = { tyr_spa_living_claim = { LINE = isa } }
+			game_date > 1832.1.30 game_date <= 1851.12.20
+		}
+		tyr_spa_find_bourbon = { LINE = isa OTHER = car TEMPLATE = spa_luisa_fernanda_de_borbon_template }
+	}
+	if = {
+		limit = {
+			NOT = { tyr_spa_living_claim = { LINE = isa } }
+			game_date > 1851.12.20 game_date <= 1857.11.28
+		}
+		tyr_spa_find_bourbon = { LINE = isa OTHER = car TEMPLATE = spa_isabel_francisca_de_borbon_template }
+	}
+	if = {
+		limit = {
+			NOT = { tyr_spa_living_claim = { LINE = isa } }
+			game_date > 1857.11.28 game_date < 1886.5.17
+		}
+		tyr_spa_find_bourbon = { LINE = isa OTHER = car TEMPLATE = spa_alfonso_xii_de_borbon_template }
+	}
+	if = {
+		limit = {
+			NOT = { tyr_spa_living_claim = { LINE = isa } }
+			game_date > 1886.5.17
+		}
+		tyr_spa_find_bourbon = { LINE = isa OTHER = car TEMPLATE = spa_alfonso_xiii_de_borbon_template }
+	}
+}
+
+# Vanilla succession windows, additionally bounded by actual template births.
+tyr_spa_resolve_car = {
+	tyr_spa_promote_claim = { LINE = car }
+	if = {
+		limit = {
+			NOT = { tyr_spa_living_claim = { LINE = car } }
+			game_date > 1818.1.31 game_date < 1861.1.13
+		}
+		tyr_spa_find_bourbon = { LINE = car OTHER = isa TEMPLATE = SPC_carlos_vi_de_borbon_template }
+	}
+	if = {
+		limit = {
+			NOT = { tyr_spa_living_claim = { LINE = car } }
+			game_date > 1822.5.15 game_date < 1887.11.18
+		}
+		tyr_spa_find_bourbon = { LINE = car OTHER = isa TEMPLATE = SPC_juan_iii_de_borbon_template }
+	}
+	if = {
+		limit = {
+			NOT = { tyr_spa_living_claim = { LINE = car } }
+			game_date > 1848.4.3 game_date < 1909.8.15
+		}
+		tyr_spa_find_bourbon = { LINE = car OTHER = isa TEMPLATE = SPC_carlos_vii_de_borbon_template }
+	}
+	if = {
+		limit = {
+			NOT = { tyr_spa_living_claim = { LINE = car } }
+			game_date > 1870.6.27 game_date < 1931.10.2
+		}
+		tyr_spa_find_bourbon = { LINE = car OTHER = isa TEMPLATE = SPC_jaime_iii_de_borbon_template }
+	}
+	if = {
+		limit = {
+			NOT = { tyr_spa_living_claim = { LINE = car } }
+			game_date > 1849.9.12
+		}
+		tyr_spa_find_bourbon = { LINE = car OTHER = isa TEMPLATE = SPC_alfonso_i_de_borbon_template }
+	}
+}
+
+tyr_spa_refresh_claims = {
+	tyr_spa_track_bourbons = yes
+	if = {
+		limit = { has_variable = tyr_spa_settled NOT = { tyr_spa_bourbon_war = yes } }
+		if = {
+			limit = { tyr_spa_isa_active = no }
+			tyr_spa_resolve_isa = yes
+		}
+		if = {
+			limit = { tyr_spa_car_active = no }
+			tyr_spa_resolve_car = yes
+		}
+	}
+}
+
+# The registry and the tooltip use the same character. The native generated
+# Bourbon fallback is reserved for exhausted or unavailable historical templates.
+tyr_spa_enthrone_claim = {
+	if = {
+		limit = { tyr_spa_living_claim = { LINE = $LINE$ } }
+		save_scope_as = tyr_spa_restoring_country
+		global_var:tyr_spa_$LINE$_claimant ?= {
+			hidden_effect = {
+				if = { limit = { is_in_void = yes } free_character_from_void = yes }
+				if = {
+					limit = { NOT = { owner ?= scope:tyr_spa_restoring_country } }
+					transfer_character = scope:tyr_spa_restoring_country
+				}
+				if = { limit = { is_in_exile_pool = yes } free_from_exile_effect = yes }
+				if = { limit = { has_variable = deposed_spanish_heir } remove_variable = deposed_spanish_heir }
+			}
+			if = { limit = { has_variable = tyr_spa_car_line } character_carlist_or_legitimist_switch_effect = yes }
+			set_character_as_ruler = yes
+		}
+	}
+	else_if = {
+		limit = {
+			$UNUSED$ = yes
+		}
+		$GENERATE$ = yes
+		hidden_effect = { tyr_spa_record_court = { LINE = $LINE$ OTHER = $OTHER$ } }
+	}
+	else = {
+		custom_tooltip = {
+			text = juan_de_borbon_tt
+			create_character = {
+				first_name = "Juan"
+				last_name = "de_Borbon"
+				culture = primary_culture
+				interest_group = ig_armed_forces
+				ruler = yes
+				ideology = ideology_moderate
+				on_created = { tyr_spa_record_royal = { LINE = $LINE$ OTHER = $OTHER$ SLOT = claimant } }
+			}
+		}
+	}
+}
+
+# Character scope, at the existing on_new_ruler call site. Let vanilla
+# generate new heirs. Guard its unconditional create_character branches
+# against reusing a template on restoration or after an earlier death.
+tyr_spa_native_succession = {
+	if = {
+		limit = {
+			has_variable = tyr_spa_car_line
+			exists = global_var:tyr_spa_car_successor
+			global_var:tyr_spa_car_successor ?= { is_character_alive = yes is_in_void = yes has_variable = tyr_spa_car_line }
+		}
+		global_var:tyr_spa_car_successor ?= { save_scope_as = new_heir_scope }
+		owner ?= { set_character_of_unknown_status_as_heir = yes }
+	}
+	else_if = {
+		limit = {
+			has_variable = tyr_spa_isa_line
+			exists = global_var:tyr_spa_isa_successor
+			global_var:tyr_spa_isa_successor ?= { is_character_alive = yes is_in_void = yes has_variable = tyr_spa_isa_line }
+		}
+		global_var:tyr_spa_isa_successor ?= { save_scope_as = new_heir_scope }
+		owner ?= { set_character_of_unknown_status_as_heir = yes }
+	}
+	else_if = {
+		limit = {
+			has_template = SPC_carlos_vii_de_borbon_template
+			game_date > 1870.6.7
+			game_date <= 1870.6.27
+		}
+		# The template birth date is twenty days later than the script window.
+	}
+	else_if = {
+		limit = {
+			has_template = spa_isabel_de_borbon_template
+			game_date > 1851.12.20 game_date <= 1857.11.28
+			is_template_used = spa_isabel_francisca_de_borbon_template
+		}
+		owner ?= { tyr_spa_recover_heir = { TEMPLATE = spa_isabel_francisca_de_borbon_template } }
+	}
+	else_if = {
+		limit = {
+			has_template = spa_isabel_de_borbon_template
+			game_date > 1857.11.28 game_date < 1886.5.17
+			is_template_used = spa_alfonso_xii_de_borbon_template
+		}
+		owner ?= { tyr_spa_recover_heir = { TEMPLATE = spa_alfonso_xii_de_borbon_template } }
+	}
+	else_if = {
+		limit = {
+			has_template = spa_alfonso_xii_de_borbon_template
+			game_date > 1886.5.17
+			is_template_used = spa_alfonso_xiii_de_borbon_template
+		}
+		owner ?= { tyr_spa_recover_heir = { TEMPLATE = spa_alfonso_xiii_de_borbon_template } }
+	}
+	else_if = {
+		limit = {
+			has_template = SPC_carlos_v_de_borbon_template
+			game_date > 1818.1.31 game_date < 1861.1.13
+			is_template_used = SPC_carlos_vi_de_borbon_template
+		}
+		owner ?= { tyr_spa_recover_heir = { TEMPLATE = SPC_carlos_vi_de_borbon_template } }
+	}
+	else_if = {
+		limit = {
+			has_template = SPC_carlos_vi_de_borbon_template
+			game_date > 1822.5.15 game_date < 1887.11.18
+			is_template_used = SPC_juan_iii_de_borbon_template
+		}
+		owner ?= { tyr_spa_recover_heir = { TEMPLATE = SPC_juan_iii_de_borbon_template } }
+	}
+	else_if = {
+		limit = {
+			has_template = SPC_juan_iii_de_borbon_template
+			game_date > 1848.4.3 game_date < 1909.8.15
+			is_template_used = SPC_carlos_vii_de_borbon_template
+		}
+		owner ?= { tyr_spa_recover_heir = { TEMPLATE = SPC_carlos_vii_de_borbon_template } }
+	}
+	else_if = {
+		limit = {
+			has_template = SPC_carlos_vii_de_borbon_template
+			game_date > 1870.6.27 game_date < 1931.10.2
+			is_template_used = SPC_jaime_iii_de_borbon_template
+		}
+		owner ?= { tyr_spa_recover_heir = { TEMPLATE = SPC_jaime_iii_de_borbon_template } }
+	}
+	else_if = {
+		limit = {
+			has_template = SPC_jaime_iii_de_borbon_template
+			game_date > 1849.9.12
+			is_template_used = SPC_alfonso_i_de_borbon_template
+		}
+		owner ?= { tyr_spa_recover_heir = { TEMPLATE = SPC_alfonso_i_de_borbon_template } }
+	}
+
+	else = { character_spain_ruler_succession_chain_effect = yes }
+}
+
+tyr_spa_recover_heir = {
+	save_scope_as = summoning_country
+	if = {
+		limit = { any_character_in_void = { has_template = $TEMPLATE$ is_character_alive = yes } }
+		random_character_in_void = {
+			limit = { has_template = $TEMPLATE$ is_character_alive = yes }
+			save_scope_as = new_heir_scope
+		}
+		set_character_of_unknown_status_as_heir = yes
+	}
+	else_if = {
+		limit = {
+			NOT = { exists = heir }
+			any_character = { has_template = $TEMPLATE$ is_character_alive = yes is_ruler_of_any_country = no is_heir_of_own_country = no }
+		}
+		random_character = {
+			limit = { has_template = $TEMPLATE$ is_character_alive = yes is_ruler_of_any_country = no is_heir_of_own_country = no }
+			save_scope_as = new_heir_scope
+		}
+		set_character_of_unknown_status_as_heir = yes
+	}
+}
