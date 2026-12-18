@@ -124,37 +124,117 @@ tyr_spa_ruler_selected = {
 	effect = {
 		owner ?= {
 			tyr_spa_reconcile_ruling_house = yes
-			tyr_spa_track_bourbons = yes
+			tyr_spa_refresh_claims = yes
 			tyr_spa_reconcile = yes
 		}
 	}
 }
 
 tyr_spa_register_heir = {
-	trigger = { owner ?= { tyr_crown_country = yes heir ?= ROOT } }
-	effect = { owner ?= { tyr_spa_track_bourbons = yes } }
+	trigger = { owner ?= { tyr_crown_country = yes NOT = { has_variable = tyr_spa_appointing } heir ?= ROOT } }
+	effect = { owner ?= { tyr_spa_refresh_claims = yes } }
 }
 
+# on_lost_war also exposes the opposing leader and play, unlike capitulation.
+tyr_spa_lost_civil_war = {
+	trigger = {
+		OR = { c:SPA ?= this c:SPC ?= this }
+		has_dlc_feature = ip4_content
+		exists = scope:enemy_country
+		exists = scope:diplomatic_play
+		scope:diplomatic_play = { is_diplomatic_play_type = dp_revolution }
+		NOT = { has_variable = tyr_spa_court_evacuated }
+	}
+	effect = {
+		if = {
+			limit = { c:SPC ?= this c:SPA ?= scope:enemy_country }
+			tyr_spa_transfer_court = { LINE = car WINNER = scope:enemy_country }
+		}
+		else_if = {
+			limit = { c:SPA ?= this c:SPC ?= scope:enemy_country }
+			tyr_spa_transfer_court = { LINE = isa WINNER = scope:enemy_country }
+		}
+	}
+}
+
+# ROOT is the capitulating country. Neither the JE nor a saved rival capital
+# is required. In a concurrent war use the target-specific annexation hook.
 tyr_spa_exile_losing_court = {
 	trigger = {
 		OR = { c:SPA ?= this c:SPC ?= this }
 		exists = c:SPA
 		exists = c:SPC
-		is_involved_in_journal_entry = je_the_first_carlist_war
+		has_dlc_feature = ip4_content
 		NOT = { has_variable = tyr_spa_court_evacuated }
-		NOT = { has_variable = tyr_spa_settled }
+		OR = {
+			AND = { tyr_spa_bourbon_war = yes NOT = { any_scope_war = { count > 1 } } }
+			AND = {
+				NOT = { any_scope_war = { always = yes } }
+				NOT = { has_variable = tyr_spa_settled }
+			}
+		}
 	}
 	effect = {
 		if = {
 			limit = { c:SPC ?= this }
-			tyr_spa_exile_court = { LINE = car OTHER = isa }
+			tyr_spa_transfer_court = { LINE = car WINNER = c:SPA }
 		}
-		else = { tyr_spa_exile_court = { LINE = isa OTHER = car } }
+		else = { tyr_spa_transfer_court = { LINE = isa WINNER = c:SPC } }
 	}
 }
 
-# The settled-house callback deliberately excludes both wartime governments.
+tyr_spa_royal_death = {
+	trigger = { OR = { has_variable = tyr_spa_isa_line has_variable = tyr_spa_car_line } }
+	effect = {
+		# The dying character may still be addressable during this callback.
+		set_variable = tyr_spa_deceased
+		owner ?= {
+			if = {
+				limit = { tyr_crown_country = yes has_variable = tyr_spa_settled }
+				if = {
+					limit = { root = { has_variable = tyr_spa_car_line } tyr_spa_car_active = no }
+					tyr_spa_resolve_line = { LINE = car }
+				}
+				else_if = {
+					limit = { root = { has_variable = tyr_spa_isa_line } tyr_spa_isa_active = no }
+					tyr_spa_resolve_line = { LINE = isa }
+				}
+			}
+		}
+	}
+}
+
 tyr_spa_wartime_ruler = {
 	trigger = { owner ?= { tyr_spa_bourbon_war = yes ruler ?= ROOT } }
 	effect = { owner ?= { tyr_spa_track_bourbons = yes } }
+}
+
+tyr_spa_start_courts = {
+	effect = {
+		c:SPA ?= {
+			if = { limit = { tyr_crown_country = yes } tyr_spa_refresh_claims = yes }
+		}
+	}
+}
+
+# Global monthly pulse. Delay only within the birth month, so the recipient
+# follows the surviving country across the civil war and subsequent formations.
+tyr_spa_birthday_calendar = {
+	trigger = {
+		OR = {
+			game_date = 1848.3.1
+			game_date = 1849.9.1
+			game_date = 1851.12.1
+			game_date = 1857.11.1
+			game_date = 1870.6.1
+			game_date = 1886.5.1
+		}
+	}
+	effect = {
+		if = {
+			limit = { exists = global_var:tyr_spa_crown_host }
+			global_var:tyr_spa_crown_host ?= { tyr_spa_schedule_birth = yes }
+		}
+		else = { c:SPA ?= { tyr_spa_schedule_birth = yes } }
+	}
 }

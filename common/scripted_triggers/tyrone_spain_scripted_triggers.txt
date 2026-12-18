@@ -268,11 +268,32 @@ tyr_spa_orl_active = {
 }
 
 tyr_spa_offer_isa = {
-	always = yes
+	tyr_spa_political_isa = yes
+	custom_tooltip = {
+		text = tyr_sc_claim_resolved
+		OR = {
+			tyr_spa_living_claim = { LINE = isa }
+			tyr_spa_vacant_claim = { LINE = isa }
+		}
+	}
+}
+
+tyr_spa_political_isa = {
 	custom_tooltip = { text = tyr_sc_cooldown NOT = { has_variable = isabelist_king_search_var } }
 }
 
 tyr_spa_offer_car = {
+	tyr_spa_political_car = yes
+	custom_tooltip = {
+		text = tyr_sc_claim_resolved
+		OR = {
+			tyr_spa_living_claim = { LINE = car }
+			tyr_spa_vacant_claim = { LINE = car }
+		}
+	}
+}
+
+tyr_spa_political_car = {
 	OR = { ig:ig_devout = { is_in_government = yes } ig:ig_landowners = { is_in_government = yes } any_political_movement = { is_political_movement_type = movement_carlist } }
 	custom_tooltip = { text = tyr_sc_cooldown NOT = { has_variable = carlist_king_search_var } }
 }
@@ -342,8 +363,8 @@ tyr_spa_abdication = {
 	custom_tooltip = {
 		text = tyr_sc_has_alternative
 		OR = {
-				AND = { NOT = { var:tyr_spa_house ?= flag:tyr_isa } tyr_spa_offer_isa = yes }
-				AND = { NOT = { var:tyr_spa_house ?= flag:tyr_car } tyr_spa_offer_car = yes }
+				AND = { NOT = { var:tyr_spa_house ?= flag:tyr_isa } tyr_spa_political_isa = yes }
+				AND = { NOT = { var:tyr_spa_house ?= flag:tyr_car } tyr_spa_political_car = yes }
 				AND = { NOT = { var:tyr_spa_house ?= flag:tyr_bon } tyr_spa_offer_bon = yes }
 				AND = { NOT = { var:tyr_spa_house ?= flag:tyr_hoh } tyr_spa_offer_hoh = yes }
 				AND = { NOT = { var:tyr_spa_house ?= flag:tyr_sav } tyr_spa_offer_sav = yes }
@@ -3290,30 +3311,23 @@ tyr_spa_bourbon_war = {
 	c:SPA ?= { has_war_with = c:SPC }
 }
 
+tyr_spa_eligible_bourbon = {
+	is_character_alive = yes
+	NOT = { has_variable = tyr_spa_deceased }
+	NOT = { has_variable = deposed_spanish_monarch }
+}
+
+tyr_spa_vacant_claim = {
+	has_global_variable = tyr_spa_$LINE$_resolved
+	NOT = { exists = global_var:tyr_spa_$LINE$_claimant }
+	NOT = { exists = global_var:tyr_spa_$LINE$_successor }
+}
+
 tyr_spa_living_claim = {
 	exists = global_var:tyr_spa_$LINE$_claimant
 	global_var:tyr_spa_$LINE$_claimant ?= {
-		is_character_alive = yes
-		NOT = { has_variable = deposed_spanish_monarch }
+		tyr_spa_eligible_bourbon = yes
 		has_variable = tyr_spa_$LINE$_line
-	}
-}
-
-tyr_spa_unused_isa_fallback = {
-	OR = {
-		AND = { game_date > 1832.1.30 game_date <= 1851.12.20 NOT = { is_template_used = spa_luisa_fernanda_de_borbon_template } }
-		AND = { game_date > 1851.12.20 game_date <= 1857.11.28 NOT = { is_template_used = spa_isabel_francisca_de_borbon_template } }
-		AND = { game_date > 1857.11.28 game_date < 1885.11.25 NOT = { is_template_used = spa_alfonso_xii_de_borbon_template } }
-		AND = { game_date > 1886.5.17 NOT = { is_template_used = spa_alfonso_xiii_de_borbon_template } }
-	}
-}
-
-tyr_spa_unused_car_fallback = {
-	OR = {
-		AND = { game_date > 1818.1.31 game_date < 1861.1.13 NOT = { is_template_used = SPC_carlos_vi_de_borbon_template } }
-		AND = { game_date >= 1861.1.13 game_date < 1887.11.18 NOT = { is_template_used = SPC_juan_iii_de_borbon_template } }
-		AND = { game_date >= 1887.11.18 game_date < 1909.8.15 NOT = { is_template_used = SPC_carlos_vii_de_borbon_template } }
-		AND = { game_date >= 1909.8.15 game_date < 1931.10.2 NOT = { is_template_used = SPC_jaime_iii_de_borbon_template } }
-		AND = { game_date >= 1931.10.2 NOT = { is_template_used = SPC_alfonso_i_de_borbon_template } }
+		OR = { is_in_void = yes is_in_exile_pool = yes AND = { exists = owner owner ?= { is_country_alive = yes } } }
 	}
 }
