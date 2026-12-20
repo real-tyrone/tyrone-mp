@@ -68,6 +68,7 @@ tyr_fra_commit_cost = {
 }
 
 tyr_fra_strip_district = {
+	if = { limit = { has_modifier = tyr_fra_district_overhead } remove_modifier = tyr_fra_district_overhead }
 
 	if = {
 		limit = { var:tyr_fra_district ?= 1 }
@@ -91,6 +92,10 @@ tyr_fra_strip_district = {
 }
 
 tyr_fra_apply_district = {
+	if = {
+		limit = { has_variable = tyr_fra_district NOT = { has_modifier = tyr_fra_district_overhead } }
+		add_modifier = { name = tyr_fra_district_overhead }
+	}
 
 	if = {
 		limit = { var:tyr_fra_district ?= 1 }
@@ -4289,12 +4294,26 @@ tyr_rd_start = {
 	if = {
 		limit = {
 			c:FRA ?= this
-			has_law = law_type:law_parliamentary_republic
 			NOT = { has_journal_entry = je_tyr_fra_republic_divided }
+			OR = {
+				has_law_or_variant = law_type:law_parliamentary_republic
+				AND = {
+					has_variable = tyr_rd_return_pending
+					OR = {
+						has_law_or_variant = law_type:law_presidential_republic
+						has_law_or_variant = law_type:law_council_republic
+						has_law_or_variant = law_type:law_corporate_state
+					}
+				}
+			}
 		}
 		add_journal_entry = { type = je_tyr_fra_republic_divided }
-		# The entry is registered by this point even if immediate ran before registration.
-		if = { limit = { has_variable = tyr_rd_actual } tyr_rd_publish = yes }
+		if = {
+			limit = { has_journal_entry = je_tyr_fra_republic_divided has_variable = tyr_rd_actual }
+			tyr_rd_publish = yes
+			if = { limit = { has_variable = tyr_rd_permanent_result } tyr_rd_apply_settlement = yes }
+			remove_variable = tyr_rd_return_pending
+		}
 	}
 }
 
@@ -4363,6 +4382,12 @@ tyr_rd_clear_bonuses = {
 
 tyr_rd_clear = {
 	hidden_effect = {
+		# Preserve the original recipients and the result across changes of regime.
+		set_variable = tyr_rd_return_pending
+		if = {
+			limit = { NOT = { has_variable = tyr_rd_permanent_result } OR = { var:tyr_rd_settled ?= 1 var:tyr_rd_settled ?= -1 } }
+			set_variable = { name = tyr_rd_permanent_result value = var:tyr_rd_settled }
+		}
 		remove_variable = tyr_rd_dynasty
 		remove_variable = tyr_rd_dynastic_leader
 		tyr_rd_clear_rosters = yes
@@ -4488,7 +4513,7 @@ tyr_rd_clear = {
 			if = { limit = { has_modifier = tyr_rd_rally_15_0 } remove_modifier = tyr_rd_rally_15_0 }
 			if = { limit = { has_modifier = tyr_rd_rally_15_10 } remove_modifier = tyr_rd_rally_15_10 }
 			if = { limit = { has_modifier = tyr_rd_rally_15_m10 } remove_modifier = tyr_rd_rally_15_m10 }
-			if = { limit = { has_modifier = tyr_rd_rally_200_30 } remove_modifier = tyr_rd_rally_200_30 }
+
 			if = { limit = { has_modifier = tyr_rd_rally_20_0 } remove_modifier = tyr_rd_rally_20_0 }
 			if = { limit = { has_modifier = tyr_rd_rally_20_m10 } remove_modifier = tyr_rd_rally_20_m10 }
 			if = { limit = { has_modifier = tyr_rd_rally_25_0 } remove_modifier = tyr_rd_rally_25_0 }
@@ -4552,7 +4577,7 @@ tyr_rd_clear = {
 		remove_variable = tyr_rd_rev_change
 		remove_variable = tyr_rd_rev_previous
 	}
-	tyr_rd_clear_bonuses = yes
+	je:je_tyr_fra_republic_divided ?= { tyr_rd_clear_bonuses = yes }
 	hidden_effect = {
 		every_political_movement = { limit = { has_modifier = tyr_rd_attraction } remove_modifier = tyr_rd_attraction }
 	}
@@ -4833,8 +4858,35 @@ tyr_rd_clear = {
 tyr_rd_month = {
 	if = {
 		limit = { tyr_rd_active_republic = yes }
+		# Older saves stored the settlement bonus on the country.
+		if = {
+			limit = { OR = { has_modifier = tyr_rd_order has_modifier = tyr_rd_legacy } }
+			tyr_rd_clear_axis = yes
+			if = {
+				limit = { var:tyr_rd_settled != 0 NOT = { has_variable = tyr_rd_settlement_notice } }
+				tyr_rd_apply_settlement = yes
+			}
+		}
+		if = { limit = { has_variable = tyr_rd_victory_ig_awarded } tyr_rd_apply_settlement = yes }
 		tyr_rd_snapshot = yes
+		if = { limit = { tyr_rda_corp = yes } tyr_rda_dispatch = yes }
 	}
+}
+
+tyr_rd_settlement_power = {
+	if = { limit = { var:tyr_rd_settled = 1 }
+		set_variable = { name = tyr_rd_mon_power value = 0 }
+		set_variable = { name = tyr_rd_mon_eligible value = 0 }
+		change_variable = { name = tyr_rd_rad_power multiply = tyr_rd_revolution_factor }
+		change_variable = { name = tyr_rd_rev_power multiply = tyr_rd_revolution_factor }
+	}
+	else_if = { limit = { var:tyr_rd_settled = -1 }
+		set_variable = { name = tyr_rd_rad_power value = 0 }
+		set_variable = { name = tyr_rd_rad_eligible value = 0 }
+		change_variable = { name = tyr_rd_mon_power multiply = tyr_rd_order_factor }
+		change_variable = { name = tyr_rd_con_power multiply = tyr_rd_order_factor }
+	}
+	if = { limit = { NOT = { var:tyr_rd_settled = 0 } } tyr_rd_normalize = yes }
 }
 
 tyr_rd_snapshot = {
@@ -4851,27 +4903,7 @@ tyr_rd_snapshot = {
 		tyr_rd_normalize = yes
 		tyr_rd_update_axis = yes
 	}
-	if = { limit = { var:tyr_rd_settled = 1 }
-		set_variable = { name = tyr_rd_mon_power value = 0 }
-		set_variable = { name = tyr_rd_mon_eligible value = 0 }
-		set_variable = { name = tyr_rd_rad_settlement value = 1.25 }
-		change_variable = { name = tyr_rd_rad_power multiply = 1.25 }
-		set_variable = { name = tyr_rd_soc_settlement value = 1.25 }
-		change_variable = { name = tyr_rd_soc_power multiply = 1.25 }
-		set_variable = { name = tyr_rd_rev_settlement value = 1.25 }
-		change_variable = { name = tyr_rd_rev_power multiply = 1.25 }
-	}
-	else_if = { limit = { var:tyr_rd_settled = -1 }
-		set_variable = { name = tyr_rd_rad_power value = 0 }
-		set_variable = { name = tyr_rd_rad_eligible value = 0 }
-		set_variable = { name = tyr_rd_mon_settlement value = 1.25 }
-		change_variable = { name = tyr_rd_mon_power multiply = 1.25 }
-		set_variable = { name = tyr_rd_con_settlement value = 1.25 }
-		change_variable = { name = tyr_rd_con_power multiply = 1.25 }
-		set_variable = { name = tyr_rd_nat_settlement value = 1.25 }
-		change_variable = { name = tyr_rd_nat_power multiply = 1.25 }
-	}
-	if = { limit = { NOT = { var:tyr_rd_settled = 0 } } tyr_rd_normalize = yes }
+	tyr_rd_settlement_power = yes
 	tyr_rd_draw = yes
 	tyr_rd_apply_supremacy = yes
 	if = {
@@ -5040,6 +5072,27 @@ tyr_rd_normalize = {
 	else = { tyr_rd_neutral = yes }
 }
 
+tyr_rd_apply_settlement = {
+	if = {
+		limit = { var:tyr_rd_settled = -1 }
+		je:je_tyr_fra_republic_divided = {
+			if = {
+				limit = { NOT = { has_modifier = tyr_rd_order } }
+				add_modifier = { name = tyr_rd_order }
+			}
+		}
+	}
+	else_if = {
+		limit = { var:tyr_rd_settled = 1 }
+		je:je_tyr_fra_republic_divided = {
+			if = {
+				limit = { NOT = { has_modifier = tyr_rd_legacy } }
+				add_modifier = { name = tyr_rd_legacy }
+			}
+		}
+	}
+}
+
 tyr_rd_clear_axis = {
 	if = { limit = { has_modifier = tyr_rd_order } remove_modifier = tyr_rd_order }
 	if = { limit = { has_modifier = tyr_rd_legacy } remove_modifier = tyr_rd_legacy }
@@ -5053,16 +5106,17 @@ tyr_rd_update_axis = {
 	set_variable = { name = tyr_rd_pending value = 0 }
 	set_variable = { name = tyr_rd_mean value = 0 }
 	if = { limit = { var:tyr_rd_r > 0 } set_variable = { name = tyr_rd_mean value = { value = var:tyr_rd_approval divide = var:tyr_rd_r min = -20 max = 20 } } }
-	tyr_rd_clear_axis = yes
 	if = {
 		limit = { var:tyr_rd_orientation >= 100 }
 		set_variable = { name = tyr_rd_settled value = 1 }
+		set_variable = { name = tyr_rd_permanent_result value = 1 }
 		set_variable = { name = tyr_rd_orientation value = 100 }
 		set_variable = tyr_rd_settlement_notice
 	}
 	else_if = {
 		limit = { var:tyr_rd_orientation <= -100 }
 		set_variable = { name = tyr_rd_settled value = -1 }
+		set_variable = { name = tyr_rd_permanent_result value = -1 }
 		set_variable = { name = tyr_rd_orientation value = -100 }
 		set_variable = tyr_rd_settlement_notice
 	}
@@ -5078,12 +5132,10 @@ tyr_rd_update_axis = {
 		limit = { var:tyr_rd_orientation > 0 }
 		set_variable = { name = tyr_rd_direction value = 1 }
 
-		add_modifier = { name = tyr_rd_legacy multiplier = { value = var:tyr_rd_scale divide = 100 } }
 	}
 	else_if = {
 		limit = { var:tyr_rd_orientation < 0 }
 		set_variable = { name = tyr_rd_direction value = -1 }
-		add_modifier = { name = tyr_rd_order multiplier = { value = var:tyr_rd_scale divide = 100 } }
 	}
 }
 
@@ -5434,7 +5486,7 @@ tyr_rd_initialize = {
 	set_variable = { name = tyr_rd_rev_power value = 0 }
 	set_variable = { name = tyr_rd_generals value = 0 }
 	set_variable = { name = tyr_rd_rev_open value = 0 }
-	if = { limit = { has_technology_researched = socialism } set_variable = { name = tyr_rd_rev_open value = 1 } }
+	if = { limit = { OR = { has_technology_researched = socialism has_law_or_variant = law_type:law_council_republic } } set_variable = { name = tyr_rd_rev_open value = 1 } }
 	set_variable = { name = tyr_rd_delta_president value = 0 }
 	set_variable = { name = tyr_rd_delta_approval value = 0 }
 	set_variable = { name = tyr_rd_delta_composition value = 0 }
@@ -5450,31 +5502,24 @@ tyr_rd_initialize = {
 	set_variable = { name = tyr_rd_scale value = 0 }
 	set_variable = { name = tyr_rd_mon_base value = 0 }
 	set_variable = { name = tyr_rd_mon_events value = 1 }
-	set_variable = { name = tyr_rd_mon_settlement value = 1 }
 	set_variable = { name = tyr_rd_mon_pull value = 0 }
 	set_variable = { name = tyr_rd_con_base value = 0 }
 	set_variable = { name = tyr_rd_con_events value = 1 }
-	set_variable = { name = tyr_rd_con_settlement value = 1 }
 	set_variable = { name = tyr_rd_con_pull value = 0 }
 	set_variable = { name = tyr_rd_opp_base value = 0 }
 	set_variable = { name = tyr_rd_opp_events value = 1 }
-	set_variable = { name = tyr_rd_opp_settlement value = 1 }
 	set_variable = { name = tyr_rd_opp_pull value = 0 }
 	set_variable = { name = tyr_rd_rad_base value = 0 }
 	set_variable = { name = tyr_rd_rad_events value = 1 }
-	set_variable = { name = tyr_rd_rad_settlement value = 1 }
 	set_variable = { name = tyr_rd_rad_pull value = 0 }
 	set_variable = { name = tyr_rd_soc_base value = 0 }
 	set_variable = { name = tyr_rd_soc_events value = 1 }
-	set_variable = { name = tyr_rd_soc_settlement value = 1 }
 	set_variable = { name = tyr_rd_soc_pull value = 0 }
 	set_variable = { name = tyr_rd_nat_base value = 0 }
 	set_variable = { name = tyr_rd_nat_events value = 1 }
-	set_variable = { name = tyr_rd_nat_settlement value = 1 }
 	set_variable = { name = tyr_rd_nat_pull value = 0 }
 	set_variable = { name = tyr_rd_rev_base value = 0 }
 	set_variable = { name = tyr_rd_rev_events value = 1 }
-	set_variable = { name = tyr_rd_rev_settlement value = 1 }
 	set_variable = { name = tyr_rd_rev_pull value = 0 }
 	set_variable = { name = tyr_rd_scaled_10 value = 0 }
 	set_variable = { name = tyr_rd_scaled_15 value = 0 }
@@ -5498,7 +5543,7 @@ tyr_rd_initialize = {
 	set_variable = { name = tyr_rd_nat_share value = 7 }
 	set_variable = { name = tyr_rd_rev_share value = 0 }
 	if = {
-		limit = { has_technology_researched = socialism }
+		limit = { var:tyr_rd_rev_open = 1 }
 		set_variable = { name = tyr_rd_soc_share value = 5 }
 		set_variable = { name = tyr_rd_rev_share value = 4 }
 	}
@@ -5513,20 +5558,51 @@ tyr_rd_initialize = {
 
 tyr_rd_activate = {
 	tyr_rd_initialize = yes
-	set_variable = { name = tyr_rd_winner value = 2 }
-	tyr_rd_count_power = yes
-	tyr_rd_normalize = yes
-	tyr_rd_measure_change = yes
-	set_variable = { name = tyr_rd_mon_share value = var:tyr_rd_mon_previous }
-	set_variable = { name = tyr_rd_con_share value = var:tyr_rd_con_previous }
-	set_variable = { name = tyr_rd_opp_share value = var:tyr_rd_opp_previous }
-	set_variable = { name = tyr_rd_rad_share value = var:tyr_rd_rad_previous }
-	set_variable = { name = tyr_rd_soc_share value = var:tyr_rd_soc_previous }
-	set_variable = { name = tyr_rd_nat_share value = var:tyr_rd_nat_previous }
-	set_variable = { name = tyr_rd_rev_share value = var:tyr_rd_rev_previous }
-	set_variable = { name = tyr_rd_next value = 2 }
-	tyr_rd_apply_supremacy = yes
-	tyr_rd_measure_axis = yes
+	if = {
+		limit = { has_variable = tyr_rd_permanent_result }
+		set_variable = { name = tyr_rd_settled value = var:tyr_rd_permanent_result }
+		set_variable = { name = tyr_rd_orientation value = { value = var:tyr_rd_settled multiply = 100 } }
+		set_variable = { name = tyr_rd_direction value = var:tyr_rd_settled }
+		set_variable = { name = tyr_rd_scale value = 100 }
+		set_variable = { name = tyr_rd_scaled_10 value = 10 }
+		set_variable = { name = tyr_rd_scaled_15 value = 15 }
+		set_variable = { name = tyr_rd_scaled_20 value = 20 }
+		set_variable = { name = tyr_rd_scaled_25 value = 25 }
+		set_variable = { name = tyr_rd_scaled_m25 value = -25 }
+		set_variable = { name = tyr_rd_scaled_m15 value = -15 }
+		tyr_rd_count_power = yes
+		tyr_rd_settlement_power = yes
+		set_variable = { name = tyr_rd_mon_previous value = var:tyr_rd_mon_share }
+		set_variable = { name = tyr_rd_con_previous value = var:tyr_rd_con_share }
+		set_variable = { name = tyr_rd_opp_previous value = var:tyr_rd_opp_share }
+		set_variable = { name = tyr_rd_rad_previous value = var:tyr_rd_rad_share }
+		set_variable = { name = tyr_rd_soc_previous value = var:tyr_rd_soc_share }
+		set_variable = { name = tyr_rd_nat_previous value = var:tyr_rd_nat_share }
+		set_variable = { name = tyr_rd_rev_previous value = var:tyr_rd_rev_share }
+		tyr_rd_measure_change = yes
+		set_variable = { name = tyr_rd_winner value = var:tyr_rd_next }
+		tyr_rd_apply_supremacy = yes
+		if = {
+			limit = { has_journal_entry = je_tyr_fra_republic_divided }
+			tyr_rd_apply_settlement = yes
+		}
+	}
+	else = {
+		set_variable = { name = tyr_rd_winner value = 2 }
+		tyr_rd_count_power = yes
+		tyr_rd_normalize = yes
+		tyr_rd_measure_change = yes
+		set_variable = { name = tyr_rd_mon_share value = var:tyr_rd_mon_previous }
+		set_variable = { name = tyr_rd_con_share value = var:tyr_rd_con_previous }
+		set_variable = { name = tyr_rd_opp_share value = var:tyr_rd_opp_previous }
+		set_variable = { name = tyr_rd_rad_share value = var:tyr_rd_rad_previous }
+		set_variable = { name = tyr_rd_soc_share value = var:tyr_rd_soc_previous }
+		set_variable = { name = tyr_rd_nat_share value = var:tyr_rd_nat_previous }
+		set_variable = { name = tyr_rd_rev_share value = var:tyr_rd_rev_previous }
+		set_variable = { name = tyr_rd_next value = 2 }
+		tyr_rd_apply_supremacy = yes
+		tyr_rd_measure_axis = yes
+	}
 	tyr_rd_publish = yes
 	set_variable = { name = tyr_rd_actual value = 1 }
 }
@@ -5591,7 +5667,7 @@ tyr_rd_count_power = {
 	set_variable = { name = tyr_rd_nat_eligible value = 0 }
 	set_variable = { name = tyr_rd_rev_eligible value = 0 }
 	set_variable = { name = tyr_rd_rev_open value = 0 }
-	if = { limit = { has_technology_researched = socialism } set_variable = { name = tyr_rd_rev_open value = 1 } }
+	if = { limit = { OR = { has_technology_researched = socialism has_law_or_variant = law_type:law_council_republic } } set_variable = { name = tyr_rd_rev_open value = 1 } }
 	set_variable = { name = tyr_rd_mon_cast value = 0 }
 	set_variable = { name = tyr_rd_mon_govt value = 0 }
 	set_variable = { name = tyr_rd_mon_fav value = 0 }
@@ -5662,32 +5738,26 @@ tyr_rd_count_power = {
 	tyr_rd_rank_contributors = { FACTION = rev }
 	set_variable = { name = tyr_rd_mon_base value = var:tyr_rd_mon_power }
 	set_variable = { name = tyr_rd_mon_events value = tyr_rd_mon_event_factor }
-	set_variable = { name = tyr_rd_mon_settlement value = 1 }
 	change_variable = { name = tyr_rd_mon_power multiply = var:tyr_rd_mon_events }
 	set_variable = { name = tyr_rd_con_base value = var:tyr_rd_con_power }
 	set_variable = { name = tyr_rd_con_events value = tyr_rd_con_event_factor }
-	set_variable = { name = tyr_rd_con_settlement value = 1 }
 	change_variable = { name = tyr_rd_con_power multiply = var:tyr_rd_con_events }
 	set_variable = { name = tyr_rd_opp_base value = var:tyr_rd_opp_power }
 	set_variable = { name = tyr_rd_opp_events value = tyr_rd_opp_event_factor }
-	set_variable = { name = tyr_rd_opp_settlement value = 1 }
 	change_variable = { name = tyr_rd_opp_power multiply = var:tyr_rd_opp_events }
 	set_variable = { name = tyr_rd_rad_base value = var:tyr_rd_rad_power }
 	set_variable = { name = tyr_rd_rad_events value = tyr_rd_rad_event_factor }
-	set_variable = { name = tyr_rd_rad_settlement value = 1 }
 	change_variable = { name = tyr_rd_rad_power multiply = var:tyr_rd_rad_events }
 	set_variable = { name = tyr_rd_soc_base value = var:tyr_rd_soc_power }
 	set_variable = { name = tyr_rd_soc_events value = tyr_rd_soc_event_factor }
-	set_variable = { name = tyr_rd_soc_settlement value = 1 }
 	change_variable = { name = tyr_rd_soc_power multiply = var:tyr_rd_soc_events }
 	set_variable = { name = tyr_rd_nat_base value = var:tyr_rd_nat_power }
 	set_variable = { name = tyr_rd_nat_events value = tyr_rd_nat_event_factor }
-	set_variable = { name = tyr_rd_nat_settlement value = 1 }
 	change_variable = { name = tyr_rd_nat_power multiply = var:tyr_rd_nat_events }
 	set_variable = { name = tyr_rd_rev_base value = var:tyr_rd_rev_power }
 	set_variable = { name = tyr_rd_rev_events value = tyr_rd_rev_event_factor }
-	set_variable = { name = tyr_rd_rev_settlement value = 1 }
 	change_variable = { name = tyr_rd_rev_power multiply = var:tyr_rd_rev_events }
+	change_variable = { name = tyr_rd_rev_power multiply = tyr_rd_rev_law_factor }
 }
 
 tyr_rd_measure_axis = {
@@ -5704,7 +5774,7 @@ tyr_rd_measure_axis = {
 			owner = { change_variable = { name = tyr_rd_gov add = prev.ig_clout } }
 		}
 		if = {
-			limit = { is_marginal = no exists = leader leader = { has_ideology = ideology:ideology_radical } }
+			limit = { is_marginal = no exists = leader leader = { tyr_rd_radical_led_ideology = yes } }
 			owner = {
 				set_variable = { name = tyr_rd_present value = 1 }
 				change_variable = { name = tyr_rd_r add = prev.ig_clout }
@@ -5750,9 +5820,15 @@ tyr_rd_measure_axis = {
 }
 
 tyr_rd_apply_supremacy = {
+	# Remove country-scoped bonuses left by older saves once per journal entry.
+	if = {
+		limit = { je:je_tyr_fra_republic_divided ?= { NOT = { has_variable = tyr_rd_supremacy_migrated } } }
+		tyr_rd_clear_bonuses = yes
+		je:je_tyr_fra_republic_divided = { set_variable = tyr_rd_supremacy_migrated }
+	}
 	if = {
 		limit = { NOT = { var:tyr_rd_next = var:tyr_rd_winner } }
-		tyr_rd_clear_bonuses = yes
+		je:je_tyr_fra_republic_divided ?= { tyr_rd_clear_bonuses = yes }
 		if = {
 			limit = { var:tyr_rd_next = 7 }
 			tyr_rd_grant_factory_councils = yes
@@ -5761,9 +5837,11 @@ tyr_rd_apply_supremacy = {
 	every_political_movement = { limit = { has_modifier = tyr_rd_attraction } remove_modifier = tyr_rd_attraction }
 	if = {
 		limit = { var:tyr_rd_next = 1 }
-		if = {
-			limit = { NOT = { has_modifier = tyr_rd_mon } }
-			add_modifier = { name = tyr_rd_mon }
+		je:je_tyr_fra_republic_divided ?= {
+			if = {
+				limit = { NOT = { has_modifier = tyr_rd_mon } }
+				add_modifier = { name = tyr_rd_mon }
+			}
 		}
 		if = {
 			limit = { var:tyr_rd_winner != 1 }
@@ -5780,9 +5858,11 @@ tyr_rd_apply_supremacy = {
 	}
 	if = {
 		limit = { var:tyr_rd_next = 2 }
-		if = {
-			limit = { NOT = { has_modifier = tyr_rd_con } }
-			add_modifier = { name = tyr_rd_con }
+		je:je_tyr_fra_republic_divided ?= {
+			if = {
+				limit = { NOT = { has_modifier = tyr_rd_con } }
+				add_modifier = { name = tyr_rd_con }
+			}
 		}
 		if = {
 			limit = { var:tyr_rd_winner != 2 }
@@ -5799,9 +5879,11 @@ tyr_rd_apply_supremacy = {
 	}
 	if = {
 		limit = { var:tyr_rd_next = 3 }
-		if = {
-			limit = { NOT = { has_modifier = tyr_rd_opp } }
-			add_modifier = { name = tyr_rd_opp }
+		je:je_tyr_fra_republic_divided ?= {
+			if = {
+				limit = { NOT = { has_modifier = tyr_rd_opp } }
+				add_modifier = { name = tyr_rd_opp }
+			}
 		}
 		if = {
 			limit = { var:tyr_rd_winner != 3 }
@@ -5818,9 +5900,11 @@ tyr_rd_apply_supremacy = {
 	}
 	if = {
 		limit = { var:tyr_rd_next = 4 }
-		if = {
-			limit = { NOT = { has_modifier = tyr_rd_rad } }
-			add_modifier = { name = tyr_rd_rad }
+		je:je_tyr_fra_republic_divided ?= {
+			if = {
+				limit = { NOT = { has_modifier = tyr_rd_rad } }
+				add_modifier = { name = tyr_rd_rad }
+			}
 		}
 		if = {
 			limit = { var:tyr_rd_winner != 4 }
@@ -5837,9 +5921,11 @@ tyr_rd_apply_supremacy = {
 	}
 	if = {
 		limit = { var:tyr_rd_next = 5 }
-		if = {
-			limit = { NOT = { has_modifier = tyr_rd_soc } }
-			add_modifier = { name = tyr_rd_soc }
+		je:je_tyr_fra_republic_divided ?= {
+			if = {
+				limit = { NOT = { has_modifier = tyr_rd_soc } }
+				add_modifier = { name = tyr_rd_soc }
+			}
 		}
 		if = {
 			limit = { var:tyr_rd_winner != 5 }
@@ -5856,9 +5942,11 @@ tyr_rd_apply_supremacy = {
 	}
 	if = {
 		limit = { var:tyr_rd_next = 6 }
-		if = {
-			limit = { NOT = { has_modifier = tyr_rd_nat } }
-			add_modifier = { name = tyr_rd_nat }
+		je:je_tyr_fra_republic_divided ?= {
+			if = {
+				limit = { NOT = { has_modifier = tyr_rd_nat } }
+				add_modifier = { name = tyr_rd_nat }
+			}
 		}
 		if = {
 			limit = { var:tyr_rd_winner != 6 }
@@ -5868,9 +5956,11 @@ tyr_rd_apply_supremacy = {
 	}
 	if = {
 		limit = { var:tyr_rd_next = 7 }
-		if = {
-			limit = { NOT = { has_modifier = tyr_rd_rev } }
-			add_modifier = { name = tyr_rd_rev }
+		je:je_tyr_fra_republic_divided ?= {
+			if = {
+				limit = { NOT = { has_modifier = tyr_rd_rev } }
+				add_modifier = { name = tyr_rd_rev }
+			}
 		}
 		if = {
 			limit = { var:tyr_rd_winner != 7 }
@@ -5939,5 +6029,973 @@ tyr_rd_apply_nat_attraction = {
 	every_political_movement = {
 		limit = { tyr_rd_nationalist_movement = yes }
 		add_modifier = { name = tyr_rd_attraction multiplier = prev.var:tyr_rd_nat_share }
+	}
+}
+
+tyr_pc_prc_cast = {
+	if = {
+			limit = {
+				game_date > 1866.1.1
+				game_date < 1900.1.1
+			}
+			if = {
+				limit = {
+					NOT = {
+						is_template_used = rus_jaroslaw_dabrowski_character_template
+					}
+				}
+				create_character = {
+					template = rus_jaroslaw_dabrowski_character_template
+					on_created = {
+						add_character_role = general
+						add_commander_rank = 1
+					}
+				}
+			}
+			else_if = {
+				limit = {
+					is_template_used = rus_jaroslaw_dabrowski_character_template
+					c:FRA ?= {
+						any_scope_character = {
+							has_template = rus_jaroslaw_dabrowski_character_template
+						}
+					}
+				}
+				c:FRA ?= {
+					random_scope_character = {
+						limit = {
+							has_template = rus_jaroslaw_dabrowski_character_template
+						}
+						transfer_character = c:PRC
+						add_character_role = general
+						add_commander_rank = 1
+					}
+				}
+			}
+			else_if = {
+				limit = {
+					is_template_used = rus_jaroslaw_dabrowski_character_template
+					any_character_in_exile_pool = {
+						is_in_regional_exile_pool = no
+						has_template = rus_jaroslaw_dabrowski_character_template
+					}
+				}
+				random_character_in_exile_pool = {
+					limit = {
+						is_in_regional_exile_pool = no
+						has_template = rus_jaroslaw_dabrowski_character_template
+					}
+					transfer_character = c:PRC
+					add_character_role = general
+					add_commander_rank = 1
+				}
+			}
+		}
+		if = {
+			limit = {
+				game_date < 1890.1.1
+			}
+			if = {
+				limit = {
+					NOT = {
+						is_template_used = fra_delescluze_character_template
+					}
+				}
+				create_character = {
+					template = fra_delescluze_character_template
+					on_created = {
+						set_as_interest_group_leader = yes
+					}
+				}
+			}
+			else_if = {
+				limit = {
+					is_template_used = fra_delescluze_character_template
+					c:FRA ?= {
+						any_scope_character = {
+							has_template = fra_delescluze_character_template
+						}
+					}
+				}
+				c:FRA ?= {
+					random_scope_character = {
+						limit = {
+							has_template = fra_delescluze_character_template
+						}
+						transfer_character = c:PRC
+						set_as_interest_group_leader = yes
+					}
+				}
+			}
+			else_if = {
+				limit = {
+					is_template_used = fra_delescluze_character_template
+					any_character_in_exile_pool = {
+						is_in_regional_exile_pool = no
+						has_template = fra_delescluze_character_template
+					}
+				}
+				random_character_in_exile_pool = {
+					limit = {
+						is_in_regional_exile_pool = no
+						has_template = fra_delescluze_character_template
+					}
+					transfer_character = c:PRC
+					set_as_interest_group_leader = yes
+				}
+			}
+		}
+		if = {
+			limit = {
+				game_date > 1860.1.1
+				game_date < 1900.1.1
+			}
+			if = {
+				limit = {
+					NOT = {
+						is_template_used = agitator_louise_michel
+					}
+				}
+				create_character = {
+					template = agitator_louise_michel
+				}
+			}
+			else_if = {
+				limit = {
+					is_template_used = agitator_louise_michel
+					c:FRA ?= {
+						any_scope_character = {
+							has_template = agitator_louise_michel
+						}
+					}
+				}
+				c:FRA ?= {
+					random_scope_character = {
+						limit = {
+							has_template = agitator_louise_michel
+						}
+						transfer_character = c:PRC
+					}
+				}
+			}
+			else_if = {
+				limit = {
+					is_template_used = agitator_louise_michel
+					any_character_in_exile_pool = {
+						is_in_regional_exile_pool = no
+						has_template = agitator_louise_michel
+					}
+				}
+				random_character_in_exile_pool = {
+					limit = {
+						is_in_regional_exile_pool = no
+						has_template = agitator_louise_michel
+					}
+					transfer_character = c:PRC
+				}
+			}
+		}
+		if = {
+			limit = {
+				game_date > 1860.1.1
+				game_date < 1900.1.1
+			}
+			create_character = {
+				template = PRC_gustave_cluseret
+			}
+		}
+}
+
+tyr_pc_spawn = {
+	set_global_variable = paris_commune_happened
+	set_variable = paris_commune_spawn
+	create_country = {
+		tag = PRC
+		origin = this
+		province = p:x71DA2E
+		on_created = {
+			s:STATE_ILE_DE_FRANCE = {
+				set_owner_of_provinces = {
+					country = c:PRC
+					provinces = { x906000 }
+				}
+			}
+			change_relations = {
+				country = c:FRA
+				value = -50
+			}
+			set_immune_to_revolutions = yes
+			set_ruling_interest_groups = { ig_intelligentsia ig_trade_unions ig_armed_forces }
+			ig:ig_armed_forces ?= {
+				set_interest_group_name = ig_national_guard
+				remove_ideology = ideology_loyalist
+				add_ideology = ideology_proletarian
+				remove_ideology = ideology_militarist
+				add_ideology = ideology_republican
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_law = law_type:law_parliamentary_republic
+					}
+				}
+				activate_law = law_type:law_parliamentary_republic
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_law = law_type:law_factory_councils
+					}
+				}
+				activate_law = law_type:law_factory_councils
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_law = law_type:law_communal_administration
+					}
+				}
+				activate_law = law_type:law_communal_administration
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_law = law_type:law_revolutionary_guard
+					}
+				}
+				activate_law = law_type:law_revolutionary_guard
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_law = law_type:law_universal_suffrage
+					}
+				}
+				activate_law = law_type:law_universal_suffrage
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_law = law_type:law_women_in_the_workplace
+					}
+				}
+				activate_law = law_type:law_women_in_the_workplace
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_law = law_type:law_commercialized_agriculture
+					}
+				}
+				activate_law = law_type:law_commercialized_agriculture
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_law = law_type:law_total_separation
+					}
+				}
+				activate_law = law_type:law_total_separation
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_law = law_type:law_compulsory_primary_school
+					}
+				}
+				activate_law = law_type:law_compulsory_primary_school
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_law = law_type:law_public_schools
+					}
+				}
+				activate_law = law_type:law_public_schools
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_law = law_type:law_interventionism
+					}
+				}
+				activate_law = law_type:law_interventionism
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_law = law_type:law_regulatory_bodies
+					}
+				}
+				activate_law = law_type:law_regulatory_bodies
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_law = law_type:law_national_guard
+					}
+				}
+				activate_law = law_type:law_national_guard
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_law = law_type:law_right_of_assembly
+					}
+				}
+				activate_law = law_type:law_right_of_assembly
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_law = law_type:law_closed_borders
+					}
+				}
+				activate_law = law_type:law_closed_borders
+			}
+			add_modifier = {
+				name = modifier_paris_commune_politics
+				days = normal_modifier_time
+				is_decaying = yes
+			}
+			add_modifier = {
+				name = modifier_paris_commune_not_dying_economy
+				days = normal_modifier_time
+			}
+			tyr_pc_prc_cast = yes
+			call_election = {
+				months = 1
+			}
+		}
+	}
+	c:PRC ?= {
+		save_scope_as = paris_commune_scope
+		ig:ig_armed_forces ?= {
+			save_scope_as = national_guard_scope
+		}
+		create_bidirectional_truce = {
+			country = c:FRA
+			months = 24
+		}
+		capital = {
+			save_scope_as = paris_scope
+		}
+	}
+	set_variable = { name = PRC_recognition_level value = 0 }
+	if = {
+		limit = {
+			socialist_revolution_ongoing = yes
+		}
+		c:PRC ?= {
+			activate_law = law_type:law_council_republic
+		}
+	}
+	if = {
+		limit = { exists = c:PRC p:x71DA2E.state.owner ?= c:PRC }
+		create_diplomatic_pact = { country = c:PRC type = protectorate }
+		set_variable = { name = pc_commune value = c:PRC }
+		set_variable = { name = pc_paris value = p:x71DA2E.state }
+	}
+	save_scope_as = france_scope
+	every_country = {
+		limit = { exists = c:PRC has_diplomatic_relevance = ROOT country_rank >= rank_value:major_power NOT = { ROOT = THIS } }
+		trigger_event = { id = paris_commune.5 days = 14 }
+	}
+}
+
+tyr_pc_start = {
+	if = {
+		limit = {
+			tyr_pc_available = yes
+			OR = {
+				AND = { has_variable = supported_commune_var NOT = { has_variable = suppressed_commune_var } }
+				AND = { has_variable = suppressed_commune_var NOT = { has_variable = supported_commune_var } }
+			}
+		}
+		set_variable = pc_started
+		set_variable = pc_live
+		if = { limit = { is_player = yes } set_variable = pc_player }
+		if = { limit = { has_variable = supported_commune_var } set_variable = pc_support }
+		tyr_pc_spawn = yes
+		if = {
+			limit = { tyr_pc_alive = yes }
+			trigger_event = { id = tyr_pc.91 months = 6 }
+			if = {
+				limit = { has_variable = pc_player }
+				set_variable = { name = pc_a value = 35 }
+				set_variable = { name = pc_i value = 50 }
+				set_variable = { name = pc_issued value = 0 }
+				set_variable = { name = pc_done value = 0 }
+				if = {
+					limit = { has_variable = pc_support }
+					set_variable = { name = pc_r value = 0 }
+					set_variable = { name = pc_low value = 20 }
+					set_variable = { name = pc_high value = 80 }
+				}
+				else = {
+					set_variable = { name = pc_r value = 25 }
+					set_variable = { name = pc_low value = 50 }
+					set_variable = { name = pc_high value = 90 }
+				}
+				add_journal_entry = { type = je_paris_commune }
+				tyr_pc_sync = yes
+				trigger_event = { id = tyr_pc.93 days = 5 }
+				trigger_event = { id = tyr_pc.94 days = 15 }
+				trigger_event = { id = tyr_pc.95 days = 25 }
+				trigger_event = { id = tyr_pc.89 days = 30 }
+				trigger_event = { id = tyr_pc.92 months = 12 }
+			}
+		}
+		else = { tyr_pc_cleanup = yes }
+	}
+}
+
+tyr_pc_wait = {
+	random_list = {
+		1 = { trigger_event = { id = tyr_pc.90 days = 15 } }
+		1 = { trigger_event = { id = tyr_pc.90 days = 16 } }
+		1 = { trigger_event = { id = tyr_pc.90 days = 17 } }
+		1 = { trigger_event = { id = tyr_pc.90 days = 18 } }
+		1 = { trigger_event = { id = tyr_pc.90 days = 19 } }
+		1 = { trigger_event = { id = tyr_pc.90 days = 20 } }
+		1 = { trigger_event = { id = tyr_pc.90 days = 21 } }
+		1 = { trigger_event = { id = tyr_pc.90 days = 22 } }
+		1 = { trigger_event = { id = tyr_pc.90 days = 23 } }
+		1 = { trigger_event = { id = tyr_pc.90 days = 24 } }
+		1 = { trigger_event = { id = tyr_pc.90 days = 25 } }
+		1 = { trigger_event = { id = tyr_pc.90 days = 26 } }
+		1 = { trigger_event = { id = tyr_pc.90 days = 27 } }
+		1 = { trigger_event = { id = tyr_pc.90 days = 28 } }
+		1 = { trigger_event = { id = tyr_pc.90 days = 29 } }
+		1 = { trigger_event = { id = tyr_pc.90 days = 30 } }
+	}
+}
+
+tyr_pc_sync = {
+	set_variable = { name = pc_s value = { value = 100 subtract = var:pc_a } }
+	set_variable = { name = pc_b value = { value = 100 subtract = var:pc_i } }
+	je:je_paris_commune ?= {
+		set_bar_progress = { name = tyr_pc_radicalism value = prev.var:pc_r }
+		if = {
+			limit = { owner = { has_variable = pc_split } }
+			set_bar_progress = { name = tyr_pc_influence value = prev.var:pc_i }
+		}
+		else = { set_bar_progress = { name = tyr_pc_influence value = prev.var:pc_a } }
+	}
+}
+
+tyr_pc_check = {
+	if = {
+		limit = { has_variable = pc_live has_variable = pc_player }
+		if = {
+			limit = { NOT = { tyr_pc_alive = yes } }
+			if = {
+				limit = { p:x71DA2E.state.owner ?= this NOT = { exists = c:PRC } }
+				set_variable = { name = pc_result value = 6 }
+				tyr_pc_lock = yes
+			}
+			else = { set_variable = pc_aborted tyr_pc_cleanup = yes }
+		}
+		else = {
+			tyr_pc_sync = yes
+			if = {
+				limit = { tyr_pc_early = yes }
+				set_variable = { name = pc_result value = 3 }
+			}
+			else_if = {
+				limit = { var:pc_r >= 100 }
+				set_variable = { name = pc_result value = 6 }
+			}
+			else_if = {
+				limit = { has_variable = pc_six tyr_pc_low = yes }
+				set_variable = { name = pc_result value = 1 }
+			}
+			else_if = {
+				limit = { OR = { var:pc_done >= 10 has_variable = pc_deadline } }
+				if = { limit = { tyr_pc_low = yes } set_variable = { name = pc_result value = 1 } }
+				else_if = { limit = { tyr_pc_high = yes } set_variable = { name = pc_result value = 3 } }
+				else = { set_variable = { name = pc_result value = 2 } }
+			}
+			if = {
+				limit = { has_variable = pc_result }
+				tyr_pc_lock = yes
+			}
+			else_if = {
+				limit = { var:pc_a < 25 NOT = { has_variable = pc_break } }
+				set_variable = pc_break
+				set_variable = pc_break_pending
+				trigger_event = { id = tyr_pc.40 popup = yes }
+			}
+		}
+	}
+}
+
+tyr_pc_lock = {
+	remove_variable = pc_live
+	if = { limit = { exists = var:pc_varlin } var:pc_varlin ?= { remove_variable = pc_protected } }
+	if = { limit = { exists = var:pc_frankel } var:pc_frankel ?= { remove_variable = pc_protected } }
+	if = { limit = { exists = var:pc_eudes } var:pc_eudes ?= { remove_variable = pc_protected } }
+	# A Council victory remains undecided until the eligible faction is chosen in .41.
+	if = {
+		limit = { var:pc_result != 3 }
+		set_variable = { name = tyr_pc_verdict value = var:pc_result }
+	}
+	if = {
+		limit = { exists = var:pc_commune c:PRC ?= var:pc_commune p:x71DA2E.state.owner ?= var:pc_commune }
+		annex_as_civil_war = c:PRC
+	}
+	if = {
+		limit = { OR = { var:pc_result = 1 var:pc_result = 6 } }
+		trigger_event = { id = tyr_pc.42 popup = yes }
+	}
+	else = { trigger_event = { id = tyr_pc.41 popup = yes } }
+}
+
+tyr_pc_exile_varlin = {
+	if = {
+		limit = { exists = var:pc_varlin var:pc_varlin ?= { tyr_pc_present = yes } }
+		var:pc_varlin = { remove_variable = pc_protected exile_character = yes }
+	}
+}
+
+tyr_pc_exile_frankel = {
+	if = {
+		limit = { exists = var:pc_frankel var:pc_frankel ?= { tyr_pc_present = yes } }
+		var:pc_frankel = { remove_variable = pc_protected exile_character = yes }
+	}
+}
+
+tyr_pc_exile_eudes = {
+	if = {
+		limit = { exists = var:pc_eudes var:pc_eudes ?= { tyr_pc_present = yes } }
+		var:pc_eudes = { remove_variable = pc_protected exile_character = yes }
+	}
+}
+
+tyr_pc_aup15_effect = {
+	if = {
+		limit = { NOT = { has_variable = pc_split } }
+		custom_tooltip = { text = tyr_pc_aup15 set_variable = { name = pc_a value = { value = var:pc_a add = 15 min = 0 max = 100 } } }
+	}
+}
+
+tyr_pc_rup15_effect = {
+	custom_tooltip = { text = tyr_pc_rup15 set_variable = { name = pc_r value = { value = var:pc_r add = 15 min = 0 max = 100 } } }
+}
+
+tyr_pc_adown10_effect = {
+	if = {
+		limit = { NOT = { has_variable = pc_split } }
+		custom_tooltip = { text = tyr_pc_adown10 set_variable = { name = pc_a value = { value = var:pc_a add = -10 min = 0 max = 100 } } }
+	}
+}
+
+tyr_pc_iup15_effect = {
+	if = {
+		limit = { has_variable = pc_split }
+		custom_tooltip = { text = tyr_pc_iup15 set_variable = { name = pc_i value = { value = var:pc_i add = 15 min = 0 max = 100 } } }
+	}
+	else = {
+		custom_tooltip = { text = tyr_pc_iup15_internal set_variable = { name = pc_i value = { value = var:pc_i add = 15 min = 0 max = 100 } } }
+	}
+}
+
+tyr_pc_rup10_effect = {
+	custom_tooltip = { text = tyr_pc_rup10 set_variable = { name = pc_r value = { value = var:pc_r add = 10 min = 0 max = 100 } } }
+}
+
+tyr_pc_adown15_effect = {
+	if = {
+		limit = { NOT = { has_variable = pc_split } }
+		custom_tooltip = { text = tyr_pc_adown15 set_variable = { name = pc_a value = { value = var:pc_a add = -15 min = 0 max = 100 } } }
+	}
+}
+
+tyr_pc_idown15_effect = {
+	if = {
+		limit = { has_variable = pc_split }
+		custom_tooltip = { text = tyr_pc_idown15 set_variable = { name = pc_i value = { value = var:pc_i add = -15 min = 0 max = 100 } } }
+	}
+	else = {
+		custom_tooltip = { text = tyr_pc_idown15_internal set_variable = { name = pc_i value = { value = var:pc_i add = -15 min = 0 max = 100 } } }
+	}
+}
+
+tyr_pc_rup20_effect = {
+	custom_tooltip = { text = tyr_pc_rup20 set_variable = { name = pc_r value = { value = var:pc_r add = 20 min = 0 max = 100 } } }
+}
+
+tyr_pc_rup25_effect = {
+	custom_tooltip = { text = tyr_pc_rup25 set_variable = { name = pc_r value = { value = var:pc_r add = 25 min = 0 max = 100 } } }
+}
+
+tyr_pc_adown5_effect = {
+	if = {
+		limit = { NOT = { has_variable = pc_split } }
+		custom_tooltip = { text = tyr_pc_adown5 set_variable = { name = pc_a value = { value = var:pc_a add = -5 min = 0 max = 100 } } }
+	}
+}
+
+tyr_pc_rup5_effect = {
+	custom_tooltip = { text = tyr_pc_rup5 set_variable = { name = pc_r value = { value = var:pc_r add = 5 min = 0 max = 100 } } }
+}
+
+tyr_pc_iup10_effect = {
+	if = {
+		limit = { has_variable = pc_split }
+		custom_tooltip = { text = tyr_pc_iup10 set_variable = { name = pc_i value = { value = var:pc_i add = 10 min = 0 max = 100 } } }
+	}
+	else = {
+		custom_tooltip = { text = tyr_pc_iup10_internal set_variable = { name = pc_i value = { value = var:pc_i add = 10 min = 0 max = 100 } } }
+	}
+}
+
+tyr_pc_idown10_effect = {
+	if = {
+		limit = { has_variable = pc_split }
+		custom_tooltip = { text = tyr_pc_idown10 set_variable = { name = pc_i value = { value = var:pc_i add = -10 min = 0 max = 100 } } }
+	}
+	else = {
+		custom_tooltip = { text = tyr_pc_idown10_internal set_variable = { name = pc_i value = { value = var:pc_i add = -10 min = 0 max = 100 } } }
+	}
+}
+
+tyr_pc_rdown10_effect = {
+	custom_tooltip = { text = tyr_pc_rdown10 set_variable = { name = pc_r value = { value = var:pc_r add = -10 min = 0 max = 100 } } }
+}
+
+tyr_pc_aup10_effect = {
+	if = {
+		limit = { NOT = { has_variable = pc_split } }
+		custom_tooltip = { text = tyr_pc_aup10 set_variable = { name = pc_a value = { value = var:pc_a add = 10 min = 0 max = 100 } } }
+	}
+}
+
+tyr_pc_rdown5_effect = {
+	custom_tooltip = { text = tyr_pc_rdown5 set_variable = { name = pc_r value = { value = var:pc_r add = -5 min = 0 max = 100 } } }
+}
+
+tyr_pc_rdown15_effect = {
+	custom_tooltip = { text = tyr_pc_rdown15 set_variable = { name = pc_r value = { value = var:pc_r add = -15 min = 0 max = 100 } } }
+}
+
+tyr_pc_rdown20_effect = {
+	custom_tooltip = { text = tyr_pc_rdown20 set_variable = { name = pc_r value = { value = var:pc_r add = -20 min = 0 max = 100 } } }
+}
+
+tyr_pc_rup30_effect = {
+	custom_tooltip = { text = tyr_pc_rup30 set_variable = { name = pc_r value = { value = var:pc_r add = 30 min = 0 max = 100 } } }
+}
+
+tyr_pc_idown5_effect = {
+	if = {
+		limit = { has_variable = pc_split }
+		custom_tooltip = { text = tyr_pc_idown5 set_variable = { name = pc_i value = { value = var:pc_i add = -5 min = 0 max = 100 } } }
+	}
+	else = {
+		custom_tooltip = { text = tyr_pc_idown5_internal set_variable = { name = pc_i value = { value = var:pc_i add = -5 min = 0 max = 100 } } }
+	}
+}
+
+tyr_pc_rdown25_effect = {
+	custom_tooltip = { text = tyr_pc_rdown25 set_variable = { name = pc_r value = { value = var:pc_r add = -25 min = 0 max = 100 } } }
+}
+
+tyr_pc_aup5_effect = {
+	if = {
+		limit = { NOT = { has_variable = pc_split } }
+		custom_tooltip = { text = tyr_pc_aup5 set_variable = { name = pc_a value = { value = var:pc_a add = 5 min = 0 max = 100 } } }
+	}
+}
+
+tyr_pc_iup5_effect = {
+	if = {
+		limit = { has_variable = pc_split }
+		custom_tooltip = { text = tyr_pc_iup5 set_variable = { name = pc_i value = { value = var:pc_i add = 5 min = 0 max = 100 } } }
+	}
+	else = {
+		custom_tooltip = { text = tyr_pc_iup5_internal set_variable = { name = pc_i value = { value = var:pc_i add = 5 min = 0 max = 100 } } }
+	}
+}
+
+tyr_pc_aup20_effect = {
+	if = {
+		limit = { NOT = { has_variable = pc_split } }
+		custom_tooltip = { text = tyr_pc_aup20 set_variable = { name = pc_a value = { value = var:pc_a add = 20 min = 0 max = 100 } } }
+	}
+}
+
+tyr_pc_elect_varlin = {
+	if = {
+		limit = { NOT = { has_technology_researched = anarchism } }
+		add_technology_researched = anarchism
+	}
+	activate_law = law_type:law_council_republic
+	activate_law = law_type:law_anarchy
+	if = {
+		limit = { exists = var:pc_varlin var:pc_varlin ?= { tyr_pc_present = yes } }
+		var:pc_varlin = { set_as_interest_group_leader = yes }
+	}
+	ig:ig_trade_unions = {
+		if = { limit = { has_ideology = ideology:ideology_socialist } remove_ideology = ideology_socialist }
+		if = { limit = { NOT = { has_ideology = ideology:ideology_tyr_pc_communal_federalism } } add_ideology = ideology_tyr_pc_communal_federalism }
+	}
+}
+
+tyr_pc_elect_frankel = {
+	activate_law = law_type:law_council_republic
+	activate_law = law_type:law_labour_suffrage
+	if = {
+		limit = { exists = var:pc_frankel var:pc_frankel ?= { tyr_pc_present = yes } }
+		var:pc_frankel = { set_as_interest_group_leader = yes }
+	}
+	ig:ig_trade_unions = {
+		if = { limit = { has_ideology = ideology:ideology_socialist } remove_ideology = ideology_socialist }
+		if = { limit = { NOT = { has_ideology = ideology:ideology_tyr_pc_internationalism } } add_ideology = ideology_tyr_pc_internationalism }
+	}
+}
+
+tyr_pc_elect_eudes = {
+	activate_law = law_type:law_council_republic
+	activate_law = law_type:law_autocracy
+	if = {
+		limit = { exists = var:pc_eudes var:pc_eudes ?= { tyr_pc_present = yes } }
+		var:pc_eudes = { set_as_interest_group_leader = yes }
+	}
+	ig:ig_trade_unions = {
+		if = { limit = { has_ideology = ideology:ideology_socialist } remove_ideology = ideology_socialist }
+		if = { limit = { NOT = { has_ideology = ideology:ideology_tyr_pc_blanquism } } add_ideology = ideology_tyr_pc_blanquism }
+	}
+	tyr_pc_exile_varlin = yes
+	tyr_pc_exile_frankel = yes
+}
+
+tyr_pc_success = {
+	if = {
+		limit = { has_variable = pc_support }
+		add_loyalists = { interest_group = ig:ig_trade_unions value = 0.75 }
+	}
+	else = { add_loyalists = { interest_group = ig:ig_trade_unions value = 0.25 } }
+}
+
+tyr_pc_conclude = {
+	ig:ig_trade_unions = {
+		add_modifier = {
+			name = tyr_pc_union_legacy
+			days = long_modifier_time
+			is_decaying = yes
+		}
+	}
+	hidden_effect = { tyr_pc_cleanup = yes }
+}
+
+tyr_pc_cleanup = {
+	remove_variable = pc_live
+	if = { limit = { has_journal_entry = je_paris_commune } set_variable = pc_clean_pending }
+	else = { tyr_pc_purge = yes }
+}
+
+tyr_pc_purge = {
+	remove_variable = pc_clean_pending
+	remove_variable = pc_republic_retained
+	if = {
+		limit = { NOT = { has_journal_entry = je_paris_commune } }
+		remove_variable = tyr_pc_verdict
+		remove_variable = pc_aborted
+	}
+	if = { limit = { exists = var:pc_varlin } var:pc_varlin ?= { remove_variable = pc_protected } }
+	if = { limit = { exists = var:pc_frankel } var:pc_frankel ?= { remove_variable = pc_protected } }
+	if = { limit = { exists = var:pc_eudes } var:pc_eudes ?= { remove_variable = pc_protected } }
+	remove_variable = pc_live
+	remove_variable = pc_player
+	remove_variable = pc_support
+	remove_variable = pc_commune
+	remove_variable = pc_paris
+	remove_variable = pc_a
+	remove_variable = pc_i
+	remove_variable = pc_r
+	remove_variable = pc_s
+	remove_variable = pc_b
+	remove_variable = pc_low
+	remove_variable = pc_high
+	remove_variable = pc_issued
+	remove_variable = pc_done
+	remove_variable = pc_six
+	remove_variable = pc_deadline
+	remove_variable = pc_split
+	remove_variable = pc_break
+	remove_variable = pc_break_pending
+	remove_variable = pc_result
+	remove_variable = pc_reform
+	remove_variable = pc_varlin
+	remove_variable = pc_frankel
+	remove_variable = pc_eudes
+	remove_variable = pc_seen1
+	remove_variable = pc_answered1
+	remove_variable = pc_seen2
+	remove_variable = pc_answered2
+	remove_variable = pc_seen3
+	remove_variable = pc_answered3
+	remove_variable = pc_seen4
+	remove_variable = pc_answered4
+	remove_variable = pc_seen5
+	remove_variable = pc_answered5
+	remove_variable = pc_seen6
+	remove_variable = pc_answered6
+	remove_variable = pc_seen7
+	remove_variable = pc_answered7
+	remove_variable = pc_seen8
+	remove_variable = pc_answered8
+	remove_variable = pc_seen9
+	remove_variable = pc_answered9
+	remove_variable = pc_seen10
+	remove_variable = pc_answered10
+	remove_variable = pc_seen11
+	remove_variable = pc_answered11
+	remove_variable = pc_seen12
+	remove_variable = pc_answered12
+	remove_variable = pc_seen13
+	remove_variable = pc_answered13
+	remove_variable = pc_seen14
+	remove_variable = pc_answered14
+	remove_variable = pc_seen15
+	remove_variable = pc_answered15
+	remove_variable = pc_seen16
+	remove_variable = pc_answered16
+	remove_variable = pc_seen17
+	remove_variable = pc_answered17
+	remove_variable = pc_seen18
+	remove_variable = pc_answered18
+	remove_variable = pc_seen19
+	remove_variable = pc_answered19
+	remove_variable = pc_seen20
+	remove_variable = pc_answered20
+	remove_variable = pc_seen21
+	remove_variable = pc_answered21
+	remove_variable = pc_seen22
+	remove_variable = pc_answered22
+	remove_variable = pc_seen23
+	remove_variable = pc_answered23
+	remove_variable = pc_seen24
+	remove_variable = pc_answered24
+	remove_variable = pc_seen25
+	remove_variable = pc_answered25
+	remove_variable = pc_intro31
+	remove_variable = pc_pending31
+	remove_variable = pc_intro32
+	remove_variable = pc_pending32
+	remove_variable = pc_intro33
+	remove_variable = pc_pending33
+	remove_variable = PRC_recognition_level
+	remove_variable = paris_commune_spawn
+}
+
+tyr_pc_prepare_varlin = {
+	if = {
+		limit = { exists = var:pc_varlin }
+		var:pc_varlin = { save_scope_as = pc_new_varlin }
+	}
+	else = {
+		random_scope_character = {
+			limit = { has_template = tyr_pc_varlin is_character_alive = yes }
+			save_scope_as = pc_new_varlin
+		}
+		if = {
+			limit = { NOT = { exists = scope:pc_new_varlin } }
+			create_character = {
+				template = tyr_pc_varlin
+				save_scope_as = pc_new_varlin
+			}
+		}
+		if = {
+			limit = { exists = scope:pc_new_varlin }
+			set_variable = { name = pc_varlin value = scope:pc_new_varlin }
+		}
+	}
+	scope:pc_new_varlin ?= { set_variable = pc_protected }
+	p:x71DA2E.state = { save_scope_as = pc_paris }
+}
+
+tyr_pc_prepare_frankel = {
+	if = {
+		limit = { exists = var:pc_frankel }
+		var:pc_frankel = { save_scope_as = pc_new_frankel }
+	}
+	else = {
+		random_scope_character = {
+			limit = { has_template = tyr_pc_frankel is_character_alive = yes }
+			save_scope_as = pc_new_frankel
+		}
+		if = {
+			limit = { NOT = { exists = scope:pc_new_frankel } }
+			create_character = {
+				template = tyr_pc_frankel
+				save_scope_as = pc_new_frankel
+			}
+		}
+		if = {
+			limit = { exists = scope:pc_new_frankel }
+			set_variable = { name = pc_frankel value = scope:pc_new_frankel }
+		}
+	}
+	scope:pc_new_frankel ?= { set_variable = pc_protected }
+}
+
+tyr_pc_prepare_eudes = {
+	if = {
+		limit = { exists = var:pc_eudes }
+		var:pc_eudes = { save_scope_as = pc_new_eudes }
+	}
+	else = {
+		random_scope_character = {
+			limit = { has_template = tyr_pc_eudes is_character_alive = yes }
+			save_scope_as = pc_new_eudes
+		}
+		if = {
+			limit = { NOT = { exists = scope:pc_new_eudes } }
+			create_character = {
+				template = tyr_pc_eudes
+				save_scope_as = pc_new_eudes
+			}
+		}
+		if = {
+			limit = { exists = scope:pc_new_eudes }
+			set_variable = { name = pc_eudes value = scope:pc_new_eudes }
+		}
+	}
+	scope:pc_new_eudes ?= { set_variable = pc_protected }
+}
+
+tyr_pc_floor_varlin = {
+	if = {
+		limit = {
+			NOT = { exists = scope:pc_speaker }
+			NOT = { has_variable = pc_split }
+			exists = var:pc_varlin
+			var:pc_varlin ?= { tyr_pc_present = yes }
+		}
+		var:pc_varlin = { save_scope_as = pc_speaker }
+	}
+}
+
+tyr_pc_floor_frankel = {
+	if = {
+		limit = {
+			NOT = { exists = scope:pc_speaker }
+			exists = var:pc_frankel
+			var:pc_frankel ?= { tyr_pc_present = yes }
+		}
+		var:pc_frankel = { save_scope_as = pc_speaker }
+	}
+}
+
+tyr_pc_floor_eudes = {
+	if = {
+		limit = {
+			NOT = { exists = scope:pc_speaker }
+			exists = var:pc_eudes
+			var:pc_eudes ?= { tyr_pc_present = yes }
+		}
+		var:pc_eudes = { save_scope_as = pc_speaker }
 	}
 }

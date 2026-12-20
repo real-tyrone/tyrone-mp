@@ -1,0 +1,66 @@
+﻿# The counter belongs to the existing movement. A newly formed movement starts at zero.
+tyr_rda_weaken_white_movement = {
+	every_political_movement = {
+		limit = { is_political_movement_type = movement_anti_communist }
+		hidden_effect = {
+			if = {
+				limit = { has_modifier = tyr_rda_white_defeat }
+				remove_modifier = tyr_rda_white_defeat
+			}
+		}
+		add_modifier = {
+			name = tyr_rda_white_defeat
+			multiplier = {
+				value = 1
+				if = {
+					limit = { has_variable = tyr_rda_white_stacks }
+					add = var:tyr_rda_white_stacks
+				}
+			}
+		}
+		hidden_effect = {
+			if = {
+				limit = { has_variable = tyr_rda_white_stacks }
+				change_variable = { name = tyr_rda_white_stacks add = 1 }
+			}
+			else = { set_variable = { name = tyr_rda_white_stacks value = 1 } }
+		}
+	}
+}
+
+# Apply on activation and reconcile membership after transfers or dissolution.
+tyr_rda_sync_congress = {
+	every_power_bloc = {
+		if = {
+			limit = {
+				any_power_bloc_member = {
+					exists = c:FRA
+					c:FRA ?= this
+					has_variable = tyr_rda_congress_active
+				}
+			}
+			if = {
+				limit = { NOT = { has_modifier = tyr_rda_congress_bloc } }
+				add_modifier = { name = tyr_rda_congress_bloc }
+			}
+			every_power_bloc_member = {
+				limit = { NOT = { has_modifier = tyr_rda_congress_member } }
+				add_modifier = { name = tyr_rda_congress_member }
+			}
+		}
+		else_if = {
+			limit = { has_modifier = tyr_rda_congress_bloc }
+			remove_modifier = tyr_rda_congress_bloc
+		}
+	}
+	every_country = {
+		limit = {
+			has_modifier = tyr_rda_congress_member
+			NOT = {
+				exists = power_bloc
+				power_bloc ?= { has_modifier = tyr_rda_congress_bloc }
+			}
+		}
+		remove_modifier = tyr_rda_congress_member
+	}
+}

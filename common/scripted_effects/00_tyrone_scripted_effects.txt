@@ -9594,9 +9594,9 @@ tyr_awg_apply_portion = {
   else = { add_war_goal = { holder = root type = take_treaty_port target_state = scope:tyr_awg_portion target_country = scope:tyr_awg_part_owner primary_demand = no } }
  }
  # Preserve Workshop's per-part infamy formulas; a region pays their sum.
- if = { limit = { var:awg_state_mode = 1 } create_incident = { country = root value = { value = 777 divide = 36 max = 50 min = 3 } } }
- else_if = { limit = { var:awg_state_mode = 2 } create_incident = { country = root value = { value = 550 divide = 42 max = 50 min = 3 } } }
- else = { create_incident = { country = root value = { value = 675 divide = 32 max = 50 min = 5 } } }
+ if = { limit = { var:awg_state_mode = 1 } create_incident = { country = root value = { value = 777 divide = 36 max = 50 min = 3 if = { limit = { exists = scope:tyr_awg_part_owner scope:tyr_awg_part_owner ?= { tyr_ai_infamy_eligible = yes } } multiply = tyr_ai_infamy_rate } } } }
+ else_if = { limit = { var:awg_state_mode = 2 } create_incident = { country = root value = { value = 550 divide = 42 max = 50 min = 3 if = { limit = { exists = scope:tyr_awg_part_owner scope:tyr_awg_part_owner ?= { tyr_ai_infamy_eligible = yes } } multiply = tyr_ai_infamy_rate } } } }
+ else = { create_incident = { country = root value = { value = 675 divide = 32 max = 50 min = 5 if = { limit = { exists = scope:tyr_awg_part_owner scope:tyr_awg_part_owner ?= { tyr_ai_infamy_eligible = yes } } multiply = tyr_ai_infamy_rate } } } }
 }
 
 tyr_awg_add_bundle = {
@@ -38684,6 +38684,7 @@ pc_treaty_law_item_action = { save_scope_as = pc_action_root
 
 		if = {
 			limit = {
+				tyr_rda_is_programme_law = no
 				scope:actor = { pc_can_edit_conference = yes }
 				scope:actor = { has_variable = pc_treaty_law_dialog }
 				scope:actor = { var:pc_conference_remaining >= var:pc_treaty_law_cost }
@@ -41480,7 +41481,7 @@ save_scope_as = pc_ai_item
    
   }
 var:pc_conference_target = { every_law = { save_scope_as = pc_ai_item
-   if = { limit = { law_is_available = yes NOT = { type = law_type:law_traditionalism } scope:actor = { NOT = { has_variable = pc_treaty_law } NOT = { has_variable = pc_conference_regime_change } has_law = scope:pc_ai_item.type } scope:target_country = { NOT = { has_law = scope:pc_ai_item.type } } }
+   if = { limit = { tyr_rda_is_programme_law = no law_is_available = yes NOT = { type = law_type:law_traditionalism } scope:actor = { NOT = { has_variable = pc_treaty_law } NOT = { has_variable = pc_conference_regime_change } has_law = scope:pc_ai_item.type } scope:target_country = { NOT = { has_law = scope:pc_ai_item.type } } }
    scope:actor = {
    
    if = { limit = { NOT = { is_target_in_variable_list = { name = pc_ai_tried_12 target = scope:pc_ai_item } }  }
@@ -100471,7 +100472,7 @@ tyr_lap_grant_claim = {
  scope:tyr_lap_claim_state = { save_temporary_scope_as = target_state }
  set_local_variable = {
   name = tyr_lap_claim_infamy
-  value = { value = scope:tyr_lap_claim_state.state_infamy_value multiply = 0.5 }
+  value = { value = scope:tyr_lap_claim_state.state_infamy_value multiply = 0.5 if = { limit = { exists = scope:tyr_lap_claim_target scope:tyr_lap_claim_target ?= { tyr_ai_infamy_eligible = yes } } multiply = tyr_ai_infamy_rate } }
  }
  create_incident = { country = scope:tyr_lap_claim_target value = local_var:tyr_lap_claim_infamy }
  scope:tyr_lap_claim_state.state_region = { add_claim = root }
@@ -106973,7 +106974,7 @@ tyr_reconcile_regime_change_effect = {
 	$TARGET$ ?= {
 		# Native copying may finish after on_enforced. Recheck once on the next day.
 		if = {
-			limit = { scope:tyr_forced_law_source ?= { OR = { is_india_tag_trigger = yes is_china_tag_trigger = yes } } }
+			limit = { scope:tyr_forced_law_source ?= { OR = { AND = { exists = c:FRA c:FRA ?= this } is_india_tag_trigger = yes is_china_tag_trigger = yes } } }
 			tyr_schedule_foreign_law_cleanup = yes
 		}
 		tyr_reconcile_exclusive_regime_laws = yes
@@ -107179,6 +107180,10 @@ tyr_finish_forced_religion_effect = {
 }
 
 tyr_reconcile_exclusive_regime_laws = {
+	if = {
+		limit = { NOT = { exists = c:FRA c:FRA ?= this } }
+		tyr_rda_restore_parent_laws = yes
+	}
 	if = {
 		limit = { is_india_tag_trigger = no }
 		tyr_reconcile_exact_exclusive_regime_law = { FOREIGN = law_india_internal_colonization BASE = law_frontier_colonization }
@@ -108363,7 +108368,7 @@ tyr_lap_grant_accelerated_claim = {
  scope:tyr_lap_claim_state = { save_temporary_scope_as = target_state }
  set_local_variable = {
   name = tyr_lap_claim_infamy
-  value = { value = scope:tyr_lap_claim_state.state_infamy_value multiply = 1.0 }
+  value = { value = scope:tyr_lap_claim_state.state_infamy_value multiply = 1.0 if = { limit = { exists = scope:tyr_lap_claim_target scope:tyr_lap_claim_target ?= { tyr_ai_infamy_eligible = yes } } multiply = tyr_ai_infamy_rate } }
  }
  create_incident = { country = scope:tyr_lap_claim_target value = local_var:tyr_lap_claim_infamy }
  scope:tyr_lap_claim_state.state_region = { add_claim = root }
