@@ -1971,6 +1971,7 @@ tyr_spa_succession_0_offer_allowed = {
 	}
 	exists = c:FRA
 	custom_tooltip = { text = tyr_sc_no_pending NOT = { has_variable = tyr_spa_succession_0_offer_pending } }
+	custom_tooltip = { text = tyr_sc_bu_clear c:FRA ?= { NOT = { has_variable = tyr_spa_succession_1_offer_pending } } }
 }
 
 tyr_spa_succession_1_offer_allowed = {
@@ -2004,6 +2005,7 @@ tyr_spa_succession_1_offer_allowed = {
 	}
 	exists = c:SPA
 	NOT = { has_variable = tyr_spa_succession_1_offer_pending }
+	custom_tooltip = { text = tyr_sc_bu_clear c:SPA ?= { NOT = { has_variable = tyr_spa_succession_0_offer_pending } } }
 }
 
 tyr_spa_italian_houses = {
@@ -4153,4 +4155,53 @@ tyr_sc_ready_1512 = {
 	has_journal_entry = je_tyr_spa_51
 	NOT = { has_variable = tyr_spa_done_51 }
 	tyr_spa_51_stage2_eligible = yes
+}
+
+tyr_spa_bourbon_union_formed = {
+	c:SPA ?= this
+	exists = c:FRA
+	OR = {
+		AND = { is_subject_of = c:FRA is_subject_type = subject_type_personal_union }
+		c:FRA ?= { is_subject_of = c:SPA is_subject_type = subject_type_personal_union }
+	}
+}
+
+# Spain is the prospective proposer until France offers, then follow the treaty or actual subject relationship.
+tyr_spa_bourbon_france_leads = {
+	trigger_if = {
+		limit = { tyr_spa_bourbon_union_formed = yes }
+		is_subject_of = c:FRA
+	}
+	trigger_else = {
+		exists = c:FRA
+		c:FRA ?= { OR = { has_variable = tyr_spa_succession_1 has_variable = tyr_spa_succession_1_offer_pending } }
+	}
+}
+
+tyr_spa_bourbon_abdication_allowed = {
+	is_subject = no
+	has_gov_regency = no exists = ruler
+	exists = c:FRA
+	c:FRA ?= {
+		is_subject = no
+		has_gov_regency = no exists = ruler
+	}
+	c:SPA ?= {
+		tyr_spa_car_active = yes
+		has_variable = tyr_spa_pact_1
+	}
+	c:FRA ?= {
+		has_law = law_type:law_monarchy
+		ruler_is_legitimist = yes
+	}
+	"relations(c:FRA)" >= 80
+	NOT = { has_variable = tyr_spa_succession_0_wait }
+	is_at_war = no
+	has_revolution = no
+	c:FRA ?= {
+		is_at_war = no
+		has_revolution = no
+		heir ?= c:SPA.ruler
+	}
+	prestige >= { value = c:FRA.prestige multiply = 1.25 }
 }
