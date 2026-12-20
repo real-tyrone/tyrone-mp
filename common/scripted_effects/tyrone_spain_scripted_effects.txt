@@ -763,16 +763,7 @@ tyr_spa_before_vote = {
 }
 
 tyr_spa_cortes = {
-	if = {
-		limit = { has_law = law_type:law_oligarchy
-			NOT = { active_law:lawgroup_distribution_of_power ?= { has_amendment = amendment_type:amendment_chamber_of_procurators } } }
-		active_law:lawgroup_distribution_of_power ?= { add_amendment = { type = amendment_chamber_of_procurators sponsor = PREV.ig:ig_petty_bourgeoisie } }
-	}
-	if = {
-		limit = { OR = { has_law = law_type:law_landed_voting has_law = law_type:law_wealth_voting has_law = law_type:law_census_voting has_law = law_type:law_universal_suffrage }
-			NOT = { active_law:lawgroup_distribution_of_power ?= { has_amendment = amendment_type:amendment_tyr_spa_cortes } } }
-		active_law:lawgroup_distribution_of_power ?= { add_amendment = { type = amendment_tyr_spa_cortes sponsor = PREV.ig:ig_petty_bourgeoisie } }
-	}
+	tyr_sc_install_amendment = yes
 	if = {
 		limit = { has_variable = tyr_spa_had_clientelism
 			OR = {
@@ -3248,6 +3239,12 @@ tyr_spa_suspend_orl = {
 # Reconcile a changed ruling house through the existing accession effects.
 tyr_spa_reconcile_ruling_house = {
 	if = {
+		limit = { tyr_spa_esp_active = yes has_law = law_type:law_monarchy }
+		# Native accession may precede the death callback. Do not replace the
+		# programmes with the new sovereign's historical house.
+		tyr_spa_watch_military_crown = yes
+	}
+	else_if = {
 		limit = { has_variable = tyr_spa_settled has_law = law_type:law_monarchy OR = { AND = { has_gov_regency = no exists = ruler } AND = { has_gov_regency = yes exists = heir } } NOT = { has_journal_entry = je_spain_provisional_government } }
 		if = {
 			limit = { tyr_spa_ruler_house = { HOUSE = house_bonaparte DYNASTY = flag:house_bonaparte } NOT = { var:tyr_spa_house ?= flag:tyr_bon } }
@@ -3270,7 +3267,7 @@ tyr_spa_reconcile_ruling_house = {
 			tyr_spa_install_orl = yes
 		}
 		else_if = {
-			limit = { tyr_spa_ruler_house = { HOUSE = house_espartero DYNASTY = flag:house_espartero } OR = { NOT = { var:tyr_spa_house ?= flag:tyr_esp } has_variable = tyr_spa_protector } }
+			limit = { OR = { AND = { has_gov_regency = no ruler ?= { var:dynasty_var ?= flag:house_espartero } } AND = { has_gov_regency = yes heir ?= { var:dynasty_var ?= flag:house_espartero } } } OR = { NOT = { var:tyr_spa_house ?= flag:tyr_esp } has_variable = tyr_spa_protector } }
 			if = { limit = { has_variable = tyr_spa_protector } remove_variable = tyr_spa_protector }
 			if = { limit = { NOT = { var:tyr_spa_house ?= flag:tyr_esp } } tyr_spa_install_esp = yes }
 		}
@@ -3295,6 +3292,14 @@ tyr_spa_reconcile_ruling_house = {
 }
 
 tyr_spa_reconcile = {
+	if = {
+		limit = {
+			tyr_spa_esp_active = no
+			OR = { has_variable = tyr_spa_military_king has_variable = tyr_spa_military_pending }
+			NOT = { has_journal_entry = je_spain_provisional_government }
+		}
+		tyr_spa_clear_military_crown = yes
+	}
 	if = {
 		limit = { tyr_spa_isa_active = yes }
 		set_variable = tyr_spa_live_isa
@@ -3932,7 +3937,7 @@ tyr_spa_pact_5_offer_ratify = {
 			c:ITA ?= {
 				is_subject = no
 				has_law = law_type:law_monarchy
-				OR = { this = c:SAR was_formed_from = SAR ruler ?= { OR = { has_variable = house_savoy var:dynasty_var ?= flag:house_savoy } } }
+				OR = { c:SAR ?= this was_formed_from = SAR ruler ?= { OR = { has_variable = house_savoy var:dynasty_var ?= flag:house_savoy } } }
 				has_technology_researched = nationalism
 			}
 			has_technology_researched = nationalism
@@ -4218,7 +4223,7 @@ tyr_spa_clear_union = {
 
 tyr_spa_french_union_bon0_ratify = {
 	if = {
-		limit = { this = c:SPA
+		limit = { c:SPA ?= this
 			c:SPA ?= {
 				has_variable = tyr_spa_pact_2
 			}
@@ -4270,7 +4275,7 @@ tyr_spa_french_union_bon0_ratify = {
 
 tyr_spa_french_union_bon1_ratify = {
 	if = {
-		limit = { this = c:FRA
+		limit = { c:FRA ?= this
 			c:SPA ?= {
 				has_variable = tyr_spa_pact_2
 			}
@@ -4322,7 +4327,7 @@ tyr_spa_french_union_bon1_ratify = {
 
 tyr_spa_french_union_orl0_ratify = {
 	if = {
-		limit = { this = c:SPA
+		limit = { c:SPA ?= this
 			c:SPA ?= {
 				has_variable = tyr_spa_pact_3
 			}
@@ -4374,7 +4379,7 @@ tyr_spa_french_union_orl0_ratify = {
 
 tyr_spa_french_union_orl1_ratify = {
 	if = {
-		limit = { this = c:FRA
+		limit = { c:FRA ?= this
 			c:SPA ?= {
 				has_variable = tyr_spa_pact_3
 			}
@@ -4426,7 +4431,7 @@ tyr_spa_french_union_orl1_ratify = {
 
 tyr_spa_succession_0_offer_ratify = {
 	if = {
-		limit = { this = c:SPA
+		limit = { c:SPA ?= this
 			c:SPA ?= {
 				has_variable = tyr_spa_pact_1
 			}
@@ -4486,7 +4491,7 @@ tyr_spa_succession_0_revoke = {
 
 tyr_spa_succession_1_offer_ratify = {
 	if = {
-		limit = { this = c:FRA
+		limit = { c:FRA ?= this
 			c:SPA ?= {
 				has_variable = tyr_spa_pact_1
 			}
@@ -4546,7 +4551,7 @@ tyr_spa_succession_1_revoke = {
 
 tyr_spa_contest_propose_0_ratify = {
 	if = {
-		limit = { this = c:SPA
+		limit = { c:SPA ?= this
 			c:SPA ?= {
 				var:tyr_spa_iberian_victor ?= c:SPA
 			}
@@ -4589,7 +4594,7 @@ tyr_spa_contest_propose_0_ratify = {
 
 tyr_spa_peaceful_0_ratify = {
 	if = {
-		limit = { this = c:SPA
+		limit = { c:SPA ?= this
 			c:SPA ?= {
 				has_variable = tyr_spa_pact_6
 			}
@@ -4635,7 +4640,7 @@ tyr_spa_peaceful_0_ratify = {
 
 tyr_spa_contest_propose_1_ratify = {
 	if = {
-		limit = { this = c:POR
+		limit = { c:POR ?= this
 			c:SPA ?= {
 				var:tyr_spa_iberian_victor ?= c:POR
 			}
@@ -4678,7 +4683,7 @@ tyr_spa_contest_propose_1_ratify = {
 
 tyr_spa_peaceful_1_ratify = {
 	if = {
-		limit = { this = c:POR
+		limit = { c:POR ?= this
 			c:SPA ?= {
 				has_variable = tyr_spa_pact_6
 			}
@@ -5716,7 +5721,7 @@ tyr_spa_reconcile_0_ratify = {
 
 tyr_spa_reconcile_1_ratify = {
 	if = {
-		limit = { this = c:FRA
+		limit = { c:FRA ?= this
 			has_variable = tyr_spa_eagles_locked
 			exists = var:tyr_spa_rival
 			is_at_war = no
@@ -6411,7 +6416,7 @@ tyr_spa_foreign_pulse = {
 					var:tyr_spa_pact_5_partner ?= {
 						is_subject = no
 						has_law = law_type:law_monarchy
-						OR = { this = c:SAR was_formed_from = SAR ruler ?= { OR = { has_variable = house_savoy var:dynasty_var ?= flag:house_savoy } } }
+						OR = { c:SAR ?= this was_formed_from = SAR ruler ?= { OR = { has_variable = house_savoy var:dynasty_var ?= flag:house_savoy } } }
 					}
 					any_scope_treaty = { binds = var:tyr_spa_pact_5_partner any_scope_article = { has_type = alliance } }
 				} } }
@@ -6643,9 +6648,9 @@ tyr_spa_foreign_pulse = {
 						exists = var:tyr_spa_engineers_german
 						var:tyr_spa_engineers_german ?= {
 							OR = {
-								this = c:PRU
-								this = c:NGF
-								this = c:GER
+								c:PRU ?= this
+								c:NGF ?= this
+								c:GER ?= this
 							}
 						} } } }
 			tyr_spa_engineers_end = yes
@@ -6662,9 +6667,9 @@ tyr_spa_foreign_pulse = {
 						exists = var:tyr_spa_mission_german
 						var:tyr_spa_mission_german ?= {
 							OR = {
-								this = c:PRU
-								this = c:NGF
-								this = c:GER
+								c:PRU ?= this
+								c:NGF ?= this
+								c:GER ?= this
 							}
 						} } } }
 			tyr_spa_mission_end = yes
@@ -6805,9 +6810,9 @@ tyr_spa_finance = {
 			exists = var:tyr_spa_engineers_german
 			var:tyr_spa_engineers_german ?= {
 				OR = {
-					this = c:PRU
-					this = c:NGF
-					this = c:GER
+					c:PRU ?= this
+					c:NGF ?= this
+					c:GER ?= this
 				}
 			} }
 		tyr_spa_engineers_charge = yes
@@ -6819,9 +6824,9 @@ tyr_spa_finance = {
 			exists = var:tyr_spa_mission_german
 			var:tyr_spa_mission_german ?= {
 				OR = {
-					this = c:PRU
-					this = c:NGF
-					this = c:GER
+					c:PRU ?= this
+					c:NGF ?= this
+					c:GER ?= this
 				}
 			} }
 		tyr_spa_mission_charge = yes
@@ -6861,6 +6866,8 @@ tyr_spa_keep_med = {
 }
 
 tyr_spa_close_search = {
+	if = { limit = { has_variable = tyr_spa_military_offer } remove_variable = tyr_spa_military_offer }
+	if = { limit = { has_variable = tyr_spa_nominee } remove_variable = tyr_spa_nominee }
 	if = { limit = { has_variable = king_searching_var } remove_variable = king_searching_var }
 	if = { limit = { has_variable = tyr_spa_invitation } remove_variable = tyr_spa_invitation }
 	if = { limit = { has_variable = tyr_spa_invited_court } remove_variable = tyr_spa_invited_court }
@@ -6936,8 +6943,8 @@ tyr_spa_forced_union_cleanup = {
 	if = {
 		limit = {
 			OR = {
-				AND = { this = c:SPA scope:target_country ?= c:FRA }
-				AND = { this = c:FRA scope:target_country ?= c:SPA }
+				AND = { c:SPA ?= this scope:target_country ?= c:FRA }
+				AND = { c:FRA ?= this scope:target_country ?= c:SPA }
 			}
 		}
 		c:SPA ?= {
@@ -6979,7 +6986,7 @@ tyr_spa_forced_union_cleanup = {
 	if = {
 		limit = {
 			OR = {
-				AND = { this = c:BRZ var:tyr_spa_atlantic_partner ?= scope:target_country }
+				AND = { c:BRZ ?= this var:tyr_spa_atlantic_partner ?= scope:target_country }
 				AND = { scope:target_country ?= c:BRZ c:BRZ ?= { var:tyr_spa_atlantic_partner ?= ROOT } }
 			}
 		}
@@ -7052,17 +7059,20 @@ tyr_spa_record_royal = {
 tyr_spa_clear_claim_roles = {
 	if = { limit = { has_role = character_role_tyr_pretender } remove_character_role = character_role_tyr_pretender }
 	if = { limit = { has_role = character_role_tyr_dynastic_heir } remove_character_role = character_role_tyr_dynastic_heir }
+	if = { limit = { has_role = character_role_tyr_royal_relative } remove_character_role = character_role_tyr_royal_relative }
 }
 
 # Always acquire the replacement role before relinquishing the last one.
 tyr_spa_make_pretender = {
 	if = { limit = { NOT = { has_role = character_role_tyr_pretender } } add_character_role = character_role_tyr_pretender }
 	if = { limit = { has_role = character_role_tyr_dynastic_heir } remove_character_role = character_role_tyr_dynastic_heir }
+	if = { limit = { has_role = character_role_tyr_royal_relative } remove_character_role = character_role_tyr_royal_relative }
 }
 
 tyr_spa_make_dynastic_heir = {
 	if = { limit = { NOT = { has_role = character_role_tyr_dynastic_heir } } add_character_role = character_role_tyr_dynastic_heir }
 	if = { limit = { has_role = character_role_tyr_pretender } remove_character_role = character_role_tyr_pretender }
+	if = { limit = { has_role = character_role_tyr_royal_relative } remove_character_role = character_role_tyr_royal_relative }
 }
 
 tyr_spa_track_bourbons = {
@@ -7094,6 +7104,24 @@ tyr_spa_transfer_court = {
 		set_variable = tyr_spa_court_evacuated
 		tyr_spa_record_court = { LINE = $LINE$ }
 		$WINNER$ = { save_scope_as = tyr_spa_winner }
+		if = {
+			limit = { c:SPA ?= this c:SPC ?= scope:tyr_spa_winner }
+			every_scope_character = {
+				limit = { has_template = SPA_baldomero_espartero is_character_alive = yes owner ?= prev }
+				set_global_variable = { name = tyr_spa_espartero value = this }
+				set_global_variable = tyr_spa_checked_espartero
+				scope:tyr_spa_winner = { set_variable = { name = tyr_spa_marshal value = global_var:tyr_spa_espartero } }
+				if = {
+					limit = { has_role_of_type = general }
+					transfer_character = scope:tyr_spa_winner
+					if = {
+						limit = { owner ?= scope:tyr_spa_winner NOT = { has_role_of_type = general } }
+						add_character_role = general
+					}
+				}
+				else = { transfer_character = scope:tyr_spa_winner }
+			}
+		}
 		# Save the actual sovereign before changing the regency or succession.
 		ruler ?= {
 			if = {
@@ -7114,7 +7142,7 @@ tyr_spa_transfer_court = {
 		}
 		# Younger siblings and collateral branches have no royal appointment.
 		every_scope_character = {
-			limit = { has_variable = tyr_spa_$LINE$_line has_role = character_role_tyr_dynastic_heir }
+			limit = { OR = { has_variable = tyr_spa_$LINE$_line has_variable = tyr_spa_dynast } OR = { has_role = character_role_tyr_dynastic_heir has_role = character_role_tyr_royal_relative } }
 			transfer_character = scope:tyr_spa_winner
 		}
 	}
@@ -7323,6 +7351,10 @@ tyr_spa_refresh_claims = {
 		limit = { NOT = { has_variable = tyr_spa_appointing } NOT = { has_variable = tyr_spa_court_evacuated } }
 		tyr_spa_track_bourbons = yes
 		if = {
+			limit = { OR = { c:SPA ?= this NOT = { exists = c:SPA } has_variable = tyr_spa_settled } }
+			tyr_spa_refresh_dynasties = yes
+		}
+		if = {
 			limit = { has_variable = tyr_spa_settled OR = { NOT = { exists = global_var:tyr_spa_crown_host } NOT = { global_var:tyr_spa_crown_host ?= this } } }
 			set_global_variable = { name = tyr_spa_crown_host value = this }
 		}
@@ -7389,4 +7421,1862 @@ tyr_spa_schedule_birth = {
 	else_if = { limit = { game_date = 1857.11.1 } trigger_event = { id = tyr_crown.200 days = 27 } }
 	else_if = { limit = { game_date = 1870.6.1 } trigger_event = { id = tyr_crown.200 days = 26 } }
 	else_if = { limit = { game_date = 1886.5.1 } trigger_event = { id = tyr_crown.200 days = 16 } }
+	else_if = { limit = { game_date = 1837.9.1 } trigger_event = { id = tyr_crown.200 days = 15 } }
+	else_if = { limit = { game_date = 1838.10.1 } trigger_event = { id = tyr_crown.200 days = 30 } }
+	else_if = { limit = { game_date = 1845.5.1 } trigger_event = { id = tyr_crown.200 days = 29 } }
+	else_if = { limit = { game_date = 1848.9.1 } trigger_event = { id = tyr_crown.200 days = 20 } }
+	else_if = { limit = { game_date = 1853.9.1 } trigger_event = { id = tyr_crown.200 days = 18 } }
+	else_if = { limit = { game_date = 1854.2.1 } trigger_event = { id = tyr_crown.200 days = 5 } }
+	else_if = { limit = { game_date = 1860.6.1 } trigger_event = { id = tyr_crown.200 days = 23 } }
+	else_if = { limit = { game_date = 1862.7.1 } trigger_event = { id = tyr_crown.200 days = 17 } }
+	else_if = { limit = { game_date = 1863.9.1 } trigger_event = { id = tyr_crown.200 days = 27 } }
+	else_if = { limit = { game_date = 1864.3.1 } trigger_event = { id = tyr_crown.200 days = 6 } }
+	else_if = { limit = { game_date = 1864.7.1 } trigger_event = { id = tyr_crown.200 days = 15 } }
+	else_if = { limit = { game_date = 1865.7.1 } trigger_event = { id = tyr_crown.200 days = 30 } }
+	else_if = { limit = { game_date = 1866.2.1 } trigger_event = { id = tyr_crown.200 days = 22 } }
+	else_if = { limit = { game_date = 1868.9.1 } tyr_spa_refresh_claims = yes }
+	else_if = { limit = { game_date = 1869.1.1 } trigger_event = { id = tyr_crown.200 days = 12 } }
+	else_if = { limit = { game_date = 1886.11.1 } trigger_event = { id = tyr_crown.200 days = 11 } }
+	else_if = { limit = { game_date = 1888.11.1 } trigger_event = { id = tyr_crown.200 days = 4 } }
+	else_if = { limit = { game_date = 1889.11.1 } trigger_event = { id = tyr_crown.200 days = 14 } }
+	else_if = { limit = { game_date = 1891.8.1 } trigger_event = { id = tyr_crown.200 days = 29 } }
+	else_if = { limit = { game_date = 1898.10.1 } trigger_event = { id = tyr_crown.200 days = 20 } }
+	else_if = { limit = { game_date = 1907.9.1 } trigger_event = { id = tyr_crown.200 days = 22 } }
+	else_if = { limit = { game_date = 1910.4.1 } trigger_event = { id = tyr_crown.200 days = 19 } }
+	else_if = { limit = { game_date = 1914.1.1 } trigger_event = { id = tyr_crown.200 days = 22 } }
+}
+
+# Country scope. Start with the Crown as a refuge when the home court
+# has disappeared. Established Spanish lines keep their own household.
+tyr_spa_home_sav = {
+	if = { limit = { exists = c:SAR } c:SAR = { save_scope_as = tyr_spa_household } }
+	else_if = { limit = { exists = c:ITA } c:ITA = { save_scope_as = tyr_spa_household } }
+}
+
+tyr_spa_home_hoh = {
+	if = { limit = { exists = c:HOH } c:HOH = { save_scope_as = tyr_spa_household } }
+	else_if = { limit = { exists = c:PRU } c:PRU = { save_scope_as = tyr_spa_household } }
+	else_if = { limit = { exists = c:NGF } c:NGF = { save_scope_as = tyr_spa_household } }
+	else_if = { limit = { exists = c:GER } c:GER = { save_scope_as = tyr_spa_household } }
+}
+
+tyr_spa_home_orl = {
+	if = { limit = { exists = c:FRA } c:FRA = { save_scope_as = tyr_spa_household } }
+}
+
+tyr_spa_home_bon = {
+	if = { limit = { exists = c:FRA } c:FRA = { save_scope_as = tyr_spa_household } }
+}
+
+tyr_spa_home_bra = {
+	if = { limit = { exists = c:POR } c:POR = { save_scope_as = tyr_spa_household } }
+}
+
+tyr_spa_choose_household = {
+	save_scope_as = tyr_spa_household
+	if = {
+		limit = { NOT = { has_global_variable = tyr_spa_founded_$LINE$ } }
+		tyr_spa_home_$LINE$ = yes
+	}
+}
+
+# Old C.4A saves placed the entire foreign roster in Spain. Only move
+# unattached local placeholders, never native rulers, heirs or exiles.
+tyr_spa_rehouse_relatives = {
+	if = {
+		limit = { NOT = { has_variable = tyr_spa_households_checked } }
+		set_variable = tyr_spa_households_checked
+		every_scope_character = {
+			limit = {
+				has_variable = tyr_spa_dynast
+				has_role = character_role_tyr_dynastic_heir
+				tyr_spa_free_dynast = yes
+				is_in_exile_pool = no
+				is_in_void = no
+				is_ruler_of_any_country = no
+				NOT = { has_role_of_type = heir }
+			}
+			if = {
+				limit = { has_variable = tyr_spa_sav_line NOT = { has_global_variable = tyr_spa_founded_sav } }
+				owner ?= { tyr_spa_choose_household = { LINE = sav } }
+				tyr_spa_move_relative = yes
+			}
+			else_if = {
+				limit = { has_variable = tyr_spa_hoh_line NOT = { has_global_variable = tyr_spa_founded_hoh } }
+				owner ?= { tyr_spa_choose_household = { LINE = hoh } }
+				tyr_spa_move_relative = yes
+			}
+			else_if = {
+				limit = { has_variable = tyr_spa_orl_line NOT = { has_global_variable = tyr_spa_founded_orl } }
+				owner ?= { tyr_spa_choose_household = { LINE = orl } }
+				tyr_spa_move_relative = yes
+			}
+			else_if = {
+				limit = { has_variable = tyr_spa_bon_line NOT = { has_global_variable = tyr_spa_founded_bon } }
+				owner ?= { tyr_spa_choose_household = { LINE = bon } }
+				tyr_spa_move_relative = yes
+			}
+			else_if = {
+				limit = { has_variable = tyr_spa_bra_line NOT = { has_global_variable = tyr_spa_founded_bra } }
+				owner ?= { tyr_spa_choose_household = { LINE = bra } }
+				tyr_spa_move_relative = yes
+			}
+		}
+	}
+}
+
+tyr_spa_move_relative = {
+	add_character_role = character_role_tyr_royal_relative
+	remove_character_role = character_role_tyr_dynastic_heir
+	if = {
+		limit = { exists = scope:tyr_spa_household NOT = { owner ?= scope:tyr_spa_household } }
+		transfer_character = scope:tyr_spa_household
+	}
+}
+
+# Foreign templates can already be in a court, exile or the void. Search once,
+# including on save migration. Never create from a spent template.
+tyr_spa_index_dynast = {
+	if = {
+		limit = {
+			game_date >= $BORN$
+			NOT = { has_global_variable = tyr_spa_seen_$TEMPLATE$ }
+		}
+		set_global_variable = tyr_spa_seen_$TEMPLATE$
+		if = {
+			limit = { is_template_used = $TEMPLATE$ }
+			random_character = {
+				limit = { has_template = $TEMPLATE$ is_character_alive = yes }
+				set_global_variable = { name = tyr_spa_person_$TEMPLATE$ value = this }
+			}
+			if = {
+				limit = { NOT = { exists = global_var:tyr_spa_person_$TEMPLATE$ } }
+				random_character_in_void = {
+					limit = { has_template = $TEMPLATE$ is_character_alive = yes }
+					set_global_variable = { name = tyr_spa_person_$TEMPLATE$ value = this }
+				}
+			}
+		}
+		else_if = {
+			limit = { game_date < $UNTIL$ }
+			tyr_spa_choose_household = { LINE = $LINE$ }
+			scope:tyr_spa_household = {
+				create_character = {
+					template = $TEMPLATE$
+					heir = no
+					ruler = no
+					role = character_role_tyr_royal_relative
+					save_scope_as = tyr_spa_new_dynast
+				}
+			}
+			scope:tyr_spa_new_dynast ?= {
+				set_global_variable = { name = tyr_spa_person_$TEMPLATE$ value = this }
+			}
+		}
+		global_var:tyr_spa_person_$TEMPLATE$ ?= {
+			set_variable = tyr_spa_dynast
+			set_variable = tyr_spa_$LINE$_line
+			set_variable = tyr_spa_ranked_$LINE$
+		}
+	}
+}
+
+# Fill two slots in hereditary order. A seated or surviving head is seeded
+# before this pass. A sitting Spanish heir is eligible for the second slot.
+tyr_spa_rank_dynast = {
+	if = {
+		limit = {
+			NOT = { exists = var:tyr_spa_second }
+			tyr_spa_living_dynast = { TEMPLATE = $TEMPLATE$ }
+			global_var:tyr_spa_person_$TEMPLATE$ ?= {
+				NOT = { prev.var:tyr_spa_first ?= this }
+				OR = {
+					AND = { tyr_spa_available_dynast = yes is_ruler_of_any_country = no is_heir_of_own_country = no }
+					AND = { NOT = { has_global_variable = tyr_spa_founded_$LINE$ } tyr_spa_available_dynast = yes }
+					AND = { prev.heir ?= this prev = { tyr_spa_$LINE$_active = yes } }
+				}
+			}
+		}
+		if = {
+			limit = { NOT = { exists = var:tyr_spa_first } }
+			set_variable = { name = tyr_spa_first value = global_var:tyr_spa_person_$TEMPLATE$ }
+		}
+		else = { set_variable = { name = tyr_spa_second value = global_var:tyr_spa_person_$TEMPLATE$ } }
+	}
+}
+
+tyr_spa_seed_house = {
+	if = {
+		limit = { tyr_spa_$LINE$_active = yes tyr_spa_ruler_house = { HOUSE = house_$HOUSE$ DYNASTY = flag:house_$HOUSE$ } }
+		set_global_variable = tyr_spa_founded_$LINE$
+		if = { limit = { has_gov_regency = yes } set_variable = { name = tyr_spa_first value = heir } }
+		else = { set_variable = { name = tyr_spa_first value = ruler } }
+		var:tyr_spa_first ?= { set_variable = tyr_spa_dynast set_variable = tyr_spa_$LINE$_line }
+		if = {
+			limit = {
+				has_gov_regency = no
+				exists = heir
+				heir ?= {
+					tyr_spa_character_house = { HOUSE = house_$HOUSE$ DYNASTY = flag:house_$HOUSE$ }
+					NOT = { has_variable = tyr_spa_ranked_$LINE$ }
+				}
+			}
+			set_variable = { name = tyr_spa_second value = heir }
+			heir ?= { set_variable = tyr_spa_dynast set_variable = tyr_spa_$LINE$_line }
+		}
+	}
+	else_if = {
+		limit = { has_global_variable = tyr_spa_founded_$LINE$ }
+		if = {
+			limit = { tyr_spa_valid_nominee = { LINE = $LINE$ } }
+			set_variable = { name = tyr_spa_first value = global_var:tyr_spa_$LINE$_claimant }
+		}
+		else_if = {
+			limit = { exists = global_var:tyr_spa_$LINE$_successor global_var:tyr_spa_$LINE$_successor ?= { tyr_spa_available_dynast = yes } }
+			set_variable = { name = tyr_spa_first value = global_var:tyr_spa_$LINE$_successor }
+		}
+	}
+}
+
+tyr_spa_finish_house = {
+	if = {
+		limit = { NOT = { exists = var:tyr_spa_first } }
+		if = {
+			limit = { exists = global_var:tyr_spa_reserve_$LINE$ global_var:tyr_spa_reserve_$LINE$ ?= { tyr_spa_available_dynast = yes } }
+			set_variable = { name = tyr_spa_first value = global_var:tyr_spa_reserve_$LINE$ }
+		}
+		else = {
+			tyr_spa_choose_household = { LINE = $LINE$ }
+			scope:tyr_spa_household = {
+				create_character = {
+					last_name = "$SURNAME$"
+					culture = cu:$CULTURE$
+					religion = rel:catholic
+					interest_group = $IG$
+					ideology = $IDEOLOGY$
+					role = character_role_tyr_royal_relative
+					on_created = {
+						set_variable = { name = dynasty_var value = flag:house_$HOUSE$ }
+						set_variable = tyr_spa_dynast
+						set_variable = tyr_spa_$LINE$_line
+						set_global_variable = { name = tyr_spa_reserve_$LINE$ value = this }
+					}
+				}
+			}
+			if = {
+				limit = { exists = global_var:tyr_spa_reserve_$LINE$ }
+				set_variable = { name = tyr_spa_first value = global_var:tyr_spa_reserve_$LINE$ }
+			}
+		}
+	}
+	if = {
+		limit = {
+			exists = var:tyr_spa_first
+			var:tyr_spa_first ?= { NOT = { global_var:tyr_spa_$LINE$_claimant ?= this } }
+		}
+		set_global_variable = { name = tyr_spa_$LINE$_claimant value = var:tyr_spa_first }
+	}
+	if = {
+		limit = { exists = var:tyr_spa_second }
+		if = {
+			limit = { var:tyr_spa_second ?= { NOT = { global_var:tyr_spa_$LINE$_successor ?= this } } }
+			set_global_variable = { name = tyr_spa_$LINE$_successor value = var:tyr_spa_second }
+		}
+		remove_variable = tyr_spa_second
+	}
+	else_if = {
+		limit = { has_global_variable = tyr_spa_$LINE$_successor }
+		remove_global_variable = tyr_spa_$LINE$_successor
+	}
+	if = { limit = { has_variable = tyr_spa_first } remove_variable = tyr_spa_first }
+	if = {
+		limit = {
+			tyr_spa_$LINE$_active = yes
+			has_gov_regency = no
+			NOT = { is_subject_type = subject_type_personal_union }
+			exists = global_var:tyr_spa_$LINE$_successor
+			OR = { NOT = { exists = heir } heir ?= { has_variable = tyr_spa_ranked_$LINE$ } }
+			global_var:tyr_spa_$LINE$_successor ?= {
+				tyr_spa_available_dynast = yes
+				is_ruler_of_any_country = no is_heir_of_own_country = no
+			}
+		}
+		global_var:tyr_spa_$LINE$_successor ?= {
+			if = { limit = { is_in_void = yes } free_character_from_void = yes }
+			if = { limit = { NOT = { owner ?= prev } } transfer_character = prev }
+			if = { limit = { is_in_exile_pool = yes } free_from_exile_effect = yes }
+		}
+		tyr_spa_install_heir = { LINE = $LINE$ }
+	}
+}
+
+tyr_spa_refresh_dynasties = {
+	tyr_spa_rehouse_relatives = yes
+	if = {
+		limit = { NOT = { has_global_variable = tyr_spa_checked_maria } is_template_used = POR_maria_ii_de_braganca }
+		set_global_variable = tyr_spa_checked_maria
+		random_character = {
+			limit = { has_template = POR_maria_ii_de_braganca is_character_alive = yes }
+			set_global_variable = { name = tyr_spa_maria value = this }
+		}
+		if = {
+			limit = { NOT = { exists = global_var:tyr_spa_maria } }
+			random_character_in_void = {
+				limit = { has_template = POR_maria_ii_de_braganca is_character_alive = yes }
+				set_global_variable = { name = tyr_spa_maria value = this }
+			}
+		}
+	}
+	if = {
+		limit = {
+			NOT = { has_global_variable = tyr_spa_maria_gone }
+			has_global_variable = tyr_spa_checked_maria
+			NOT = { global_var:tyr_spa_maria ?= { is_character_alive = yes NOT = { has_variable = tyr_spa_deceased } } }
+		}
+		set_global_variable = tyr_spa_maria_gone
+	}
+
+	# Savoy
+	tyr_spa_index_dynast = { LINE = sav TEMPLATE = spa_amadeo_i_de_savoy_template BORN = 1845.5.30 UNTIL = 1890.1.18 }
+	tyr_spa_index_dynast = { LINE = sav TEMPLATE = tyr_spa_emanuele_template BORN = 1869.1.13 UNTIL = 1931.7.4 }
+	tyr_spa_index_dynast = { LINE = sav TEMPLATE = tyr_spa_amedeo_template BORN = 1898.10.21 UNTIL = 1942.3.3 }
+	tyr_spa_index_dynast = { LINE = sav TEMPLATE = tyr_spa_tommaso_template BORN = 1854.2.6 UNTIL = 1931.4.15 }
+	tyr_spa_index_dynast = { LINE = sav TEMPLATE = tyr_spa_ferdinando_template BORN = 1822.11.15 UNTIL = 1855.2.10 }
+	tyr_spa_seed_house = { LINE = sav HOUSE = savoy }
+	if = {
+		limit = {
+			has_global_variable = tyr_spa_founded_sav
+			var:tyr_spa_first ?= { has_template = tyr_spa_ferdinando_template }
+		}
+		tyr_spa_rank_dynast = { LINE = sav TEMPLATE = tyr_spa_tommaso_template }
+	}
+	if = {
+		limit = { NOT = { var:tyr_spa_first ?= { has_template = tyr_spa_ferdinando_template } } }
+		tyr_spa_rank_dynast = { LINE = sav TEMPLATE = spa_amadeo_i_de_savoy_template }
+	}
+	tyr_spa_rank_dynast = { LINE = sav TEMPLATE = tyr_spa_emanuele_template }
+	tyr_spa_rank_dynast = { LINE = sav TEMPLATE = tyr_spa_amedeo_template }
+	if = {
+		limit = {
+			OR = {
+				has_global_variable = tyr_spa_founded_sav
+				NOT = { tyr_spa_living_dynast = { TEMPLATE = tyr_spa_emanuele_template } }
+			}
+		}
+		tyr_spa_rank_dynast = { LINE = sav TEMPLATE = tyr_spa_tommaso_template }
+	}
+	tyr_spa_rank_dynast = { LINE = sav TEMPLATE = tyr_spa_ferdinando_template }
+	tyr_spa_finish_house = { LINE = sav HOUSE = savoy SURNAME = Savoy CULTURE = north_italian IG = ig_intelligentsia IDEOLOGY = ideology_reformer }
+
+	# Hohenzollern
+	tyr_spa_index_dynast = { LINE = hoh TEMPLATE = HOH_leopold_von_hohenzollern BORN = 1835.9.22 UNTIL = 1905.6.8 }
+	tyr_spa_index_dynast = { LINE = hoh TEMPLATE = tyr_spa_wilhelm_template BORN = 1864.3.7 UNTIL = 1927.10.22 }
+	tyr_spa_index_dynast = { LINE = hoh TEMPLATE = tyr_spa_friedrich_template BORN = 1891.8.30 UNTIL = 1965.2.6 }
+	tyr_spa_index_dynast = { LINE = hoh TEMPLATE = tyr_spa_franz_template BORN = 1891.8.30 UNTIL = 1964.4.3 }
+	tyr_spa_index_dynast = { LINE = hoh TEMPLATE = tyr_spa_karl_template BORN = 1868.9.1 UNTIL = 1919.2.21 }
+	tyr_spa_seed_house = { LINE = hoh HOUSE = hohenzollern }
+	tyr_spa_rank_dynast = { LINE = hoh TEMPLATE = HOH_leopold_von_hohenzollern }
+	tyr_spa_rank_dynast = { LINE = hoh TEMPLATE = tyr_spa_wilhelm_template }
+	if = {
+		limit = {
+			NOT = { has_global_variable = tyr_spa_founded_hoh }
+			game_date >= 1891.8.30
+			NOR = {
+				tyr_spa_living_dynast = { TEMPLATE = tyr_spa_wilhelm_template }
+				tyr_spa_living_dynast = { TEMPLATE = tyr_spa_karl_template }
+			}
+		}
+		tyr_spa_rank_dynast = { LINE = hoh TEMPLATE = tyr_spa_franz_template }
+		tyr_spa_rank_dynast = { LINE = hoh TEMPLATE = tyr_spa_friedrich_template }
+	}
+	else = {
+		tyr_spa_rank_dynast = { LINE = hoh TEMPLATE = tyr_spa_friedrich_template }
+		tyr_spa_rank_dynast = { LINE = hoh TEMPLATE = tyr_spa_franz_template }
+	}
+	tyr_spa_rank_dynast = { LINE = hoh TEMPLATE = tyr_spa_karl_template }
+	tyr_spa_finish_house = { LINE = hoh HOUSE = hohenzollern SURNAME = von_Hohenzollern CULTURE = south_german IG = ig_armed_forces IDEOLOGY = ideology_moderate }
+
+	# Orleans
+	tyr_spa_index_dynast = { LINE = orl TEMPLATE = tyr_spa_prince_orleans BORN = 1824.7.31 UNTIL = 1890.2.4 }
+	tyr_spa_index_dynast = { LINE = orl TEMPLATE = tyr_spa_antonio_template BORN = 1866.2.23 UNTIL = 1930.12.24 }
+	tyr_spa_index_dynast = { LINE = orl TEMPLATE = tyr_spa_alfonso_template BORN = 1886.11.12 UNTIL = 1975.8.6 }
+	tyr_spa_index_dynast = { LINE = orl TEMPLATE = tyr_spa_alvaro_template BORN = 1910.4.20 UNTIL = 1997.8.22 }
+	tyr_spa_index_dynast = { LINE = orl TEMPLATE = tyr_spa_luis_template BORN = 1888.11.5 UNTIL = 1945.6.20 }
+	tyr_spa_index_dynast = { LINE = orl TEMPLATE = tyr_spa_isabel_template BORN = 1848.9.21 UNTIL = 1919.4.23 }
+	tyr_spa_index_dynast = { LINE = orl TEMPLATE = tyr_spa_mercedes_template BORN = 1860.6.24 UNTIL = 1878.6.26 }
+	tyr_spa_seed_house = { LINE = orl HOUSE = orleans }
+	tyr_spa_rank_dynast = { LINE = orl TEMPLATE = tyr_spa_prince_orleans }
+	tyr_spa_rank_dynast = { LINE = orl TEMPLATE = tyr_spa_antonio_template }
+	tyr_spa_rank_dynast = { LINE = orl TEMPLATE = tyr_spa_alfonso_template }
+	tyr_spa_rank_dynast = { LINE = orl TEMPLATE = tyr_spa_alvaro_template }
+	tyr_spa_rank_dynast = { LINE = orl TEMPLATE = tyr_spa_luis_template }
+	tyr_spa_rank_dynast = { LINE = orl TEMPLATE = tyr_spa_isabel_template }
+	tyr_spa_rank_dynast = { LINE = orl TEMPLATE = tyr_spa_mercedes_template }
+	tyr_spa_finish_house = { LINE = orl HOUSE = orleans SURNAME = d_Orleans CULTURE = french IG = ig_industrialists IDEOLOGY = ideology_orleanist }
+
+	# Bonaparte
+	tyr_spa_index_dynast = { LINE = bon TEMPLATE = tyr_spa_prince_bonaparte BORN = 1822.9.9 UNTIL = 1891.3.17 }
+	tyr_spa_index_dynast = { LINE = bon TEMPLATE = FRA_victor_bonaparte BORN = 1862.7.18 UNTIL = 1926.5.3 }
+	tyr_spa_index_dynast = { LINE = bon TEMPLATE = FRA_louis_bonaparte BORN = 1914.1.23 UNTIL = 1997.5.3 }
+	tyr_spa_index_dynast = { LINE = bon TEMPLATE = tyr_spa_napoleon_template BORN = 1864.7.16 UNTIL = 1932.10.14 }
+	tyr_spa_index_dynast = { LINE = bon TEMPLATE = tyr_spa_mathilde_template BORN = 1820.5.27 UNTIL = 1904.1.2 }
+	tyr_spa_seed_house = { LINE = bon HOUSE = bonaparte }
+	tyr_spa_rank_dynast = { LINE = bon TEMPLATE = tyr_spa_prince_bonaparte }
+	tyr_spa_rank_dynast = { LINE = bon TEMPLATE = FRA_victor_bonaparte }
+	tyr_spa_rank_dynast = { LINE = bon TEMPLATE = FRA_louis_bonaparte }
+	tyr_spa_rank_dynast = { LINE = bon TEMPLATE = tyr_spa_napoleon_template }
+	tyr_spa_rank_dynast = { LINE = bon TEMPLATE = tyr_spa_mathilde_template }
+	tyr_spa_finish_house = { LINE = bon HOUSE = bonaparte SURNAME = Bonaparte CULTURE = french IG = ig_petty_bourgeoisie IDEOLOGY = ideology_bonapartist }
+
+	# Braganca
+	tyr_spa_index_dynast = { LINE = bra TEMPLATE = POR_fernando_de_saxe_coburg_gotha_template BORN = 1816.10.29 UNTIL = 1885.12.15 }
+	tyr_spa_index_dynast = { LINE = bra TEMPLATE = POR_afonso_de_braganca_template BORN = 1865.7.31 UNTIL = 1920.2.21 }
+	tyr_spa_index_dynast = { LINE = bra TEMPLATE = POR_ana_de_jesus_maria_de_braganca_template BORN = 1806.10.23 UNTIL = 1857.6.22 }
+	tyr_spa_index_dynast = { LINE = bra TEMPLATE = POR_duarte_nuno_de_braganca_template BORN = 1907.9.23 UNTIL = 1976.12.24 }
+	tyr_spa_index_dynast = { LINE = bra TEMPLATE = POR_miguel_januario_de_braganca_template BORN = 1853.9.19 UNTIL = 1927.10.11 }
+	tyr_spa_seed_house = { LINE = bra HOUSE = braganca }
+	if = {
+		limit = { tyr_spa_miguelist_court = yes }
+		tyr_spa_rank_dynast = { LINE = bra TEMPLATE = POR_miguel_januario_de_braganca_template }
+		tyr_spa_rank_dynast = { LINE = bra TEMPLATE = POR_duarte_nuno_de_braganca_template }
+		tyr_spa_rank_dynast = { LINE = bra TEMPLATE = POR_ana_de_jesus_maria_de_braganca_template }
+		tyr_spa_rank_dynast = { LINE = bra TEMPLATE = POR_afonso_de_braganca_template }
+		tyr_spa_rank_dynast = { LINE = bra TEMPLATE = POR_fernando_de_saxe_coburg_gotha_template }
+	}
+	else = {
+		tyr_spa_rank_dynast = { LINE = bra TEMPLATE = POR_fernando_de_saxe_coburg_gotha_template }
+		tyr_spa_rank_dynast = { LINE = bra TEMPLATE = POR_afonso_de_braganca_template }
+		tyr_spa_rank_dynast = { LINE = bra TEMPLATE = POR_ana_de_jesus_maria_de_braganca_template }
+		tyr_spa_rank_dynast = { LINE = bra TEMPLATE = POR_duarte_nuno_de_braganca_template }
+	}
+	# Leave the Portuguese succession to Portugal unless the primary roster is exhausted.
+	if = {
+		limit = { NOT = { exists = var:tyr_spa_first } }
+		if = {
+			limit = {
+				NOT = { exists = var:tyr_spa_first }
+				NOT = { c:POR ?= { has_law = law_type:law_monarchy tyr_spa_miguelist_court = no ruler ?= { has_template = POR_maria_ii_de_braganca } } }
+			}
+			tyr_spa_index_dynast = { LINE = bra TEMPLATE = POR_pedro_v_de_braganca_template BORN = 1837.9.16 UNTIL = 1861.11.11 }
+			tyr_spa_rank_dynast = { LINE = bra TEMPLATE = POR_pedro_v_de_braganca_template }
+		}
+		if = {
+			limit = {
+				NOT = { exists = var:tyr_spa_first }
+				NOT = { c:POR ?= { has_law = law_type:law_monarchy tyr_spa_miguelist_court = no ruler ?= { has_template = POR_pedro_v_de_braganca_template } } }
+			}
+			tyr_spa_index_dynast = { LINE = bra TEMPLATE = POR_luis_i_de_braganca_template BORN = 1838.10.31 UNTIL = 1889.10.19 }
+			tyr_spa_rank_dynast = { LINE = bra TEMPLATE = POR_luis_i_de_braganca_template }
+		}
+		if = {
+			limit = {
+				NOT = { exists = var:tyr_spa_first }
+				NOT = { c:POR ?= { has_law = law_type:law_monarchy tyr_spa_miguelist_court = no ruler ?= { has_template = POR_luis_i_de_braganca_template } } }
+			}
+			tyr_spa_index_dynast = { LINE = bra TEMPLATE = POR_carlos_i_de_braganca_template BORN = 1863.9.28 UNTIL = 1908.2.1 }
+			tyr_spa_rank_dynast = { LINE = bra TEMPLATE = POR_carlos_i_de_braganca_template }
+		}
+		if = {
+			limit = {
+				NOT = { exists = var:tyr_spa_first }
+				NOT = { c:POR ?= { has_law = law_type:law_monarchy tyr_spa_miguelist_court = no ruler ?= { has_template = POR_carlos_i_de_braganca_template } } }
+			}
+			tyr_spa_index_dynast = { LINE = bra TEMPLATE = POR_manuel_ii_de_braganca_template BORN = 1889.11.15 UNTIL = 1932.7.2 }
+			tyr_spa_rank_dynast = { LINE = bra TEMPLATE = POR_manuel_ii_de_braganca_template }
+		}
+	}
+	tyr_spa_finish_house = { LINE = bra HOUSE = braganca SURNAME = de_Braganca CULTURE = portuguese IG = ig_petty_bourgeoisie IDEOLOGY = ideology_moderate }
+}
+
+# The sponsor approved this particular person. Never substitute another
+# member of the house while an invitation or objection is outstanding.
+tyr_spa_accession = {
+	if = {
+		limit = { tyr_spa_invitation_$LINE$ = yes }
+		save_scope_as = tyr_spa_destination
+		set_variable = tyr_spa_appointing
+		global_var:tyr_spa_$LINE$_claimant ?= {
+			hidden_effect = {
+				if = {
+					limit = { is_ruler_of_own_country = yes owner ?= c:HOH }
+					tyr_spa_make_pretender = yes
+					owner ?= { heir ?= { set_character_as_ruler = yes } }
+				}
+				if = {
+					limit = { is_heir_of_own_country = yes owner ?= c:HOH }
+					tyr_spa_make_pretender = yes
+					disinherit_character = yes
+				}
+				if = { limit = { is_in_void = yes } free_character_from_void = yes }
+				if = { limit = { NOT = { owner ?= scope:tyr_spa_destination } } transfer_character = scope:tyr_spa_destination }
+				if = { limit = { is_in_exile_pool = yes } free_from_exile_effect = yes }
+				if = { limit = { has_variable = deposed_spanish_heir } remove_variable = deposed_spanish_heir }
+			}
+		}
+		remove_regency_modifier = yes
+		tyr_spa_close_search = yes
+		tyr_spa_install_$LINE$ = yes
+		set_global_variable = tyr_spa_founded_$LINE$
+		global_var:tyr_spa_$LINE$_claimant ?= {
+			set_character_as_ruler = yes
+			hidden_effect = { if = { limit = { has_role_of_type = ruler } tyr_spa_clear_claim_roles = yes } }
+		}
+		remove_variable = tyr_spa_appointing
+		hidden_effect = { tyr_spa_refresh_claims = yes }
+	}
+}
+
+# Foreign courts reuse a registered person. Do not summon a foreign sovereign
+# through the vanilla transfer helper, which may create a PU by prestige.
+tyr_spa_reuse_relative = {
+	save_scope_as = tyr_spa_requesting_court
+	global_var:tyr_spa_person_$TEMPLATE$ ?= {
+		if = {
+			limit = {
+				is_character_alive = yes
+				NOT = { has_variable = tyr_spa_deceased }
+				is_ruler_of_any_country = no
+				OR = {
+					tyr_spa_free_dynast = yes
+					AND = { owner ?= scope:tyr_spa_requesting_court is_heir_of_own_country = yes }
+				}
+			}
+			if = { limit = { is_in_void = yes } free_character_from_void = yes }
+			if = { limit = { NOT = { owner ?= scope:tyr_spa_requesting_court } } transfer_character = scope:tyr_spa_requesting_court }
+			if = { limit = { is_in_exile_pool = yes } free_from_exile_effect = yes }
+			$APPOINT$ = yes
+			if = {
+				limit = { OR = { has_role_of_type = ruler has_role_of_type = heir } }
+				tyr_spa_clear_claim_roles = yes
+			}
+		}
+	}
+}
+
+tyr_spa_foreign_heir = {
+	if = {
+		limit = { is_heir_of_own_country = no }
+		save_scope_as = new_heir_scope
+		scope:tyr_spa_requesting_court ?= { set_heir = scope:new_heir_scope }
+	}
+}
+
+tyr_spa_portuguese_relative = {
+	if = {
+		limit = { has_global_variable = tyr_spa_seen_$TEMPLATE$ }
+		tyr_spa_reuse_relative = { TEMPLATE = $TEMPLATE$ APPOINT = $APPOINT$ }
+	}
+	else_if = {
+		limit = { NOT = { is_template_used = $TEMPLATE$ } }
+		create_character = {
+			template = $TEMPLATE$
+			heir = no
+			role = character_role_tyr_dynastic_heir
+			on_created = {
+				$APPOINT$ = yes
+				if = { limit = { OR = { has_role_of_type = heir has_role_of_type = ruler } } tyr_spa_clear_claim_roles = yes }
+			}
+		}
+	}
+}
+
+tyr_spa_french_branch = {
+	if = {
+		limit = {
+			tyr_spa_living_dynast = { TEMPLATE = tyr_spa_prince_bonaparte }
+			NOT = { ruler ?= { OR = { has_template = FRA_victor_bonaparte has_template = FRA_louis_bonaparte has_template = tyr_spa_napoleon_template } } }
+			global_var:tyr_spa_person_tyr_spa_prince_bonaparte ?= {
+				OR = {
+					tyr_spa_free_dynast = yes
+					AND = { owner ?= prev is_heir_of_own_country = yes is_ruler_of_any_country = no }
+				}
+			}
+		}
+		tyr_spa_reuse_relative = { TEMPLATE = tyr_spa_prince_bonaparte APPOINT = $APPOINT$ }
+	}
+	else_if = {
+		limit = {
+			tyr_spa_living_dynast = { TEMPLATE = FRA_victor_bonaparte }
+			NOT = { ruler ?= { OR = { has_template = FRA_louis_bonaparte } } }
+			global_var:tyr_spa_person_FRA_victor_bonaparte ?= {
+				OR = {
+					tyr_spa_free_dynast = yes
+					AND = { owner ?= prev is_heir_of_own_country = yes is_ruler_of_any_country = no }
+				}
+			}
+		}
+		tyr_spa_reuse_relative = { TEMPLATE = FRA_victor_bonaparte APPOINT = $APPOINT$ }
+	}
+	else_if = {
+		limit = {
+			tyr_spa_living_dynast = { TEMPLATE = FRA_louis_bonaparte }
+			global_var:tyr_spa_person_FRA_louis_bonaparte ?= {
+				OR = {
+					tyr_spa_free_dynast = yes
+					AND = { owner ?= prev is_heir_of_own_country = yes is_ruler_of_any_country = no }
+				}
+			}
+		}
+		tyr_spa_reuse_relative = { TEMPLATE = FRA_louis_bonaparte APPOINT = $APPOINT$ }
+	}
+	else_if = {
+		limit = {
+			tyr_spa_living_dynast = { TEMPLATE = tyr_spa_napoleon_template }
+			global_var:tyr_spa_person_tyr_spa_napoleon_template ?= {
+				OR = {
+					tyr_spa_free_dynast = yes
+					AND = { owner ?= prev is_heir_of_own_country = yes is_ruler_of_any_country = no }
+				}
+			}
+		}
+		tyr_spa_reuse_relative = { TEMPLATE = tyr_spa_napoleon_template APPOINT = $APPOINT$ }
+	}
+	else_if = {
+		limit = {
+			tyr_spa_living_dynast = { TEMPLATE = tyr_spa_mathilde_template }
+			global_var:tyr_spa_person_tyr_spa_mathilde_template ?= {
+				OR = {
+					tyr_spa_free_dynast = yes
+					AND = { owner ?= prev is_heir_of_own_country = yes is_ruler_of_any_country = no }
+				}
+			}
+		}
+		tyr_spa_reuse_relative = { TEMPLATE = tyr_spa_mathilde_template APPOINT = $APPOINT$ }
+	}
+}
+
+tyr_spa_french_succession = {
+	if = {
+		limit = {
+			NOT = { exists = heir }
+			has_gov_regency = no
+			has_law = law_type:law_monarchy
+			ruler ?= { var:dynasty_var ?= flag:house_bonaparte }
+		}
+		if = {
+			limit = {
+				ruler ?= { has_template = fra_napoleon_iii_character_template }
+				game_date >= 1856.3.16
+				OR = {
+					AND = { game_date < 1879.6.1 NOT = { is_template_used = FRA_napoleon_eugene_louis_bonaparte } }
+					any_character = { has_template = FRA_napoleon_eugene_louis_bonaparte tyr_spa_free_dynast = yes }
+				}
+			}
+			country_summon_heir_effect = { TEMPLATE = FRA_napoleon_eugene_louis_bonaparte }
+		}
+		else_if = {
+			limit = {
+				c:SPA ?= { tyr_spa_valid_french_union = yes has_variable = tyr_spa_union_bon has_gov_regency = no }
+				NOT = { ruler ?= { has_template = fra_napoleon_iii_character_template } }
+				is_subject_of = c:SPA
+				exists = c:SPA.heir
+				c:SPA.heir ?= { var:dynasty_var ?= flag:house_bonaparte is_character_alive = yes }
+			}
+			set_heir = c:SPA.heir
+		}
+		else_if = {
+			limit = {
+				NOT = { is_subject_type = subject_type_personal_union }
+				OR = {
+					NOT = { ruler ?= { has_template = fra_napoleon_iii_character_template } }
+					game_date >= 1856.3.16
+				}
+			}
+			tyr_spa_french_branch = { APPOINT = tyr_spa_foreign_heir }
+		}
+	}
+}
+
+tyr_spa_bonapartist_restoration = {
+	if = {
+		limit = {
+			OR = {
+				AND = { game_date < 1873.1.9 NOT = { is_template_used = fra_napoleon_iii_character_template } }
+				any_character = { has_template = fra_napoleon_iii_character_template tyr_spa_free_dynast = yes }
+			}
+		}
+		country_summon_character_effect = { TEMPLATE = fra_napoleon_iii_character_template ON_CREATED_EFFECT = summon_generic_make_ruler_effect }
+	}
+	else_if = {
+		limit = {
+			game_date >= 1856.3.16
+			OR = {
+				AND = { game_date < 1879.6.1 NOT = { is_template_used = FRA_napoleon_eugene_louis_bonaparte } }
+				any_character = { has_template = FRA_napoleon_eugene_louis_bonaparte tyr_spa_free_dynast = yes }
+			}
+		}
+		country_summon_character_effect = { TEMPLATE = FRA_napoleon_eugene_louis_bonaparte ON_CREATED_EFFECT = summon_generic_make_ruler_effect }
+	}
+	else = { tyr_spa_french_branch = { APPOINT = set_character_as_ruler } }
+	tyr_spa_french_succession = yes
+}
+
+# Strict comparisons preserve fractional popularity. Seniority breaks rank
+# ties. Exact peers keep the first officer in the native country roster.
+tyr_spa_rank_generals = {
+	if = { limit = { exists = scope:tyr_general } clear_saved_scope = tyr_general }
+	every_scope_general = {
+		limit = { tyr_spa_serving_general = yes }
+		if = {
+			limit = { NOT = { exists = scope:tyr_general } }
+			save_scope_as = tyr_general
+		}
+		else_if = {
+			limit = {
+				OR = {
+					popularity > scope:tyr_general.popularity
+					AND = {
+						popularity = scope:tyr_general.popularity
+						OR = {
+							commander_rank > scope:tyr_general.commander_rank
+							AND = { commander_rank = scope:tyr_general.commander_rank age > scope:tyr_general.age }
+						}
+					}
+				}
+			}
+			save_scope_as = tyr_general
+		}
+	}
+}
+
+tyr_spa_refresh_marshal = {
+	if = {
+		limit = { has_global_variable = espartero_is_dead_var }
+		tyr_spa_rank_generals = yes
+		if = {
+			limit = { exists = scope:tyr_general }
+			if = {
+				limit = { NOT = { var:tyr_spa_marshal ?= scope:tyr_general } }
+				set_variable = { name = tyr_spa_marshal value = scope:tyr_general }
+			}
+		}
+		else_if = { limit = { has_variable = tyr_spa_marshal } remove_variable = tyr_spa_marshal }
+	}
+	else_if = {
+		limit = { tyr_spa_available_marshal = no }
+		# One lookup across both courts, including pre-update saves where
+		# the historical officer may be in exile. Never summon a template.
+		if = {
+			limit = { NOT = { has_global_variable = tyr_spa_checked_espartero } is_template_used = SPA_baldomero_espartero }
+			set_global_variable = tyr_spa_checked_espartero
+			every_character = {
+				limit = { has_template = SPA_baldomero_espartero is_character_alive = yes }
+				set_global_variable = { name = tyr_spa_espartero value = this }
+			}
+		}
+		if = {
+			limit = { exists = global_var:tyr_spa_espartero }
+			set_variable = { name = tyr_spa_marshal value = global_var:tyr_spa_espartero }
+		}
+	}
+}
+
+tyr_spa_remember_heir = {
+	if = {
+		limit = { exists = heir }
+		if = {
+			limit = { NOT = { var:tyr_spa_military_heir ?= heir } }
+			set_variable = { name = tyr_spa_military_heir value = heir }
+		}
+	}
+	else_if = { limit = { has_variable = tyr_spa_military_heir } remove_variable = tyr_spa_military_heir }
+}
+
+tyr_spa_watch_military_crown = {
+	# Migrate only a verifiable historical military king on existing saves.
+	if = {
+		limit = {
+			NOT = { has_variable = tyr_spa_protector }
+			NOT = { has_variable = tyr_spa_military_pending }
+			NOT = { has_variable = tyr_spa_military_king }
+			ruler ?= { has_template = SPA_baldomero_espartero is_character_alive = yes }
+		}
+		set_variable = { name = tyr_spa_military_king value = ruler }
+		ruler = { set_variable = tyr_spa_commissioned_king }
+	}
+	if = {
+		limit = { exists = var:tyr_spa_military_king ruler ?= var:tyr_spa_military_king has_gov_regency = no }
+		tyr_spa_remember_heir = yes
+	}
+}
+
+tyr_spa_clear_military_crown = {
+	var:tyr_spa_military_king ?= {
+		if = { limit = { has_variable = tyr_spa_commissioned_king } remove_variable = tyr_spa_commissioned_king }
+	}
+	if = { limit = { has_variable = tyr_spa_military_king } remove_variable = tyr_spa_military_king }
+	if = { limit = { has_variable = tyr_spa_military_heir } remove_variable = tyr_spa_military_heir }
+	if = { limit = { has_variable = tyr_spa_military_pending } remove_variable = tyr_spa_military_pending }
+}
+
+# Keep the programmes and their original start date on a change of office.
+tyr_spa_military_appointment = {
+	tyr_spa_clear_military_crown = yes
+	if = { limit = { has_gov_regency = yes } remove_regency_modifier = yes }
+	if = { limit = { has_variable = tyr_spa_protector } remove_variable = tyr_spa_protector }
+	$OFFICE$ = yes
+	$PERSON$ = {
+		if = { limit = { is_ruler_of_own_country = no } set_character_as_ruler = yes }
+	}
+	if = {
+		limit = { NOT = { has_variable = tyr_spa_protector } }
+		set_variable = { name = tyr_spa_military_king value = $PERSON$ }
+		$PERSON$ = { set_variable = tyr_spa_commissioned_king }
+		tyr_spa_remember_heir = yes
+	}
+}
+
+tyr_spa_military_monarchy = {
+	activate_law = law_type:law_monarchy
+	activate_law = law_type:law_census_voting
+	activate_law = law_type:law_professional_army
+	activate_law = law_type:law_military_bureaucrats
+}
+
+tyr_spa_military_presidency = {
+	set_variable = tyr_spa_protector
+	activate_law = law_type:law_presidential_republic
+	activate_law = law_type:law_oligarchy
+	activate_law = law_type:law_professional_army
+	activate_law = law_type:law_military_bureaucrats
+}
+
+tyr_spa_accept_military_offer = {
+	if = {
+		limit = { tyr_spa_military_offer_valid = yes }
+		if = {
+			limit = { scope:espartero_scope = { has_template = SPA_baldomero_espartero } }
+			scope:espartero_scope = {
+				if = {
+					limit = {
+						is_in_void = yes
+					}
+					free_character_from_void = yes
+				}
+				if = {
+					limit = {
+						is_in_exile_pool = yes
+					}
+					transfer_character = ROOT
+					set_variable = exile_to_ruler_var
+					add_career_length = {
+						years = 5
+						random_range = { 1.0 1.5 }
+					}
+					hidden_effect = {
+						free_from_exile_effect = yes
+					}
+				}
+				if = {
+					limit = {
+						NOT = { owner ?= ROOT }
+					}
+					transfer_character = ROOT
+				}
+			}
+		}
+		if = {
+			limit = { scope:espartero_scope = { owner ?= ROOT is_character_alive = yes } }
+			ig:ig_petty_bourgeoisie ?= {
+				add_modifier = { name = modifier_enthroned_preferred_candidate days = normal_modifier_time }
+			}
+			tyr_spa_military_appointment = { PERSON = scope:espartero_scope OFFICE = $OFFICE$ }
+			tyr_spa_install_esp = yes
+			tyr_spa_close_search = yes
+		}
+		else = { tyr_spa_release_military_offer = yes }
+	}
+	else = { tyr_spa_release_military_offer = yes }
+}
+
+tyr_spa_release_military_offer = {
+	if = {
+		limit = { has_variable = tyr_spa_military_offer }
+		tyr_spa_close_search = yes
+		tyr_spa_refresh_marshal = yes
+	}
+}
+
+tyr_spa_resolve_military_vote = {
+	if = {
+		limit = { tyr_spa_military_nominee = yes }
+		tyr_spa_military_appointment = { PERSON = scope:tyr_general OFFICE = $OFFICE$ }
+		tyr_spa_restore_esp = yes
+	}
+	else_if = {
+		# An officer who died or left service cannot be silently substituted.
+		limit = { tyr_spa_military_vacancy = yes }
+		trigger_event = { id = tyr_crown.201 days = 1 }
+	}
+}
+
+tyr_sc_review_offices = {
+	if = {
+		limit = { NOT = { has_variable = tyr_spa_11_stage2 } }
+		if = {
+			limit = { tyr_sc_all_filed = yes }
+			if = {
+				limit = { tyr_sc_months < tyr_sc_service_term }
+				if = {
+					limit = { NOT = { has_variable = tyr_sc_service_months } }
+					set_variable = { name = tyr_sc_service_months value = 0 }
+				}
+				change_variable = { name = tyr_sc_service_months add = 1 }
+			}
+		}
+		else = { set_variable = { name = tyr_sc_service_months value = 0 } }
+	}
+}
+
+# State records survive invalidation. Capture a newly incorporated core before testing growth.
+tyr_sc_capture_offices = {
+	if = {
+		limit = { NOT = { has_variable = tyr_spa_43_stage3 } }
+		every_scope_state = {
+			limit = { tyr_sc_iberian_core = yes NOT = { has_variable = tyr_sc_initial_stock } }
+			set_variable = { name = tyr_sc_initial_stock value = tyr_sc_state_stock }
+			set_variable = { name = tyr_sc_cohort_owner value = owner }
+		}
+	}
+}
+
+tyr_sc_install_amendment = {
+	if = {
+		limit = { country_has_primary_culture = cu:spanish has_law = law_type:law_oligarchy
+			NOT = { active_law:lawgroup_distribution_of_power ?= { has_amendment = amendment_type:amendment_chamber_of_procurators } } }
+		active_law:lawgroup_distribution_of_power ?= { add_amendment = { type = amendment_chamber_of_procurators sponsor = PREV.ig:ig_petty_bourgeoisie } }
+	}
+	if = {
+		limit = { has_variable = tyr_spa_10_stage1 tyr_sc_voting = yes
+			NOT = { active_law:lawgroup_distribution_of_power ?= { has_amendment = amendment_type:amendment_tyr_spa_cortes } } }
+		active_law:lawgroup_distribution_of_power ?= { add_amendment = { type = amendment_tyr_spa_cortes sponsor = PREV.ig:ig_petty_bourgeoisie } }
+	}
+}
+
+tyr_sc_award_1102 = {
+	if = {
+		limit = { tyr_sc_ready_1102 = yes }
+		set_variable = tyr_spa_10_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_10_stage2_benefit } }
+			add_modifier = { name = tyr_spa_10_stage2_benefit }
+		}
+		set_variable = tyr_spa_10_stage2_d1
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1102 }
+	}
+}
+
+tyr_sc_award_1111 = {
+	if = {
+		limit = { tyr_sc_ready_1111 = yes }
+		set_variable = tyr_spa_11_stage1
+		if = {
+			limit = { has_modifier = tyr_spa_11_support1 }
+			remove_modifier = tyr_spa_11_support1
+		}
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_11_stage1_benefit } }
+			add_modifier = { name = tyr_spa_11_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1111 }
+	}
+}
+
+tyr_sc_award_1112 = {
+	if = {
+		limit = { tyr_sc_ready_1112 = yes }
+		set_variable = tyr_spa_11_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_11_stage2_benefit } }
+			add_modifier = { name = tyr_spa_11_stage2_benefit }
+		}
+		set_variable = tyr_spa_11_stage2_d1
+		remove_variable = tyr_sc_service_months
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1112 }
+	}
+}
+
+tyr_sc_award_1121 = {
+	if = {
+		limit = { tyr_sc_ready_1121 = yes }
+		set_variable = tyr_spa_12_stage1
+		if = {
+			limit = { has_modifier = tyr_spa_12_support1 }
+			remove_modifier = tyr_spa_12_support1
+		}
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_12_stage1_benefit } }
+			add_modifier = { name = tyr_spa_12_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1121 }
+	}
+}
+
+tyr_sc_award_1122 = {
+	if = {
+		limit = { tyr_sc_ready_1122 = yes }
+		set_variable = tyr_spa_12_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_12_stage2_benefit } }
+			add_modifier = { name = tyr_spa_12_stage2_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1122 }
+	}
+}
+
+tyr_sc_award_1141 = {
+	if = {
+		limit = { tyr_sc_ready_1141 = yes }
+		set_variable = tyr_spa_14_stage1
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_14_stage1_benefit } }
+			add_modifier = { name = tyr_spa_14_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1141 }
+	}
+}
+
+tyr_sc_award_1142 = {
+	if = {
+		limit = { tyr_sc_ready_1142 = yes }
+		set_variable = tyr_spa_14_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_14_stage2_benefit } }
+			add_modifier = { name = tyr_spa_14_stage2_benefit }
+		}
+		set_variable = tyr_spa_14_stage2_d1
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1142 }
+	}
+}
+
+tyr_sc_award_1151 = {
+	if = {
+		limit = { tyr_sc_ready_1151 = yes }
+		set_variable = tyr_spa_15_stage1
+		if = {
+			limit = { has_modifier = tyr_spa_15_support1 }
+			remove_modifier = tyr_spa_15_support1
+		}
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_15_stage1_benefit } }
+			add_modifier = { name = tyr_spa_15_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1151 }
+	}
+}
+
+tyr_sc_award_1152 = {
+	if = {
+		limit = { tyr_sc_ready_1152 = yes }
+		set_variable = tyr_spa_15_stage2
+		if = {
+			limit = { NOT = { has_variable = tyr_spa_estates } }
+			if = {
+				limit = { NOT = { has_modifier = tyr_spa_15_stage2_benefit } }
+				add_modifier = { name = tyr_spa_15_stage2_benefit }
+			}
+		}
+		if = {
+			limit = { has_variable = tyr_spa_estates }
+			if = {
+				limit = { NOT = { has_modifier = tyr_spa_15_stage2_benefit_alt } }
+				add_modifier = { name = tyr_spa_15_stage2_benefit_alt }
+			}
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1152 }
+	}
+}
+
+tyr_sc_award_1161 = {
+	if = {
+		limit = { tyr_sc_ready_1161 = yes }
+		set_variable = tyr_spa_16_stage1
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_16_stage1_benefit } }
+			add_modifier = { name = tyr_spa_16_stage1_benefit }
+		}
+		set_variable = tyr_spa_16_stage1_d1
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1161 }
+	}
+}
+
+tyr_sc_award_1162 = {
+	if = {
+		limit = { tyr_sc_ready_1162 = yes }
+		set_variable = tyr_spa_16_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_16_stage2_benefit } }
+			add_modifier = { name = tyr_spa_16_stage2_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1162 }
+	}
+}
+
+tyr_sc_award_1211 = {
+	if = {
+		limit = { tyr_sc_ready_1211 = yes }
+		set_variable = tyr_spa_21_stage1
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_21_stage1_benefit } }
+			add_modifier = { name = tyr_spa_21_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1211 }
+	}
+}
+
+tyr_sc_award_1212 = {
+	if = {
+		limit = { tyr_sc_ready_1212 = yes }
+		set_variable = tyr_spa_21_stage2
+		if = {
+			limit = { has_modifier = tyr_spa_21_support2 }
+			remove_modifier = tyr_spa_21_support2
+		}
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_21_stage2_benefit } }
+			add_modifier = { name = tyr_spa_21_stage2_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1212 }
+	}
+}
+
+tyr_sc_award_1221 = {
+	if = {
+		limit = { tyr_sc_ready_1221 = yes }
+		set_variable = tyr_spa_22_stage1
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_22_stage1_benefit } }
+			add_modifier = { name = tyr_spa_22_stage1_benefit }
+		}
+		set_variable = tyr_spa_22_stage1_d1
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1221 }
+	}
+}
+
+tyr_sc_award_1222 = {
+	if = {
+		limit = { tyr_sc_ready_1222 = yes }
+		set_variable = tyr_spa_22_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_22_stage2_benefit } }
+			add_modifier = { name = tyr_spa_22_stage2_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1222 }
+	}
+}
+
+tyr_sc_award_1241 = {
+	if = {
+		limit = { tyr_sc_ready_1241 = yes }
+		set_variable = tyr_spa_24_stage1
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_24_stage1_benefit } }
+			add_modifier = { name = tyr_spa_24_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1241 }
+	}
+}
+
+tyr_sc_award_1242 = {
+	if = {
+		limit = { tyr_sc_ready_1242 = yes }
+		set_variable = tyr_spa_24_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_24_stage2_benefit } }
+			add_modifier = { name = tyr_spa_24_stage2_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1242 }
+	}
+}
+
+tyr_sc_award_1243 = {
+	if = {
+		limit = { tyr_sc_ready_1243 = yes }
+		set_variable = tyr_spa_24_stage3
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_24_stage3_benefit } }
+			add_modifier = { name = tyr_spa_24_stage3_benefit }
+		}
+		set_variable = tyr_spa_24_stage3_d1
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1243 }
+	}
+}
+
+tyr_sc_award_1251 = {
+	if = {
+		limit = { tyr_sc_ready_1251 = yes }
+		if = { limit = { has_modifier = tyr_spa_25_extraction } remove_modifier = tyr_spa_25_extraction }
+		set_variable = tyr_spa_25_stage1
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_25_stage1_benefit } }
+			add_modifier = { name = tyr_spa_25_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1251 }
+	}
+}
+
+tyr_sc_award_1252 = {
+	if = {
+		limit = { tyr_sc_ready_1252 = yes }
+		set_variable = tyr_spa_25_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_25_stage2_benefit } }
+			add_modifier = { name = tyr_spa_25_stage2_benefit }
+		}
+		set_variable = tyr_spa_25_stage2_d1
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1252 }
+	}
+}
+
+tyr_sc_award_1253 = {
+	if = {
+		limit = { tyr_sc_ready_1253 = yes }
+		set_variable = tyr_spa_25_stage3
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_25_stage3_benefit } }
+			add_modifier = { name = tyr_spa_25_stage3_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1253 }
+	}
+}
+
+tyr_sc_award_1261 = {
+	if = {
+		limit = { tyr_sc_ready_1261 = yes }
+		set_variable = tyr_spa_26_stage1
+		if = {
+			limit = { has_modifier = tyr_spa_26_support1 }
+			remove_modifier = tyr_spa_26_support1
+		}
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_26_stage1_benefit } }
+			add_modifier = { name = tyr_spa_26_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1261 }
+	}
+}
+
+tyr_sc_award_1262 = {
+	if = {
+		limit = { tyr_sc_ready_1262 = yes }
+		set_variable = tyr_spa_26_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_26_stage2_benefit } }
+			add_modifier = { name = tyr_spa_26_stage2_benefit }
+		}
+		set_variable = tyr_spa_26_stage2_d1
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1262 }
+	}
+}
+
+tyr_sc_award_1263 = {
+	if = {
+		limit = { tyr_sc_ready_1263 = yes }
+		set_variable = tyr_spa_26_stage3
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_26_stage3_benefit } }
+			add_modifier = { name = tyr_spa_26_stage3_benefit }
+		}
+		set_variable = tyr_spa_26_stage3_d1
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1263 }
+	}
+}
+
+tyr_sc_award_1291 = {
+	if = {
+		limit = { tyr_sc_ready_1291 = yes }
+		set_variable = tyr_spa_29_stage1
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_29_stage1_benefit } }
+			add_modifier = { name = tyr_spa_29_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1291 }
+	}
+}
+
+tyr_sc_award_1292 = {
+	if = {
+		limit = { tyr_sc_ready_1292 = yes }
+		set_variable = tyr_spa_29_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_29_stage2_benefit } }
+			add_modifier = { name = tyr_spa_29_stage2_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1292 }
+	}
+}
+
+tyr_sc_award_1301 = {
+	if = {
+		limit = { tyr_sc_ready_1301 = yes }
+		set_variable = tyr_spa_30_stage1
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_30_stage1_benefit } }
+			add_modifier = { name = tyr_spa_30_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1301 }
+	}
+}
+
+tyr_sc_award_1302 = {
+	if = {
+		limit = { tyr_sc_ready_1302 = yes }
+		set_variable = tyr_spa_30_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_30_stage2_benefit } }
+			add_modifier = { name = tyr_spa_30_stage2_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1302 }
+	}
+}
+
+tyr_sc_award_1311 = {
+	if = {
+		limit = { tyr_sc_ready_1311 = yes }
+		set_variable = tyr_spa_31_stage1
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_31_stage1_benefit } }
+			add_modifier = { name = tyr_spa_31_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1311 }
+	}
+}
+
+tyr_sc_award_1312 = {
+	if = {
+		limit = { tyr_sc_ready_1312 = yes }
+		set_variable = tyr_spa_31_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_31_stage2_benefit } }
+			add_modifier = { name = tyr_spa_31_stage2_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1312 }
+	}
+}
+
+tyr_sc_award_1313 = {
+	if = {
+		limit = { tyr_sc_ready_1313 = yes }
+		set_variable = tyr_spa_31_stage3
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_31_stage3_benefit } }
+			add_modifier = { name = tyr_spa_31_stage3_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1313 }
+	}
+}
+
+tyr_sc_award_1371 = {
+	if = {
+		limit = { tyr_sc_ready_1371 = yes }
+		set_variable = tyr_spa_37_stage1
+		if = {
+			limit = { has_modifier = tyr_spa_37_support1 }
+			remove_modifier = tyr_spa_37_support1
+		}
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_37_stage1_benefit } }
+			add_modifier = { name = tyr_spa_37_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1371 }
+	}
+}
+
+tyr_sc_award_1372 = {
+	if = {
+		limit = { tyr_sc_ready_1372 = yes }
+		set_variable = tyr_spa_37_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_37_stage2_benefit } }
+			add_modifier = { name = tyr_spa_37_stage2_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1372 }
+	}
+}
+
+tyr_sc_award_1373 = {
+	if = {
+		limit = { tyr_sc_ready_1373 = yes }
+		set_variable = tyr_spa_37_stage3
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_37_stage3_benefit } }
+			add_modifier = { name = tyr_spa_37_stage3_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1373 }
+	}
+}
+
+tyr_sc_award_1391 = {
+	if = {
+		limit = { tyr_sc_ready_1391 = yes }
+		set_variable = tyr_spa_39_stage1
+		if = {
+			limit = { NOT = { has_variable = tyr_spa_protector } }
+			if = {
+				limit = { NOT = { has_modifier = tyr_spa_39_stage1_benefit } }
+				add_modifier = { name = tyr_spa_39_stage1_benefit }
+			}
+		}
+		if = {
+			limit = { has_variable = tyr_spa_protector }
+			if = {
+				limit = { NOT = { has_modifier = tyr_spa_39_stage1_benefit_alt } }
+				add_modifier = { name = tyr_spa_39_stage1_benefit_alt }
+			}
+		}
+		set_variable = tyr_spa_39_stage1_d1
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1391 }
+	}
+}
+
+tyr_sc_award_1392 = {
+	if = {
+		limit = { tyr_sc_ready_1392 = yes }
+		set_variable = tyr_spa_39_stage2
+		if = {
+			limit = { NOT = { has_variable = tyr_spa_protector } }
+			if = {
+				limit = { NOT = { has_modifier = tyr_spa_39_stage2_benefit } }
+				add_modifier = { name = tyr_spa_39_stage2_benefit }
+			}
+		}
+		if = {
+			limit = { has_variable = tyr_spa_protector }
+			if = {
+				limit = { NOT = { has_modifier = tyr_spa_39_stage2_benefit_alt } }
+				add_modifier = { name = tyr_spa_39_stage2_benefit_alt }
+			}
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1392 }
+	}
+}
+
+tyr_sc_award_1393 = {
+	if = {
+		limit = { tyr_sc_ready_1393 = yes }
+		set_variable = tyr_spa_39_stage3
+		if = {
+			limit = { NOT = { has_variable = tyr_spa_protector } }
+			if = {
+				limit = { NOT = { has_modifier = tyr_spa_39_stage3_benefit } }
+				add_modifier = { name = tyr_spa_39_stage3_benefit }
+			}
+		}
+		if = {
+			limit = { has_variable = tyr_spa_protector }
+			if = {
+				limit = { NOT = { has_modifier = tyr_spa_39_stage3_benefit_alt } }
+				add_modifier = { name = tyr_spa_39_stage3_benefit_alt }
+			}
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1393 }
+	}
+}
+
+tyr_sc_award_1401 = {
+	if = {
+		limit = { tyr_sc_ready_1401 = yes }
+		set_variable = tyr_spa_40_stage1
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_40_stage1_benefit } }
+			add_modifier = { name = tyr_spa_40_stage1_benefit }
+		}
+		set_variable = tyr_spa_40_stage1_d1
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1401 }
+	}
+}
+
+tyr_sc_award_1402 = {
+	if = {
+		limit = { tyr_sc_ready_1402 = yes }
+		set_variable = tyr_spa_40_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_40_stage2_benefit } }
+			add_modifier = { name = tyr_spa_40_stage2_benefit }
+		}
+		set_variable = tyr_spa_40_stage2_d1
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1402 }
+	}
+}
+
+tyr_sc_award_1411 = {
+	if = {
+		limit = { tyr_sc_ready_1411 = yes }
+		set_variable = tyr_spa_41_stage1
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_41_stage1_benefit } }
+			add_modifier = { name = tyr_spa_41_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1411 }
+	}
+}
+
+tyr_sc_award_1412 = {
+	if = {
+		limit = { tyr_sc_ready_1412 = yes }
+		set_variable = tyr_spa_41_stage2
+		if = {
+			limit = { has_modifier = tyr_spa_41_support2 }
+			remove_modifier = tyr_spa_41_support2
+		}
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_41_stage2_benefit } }
+			add_modifier = { name = tyr_spa_41_stage2_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1412 }
+	}
+}
+
+tyr_sc_award_1413 = {
+	if = {
+		limit = { tyr_sc_ready_1413 = yes }
+		set_variable = tyr_spa_41_stage3
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_41_stage3_benefit } }
+			add_modifier = { name = tyr_spa_41_stage3_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1413 }
+	}
+}
+
+tyr_sc_award_1431 = {
+	if = {
+		limit = { tyr_sc_ready_1431 = yes }
+		set_variable = tyr_spa_43_stage1
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_43_stage1_benefit } }
+			add_modifier = { name = tyr_spa_43_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1431 }
+	}
+}
+
+tyr_sc_award_1432 = {
+	if = {
+		limit = { tyr_sc_ready_1432 = yes }
+		set_variable = tyr_spa_43_stage2
+		if = {
+			limit = { has_modifier = tyr_spa_43_support2 }
+			remove_modifier = tyr_spa_43_support2
+		}
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_43_stage2_benefit } }
+			add_modifier = { name = tyr_spa_43_stage2_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1432 }
+	}
+}
+
+tyr_sc_award_1433 = {
+	if = {
+		limit = { tyr_sc_ready_1433 = yes }
+		set_variable = tyr_spa_43_stage3
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_43_stage3_benefit } }
+			add_modifier = { name = tyr_spa_43_stage3_benefit }
+		}
+		set_variable = tyr_spa_43_stage3_d1
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1433 }
+	}
+}
+
+tyr_sc_award_1441 = {
+	if = {
+		limit = { tyr_sc_ready_1441 = yes }
+		set_variable = tyr_spa_44_stage1
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_44_stage1_benefit } }
+			add_modifier = { name = tyr_spa_44_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1441 }
+	}
+}
+
+tyr_sc_award_1442 = {
+	if = {
+		limit = { tyr_sc_ready_1442 = yes }
+		set_variable = tyr_spa_44_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_44_stage2_benefit } }
+			add_modifier = { name = tyr_spa_44_stage2_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1442 }
+	}
+}
+
+tyr_sc_award_1451 = {
+	if = {
+		limit = { tyr_sc_ready_1451 = yes }
+		set_variable = tyr_spa_45_stage1
+		if = {
+			limit = { has_modifier = tyr_spa_45_support1 }
+			remove_modifier = tyr_spa_45_support1
+		}
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_45_stage1_benefit } }
+			add_modifier = { name = tyr_spa_45_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1451 }
+	}
+}
+
+tyr_sc_award_1452 = {
+	if = {
+		limit = { tyr_sc_ready_1452 = yes }
+		set_variable = tyr_spa_45_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_45_stage2_benefit } }
+			add_modifier = { name = tyr_spa_45_stage2_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1452 }
+	}
+}
+
+tyr_sc_award_1453 = {
+	if = {
+		limit = { tyr_sc_ready_1453 = yes }
+		set_variable = tyr_spa_45_stage3
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_45_stage3_benefit } }
+			add_modifier = { name = tyr_spa_45_stage3_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1453 }
+	}
+}
+
+tyr_sc_award_1491 = {
+	if = {
+		limit = { tyr_sc_ready_1491 = yes }
+		set_variable = tyr_spa_49_stage1
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_49_stage1_benefit } }
+			add_modifier = { name = tyr_spa_49_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1491 }
+	}
+}
+
+tyr_sc_award_1492 = {
+	if = {
+		limit = { tyr_sc_ready_1492 = yes }
+		set_variable = tyr_spa_49_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_49_stage2_benefit } }
+			add_modifier = { name = tyr_spa_49_stage2_benefit }
+		}
+		set_variable = tyr_spa_49_stage2_d1
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1492 }
+	}
+}
+
+tyr_sc_award_1501 = {
+	if = {
+		limit = { tyr_sc_ready_1501 = yes }
+		set_variable = tyr_spa_50_stage1
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_50_stage1_benefit } }
+			add_modifier = { name = tyr_spa_50_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1501 }
+	}
+}
+
+tyr_sc_award_1502 = {
+	if = {
+		limit = { tyr_sc_ready_1502 = yes }
+		set_variable = tyr_spa_50_stage2
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_50_stage2_benefit } }
+			add_modifier = { name = tyr_spa_50_stage2_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1502 }
+	}
+}
+
+tyr_sc_award_1511 = {
+	if = {
+		limit = { tyr_sc_ready_1511 = yes }
+		set_variable = tyr_spa_51_stage1
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_51_stage1_benefit } }
+			add_modifier = { name = tyr_spa_51_stage1_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1511 }
+	}
+}
+
+tyr_sc_award_1512 = {
+	if = {
+		limit = { tyr_sc_ready_1512 = yes }
+		set_variable = tyr_spa_51_stage2
+		if = {
+			limit = { has_modifier = tyr_spa_51_support2 }
+			remove_modifier = tyr_spa_51_support2
+		}
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_51_stage2_benefit } }
+			add_modifier = { name = tyr_spa_51_stage2_benefit }
+		}
+		if = { limit = { is_player = yes } post_notification = tyr_sc_notice_1512 }
+	}
+}
+
+tyr_sc_confirm_charter = {
+	if = {
+		limit = { tyr_sc_can_ratify = yes tyr_sc_charter = yes }
+		set_variable = tyr_spa_10_stage1
+		if = {
+			limit = { has_modifier = tyr_spa_10_support1 }
+			remove_modifier = tyr_spa_10_support1
+		}
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_10_stage1_benefit } }
+			add_modifier = { name = tyr_spa_10_stage1_benefit }
+		}
+		set_variable = { name = tyr_sc_ratified value = flag:charter }
+		tyr_sc_install_amendment = yes
+	}
+}
+
+tyr_sc_confirm_voting = {
+	if = {
+		limit = { tyr_sc_can_ratify = yes tyr_sc_voting = yes }
+		set_variable = tyr_spa_10_stage1
+		if = {
+			limit = { has_modifier = tyr_spa_10_support1 }
+			remove_modifier = tyr_spa_10_support1
+		}
+		if = {
+			limit = { NOT = { has_modifier = tyr_spa_10_stage1_benefit } }
+			add_modifier = { name = tyr_spa_10_stage1_benefit }
+		}
+		set_variable = { name = tyr_sc_ratified value = flag:voting }
+		tyr_sc_install_amendment = yes
+	}
+}
+
+tyr_sc_clear_prior_10 = {
+	if = { limit = { has_variable = tyr_sc_prior_1102 } remove_variable = tyr_sc_prior_1102 }
+}
+
+tyr_sc_clear_prior_11 = {
+	if = { limit = { has_variable = tyr_sc_prior_1111 } remove_variable = tyr_sc_prior_1111 }
+}
+
+tyr_sc_clear_prior_12 = {
+	if = { limit = { has_variable = tyr_sc_prior_1121 } remove_variable = tyr_sc_prior_1121 }
+	if = { limit = { has_variable = tyr_sc_prior_1122 } remove_variable = tyr_sc_prior_1122 }
+}
+
+tyr_sc_clear_prior_14 = {
+	if = { limit = { has_variable = tyr_sc_prior_1141 } remove_variable = tyr_sc_prior_1141 }
+	if = { limit = { has_variable = tyr_sc_prior_1142 } remove_variable = tyr_sc_prior_1142 }
+}
+
+tyr_sc_clear_prior_15 = {
+	if = { limit = { has_variable = tyr_sc_prior_1151 } remove_variable = tyr_sc_prior_1151 }
+	if = { limit = { has_variable = tyr_sc_prior_1152 } remove_variable = tyr_sc_prior_1152 }
+}
+
+tyr_sc_clear_prior_16 = {
+	if = { limit = { has_variable = tyr_sc_prior_1161 } remove_variable = tyr_sc_prior_1161 }
+	if = { limit = { has_variable = tyr_sc_prior_1162 } remove_variable = tyr_sc_prior_1162 }
+}
+
+tyr_sc_clear_prior_21 = {
+	if = { limit = { has_variable = tyr_sc_prior_1211 } remove_variable = tyr_sc_prior_1211 }
+	if = { limit = { has_variable = tyr_sc_prior_1212 } remove_variable = tyr_sc_prior_1212 }
+}
+
+tyr_sc_clear_prior_22 = {
+	if = { limit = { has_variable = tyr_sc_prior_1221 } remove_variable = tyr_sc_prior_1221 }
+	if = { limit = { has_variable = tyr_sc_prior_1222 } remove_variable = tyr_sc_prior_1222 }
+}
+
+tyr_sc_clear_prior_24 = {
+	if = { limit = { has_variable = tyr_sc_prior_1241 } remove_variable = tyr_sc_prior_1241 }
+	if = { limit = { has_variable = tyr_sc_prior_1242 } remove_variable = tyr_sc_prior_1242 }
+	if = { limit = { has_variable = tyr_sc_prior_1243 } remove_variable = tyr_sc_prior_1243 }
+}
+
+tyr_sc_clear_prior_25 = {
+	if = { limit = { has_variable = tyr_sc_prior_1251 } remove_variable = tyr_sc_prior_1251 }
+	if = { limit = { has_variable = tyr_sc_prior_1252 } remove_variable = tyr_sc_prior_1252 }
+	if = { limit = { has_variable = tyr_sc_prior_1253 } remove_variable = tyr_sc_prior_1253 }
+}
+
+tyr_sc_clear_prior_26 = {
+	if = { limit = { has_variable = tyr_sc_prior_1261 } remove_variable = tyr_sc_prior_1261 }
+	if = { limit = { has_variable = tyr_sc_prior_1262 } remove_variable = tyr_sc_prior_1262 }
+	if = { limit = { has_variable = tyr_sc_prior_1263 } remove_variable = tyr_sc_prior_1263 }
+}
+
+tyr_sc_clear_prior_29 = {
+	if = { limit = { has_variable = tyr_sc_prior_1291 } remove_variable = tyr_sc_prior_1291 }
+	if = { limit = { has_variable = tyr_sc_prior_1292 } remove_variable = tyr_sc_prior_1292 }
+}
+
+tyr_sc_clear_prior_30 = {
+	if = { limit = { has_variable = tyr_sc_prior_1301 } remove_variable = tyr_sc_prior_1301 }
+	if = { limit = { has_variable = tyr_sc_prior_1302 } remove_variable = tyr_sc_prior_1302 }
+}
+
+tyr_sc_clear_prior_31 = {
+	if = { limit = { has_variable = tyr_sc_prior_1311 } remove_variable = tyr_sc_prior_1311 }
+	if = { limit = { has_variable = tyr_sc_prior_1312 } remove_variable = tyr_sc_prior_1312 }
+	if = { limit = { has_variable = tyr_sc_prior_1313 } remove_variable = tyr_sc_prior_1313 }
+}
+
+tyr_sc_clear_prior_37 = {
+	if = { limit = { has_variable = tyr_sc_prior_1371 } remove_variable = tyr_sc_prior_1371 }
+	if = { limit = { has_variable = tyr_sc_prior_1372 } remove_variable = tyr_sc_prior_1372 }
+	if = { limit = { has_variable = tyr_sc_prior_1373 } remove_variable = tyr_sc_prior_1373 }
+}
+
+tyr_sc_clear_prior_39 = {
+	if = { limit = { has_variable = tyr_sc_prior_1391 } remove_variable = tyr_sc_prior_1391 }
+	if = { limit = { has_variable = tyr_sc_prior_1392 } remove_variable = tyr_sc_prior_1392 }
+	if = { limit = { has_variable = tyr_sc_prior_1393 } remove_variable = tyr_sc_prior_1393 }
+}
+
+tyr_sc_clear_prior_40 = {
+	if = { limit = { has_variable = tyr_sc_prior_1401 } remove_variable = tyr_sc_prior_1401 }
+	if = { limit = { has_variable = tyr_sc_prior_1402 } remove_variable = tyr_sc_prior_1402 }
+}
+
+tyr_sc_clear_prior_41 = {
+	if = { limit = { has_variable = tyr_sc_prior_1411 } remove_variable = tyr_sc_prior_1411 }
+	if = { limit = { has_variable = tyr_sc_prior_1412 } remove_variable = tyr_sc_prior_1412 }
+	if = { limit = { has_variable = tyr_sc_prior_1413 } remove_variable = tyr_sc_prior_1413 }
+}
+
+tyr_sc_clear_prior_43 = {
+	if = { limit = { has_variable = tyr_sc_prior_1431 } remove_variable = tyr_sc_prior_1431 }
+	if = { limit = { has_variable = tyr_sc_prior_1432 } remove_variable = tyr_sc_prior_1432 }
+}
+
+tyr_sc_clear_prior_44 = {
+	if = { limit = { has_variable = tyr_sc_prior_1441 } remove_variable = tyr_sc_prior_1441 }
+	if = { limit = { has_variable = tyr_sc_prior_1442 } remove_variable = tyr_sc_prior_1442 }
+}
+
+tyr_sc_clear_prior_45 = {
+	if = { limit = { has_variable = tyr_sc_prior_1451 } remove_variable = tyr_sc_prior_1451 }
+	if = { limit = { has_variable = tyr_sc_prior_1452 } remove_variable = tyr_sc_prior_1452 }
+	if = { limit = { has_variable = tyr_sc_prior_1453 } remove_variable = tyr_sc_prior_1453 }
+}
+
+tyr_sc_clear_prior_49 = {
+	if = { limit = { has_variable = tyr_sc_prior_1491 } remove_variable = tyr_sc_prior_1491 }
+	if = { limit = { has_variable = tyr_sc_prior_1492 } remove_variable = tyr_sc_prior_1492 }
+}
+
+tyr_sc_clear_prior_50 = {
+	if = { limit = { has_variable = tyr_sc_prior_1501 } remove_variable = tyr_sc_prior_1501 }
+	if = { limit = { has_variable = tyr_sc_prior_1502 } remove_variable = tyr_sc_prior_1502 }
+}
+
+tyr_sc_clear_prior_51 = {
+	if = { limit = { has_variable = tyr_sc_prior_1511 } remove_variable = tyr_sc_prior_1511 }
+	if = { limit = { has_variable = tyr_sc_prior_1512 } remove_variable = tyr_sc_prior_1512 }
 }

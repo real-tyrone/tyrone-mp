@@ -135,6 +135,9 @@ spain_guide.1 = {
 
 	immediate = {
 		save_scope_as = spain_scope
+		ruler = {
+			save_scope_as = maria_cristina_scope
+		}
 		c:SPC ?= {
 			save_scope_as = carlist_scope
 		}
@@ -1228,10 +1231,7 @@ tyr_crown.2 = {
 		scope:spain_scope = {
 			if = {
 				limit = { tyr_spa_invitation_orl = yes }
-				remove_regency_modifier = yes
-				create_character = { template = tyr_spa_prince_orleans }
-				tyr_spa_close_search = yes
-		tyr_spa_install_orl = yes
+				tyr_spa_accession = { LINE = orl }
 			}
 		}
 	}
@@ -3093,23 +3093,37 @@ tyr_crown.1101 = {
 	event_image = { video = "unspecific_signed_contract" }
 	icon = "gfx/interface/icons/event_icons/event_scales.dds"
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-	trigger = { tyr_spa_isa_active = yes
-		NOT = { has_variable = tyr_spa_10_stage1 } }
+	trigger = { tyr_sc_ratification_due = yes is_player = yes NOT = { has_variable = tyr_sc_ratification_pending } }
+	immediate = {
+		if = { limit = { exists = scope:tyr_sc_request_charter } set_variable = { name = tyr_sc_ratification_pending value = flag:charter } }
+		else_if = { limit = { exists = scope:tyr_sc_request_voting } set_variable = { name = tyr_sc_ratification_pending value = flag:voting } }
+	}
 	option = {
-		name = tyr_crown.1101.a
+		name = tyr_crown.1101.charter
+		trigger = { exists = scope:tyr_sc_request_charter }
 		default_option = yes
 		if = {
-			limit = { tyr_spa_isa_active = yes
-				NOT = { has_variable = tyr_spa_10_stage1 } }
-			set_variable = tyr_spa_10_stage1
-			if = {
-				limit = { has_modifier = tyr_spa_10_support1 }
-				remove_modifier = tyr_spa_10_support1
-			}
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_10_stage1_benefit } }
-				add_modifier = { name = tyr_spa_10_stage1_benefit }
-			}
+			limit = { is_player = yes scope:tyr_sc_request_journal ?= je:je_tyr_spa_10 exists = scope:tyr_sc_request_charter var:tyr_sc_ratification_pending ?= flag:charter }
+			tyr_sc_confirm_charter = yes
+		}
+	}
+	option = {
+		name = tyr_crown.1101.voting
+		trigger = { exists = scope:tyr_sc_request_voting }
+		default_option = yes
+		if = {
+			limit = { is_player = yes scope:tyr_sc_request_journal ?= je:je_tyr_spa_10 exists = scope:tyr_sc_request_voting var:tyr_sc_ratification_pending ?= flag:voting }
+			tyr_sc_confirm_voting = yes
+		}
+	}
+	option = {
+		name = tyr_crown.1101.a
+		trigger = { NOR = { exists = scope:tyr_sc_request_charter exists = scope:tyr_sc_request_voting } }
+	}
+	after = {
+		if = {
+			limit = { has_variable = tyr_sc_ratification_pending scope:tyr_sc_request_journal ?= je:je_tyr_spa_10 }
+			remove_variable = tyr_sc_ratification_pending
 		}
 	}
 }
@@ -3129,14 +3143,10 @@ tyr_crown.1102 = {
 	option = {
 		name = tyr_crown.1102.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_isa_active = yes
-				NOT = { has_variable = tyr_spa_10_stage2 } }
-			set_variable = tyr_spa_10_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_10_stage2_benefit } }
-				add_modifier = { name = tyr_spa_10_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_10 }
+			tyr_sc_award_1102 = yes
 		}
 	}
 }
@@ -3192,18 +3202,10 @@ tyr_crown.1111 = {
 	option = {
 		name = tyr_crown.1111.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_isa_active = yes
-				NOT = { has_variable = tyr_spa_11_stage1 } }
-			set_variable = tyr_spa_11_stage1
-			if = {
-				limit = { has_modifier = tyr_spa_11_support1 }
-				remove_modifier = tyr_spa_11_support1
-			}
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_11_stage1_benefit } }
-				add_modifier = { name = tyr_spa_11_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_11 }
+			tyr_sc_award_1111 = yes
 		}
 	}
 }
@@ -3223,14 +3225,10 @@ tyr_crown.1112 = {
 	option = {
 		name = tyr_crown.1112.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_isa_active = yes
-				NOT = { has_variable = tyr_spa_11_stage2 } }
-			set_variable = tyr_spa_11_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_11_stage2_benefit } }
-				add_modifier = { name = tyr_spa_11_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_11 }
+			tyr_sc_award_1112 = yes
 		}
 	}
 }
@@ -3286,18 +3284,10 @@ tyr_crown.1121 = {
 	option = {
 		name = tyr_crown.1121.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_isa_active = yes
-				NOT = { has_variable = tyr_spa_12_stage1 } }
-			set_variable = tyr_spa_12_stage1
-			if = {
-				limit = { has_modifier = tyr_spa_12_support1 }
-				remove_modifier = tyr_spa_12_support1
-			}
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_12_stage1_benefit } }
-				add_modifier = { name = tyr_spa_12_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_12 }
+			tyr_sc_award_1121 = yes
 		}
 	}
 }
@@ -3317,14 +3307,10 @@ tyr_crown.1122 = {
 	option = {
 		name = tyr_crown.1122.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_isa_active = yes
-				NOT = { has_variable = tyr_spa_12_stage2 } }
-			set_variable = tyr_spa_12_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_12_stage2_benefit } }
-				add_modifier = { name = tyr_spa_12_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_12 }
+			tyr_sc_award_1122 = yes
 		}
 	}
 }
@@ -3380,14 +3366,10 @@ tyr_crown.1141 = {
 	option = {
 		name = tyr_crown.1141.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_car_active = yes
-				NOT = { has_variable = tyr_spa_14_stage1 } }
-			set_variable = tyr_spa_14_stage1
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_14_stage1_benefit } }
-				add_modifier = { name = tyr_spa_14_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_14 }
+			tyr_sc_award_1141 = yes
 		}
 	}
 }
@@ -3407,14 +3389,10 @@ tyr_crown.1142 = {
 	option = {
 		name = tyr_crown.1142.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_car_active = yes
-				NOT = { has_variable = tyr_spa_14_stage2 } }
-			set_variable = tyr_spa_14_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_14_stage2_benefit } }
-				add_modifier = { name = tyr_spa_14_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_14 }
+			tyr_sc_award_1142 = yes
 		}
 	}
 }
@@ -3466,18 +3444,10 @@ tyr_crown.1151 = {
 	option = {
 		name = tyr_crown.1151.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_car_active = yes
-				NOT = { has_variable = tyr_spa_15_stage1 } }
-			set_variable = tyr_spa_15_stage1
-			if = {
-				limit = { has_modifier = tyr_spa_15_support1 }
-				remove_modifier = tyr_spa_15_support1
-			}
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_15_stage1_benefit } }
-				add_modifier = { name = tyr_spa_15_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_15 }
+			tyr_sc_award_1151 = yes
 		}
 	}
 }
@@ -3497,24 +3467,10 @@ tyr_crown.1152 = {
 	option = {
 		name = tyr_crown.1152.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_car_active = yes
-				NOT = { has_variable = tyr_spa_15_stage2 } }
-			set_variable = tyr_spa_15_stage2
-			if = {
-				limit = { NOT = { has_variable = tyr_spa_estates } }
-				if = {
-					limit = { NOT = { has_modifier = tyr_spa_15_stage2_benefit } }
-					add_modifier = { name = tyr_spa_15_stage2_benefit }
-				}
-			}
-			if = {
-				limit = { has_variable = tyr_spa_estates }
-				if = {
-					limit = { NOT = { has_modifier = tyr_spa_15_stage2_benefit_alt } }
-					add_modifier = { name = tyr_spa_15_stage2_benefit_alt }
-				}
-			}
+			limit = { has_variable = tyr_sc_review_15 }
+			tyr_sc_award_1152 = yes
 		}
 	}
 }
@@ -3566,14 +3522,10 @@ tyr_crown.1161 = {
 	option = {
 		name = tyr_crown.1161.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_car_active = yes
-				NOT = { has_variable = tyr_spa_16_stage1 } }
-			set_variable = tyr_spa_16_stage1
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_16_stage1_benefit } }
-				add_modifier = { name = tyr_spa_16_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_16 }
+			tyr_sc_award_1161 = yes
 		}
 	}
 }
@@ -3593,14 +3545,10 @@ tyr_crown.1162 = {
 	option = {
 		name = tyr_crown.1162.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_car_active = yes
-				NOT = { has_variable = tyr_spa_16_stage2 } }
-			set_variable = tyr_spa_16_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_16_stage2_benefit } }
-				add_modifier = { name = tyr_spa_16_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_16 }
+			tyr_sc_award_1162 = yes
 		}
 	}
 }
@@ -3761,14 +3709,10 @@ tyr_crown.1211 = {
 	option = {
 		name = tyr_crown.1211.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_bon_active = yes
-				NOT = { has_variable = tyr_spa_21_stage1 } }
-			set_variable = tyr_spa_21_stage1
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_21_stage1_benefit } }
-				add_modifier = { name = tyr_spa_21_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_21 }
+			tyr_sc_award_1211 = yes
 		}
 	}
 }
@@ -3788,18 +3732,10 @@ tyr_crown.1212 = {
 	option = {
 		name = tyr_crown.1212.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_bon_active = yes
-				NOT = { has_variable = tyr_spa_21_stage2 } }
-			set_variable = tyr_spa_21_stage2
-			if = {
-				limit = { has_modifier = tyr_spa_21_support2 }
-				remove_modifier = tyr_spa_21_support2
-			}
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_21_stage2_benefit } }
-				add_modifier = { name = tyr_spa_21_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_21 }
+			tyr_sc_award_1212 = yes
 		}
 	}
 }
@@ -3850,14 +3786,10 @@ tyr_crown.1221 = {
 	option = {
 		name = tyr_crown.1221.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_bon_active = yes
-				NOT = { has_variable = tyr_spa_22_stage1 } }
-			set_variable = tyr_spa_22_stage1
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_22_stage1_benefit } }
-				add_modifier = { name = tyr_spa_22_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_22 }
+			tyr_sc_award_1221 = yes
 		}
 	}
 }
@@ -3877,14 +3809,10 @@ tyr_crown.1222 = {
 	option = {
 		name = tyr_crown.1222.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_bon_active = yes
-				NOT = { has_variable = tyr_spa_22_stage2 } }
-			set_variable = tyr_spa_22_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_22_stage2_benefit } }
-				add_modifier = { name = tyr_spa_22_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_22 }
+			tyr_sc_award_1222 = yes
 		}
 	}
 }
@@ -3931,14 +3859,10 @@ tyr_crown.1241 = {
 	option = {
 		name = tyr_crown.1241.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_hoh_active = yes
-				NOT = { has_variable = tyr_spa_24_stage1 } }
-			set_variable = tyr_spa_24_stage1
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_24_stage1_benefit } }
-				add_modifier = { name = tyr_spa_24_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_24 }
+			tyr_sc_award_1241 = yes
 		}
 	}
 }
@@ -3958,14 +3882,10 @@ tyr_crown.1242 = {
 	option = {
 		name = tyr_crown.1242.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_hoh_active = yes
-				NOT = { has_variable = tyr_spa_24_stage2 } }
-			set_variable = tyr_spa_24_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_24_stage2_benefit } }
-				add_modifier = { name = tyr_spa_24_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_24 }
+			tyr_sc_award_1242 = yes
 		}
 	}
 }
@@ -3985,14 +3905,10 @@ tyr_crown.1243 = {
 	option = {
 		name = tyr_crown.1243.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_hoh_active = yes
-				NOT = { has_variable = tyr_spa_24_stage3 } }
-			set_variable = tyr_spa_24_stage3
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_24_stage3_benefit } }
-				add_modifier = { name = tyr_spa_24_stage3_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_24 }
+			tyr_sc_award_1243 = yes
 		}
 	}
 }
@@ -4043,15 +3959,10 @@ tyr_crown.1251 = {
 	option = {
 		name = tyr_crown.1251.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_hoh_active = yes
-				NOT = { has_variable = tyr_spa_25_stage1 } }
-			if = { limit = { has_modifier = tyr_spa_25_extraction } remove_modifier = tyr_spa_25_extraction }
-			set_variable = tyr_spa_25_stage1
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_25_stage1_benefit } }
-				add_modifier = { name = tyr_spa_25_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_25 }
+			tyr_sc_award_1251 = yes
 		}
 	}
 }
@@ -4071,14 +3982,10 @@ tyr_crown.1252 = {
 	option = {
 		name = tyr_crown.1252.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_hoh_active = yes
-				NOT = { has_variable = tyr_spa_25_stage2 } }
-			set_variable = tyr_spa_25_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_25_stage2_benefit } }
-				add_modifier = { name = tyr_spa_25_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_25 }
+			tyr_sc_award_1252 = yes
 		}
 	}
 }
@@ -4098,14 +4005,10 @@ tyr_crown.1253 = {
 	option = {
 		name = tyr_crown.1253.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_hoh_active = yes
-				NOT = { has_variable = tyr_spa_25_stage3 } }
-			set_variable = tyr_spa_25_stage3
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_25_stage3_benefit } }
-				add_modifier = { name = tyr_spa_25_stage3_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_25 }
+			tyr_sc_award_1253 = yes
 		}
 	}
 }
@@ -4157,18 +4060,10 @@ tyr_crown.1261 = {
 	option = {
 		name = tyr_crown.1261.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_hoh_active = yes
-				NOT = { has_variable = tyr_spa_26_stage1 } }
-			set_variable = tyr_spa_26_stage1
-			if = {
-				limit = { has_modifier = tyr_spa_26_support1 }
-				remove_modifier = tyr_spa_26_support1
-			}
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_26_stage1_benefit } }
-				add_modifier = { name = tyr_spa_26_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_26 }
+			tyr_sc_award_1261 = yes
 		}
 	}
 }
@@ -4188,14 +4083,10 @@ tyr_crown.1262 = {
 	option = {
 		name = tyr_crown.1262.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_hoh_active = yes
-				NOT = { has_variable = tyr_spa_26_stage2 } }
-			set_variable = tyr_spa_26_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_26_stage2_benefit } }
-				add_modifier = { name = tyr_spa_26_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_26 }
+			tyr_sc_award_1262 = yes
 		}
 	}
 }
@@ -4215,14 +4106,10 @@ tyr_crown.1263 = {
 	option = {
 		name = tyr_crown.1263.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_hoh_active = yes
-				NOT = { has_variable = tyr_spa_26_stage3 } }
-			set_variable = tyr_spa_26_stage3
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_26_stage3_benefit } }
-				add_modifier = { name = tyr_spa_26_stage3_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_26 }
+			tyr_sc_award_1263 = yes
 		}
 	}
 }
@@ -4277,14 +4164,10 @@ tyr_crown.1291 = {
 	option = {
 		name = tyr_crown.1291.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_sav_active = yes
-				NOT = { has_variable = tyr_spa_29_stage1 } }
-			set_variable = tyr_spa_29_stage1
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_29_stage1_benefit } }
-				add_modifier = { name = tyr_spa_29_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_29 }
+			tyr_sc_award_1291 = yes
 		}
 	}
 }
@@ -4304,14 +4187,10 @@ tyr_crown.1292 = {
 	option = {
 		name = tyr_crown.1292.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_sav_active = yes
-				NOT = { has_variable = tyr_spa_29_stage2 } }
-			set_variable = tyr_spa_29_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_29_stage2_benefit } }
-				add_modifier = { name = tyr_spa_29_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_29 }
+			tyr_sc_award_1292 = yes
 		}
 	}
 }
@@ -4362,14 +4241,10 @@ tyr_crown.1301 = {
 	option = {
 		name = tyr_crown.1301.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_sav_active = yes
-				NOT = { has_variable = tyr_spa_30_stage1 } }
-			set_variable = tyr_spa_30_stage1
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_30_stage1_benefit } }
-				add_modifier = { name = tyr_spa_30_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_30 }
+			tyr_sc_award_1301 = yes
 		}
 	}
 }
@@ -4389,14 +4264,10 @@ tyr_crown.1302 = {
 	option = {
 		name = tyr_crown.1302.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_sav_active = yes
-				NOT = { has_variable = tyr_spa_30_stage2 } }
-			set_variable = tyr_spa_30_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_30_stage2_benefit } }
-				add_modifier = { name = tyr_spa_30_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_30 }
+			tyr_sc_award_1302 = yes
 		}
 	}
 }
@@ -4451,14 +4322,10 @@ tyr_crown.1311 = {
 	option = {
 		name = tyr_crown.1311.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_sav_active = yes
-				NOT = { has_variable = tyr_spa_31_stage1 } }
-			set_variable = tyr_spa_31_stage1
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_31_stage1_benefit } }
-				add_modifier = { name = tyr_spa_31_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_31 }
+			tyr_sc_award_1311 = yes
 		}
 	}
 }
@@ -4478,14 +4345,10 @@ tyr_crown.1312 = {
 	option = {
 		name = tyr_crown.1312.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_sav_active = yes
-				NOT = { has_variable = tyr_spa_31_stage2 } }
-			set_variable = tyr_spa_31_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_31_stage2_benefit } }
-				add_modifier = { name = tyr_spa_31_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_31 }
+			tyr_sc_award_1312 = yes
 		}
 	}
 }
@@ -4505,14 +4368,10 @@ tyr_crown.1313 = {
 	option = {
 		name = tyr_crown.1313.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_sav_active = yes
-				NOT = { has_variable = tyr_spa_31_stage3 } }
-			set_variable = tyr_spa_31_stage3
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_31_stage3_benefit } }
-				add_modifier = { name = tyr_spa_31_stage3_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_31 }
+			tyr_sc_award_1313 = yes
 		}
 	}
 }
@@ -4559,18 +4418,10 @@ tyr_crown.1371 = {
 	option = {
 		name = tyr_crown.1371.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_bra_active = yes
-				NOT = { has_variable = tyr_spa_37_stage1 } }
-			set_variable = tyr_spa_37_stage1
-			if = {
-				limit = { has_modifier = tyr_spa_37_support1 }
-				remove_modifier = tyr_spa_37_support1
-			}
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_37_stage1_benefit } }
-				add_modifier = { name = tyr_spa_37_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_37 }
+			tyr_sc_award_1371 = yes
 		}
 	}
 }
@@ -4590,14 +4441,10 @@ tyr_crown.1372 = {
 	option = {
 		name = tyr_crown.1372.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_bra_active = yes
-				NOT = { has_variable = tyr_spa_37_stage2 } }
-			set_variable = tyr_spa_37_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_37_stage2_benefit } }
-				add_modifier = { name = tyr_spa_37_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_37 }
+			tyr_sc_award_1372 = yes
 		}
 	}
 }
@@ -4617,14 +4464,10 @@ tyr_crown.1373 = {
 	option = {
 		name = tyr_crown.1373.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_bra_active = yes
-				NOT = { has_variable = tyr_spa_37_stage3 } }
-			set_variable = tyr_spa_37_stage3
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_37_stage3_benefit } }
-				add_modifier = { name = tyr_spa_37_stage3_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_37 }
+			tyr_sc_award_1373 = yes
 		}
 	}
 }
@@ -4679,24 +4522,10 @@ tyr_crown.1391 = {
 	option = {
 		name = tyr_crown.1391.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_esp_active = yes
-				NOT = { has_variable = tyr_spa_39_stage1 } }
-			set_variable = tyr_spa_39_stage1
-			if = {
-				limit = { NOT = { has_variable = tyr_spa_protector } }
-				if = {
-					limit = { NOT = { has_modifier = tyr_spa_39_stage1_benefit } }
-					add_modifier = { name = tyr_spa_39_stage1_benefit }
-				}
-			}
-			if = {
-				limit = { has_variable = tyr_spa_protector }
-				if = {
-					limit = { NOT = { has_modifier = tyr_spa_39_stage1_benefit_alt } }
-					add_modifier = { name = tyr_spa_39_stage1_benefit_alt }
-				}
-			}
+			limit = { has_variable = tyr_sc_review_39 }
+			tyr_sc_award_1391 = yes
 		}
 	}
 }
@@ -4716,24 +4545,10 @@ tyr_crown.1392 = {
 	option = {
 		name = tyr_crown.1392.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_esp_active = yes
-				NOT = { has_variable = tyr_spa_39_stage2 } }
-			set_variable = tyr_spa_39_stage2
-			if = {
-				limit = { NOT = { has_variable = tyr_spa_protector } }
-				if = {
-					limit = { NOT = { has_modifier = tyr_spa_39_stage2_benefit } }
-					add_modifier = { name = tyr_spa_39_stage2_benefit }
-				}
-			}
-			if = {
-				limit = { has_variable = tyr_spa_protector }
-				if = {
-					limit = { NOT = { has_modifier = tyr_spa_39_stage2_benefit_alt } }
-					add_modifier = { name = tyr_spa_39_stage2_benefit_alt }
-				}
-			}
+			limit = { has_variable = tyr_sc_review_39 }
+			tyr_sc_award_1392 = yes
 		}
 	}
 }
@@ -4753,24 +4568,10 @@ tyr_crown.1393 = {
 	option = {
 		name = tyr_crown.1393.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_esp_active = yes
-				NOT = { has_variable = tyr_spa_39_stage3 } }
-			set_variable = tyr_spa_39_stage3
-			if = {
-				limit = { NOT = { has_variable = tyr_spa_protector } }
-				if = {
-					limit = { NOT = { has_modifier = tyr_spa_39_stage3_benefit } }
-					add_modifier = { name = tyr_spa_39_stage3_benefit }
-				}
-			}
-			if = {
-				limit = { has_variable = tyr_spa_protector }
-				if = {
-					limit = { NOT = { has_modifier = tyr_spa_39_stage3_benefit_alt } }
-					add_modifier = { name = tyr_spa_39_stage3_benefit_alt }
-				}
-			}
+			limit = { has_variable = tyr_sc_review_39 }
+			tyr_sc_award_1393 = yes
 		}
 	}
 }
@@ -4831,14 +4632,10 @@ tyr_crown.1401 = {
 	option = {
 		name = tyr_crown.1401.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_esp_active = yes
-				NOT = { has_variable = tyr_spa_40_stage1 } }
-			set_variable = tyr_spa_40_stage1
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_40_stage1_benefit } }
-				add_modifier = { name = tyr_spa_40_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_40 }
+			tyr_sc_award_1401 = yes
 		}
 	}
 }
@@ -4858,14 +4655,10 @@ tyr_crown.1402 = {
 	option = {
 		name = tyr_crown.1402.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_esp_active = yes
-				NOT = { has_variable = tyr_spa_40_stage2 } }
-			set_variable = tyr_spa_40_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_40_stage2_benefit } }
-				add_modifier = { name = tyr_spa_40_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_40 }
+			tyr_sc_award_1402 = yes
 		}
 	}
 }
@@ -4916,14 +4709,10 @@ tyr_crown.1411 = {
 	option = {
 		name = tyr_crown.1411.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_esp_active = yes
-				NOT = { has_variable = tyr_spa_41_stage1 } }
-			set_variable = tyr_spa_41_stage1
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_41_stage1_benefit } }
-				add_modifier = { name = tyr_spa_41_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_41 }
+			tyr_sc_award_1411 = yes
 		}
 	}
 }
@@ -4943,18 +4732,10 @@ tyr_crown.1412 = {
 	option = {
 		name = tyr_crown.1412.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_esp_active = yes
-				NOT = { has_variable = tyr_spa_41_stage2 } }
-			set_variable = tyr_spa_41_stage2
-			if = {
-				limit = { has_modifier = tyr_spa_41_support2 }
-				remove_modifier = tyr_spa_41_support2
-			}
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_41_stage2_benefit } }
-				add_modifier = { name = tyr_spa_41_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_41 }
+			tyr_sc_award_1412 = yes
 		}
 	}
 }
@@ -4974,14 +4755,10 @@ tyr_crown.1413 = {
 	option = {
 		name = tyr_crown.1413.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_esp_active = yes
-				NOT = { has_variable = tyr_spa_41_stage3 } }
-			set_variable = tyr_spa_41_stage3
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_41_stage3_benefit } }
-				add_modifier = { name = tyr_spa_41_stage3_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_41 }
+			tyr_sc_award_1413 = yes
 		}
 	}
 }
@@ -5036,14 +4813,10 @@ tyr_crown.1431 = {
 	option = {
 		name = tyr_crown.1431.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_rep_active = yes
-				NOT = { has_variable = tyr_spa_43_stage1 } }
-			set_variable = tyr_spa_43_stage1
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_43_stage1_benefit } }
-				add_modifier = { name = tyr_spa_43_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_43 }
+			tyr_sc_award_1431 = yes
 		}
 	}
 }
@@ -5063,18 +4836,10 @@ tyr_crown.1432 = {
 	option = {
 		name = tyr_crown.1432.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_rep_active = yes
-				NOT = { has_variable = tyr_spa_43_stage2 } }
-			set_variable = tyr_spa_43_stage2
-			if = {
-				limit = { has_modifier = tyr_spa_43_support2 }
-				remove_modifier = tyr_spa_43_support2
-			}
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_43_stage2_benefit } }
-				add_modifier = { name = tyr_spa_43_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_43 }
+			tyr_sc_award_1432 = yes
 		}
 	}
 }
@@ -5094,14 +4859,10 @@ tyr_crown.1433 = {
 	option = {
 		name = tyr_crown.1433.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_rep_active = yes
-				NOT = { has_variable = tyr_spa_43_stage3 } }
-			set_variable = tyr_spa_43_stage3
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_43_stage3_benefit } }
-				add_modifier = { name = tyr_spa_43_stage3_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_43 }
+			tyr_sc_award_1433 = yes
 		}
 	}
 }
@@ -5152,14 +4913,10 @@ tyr_crown.1441 = {
 	option = {
 		name = tyr_crown.1441.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_rep_active = yes
-				NOT = { has_variable = tyr_spa_44_stage1 } }
-			set_variable = tyr_spa_44_stage1
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_44_stage1_benefit } }
-				add_modifier = { name = tyr_spa_44_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_44 }
+			tyr_sc_award_1441 = yes
 		}
 	}
 }
@@ -5179,14 +4936,10 @@ tyr_crown.1442 = {
 	option = {
 		name = tyr_crown.1442.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_rep_active = yes
-				NOT = { has_variable = tyr_spa_44_stage2 } }
-			set_variable = tyr_spa_44_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_44_stage2_benefit } }
-				add_modifier = { name = tyr_spa_44_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_44 }
+			tyr_sc_award_1442 = yes
 		}
 	}
 }
@@ -5237,18 +4990,10 @@ tyr_crown.1451 = {
 	option = {
 		name = tyr_crown.1451.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_rep_active = yes
-				NOT = { has_variable = tyr_spa_45_stage1 } }
-			set_variable = tyr_spa_45_stage1
-			if = {
-				limit = { has_modifier = tyr_spa_45_support1 }
-				remove_modifier = tyr_spa_45_support1
-			}
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_45_stage1_benefit } }
-				add_modifier = { name = tyr_spa_45_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_45 }
+			tyr_sc_award_1451 = yes
 		}
 	}
 }
@@ -5268,14 +5013,10 @@ tyr_crown.1452 = {
 	option = {
 		name = tyr_crown.1452.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_rep_active = yes
-				NOT = { has_variable = tyr_spa_45_stage2 } }
-			set_variable = tyr_spa_45_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_45_stage2_benefit } }
-				add_modifier = { name = tyr_spa_45_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_45 }
+			tyr_sc_award_1452 = yes
 		}
 	}
 }
@@ -5295,14 +5036,10 @@ tyr_crown.1453 = {
 	option = {
 		name = tyr_crown.1453.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_rep_active = yes
-				NOT = { has_variable = tyr_spa_45_stage3 } }
-			set_variable = tyr_spa_45_stage3
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_45_stage3_benefit } }
-				add_modifier = { name = tyr_spa_45_stage3_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_45 }
+			tyr_sc_award_1453 = yes
 		}
 	}
 }
@@ -5322,14 +5059,10 @@ tyr_crown.1491 = {
 	option = {
 		name = tyr_crown.1491.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_orl_active = yes
-				NOT = { has_variable = tyr_spa_49_stage1 } }
-			set_variable = tyr_spa_49_stage1
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_49_stage1_benefit } }
-				add_modifier = { name = tyr_spa_49_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_49 }
+			tyr_sc_award_1491 = yes
 		}
 	}
 }
@@ -5349,14 +5082,10 @@ tyr_crown.1492 = {
 	option = {
 		name = tyr_crown.1492.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_orl_active = yes
-				NOT = { has_variable = tyr_spa_49_stage2 } }
-			set_variable = tyr_spa_49_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_49_stage2_benefit } }
-				add_modifier = { name = tyr_spa_49_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_49 }
+			tyr_sc_award_1492 = yes
 		}
 	}
 }
@@ -5407,14 +5136,10 @@ tyr_crown.1501 = {
 	option = {
 		name = tyr_crown.1501.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_orl_active = yes
-				NOT = { has_variable = tyr_spa_50_stage1 } }
-			set_variable = tyr_spa_50_stage1
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_50_stage1_benefit } }
-				add_modifier = { name = tyr_spa_50_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_50 }
+			tyr_sc_award_1501 = yes
 		}
 	}
 }
@@ -5434,14 +5159,10 @@ tyr_crown.1502 = {
 	option = {
 		name = tyr_crown.1502.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_orl_active = yes
-				NOT = { has_variable = tyr_spa_50_stage2 } }
-			set_variable = tyr_spa_50_stage2
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_50_stage2_benefit } }
-				add_modifier = { name = tyr_spa_50_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_50 }
+			tyr_sc_award_1502 = yes
 		}
 	}
 }
@@ -5492,14 +5213,10 @@ tyr_crown.1511 = {
 	option = {
 		name = tyr_crown.1511.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_orl_active = yes
-				NOT = { has_variable = tyr_spa_51_stage1 } }
-			set_variable = tyr_spa_51_stage1
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_51_stage1_benefit } }
-				add_modifier = { name = tyr_spa_51_stage1_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_51 }
+			tyr_sc_award_1511 = yes
 		}
 	}
 }
@@ -5519,18 +5236,10 @@ tyr_crown.1512 = {
 	option = {
 		name = tyr_crown.1512.a
 		default_option = yes
+		# A pre-update popup cannot bypass the monthly review.
 		if = {
-			limit = { tyr_spa_orl_active = yes
-				NOT = { has_variable = tyr_spa_51_stage2 } }
-			set_variable = tyr_spa_51_stage2
-			if = {
-				limit = { has_modifier = tyr_spa_51_support2 }
-				remove_modifier = tyr_spa_51_support2
-			}
-			if = {
-				limit = { NOT = { has_modifier = tyr_spa_51_stage2_benefit } }
-				add_modifier = { name = tyr_spa_51_stage2_benefit }
-			}
+			limit = { has_variable = tyr_sc_review_51 }
+			tyr_sc_award_1512 = yes
 		}
 	}
 }
@@ -6066,7 +5775,7 @@ tyr_crown.330 = {
 		default_option = yes
 		scope:tyr_petitioner ?= {
 			if = {
-				limit = { this = c:SPA
+				limit = { c:SPA ?= this
 					c:SPA ?= {
 						var:tyr_spa_iberian_victor ?= c:SPA
 					}
@@ -6152,7 +5861,7 @@ tyr_crown.331 = {
 		default_option = yes
 		scope:tyr_petitioner ?= {
 			if = {
-				limit = { this = c:POR
+				limit = { c:POR ?= this
 					c:SPA ?= {
 						var:tyr_spa_iberian_victor ?= c:POR
 					}
@@ -7222,8 +6931,8 @@ tyr_crown.180 = {
 			add_modifier = { name = tyr_spa_hist_180a years = 10 }
 			save_scope_as = tyr_petitioner
 			every_subject_or_below = { limit = { OR = {
-						this = c:CUB
-						this = c:PCO
+						c:CUB ?= this
+						c:PCO ?= this
 					}
 					NOT = { has_law = law_type:law_slavery_banned }
 					is_subject_of = prev } if = { limit = { is_player = yes } trigger_event = { id = tyr_crown.1800 popup = yes } } else = { tyr_spa_liberate = yes } }
@@ -7235,8 +6944,8 @@ tyr_crown.180 = {
 			limit = { tyr_spa_hist_180_eligible = yes }
 			add_modifier = { name = tyr_spa_hist_180b years = 10 }
 			every_subject_or_below = { limit = { OR = {
-						this = c:CUB
-						this = c:PCO
+						c:CUB ?= this
+						c:PCO ?= this
 					}
 					NOT = { has_law = law_type:law_slavery_banned }
 					is_subject_of = prev }
@@ -7291,7 +7000,7 @@ tyr_crown.440 = {
 			remove_variable = tyr_spa_portuguese_petition
 			if = {
 				limit = { tyr_spa_atlantic_ready = yes tyr_spa_proposed_direction = yes
-					this = c:SPA
+					c:SPA ?= this
 					c:POR ?= {
 						is_subject_of = prev is_subject_type = subject_type_personal_union
 					} }
@@ -7326,7 +7035,7 @@ tyr_crown.441 = {
 					tyr_spa_bra_active = yes
 					is_subject = no
 					OR = {
-						this = c:IBE
+						c:IBE ?= this
 						c:POR ?= {
 							is_subject_of = prev is_subject_type = subject_type_personal_union
 							has_variable = iberia_permanent_personal_union
@@ -7347,7 +7056,7 @@ tyr_crown.441 = {
 					NOT = { has_variable = tyr_spa_atlantic_treaty }
 					has_variable = tyr_spa_atlantic_offer_pending
 					OR = {
-						NOT = { AND = { this = c:SPA
+						NOT = { AND = { c:SPA ?= this
 								c:POR ?= {
 									is_subject_of = prev is_subject_type = subject_type_personal_union
 								} } }
@@ -7651,4 +7360,75 @@ tyr_crown.200 = {
 	title = tyr_crown.200.t
 	trigger = { tyr_crown_country = yes }
 	immediate = { tyr_spa_refresh_claims = yes }
+}
+
+# Allow native succession and any regency to run before consulting the Cortes.
+tyr_crown.201 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = tyr_crown.201.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { tyr_spa_military_nominee = yes tyr_spa_military_inheritance = yes }
+				desc = tyr_crown.201.both
+			}
+			triggered_desc = { trigger = { tyr_spa_military_nominee = yes } desc = tyr_crown.201.general }
+			triggered_desc = { trigger = { tyr_spa_military_inheritance = yes } desc = tyr_crown.201.heir }
+			desc = tyr_crown.201.none
+		}
+	}
+	flavor = tyr_crown.201.f
+	gui_window = event_window_1char_tabloid
+	left_icon = scope:tyr_general
+	event_image = { video = "unspecific_politicians_arguing" }
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	icon = "gfx/interface/icons/event_icons/tyr_sc_marshal.dds"
+	trigger = { tyr_spa_military_vacancy = yes }
+	cancellation_trigger = { tyr_spa_military_vacancy = no }
+	immediate = { tyr_spa_rank_generals = yes }
+
+	option = {
+		name = tyr_crown.201.a
+		trigger = { tyr_spa_military_nominee = yes }
+		default_option = yes
+		ai_chance = { base = 1 }
+		custom_tooltip = tyr_spa_continue_military_tt
+		tyr_spa_resolve_military_vote = { OFFICE = tyr_spa_military_monarchy }
+	}
+	option = {
+		name = tyr_crown.201.b
+		trigger = { tyr_spa_military_nominee = yes }
+		ai_chance = { base = 1 }
+		custom_tooltip = tyr_spa_end_military_tt
+		tyr_spa_resolve_military_vote = { OFFICE = tyr_spa_military_presidency }
+	}
+	option = {
+		name = tyr_crown.201.c
+		trigger = { tyr_spa_military_inheritance = yes }
+		ai_chance = { base = 1 }
+		custom_tooltip = tyr_spa_end_military_tt
+		if = {
+			limit = { tyr_spa_military_inheritance = yes }
+			# Leave an automatic accession or regency alone. If succession
+			# has not advanced yet, enthrone only the original heir.
+			if = {
+				limit = { has_gov_regency = no heir ?= scope:tyr_original_heir NOT = { ruler ?= scope:tyr_original_heir } }
+				scope:tyr_original_heir = { set_character_as_ruler = yes }
+			}
+			tyr_spa_clear_military_crown = yes
+		}
+		else_if = {
+			limit = { tyr_spa_military_vacancy = yes }
+			trigger_event = { id = tyr_crown.201 days = 1 }
+		}
+	}
+	option = {
+		name = tyr_crown.201.d
+		trigger = { tyr_spa_military_nominee = no tyr_spa_military_inheritance = no }
+		ai_chance = { base = 1 }
+		custom_tooltip = tyr_spa_end_military_tt
+		tyr_spa_clear_military_crown = yes
+	}
 }
