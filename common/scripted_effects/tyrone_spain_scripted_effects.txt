@@ -3699,6 +3699,12 @@ tyr_spa_pact_1_offer_ratify = {
 				add_modifier = { name = tyr_spa_pact_1_abroad }
 			}
 		}
+		scope:tyr_petitioner ?= {
+			if = {
+				limit = { is_player = yes }
+				trigger_event = { id = tyr_crown.2103 popup = yes }
+			}
+		}
 	}
 }
 
@@ -4469,7 +4475,7 @@ tyr_spa_succession_0_offer_ratify = {
 		set_variable = { name = tyr_spa_succession_0_wait years = 2 }
 		tyr_spa_succession_0_clear_roles = yes
 		if = {
-			limit = { tyr_spa_bourbon_spain_ranks_first = yes }
+			limit = { c:SPA ?= { has_variable = tyr_spa_bu_promised_spa } }
 			c:SPA ?= { set_variable = tyr_spa_succession_0_spa_senior }
 			c:FRA ?= {
 				if = {
@@ -4587,7 +4593,7 @@ tyr_spa_succession_1_offer_ratify = {
 		set_variable = { name = tyr_spa_succession_1_wait years = 2 }
 		tyr_spa_succession_1_clear_roles = yes
 		if = {
-			limit = { tyr_spa_bourbon_spain_ranks_first = yes }
+			limit = { c:SPA ?= { has_variable = tyr_spa_bu_promised_spa } }
 			c:SPA ?= { set_variable = tyr_spa_succession_1_spa_senior }
 			c:FRA ?= {
 				if = {
@@ -9615,7 +9621,7 @@ tyr_spa_bu_record_offer = {
 			limit = { tyr_spa_bourbon_spain_ranks_first = yes }
 			set_variable = { name = tyr_spa_bu_promised_spa days = 4 }
 		}
-		else = { set_variable = { name = tyr_spa_bu_promised_fra days = 4 } }
+		else_if = { limit = { tyr_spa_bu_france_first = yes } set_variable = { name = tyr_spa_bu_promised_fra days = 4 } }
 	}
 }
 
@@ -9721,18 +9727,31 @@ tyr_spa_bu_accelerate = {
 }
 
 tyr_spa_bu_relink = {
+	# Repair references only. Never create a situation from the Crown pulse.
 	if = {
-		limit = {
-			is_involved_in_journal_entry = je_tyr_spa_courts_car
-			NOT = { exists = global_var:tyr_sc_global_courts_car }
+		limit = { tyr_spa_bu_involved_courts_car = yes }
+		je:je_tyr_spa_courts_car ?= {
+			if = {
+				limit = { OR = { NOT = { exists = global_var:tyr_sc_global_courts_car } NOT = { global_var:tyr_sc_global_courts_car ?= this } } }
+				set_global_variable = { name = tyr_sc_global_courts_car value = this }
+			}
 		}
-		je:je_tyr_spa_courts_car ?= { set_global_variable = { name = tyr_sc_global_courts_car value = this } }
+	}
+	else_if = {
+		limit = { has_global_variable = tyr_sc_global_courts_car }
+		remove_global_variable = tyr_sc_global_courts_car
 	}
 	if = {
-		limit = {
-			is_involved_in_journal_entry = je_tyr_spa_partnership
-			NOT = { exists = global_var:tyr_sc_global_partnership }
+		limit = { tyr_spa_bu_involved_partnership = yes }
+		je:je_tyr_spa_partnership ?= {
+			if = {
+				limit = { OR = { NOT = { exists = global_var:tyr_sc_global_partnership } NOT = { global_var:tyr_sc_global_partnership ?= this } } }
+				set_global_variable = { name = tyr_sc_global_partnership value = this }
+			}
 		}
-		je:je_tyr_spa_partnership ?= { set_global_variable = { name = tyr_sc_global_partnership value = this } }
+	}
+	else_if = {
+		limit = { has_global_variable = tyr_sc_global_partnership }
+		remove_global_variable = tyr_sc_global_partnership
 	}
 }

@@ -1941,6 +1941,7 @@ tyr_spa_valid_french_union = {
 }
 
 tyr_spa_succession_0_offer_allowed = {
+	custom_tooltip = { text = tyr_sc_e4_decisive tyr_spa_bu_decisive = yes }
 	c:SPA ?= this
 	c:SPA ?= {
 		custom_tooltip = { text = tyr_sc_yes_tyr_spa_pact_1 has_variable = tyr_spa_pact_1 }
@@ -1975,6 +1976,7 @@ tyr_spa_succession_0_offer_allowed = {
 }
 
 tyr_spa_succession_1_offer_allowed = {
+	custom_tooltip = { text = tyr_sc_e4_decisive tyr_spa_bu_decisive = yes }
 	c:FRA ?= this
 	c:SPA ?= {
 		has_variable = tyr_spa_pact_1
@@ -4166,16 +4168,10 @@ tyr_spa_bourbon_union_formed = {
 	}
 }
 
-# Compare only for an unsigned treaty. Preserve the existing exact-tie result.
+# Compare normalized shares only while negotiating. Neither country wins a tie.
 tyr_spa_bourbon_spain_ranks_first = {
-	exists = c:SPA
-	exists = c:FRA
-	c:SPA ?= {
-		OR = {
-			prestige > c:FRA.prestige
-			AND = { prestige = c:FRA.prestige gdp >= c:FRA.gdp }
-		}
-	}
+	tyr_spa_bu_metrics = yes
+	tyr_spa_bu_spa_score > tyr_spa_bu_fra_score
 }
 
 # The proposal number identifies the treaty owner, not the senior.
@@ -4223,7 +4219,7 @@ tyr_spa_bourbon_france_leads = {
 		limit = { c:SPA ?= { OR = { has_variable = tyr_spa_bu_promised_fra has_variable = tyr_spa_bu_promised_spa } } }
 		c:SPA ?= { has_variable = tyr_spa_bu_promised_fra }
 	}
-	trigger_else = { tyr_spa_bourbon_spain_ranks_first = no }
+	trigger_else = { tyr_spa_bu_france_first = yes }
 }
 
 # The two-year timer belongs to the original offer, even if the other crown leads.
@@ -4310,7 +4306,7 @@ tyr_spa_bu_promise_valid = {
 	c:SPA ?= {
 		OR = {
 			AND = { has_variable = tyr_spa_bu_promised_spa tyr_spa_bourbon_spain_ranks_first = yes }
-			AND = { has_variable = tyr_spa_bu_promised_fra tyr_spa_bourbon_spain_ranks_first = no }
+			AND = { has_variable = tyr_spa_bu_promised_fra tyr_spa_bu_france_first = yes }
 		}
 	}
 }
@@ -4360,4 +4356,44 @@ tyr_spa_bu_recognizing = {
 		exists = ruler
 		ruler ?= c:FRA.ruler
 	}
+}
+
+tyr_spa_bu_involved_courts_car = {
+	OR = {
+		AND = { exists = c:SPA c:SPA ?= { is_involved_in_journal_entry = je_tyr_spa_courts_car } }
+		AND = { exists = c:FRA c:FRA ?= { is_involved_in_journal_entry = je_tyr_spa_courts_car } }
+	}
+}
+
+tyr_spa_bu_start_courts_car = {
+	tyr_spa_bu_courts_open = yes
+	tyr_spa_bu_involved_courts_car = no
+	NOT = { has_global_variable = tyr_sc_global_courts_car }
+}
+
+tyr_spa_bu_involved_partnership = {
+	OR = {
+		AND = { exists = c:SPA c:SPA ?= { is_involved_in_journal_entry = je_tyr_spa_partnership } }
+		AND = { exists = c:FRA c:FRA ?= { is_involved_in_journal_entry = je_tyr_spa_partnership } }
+	}
+}
+
+tyr_spa_bu_start_partnership = {
+	tyr_spa_bu_partnership = yes tyr_spa_bu_completed = no
+	tyr_spa_bu_involved_partnership = no
+	NOT = { has_global_variable = tyr_sc_global_partnership }
+}
+
+tyr_spa_bu_metrics = {
+	tyr_spa_bu_prestige_total > 0
+	tyr_spa_bu_gdp_total > 0
+}
+
+tyr_spa_bu_france_first = {
+	tyr_spa_bu_metrics = yes
+	tyr_spa_bu_fra_score > tyr_spa_bu_spa_score
+}
+
+tyr_spa_bu_decisive = {
+	OR = { tyr_spa_bourbon_spain_ranks_first = yes tyr_spa_bu_france_first = yes }
 }
