@@ -4166,15 +4166,73 @@ tyr_spa_bourbon_union_formed = {
 	}
 }
 
-# Spain is the prospective proposer until France offers, then follow the treaty or actual subject relationship.
-tyr_spa_bourbon_france_leads = {
-	trigger_if = {
-		limit = { tyr_spa_bourbon_union_formed = yes }
-		is_subject_of = c:FRA
+# Compare only for an unsigned treaty. Preserve the existing exact-tie result.
+tyr_spa_bourbon_spain_ranks_first = {
+	exists = c:SPA
+	exists = c:FRA
+	c:SPA ?= {
+		OR = {
+			prestige > c:FRA.prestige
+			AND = { prestige = c:FRA.prestige gdp >= c:FRA.gdp }
+		}
 	}
-	trigger_else = {
-		exists = c:FRA
-		c:FRA ?= { OR = { has_variable = tyr_spa_succession_1 has_variable = tyr_spa_succession_1_offer_pending } }
+}
+
+# The proposal number identifies the treaty owner, not the senior.
+# A pre-marker save retains its original designated crown.
+tyr_spa_succession_0_spain_leads = {
+	c:SPA ?= {
+		OR = {
+			has_variable = tyr_spa_succession_0_spa_senior
+			NOT = { has_variable = tyr_spa_succession_0_fra_senior }
+		}
+	}
+}
+
+tyr_spa_succession_1_spain_leads = {
+	exists = c:SPA
+	c:SPA ?= {
+		has_variable = tyr_spa_succession_1_spa_senior
+		NOT = { has_variable = tyr_spa_succession_1_fra_senior }
+	}
+}
+
+tyr_spa_bourbon_treaty_active = {
+	OR = {
+		AND = { exists = c:SPA c:SPA ?= { has_variable = tyr_spa_succession_0 } }
+		AND = { exists = c:FRA c:FRA ?= { has_variable = tyr_spa_succession_1 } }
+	}
+}
+
+tyr_spa_bourbon_france_leads = {
+	exists = c:SPA
+	exists = c:FRA
+	trigger_if = {
+		limit = { c:SPA ?= { tyr_spa_bourbon_union_formed = yes } }
+		c:SPA ?= { is_subject_of = c:FRA }
+	}
+	trigger_else_if = {
+		limit = { c:SPA ?= { has_variable = tyr_spa_succession_0 } }
+		tyr_spa_succession_0_spain_leads = no
+	}
+	trigger_else_if = {
+		limit = { c:FRA ?= { has_variable = tyr_spa_succession_1 } }
+		tyr_spa_succession_1_spain_leads = no
+	}
+	trigger_else = { tyr_spa_bourbon_spain_ranks_first = no }
+}
+
+# The two-year timer belongs to the original offer, even if the other crown leads.
+tyr_spa_bourbon_wait_elapsed = {
+	OR = {
+		AND = {
+			exists = c:SPA
+			c:SPA ?= { has_variable = tyr_spa_succession_0 NOT = { has_variable = tyr_spa_succession_0_wait } }
+		}
+		AND = {
+			exists = c:FRA
+			c:FRA ?= { has_variable = tyr_spa_succession_1 NOT = { has_variable = tyr_spa_succession_1_wait } }
+		}
 	}
 }
 
@@ -4195,7 +4253,8 @@ tyr_spa_bourbon_abdication_allowed = {
 		ruler_is_legitimist = yes
 	}
 	"relations(c:FRA)" >= 80
-	NOT = { has_variable = tyr_spa_succession_0_wait }
+	tyr_spa_bourbon_wait_elapsed = yes
+	tyr_spa_bourbon_france_leads = no
 	is_at_war = no
 	has_revolution = no
 	c:FRA ?= {
@@ -4204,4 +4263,40 @@ tyr_spa_bourbon_abdication_allowed = {
 		heir ?= c:SPA.ruler
 	}
 	prestige >= { value = c:FRA.prestige multiply = 1.25 }
+}
+
+tyr_spa_bourbon_french_abdication_allowed = {
+	is_subject = no
+	has_gov_regency = no exists = ruler
+	exists = c:SPA
+	c:SPA ?= {
+		is_subject = no
+		has_gov_regency = no exists = ruler
+	}
+	c:SPA ?= {
+		tyr_spa_car_active = yes
+		has_variable = tyr_spa_pact_1
+	}
+	c:FRA ?= {
+		has_law = law_type:law_monarchy
+		ruler_is_legitimist = yes
+	}
+	"relations(c:SPA)" >= 80
+	tyr_spa_bourbon_wait_elapsed = yes
+	tyr_spa_bourbon_france_leads = yes
+	is_at_war = no
+	has_revolution = no
+	c:SPA ?= {
+		is_at_war = no
+		has_revolution = no
+		heir ?= c:FRA.ruler
+	}
+	prestige >= { value = c:SPA.prestige multiply = 1.25 }
+}
+
+tyr_spa_bourbon_can_revoke = {
+	OR = {
+		AND = { exists = c:SPA c:SPA ?= { has_variable = tyr_spa_succession_0 is_subject = no } }
+		AND = { exists = c:FRA c:FRA ?= { has_variable = tyr_spa_succession_1 is_subject = no } }
+	}
 }
