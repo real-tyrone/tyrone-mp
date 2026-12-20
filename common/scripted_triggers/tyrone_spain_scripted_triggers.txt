@@ -4219,6 +4219,10 @@ tyr_spa_bourbon_france_leads = {
 		limit = { c:FRA ?= { has_variable = tyr_spa_succession_1 } }
 		tyr_spa_succession_1_spain_leads = no
 	}
+	trigger_else_if = {
+		limit = { c:SPA ?= { OR = { has_variable = tyr_spa_bu_promised_fra has_variable = tyr_spa_bu_promised_spa } } }
+		c:SPA ?= { has_variable = tyr_spa_bu_promised_fra }
+	}
 	trigger_else = { tyr_spa_bourbon_spain_ranks_first = no }
 }
 
@@ -4298,5 +4302,62 @@ tyr_spa_bourbon_can_revoke = {
 	OR = {
 		AND = { exists = c:SPA c:SPA ?= { has_variable = tyr_spa_succession_0 is_subject = no } }
 		AND = { exists = c:FRA c:FRA ?= { has_variable = tyr_spa_succession_1 is_subject = no } }
+	}
+}
+
+tyr_spa_bu_promise_valid = {
+	exists = c:SPA
+	c:SPA ?= {
+		OR = {
+			AND = { has_variable = tyr_spa_bu_promised_spa tyr_spa_bourbon_spain_ranks_first = yes }
+			AND = { has_variable = tyr_spa_bu_promised_fra tyr_spa_bourbon_spain_ranks_first = no }
+		}
+	}
+}
+
+tyr_spa_bu_participant = {
+	exists = c:SPA
+	exists = c:FRA
+	OR = { c:SPA ?= this c:FRA ?= this }
+}
+
+tyr_spa_bu_courts_open = {
+	exists = c:SPA
+	exists = c:FRA
+	c:SPA ?= { tyr_spa_car_active = yes tyr_spa_bourbon_union_formed = no }
+	c:FRA ?= { has_law = law_type:law_monarchy ruler_is_legitimist = yes }
+}
+
+tyr_spa_bu_partnership = {
+	exists = c:SPA
+	exists = c:FRA
+	c:SPA ?= { tyr_spa_valid_french_union = yes exists = var:tyr_spa_lead exists = var:tyr_spa_junior }
+}
+
+tyr_spa_bu_completed = {
+	exists = c:SPA
+	c:SPA ?= { has_variable = tyr_spa_works_success has_variable = tyr_spa_science_success has_variable = tyr_spa_army_success has_variable = tyr_spa_navy_success has_variable = tyr_spa_transport_success }
+}
+
+tyr_spa_bu_can_accelerate = {
+	tyr_spa_bu_participant = yes tyr_spa_bu_courts_open = yes
+	tyr_spa_bourbon_treaty_active = yes
+	trigger_if = {
+		limit = { tyr_spa_bourbon_france_leads = yes }
+		c:FRA ?= { tyr_spa_bourbon_french_abdication_allowed = yes }
+	}
+	trigger_else = { c:SPA ?= { tyr_spa_bourbon_abdication_allowed = yes } }
+}
+
+tyr_spa_bu_recognizing = {
+	exists = c:SPA
+	exists = c:FRA
+	c:SPA ?= {
+		tyr_spa_bourbon_union_formed = yes
+		tyr_spa_bourbon_treaty_active = yes
+		has_variable = tyr_spa_pact_1
+		NOT = { has_diplomatic_pact = { who = c:FRA type = rivalry } }
+		exists = ruler
+		ruler ?= c:FRA.ruler
 	}
 }
