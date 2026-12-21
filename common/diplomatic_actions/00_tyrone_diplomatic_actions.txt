@@ -548,7 +548,15 @@ tyr_concert_found_coalition = {
   custom_tooltip = tyr_concert_found_effect_tt
   hidden_effect = { trigger_event = { id = tyr_concert.17 popup = no } }
  }
- ai = { evaluation_chance = { value = 0 } will_propose = { always = no } accept_score = { value = 1000 } }
+ ai = {
+  evaluation_chance = {
+   value = 0
+   if = { limit = { tyr_cai_actor = yes NOT = { has_variable = tyr_concert_coalition } exists = var:tyr_cai_primary exists = var:tyr_concert_alliance NOT = { has_variable = tyr_cai_found_cooldown } } add = 0.25 }
+  }
+  will_propose = { tyr_cai_found = yes }
+  propose_score = { value = 65 }
+  accept_score = { value = 1000 }
+ }
 }
 
 tyr_concert_view_coalition = {
@@ -572,7 +580,15 @@ tyr_concert_join_attack = {
  accept_effect = {
   hidden_effect = { trigger_event = { id = tyr_concert.21 popup = no } }
  }
- ai = { evaluation_chance = { value = 0 } will_propose = { always = no } accept_score = { value = 1000 } }
+ ai = {
+  evaluation_chance = {
+   value = 0
+   if = { limit = { tyr_cai_actor = yes NOT = { has_variable = tyr_concert_coalition } has_global_variable = tyr_cai_open_coalitions } add = 0.65 }
+  }
+  will_propose = { tyr_cai_attack = yes }
+  propose_score = { value = 80 }
+  accept_score = { value = 1000 }
+ }
 }
 
 tyr_concert_join_defense = {
@@ -585,7 +601,15 @@ tyr_concert_join_defense = {
  accept_effect = {
   hidden_effect = { trigger_event = { id = tyr_concert.22 popup = no } }
  }
- ai = { evaluation_chance = { value = 0 } will_propose = { always = no } accept_score = { value = 1000 } }
+ ai = {
+  evaluation_chance = {
+   value = 0
+   if = { limit = { tyr_cai_actor = yes NOT = { has_variable = tyr_concert_coalition } has_global_variable = tyr_cai_open_coalitions } add = 0.85 }
+  }
+  will_propose = { tyr_cai_defense = yes }
+  propose_score = { value = 110 }
+  accept_score = { value = 1000 }
+ }
 }
 
 tyr_concert_declare_alliance = {
@@ -612,6 +636,12 @@ tyr_concert_declare_alliance = {
  }
  accept_effect = {
   set_variable = { name = tyr_concert_alliance value = scope:target_country }
+  if = {
+   limit = { has_game_rule = tyr_concert_ai_enabled }
+   set_variable = { name = tyr_cai_stable_alliance years = 4 }
+   scope:target_country = { set_variable = { name = tyr_cai_stable_alliance years = 4 } }
+   remove_global_variable = tyr_cai_wait
+  }
   add_modifier = { name = tyr_concert_declared_alliance }
   scope:target_country = {
    set_variable = { name = tyr_concert_alliance value = root }
@@ -641,7 +671,44 @@ tyr_concert_declare_alliance = {
   auto_break_effect = { hidden_effect = { trigger_event = { id = tyr_concert.19 popup = no } } }
  }
 
- ai = { evaluation_chance = { value = 0 } will_propose = { always = no } will_break = { always = no } accept_score = { value = 1000 } }
+ ai = {
+  evaluation_chance = {
+   value = 0
+   if = { limit = { tyr_cai_actor = yes num_alliances > 0 } add = 0.6 }
+  }
+  will_propose = {
+   tyr_cai_actor = yes
+   tyr_cai_compatible = { PARTNER = scope:target_country }
+   tyr_cai_commitment > 60
+  }
+  propose_score = { value = tyr_cai_commitment }
+  accept_score = {
+   value = 0
+   if = {
+    limit = { tyr_cai_actor = yes }
+    add = { desc = tyr_cai_reserve value = -60 }
+    if = {
+     limit = { tyr_cai_compatible = { PARTNER = scope:target_country } }
+     add = { desc = tyr_cai_alignment value = tyr_cai_commitment }
+    }
+   }
+   else = { add = 1000 }
+  }
+  will_break = {
+   tyr_cai_conflict = { PARTNER = scope:target_country }
+   OR = {
+    has_diplomatic_pact = { who = scope:target_country type = rivalry }
+    var:tyr_cai_betrayer ?= scope:target_country
+    AND = {
+     NOT = { has_variable = tyr_cai_stable_alliance }
+     NOT = { has_variable = tyr_concert_coalition }
+     is_at_war = no
+     scope:target_country = { relations:root < relations_threshold:cordial }
+    }
+   }
+  }
+  propose_break_score = { value = 60 }
+ }
 }
 
 tyr_concert_declare_defensive_pact = {
@@ -668,6 +735,12 @@ tyr_concert_declare_defensive_pact = {
  }
  accept_effect = {
   set_variable = { name = tyr_concert_defensive_pact value = scope:target_country }
+  if = {
+   limit = { has_game_rule = tyr_concert_ai_enabled }
+   set_variable = { name = tyr_cai_stable_defensive_pact years = 3 }
+   scope:target_country = { set_variable = { name = tyr_cai_stable_defensive_pact years = 3 } }
+   remove_global_variable = tyr_cai_wait
+  }
   add_modifier = { name = tyr_concert_declared_defensive_pact }
   scope:target_country = {
    set_variable = { name = tyr_concert_defensive_pact value = root }
@@ -697,11 +770,50 @@ tyr_concert_declare_defensive_pact = {
   auto_break_effect = { hidden_effect = { trigger_event = { id = tyr_concert.20 popup = no } } }
  }
 
- ai = { evaluation_chance = { value = 0 } will_propose = { always = no } will_break = { always = no } accept_score = { value = 1000 } }
+ ai = {
+  evaluation_chance = {
+   value = 0
+   if = { limit = { tyr_cai_actor = yes num_defensive_pacts > 0 } add = 0.6 }
+  }
+  will_propose = {
+   tyr_cai_actor = yes
+   tyr_cai_compatible = { PARTNER = scope:target_country }
+   tyr_cai_commitment > 40
+  }
+  propose_score = { value = tyr_cai_commitment }
+  accept_score = {
+   value = 0
+   if = {
+    limit = { tyr_cai_actor = yes }
+    add = { desc = tyr_cai_reserve value = -40 }
+    if = {
+     limit = { tyr_cai_compatible = { PARTNER = scope:target_country } }
+     add = { desc = tyr_cai_alignment value = tyr_cai_commitment }
+    }
+   }
+   else = { add = 1000 }
+  }
+  will_break = {
+   tyr_cai_conflict = { PARTNER = scope:target_country }
+   OR = {
+    has_diplomatic_pact = { who = scope:target_country type = rivalry }
+    var:tyr_cai_betrayer ?= scope:target_country
+    AND = {
+     NOT = { has_variable = tyr_cai_stable_defensive_pact }
+     NOT = { has_variable = tyr_concert_coalition }
+     is_at_war = no
+     scope:target_country = { relations:root < relations_threshold:cordial }
+    }
+   }
+  }
+  propose_break_score = { value = 60 }
+ }
 }
 
 tyr_concert_war_reparations = {
  groups = { general }
+ # Settlement-only pact. Creation and expiry are handled by the peace conference.
+ ai = { evaluation_chance = { value = 0 } will_propose = { always = no } will_break = { always = no } }
  requires_approval = no
  should_notify_third_parties = no
  show_in_lens = no
@@ -756,9 +868,28 @@ tyr_concert_guarantee = {
   auto_break_effect = { tyr_concert_end_guarantee = yes }
  }
  ai = {
-  evaluation_chance = { value = 0 }
-  will_propose = { always = no }
-  will_break = { always = no }
+  evaluation_chance = {
+   value = 0
+   if = { limit = { tyr_cai_actor = yes NOT = { has_modifier = tyr_concert_minor_power } } add = 0.35 }
+  }
+  will_propose = { tyr_cai_protect = yes }
+  propose_score = {
+   value = 10
+   if = { limit = { tyr_cai_buffer = { PARTNER = scope:target_country } } add = 30 }
+   if = { limit = { ai_is_regional_objective_protect_target = { TARGET = scope:target_country } } add = 25 }
+   if = { limit = { is_adjacent_to_country = scope:target_country } add = 15 }
+  }
+  will_break = {
+   tyr_cai_actor = yes
+   NOT = { has_variable = tyr_concert_coalition }
+   scope:target_country = { NOT = { has_variable = tyr_concert_coalition } }
+   OR = {
+    has_diplomatic_pact = { who = scope:target_country type = rivalry }
+    scope:target_country = { relations:root <= relations_threshold:poor }
+    scope:target_country = { is_subject = yes }
+   }
+  }
+  propose_break_score = { value = 50 }
   accept_score = { value = 1000 }
  }
 }

@@ -6858,6 +6858,12 @@ tyr_colonial_tech_sync_from_root = {
 
 # No root required. Ordered passes prevent rank depending on country iteration order.
 tyr_concert_update = {
+ if = {
+  limit = { has_game_rule = tyr_concert_ai_enabled NOT = { has_global_variable = tyr_cai_wait } }
+  set_global_variable = tyr_cai_refresh
+  clear_global_variable_list ?= tyr_cai_members
+  clear_global_variable_list ?= tyr_cai_powers
+ }
  every_country = {
   if = {
    limit = { tyr_concert_test_participant = yes tyr_concert_european_capital = yes }
@@ -6872,6 +6878,22 @@ tyr_concert_update = {
    remove_variable = tyr_concert_member
    remove_variable = tyr_concert_rank
    remove_variable = tyr_concert_share
+  }
+  # Purge the outgoing controller's shortlist without cancelling actual treaties.
+  if = {
+   limit = { has_variable = tyr_cai_active OR = { has_global_variable = tyr_cai_refresh tyr_cai_actor = no } }
+   tyr_cai_reset = yes
+  }
+  if = {
+   limit = { has_global_variable = tyr_cai_refresh }
+   if = {
+    limit = { tyr_cai_member = yes country_rank >= rank_value:minor_power }
+    add_to_global_variable_list = { name = tyr_cai_members target = this }
+    if = {
+     limit = { country_rank >= rank_value:major_power }
+     add_to_global_variable_list = { name = tyr_cai_powers target = this }
+    }
+   }
   }
  }
  if = {
@@ -6955,6 +6977,7 @@ tyr_concert_update = {
    else = { add_modifier = { name = tyr_concert_middle_power } }
   }
  }
+ if = { limit = { has_global_variable = tyr_cai_refresh } tyr_cai_assess = yes }
 }
 
 # Scope contract: scope:tyr_coalition = founder; caller may be a participant.
@@ -7004,6 +7027,11 @@ tyr_concert_notify = {
 
 tyr_concert_found = {
  save_scope_as = tyr_coalition
+ if = {
+  limit = { has_game_rule = tyr_concert_ai_enabled }
+  set_global_variable = { name = tyr_cai_open_coalitions days = 40 }
+  if = { limit = { tyr_cai_actor = yes } set_variable = { name = tyr_cai_found_cooldown years = 4 } }
+ }
  set_variable = { name = tyr_concert_view value = this }
  set_variable = { name = tyr_concert_coalition value = this }
  set_variable = { name = tyr_concert_target value = scope:target_country }
@@ -7106,6 +7134,15 @@ tyr_concert_coalition_monthly = {
   }
   else_if = {
    limit = { var:tyr_concert_stage = 0 }
+   if = {
+    limit = { has_game_rule = tyr_concert_ai_enabled }
+    set_global_variable = { name = tyr_cai_open_coalitions days = 40 }
+    if = {
+     limit = { tyr_cai_actor = yes NOT = { has_variable = tyr_concert_formation_wait } NOT = { has_variable = tyr_cai_notice_check } }
+     set_variable = { name = tyr_cai_notice_check days = 25 }
+     trigger_event = { id = tyr_concert.32 days = 1 popup = no }
+    }
+   }
    every_country = {
     limit = {
      var:tyr_concert_coalition ?= scope:tyr_coalition
@@ -7206,6 +7243,16 @@ tyr_concert_guarantee_yearly = {
 tyr_concert_end_alliance = {
  save_scope_as = tyr_concert_relation_actor
  scope:target_country = { save_scope_as = tyr_concert_relation_partner }
+ if = {
+  limit = { has_game_rule = tyr_concert_ai_enabled }
+  remove_variable = tyr_cai_stable_alliance
+  if = { limit = { tyr_cai_actor = yes } set_variable = { name = tyr_cai_cooling value = scope:target_country years = 2 } }
+  scope:target_country = {
+   remove_variable = tyr_cai_stable_alliance
+   if = { limit = { tyr_cai_actor = yes } set_variable = { name = tyr_cai_cooling value = scope:tyr_concert_relation_actor years = 2 } }
+  }
+  remove_global_variable = tyr_cai_wait
+ }
  remove_variable = tyr_concert_alliance
  remove_modifier = tyr_concert_declared_alliance
  scope:target_country = {
@@ -7224,6 +7271,16 @@ tyr_concert_end_alliance = {
 tyr_concert_end_defensive_pact = {
  save_scope_as = tyr_concert_relation_actor
  scope:target_country = { save_scope_as = tyr_concert_relation_partner }
+ if = {
+  limit = { has_game_rule = tyr_concert_ai_enabled }
+  remove_variable = tyr_cai_stable_defensive_pact
+  if = { limit = { tyr_cai_actor = yes } set_variable = { name = tyr_cai_cooling value = scope:target_country years = 2 } }
+  scope:target_country = {
+   remove_variable = tyr_cai_stable_defensive_pact
+   if = { limit = { tyr_cai_actor = yes } set_variable = { name = tyr_cai_cooling value = scope:tyr_concert_relation_actor years = 2 } }
+  }
+  remove_global_variable = tyr_cai_wait
+ }
  remove_variable = tyr_concert_defensive_pact
  remove_modifier = tyr_concert_declared_defensive_pact
  scope:target_country = {
@@ -98695,11 +98752,13 @@ tyr_gw_refresh_ui = {
 tyr_gw_ai_turn = {
  if = { limit = { is_player = no tyr_gw_actor = yes NOT = { has_variable = tyr_gw_capitulated } }
   if = { limit = { tyr_gw_can_claim_1 = yes NOT = { exists = global_var:tyr_gw_leader_1 } } tyr_gw_claim_1 = yes }
-  else_if = { limit = { tyr_gw_can_claim_2 = yes NOT = { exists = global_var:tyr_gw_leader_2 } } tyr_gw_claim_2 = yes }
+  else_if = { limit = { tyr_gw_can_claim_2 = yes NOT = { exists = global_var:tyr_gw_leader_2 } tyr_cai_gw_rival_leader = yes } tyr_gw_claim_2 = yes }
   if = { limit = { NOT = { has_variable = tyr_gw_side } exists = global_var:tyr_gw_leader_1 exists = global_var:tyr_gw_leader_2 }
    remove_variable = tyr_gw_ai_veto_1 remove_variable = tyr_gw_ai_veto_2
    if = { limit = { tyr_gw_ai_veto_1 = yes } set_variable = tyr_gw_ai_veto_1 }
    if = { limit = { tyr_gw_ai_veto_2 = yes } set_variable = tyr_gw_ai_veto_2 }
+   if = { limit = { tyr_cai_gw = yes } tyr_cai_choose_camp = yes }
+   else = {
    if = { limit = { has_variable = tyr_gw_ai_veto_1 has_variable = tyr_gw_ai_veto_2 }
     remove_variable = tyr_gw_ai_veto_1 remove_variable = tyr_gw_ai_veto_2
     if = { limit = { tyr_gw_ai_leader_veto_1 = yes } set_variable = tyr_gw_ai_veto_1 }
@@ -98710,6 +98769,7 @@ tyr_gw_ai_turn = {
     OR = { has_variable = tyr_gw_ai_veto_2 NOT = { tyr_gw_can_join_2 = yes } tyr_gw_ai_affinity_1 > tyr_gw_ai_affinity_2 AND = { tyr_gw_ai_affinity_1 = tyr_gw_ai_affinity_2 OR = { tyr_gw_count_1 < tyr_gw_count_2 AND = { tyr_gw_count_1 = tyr_gw_count_2 tyr_gw_total_count_1 <= tyr_gw_total_count_2 } } } }
    } tyr_gw_join_1 = yes }
    else_if = { limit = { NOT = { has_variable = tyr_gw_ai_veto_2 } tyr_gw_can_join_2 = yes } tyr_gw_join_2 = yes }
+   }
    remove_variable = tyr_gw_ai_veto_1 remove_variable = tyr_gw_ai_veto_2
   }
   if = { limit = { tyr_gw_can_notice = yes } tyr_gw_begin_notice = yes }
@@ -98740,9 +98800,37 @@ tyr_gw_controller_tick = {
 
 tyr_gw_finish = {
  set_global_variable = { name = tyr_gw_phase value = 6 }
+ if = {
+  limit = { has_game_rule = tyr_concert_ai_enabled }
+  remove_global_variable = tyr_cai_wait
+  global_var:tyr_gw_leader_1 ?= { if = { limit = { has_variable = tyr_gw_fought } set_variable = { name = tyr_cai_gw_veteran days = 1 } } }
+  global_var:tyr_gw_leader_2 ?= { if = { limit = { has_variable = tyr_gw_fought } set_variable = { name = tyr_cai_gw_veteran days = 1 } } }
+ }
  every_country = {
   remove_modifier = tyr_gw_total_war remove_modifier = tyr_gw_no_offensive_plays remove_modifier = tyr_gw_intervention_clock
   remove_variable = tyr_gw_pending remove_variable = tyr_gw_intervention_clock
+  if = {
+   limit = { tyr_cai_gw = yes has_variable = tyr_gw_fought var:tyr_gw_side ?= 1 }
+   if = {
+    limit = { exists = global_var:tyr_gw_leader_1 NOT = { this = global_var:tyr_gw_leader_1 } global_var:tyr_gw_leader_1 = { has_variable = tyr_cai_gw_veteran } }
+    set_variable = { name = tyr_cai_comrade value = global_var:tyr_gw_leader_1 years = 4 }
+   }
+   if = {
+    limit = { has_variable = tyr_gw_capitulated exists = global_var:tyr_gw_leader_2 }
+    set_variable = { name = tyr_cai_defeat value = global_var:tyr_gw_leader_2 years = 8 }
+   }
+  }
+  if = {
+   limit = { tyr_cai_gw = yes has_variable = tyr_gw_fought var:tyr_gw_side ?= 2 }
+   if = {
+    limit = { exists = global_var:tyr_gw_leader_2 NOT = { this = global_var:tyr_gw_leader_2 } global_var:tyr_gw_leader_2 = { has_variable = tyr_cai_gw_veteran } }
+    set_variable = { name = tyr_cai_comrade value = global_var:tyr_gw_leader_2 years = 4 }
+   }
+   if = {
+    limit = { has_variable = tyr_gw_capitulated exists = global_var:tyr_gw_leader_1 }
+    set_variable = { name = tyr_cai_defeat value = global_var:tyr_gw_leader_1 years = 8 }
+   }
+  }
   remove_variable = tyr_gw_side remove_variable = tyr_gw_capitulated remove_variable = tyr_gw_entered remove_variable = tyr_gw_fought
   clear_variable_list = tyr_gw_conference_victors
   remove_modifier = tyr_gw_preparation_clock remove_modifier = tyr_gw_notice_clock
@@ -108852,4 +108940,1896 @@ tyr_establish_india_colony = {
         add_claim = scope:tyr_india_colony_target
     }
     trigger_event = { id = colonial_administration_events.1 days = 1 popup = yes }
+}
+
+
+# Only snapshot rankings are cached. Never assign a native rivalry or force a treaty.
+tyr_cai_reset = {
+ remove_variable = tyr_cai_active
+ remove_variable = tyr_cai_primary
+ remove_variable = tyr_cai_primary_score
+ remove_variable = tyr_cai_secondary
+ remove_variable = tyr_cai_secondary_score
+ remove_variable = tyr_cai_emerging
+ remove_variable = tyr_cai_emerging_score
+ remove_variable = tyr_cai_preferred
+ remove_variable = tyr_cai_preferred_score
+ remove_variable = tyr_cai_alternative
+ remove_variable = tyr_cai_alternative_score
+}
+
+# Reuse membership traversal above. Complete all threat rankings before pairing.
+tyr_cai_assess = {
+ every_in_global_list = {
+  variable = tyr_cai_members
+  limit = { tyr_cai_actor = yes }
+  set_variable = tyr_cai_active
+  save_scope_as = tyr_cai_actor
+  if = {
+   limit = {
+    has_variable = tyr_cai_claim_holder
+    NOT = {
+     exists = var:tyr_cai_claim_holder
+     var:tyr_cai_claim_holder = {
+      is_country_alive = yes
+      any_scope_state = { has_claim_by = scope:tyr_cai_actor }
+     }
+    }
+   }
+   remove_variable = tyr_cai_claim_holder
+  }
+  every_in_global_list = {
+   variable = tyr_cai_powers
+   limit = { NOT = { this = scope:tyr_cai_actor } }
+   save_scope_as = tyr_cai_candidate
+   scope:tyr_cai_actor = {
+    set_variable = { name = tyr_cai_score value = tyr_cai_threat }
+    if = {
+     limit = { var:tyr_cai_score >= 45 OR = { NOT = { has_variable = tyr_cai_primary } var:tyr_cai_score > var:tyr_cai_primary_score } }
+     if = {
+      limit = { exists = var:tyr_cai_secondary }
+      set_variable = { name = tyr_cai_emerging value = var:tyr_cai_secondary }
+      set_variable = { name = tyr_cai_emerging_score value = var:tyr_cai_secondary_score }
+     }
+     if = {
+      limit = { exists = var:tyr_cai_primary }
+      set_variable = { name = tyr_cai_secondary value = var:tyr_cai_primary }
+      set_variable = { name = tyr_cai_secondary_score value = var:tyr_cai_primary_score }
+     }
+     set_variable = { name = tyr_cai_primary value = scope:tyr_cai_candidate }
+     set_variable = { name = tyr_cai_primary_score value = var:tyr_cai_score }
+    }
+    else_if = {
+     limit = { var:tyr_cai_score >= 45 OR = { NOT = { has_variable = tyr_cai_secondary } var:tyr_cai_score > var:tyr_cai_secondary_score } }
+     if = {
+      limit = { exists = var:tyr_cai_secondary }
+      set_variable = { name = tyr_cai_emerging value = var:tyr_cai_secondary }
+      set_variable = { name = tyr_cai_emerging_score value = var:tyr_cai_secondary_score }
+     }
+     set_variable = { name = tyr_cai_secondary value = scope:tyr_cai_candidate }
+     set_variable = { name = tyr_cai_secondary_score value = var:tyr_cai_score }
+    }
+    else_if = {
+     limit = { var:tyr_cai_score >= 45 OR = { NOT = { has_variable = tyr_cai_emerging } var:tyr_cai_score > var:tyr_cai_emerging_score } }
+     set_variable = { name = tyr_cai_emerging value = scope:tyr_cai_candidate }
+     set_variable = { name = tyr_cai_emerging_score value = var:tyr_cai_score }
+    }
+   }
+  }
+  remove_variable = tyr_cai_score
+ }
+ every_in_global_list = {
+  variable = tyr_cai_members
+  limit = { tyr_cai_actor = yes }
+  save_scope_as = tyr_cai_actor
+  every_in_global_list = {
+   variable = tyr_cai_powers
+   limit = { NOT = { this = scope:tyr_cai_actor } }
+   save_scope_as = tyr_cai_candidate
+   scope:tyr_cai_actor = {
+    if = {
+     limit = { tyr_cai_compatible = { PARTNER = scope:tyr_cai_candidate } }
+     set_variable = { name = tyr_cai_score value = tyr_cai_affinity }
+     if = {
+      limit = { var:tyr_cai_score >= 35 OR = { NOT = { has_variable = tyr_cai_preferred } var:tyr_cai_score > var:tyr_cai_preferred_score } }
+      if = {
+       limit = { exists = var:tyr_cai_preferred }
+       set_variable = { name = tyr_cai_alternative value = var:tyr_cai_preferred }
+       set_variable = { name = tyr_cai_alternative_score value = var:tyr_cai_preferred_score }
+      }
+      set_variable = { name = tyr_cai_preferred value = scope:tyr_cai_candidate }
+      set_variable = { name = tyr_cai_preferred_score value = var:tyr_cai_score }
+     }
+     else_if = {
+      limit = { var:tyr_cai_score >= 35 OR = { NOT = { has_variable = tyr_cai_alternative } var:tyr_cai_score > var:tyr_cai_alternative_score } }
+      set_variable = { name = tyr_cai_alternative value = scope:tyr_cai_candidate }
+      set_variable = { name = tyr_cai_alternative_score value = var:tyr_cai_score }
+     }
+    }
+   }
+  }
+  remove_variable = tyr_cai_score
+ }
+ clear_global_variable_list ?= tyr_cai_members
+ clear_global_variable_list ?= tyr_cai_powers
+ remove_global_variable = tyr_cai_refresh
+ set_global_variable = { name = tyr_cai_wait days = 80 }
+}
+
+
+# Both camps are scored before selecting. A veto or an unreachable commitment
+# must not send an AI to the opposing side by default.
+tyr_cai_choose_camp = {
+ set_variable = { name = tyr_cai_left value = tyr_cai_gw_score_1 }
+ set_variable = { name = tyr_cai_right value = tyr_cai_gw_score_2 }
+ if = {
+  limit = {
+   NOT = { has_variable = tyr_gw_ai_veto_1 }
+   NOT = { exists = var:tyr_concert_alliance var:tyr_concert_alliance = { var:tyr_gw_side ?= 2 } }
+   OR = {
+    var:tyr_cai_left >= 80
+    AND = {
+     var:tyr_cai_left >= 30
+     country_rank = rank_value:great_power
+     tyr_gw_open_sides = yes
+     has_global_variable = tyr_gw_preparation_ready
+     tyr_gw_display_gp_1 < 2
+     global_var:tyr_gw_leader_1.relations:root >= relations_threshold:amicable
+    }
+   }
+   var:tyr_cai_left > var:tyr_cai_right
+   tyr_gw_can_join_1 = yes
+  }
+  tyr_gw_join_1 = yes
+ }
+ else_if = {
+  limit = {
+   NOT = { has_variable = tyr_gw_ai_veto_2 }
+   NOT = { exists = var:tyr_concert_alliance var:tyr_concert_alliance = { var:tyr_gw_side ?= 1 } }
+   OR = {
+    var:tyr_cai_right >= 80
+    AND = {
+     var:tyr_cai_right >= 30
+     country_rank = rank_value:great_power
+     tyr_gw_open_sides = yes
+     has_global_variable = tyr_gw_preparation_ready
+     tyr_gw_display_gp_2 < 2
+     global_var:tyr_gw_leader_2.relations:root >= relations_threshold:amicable
+    }
+   }
+   var:tyr_cai_right > var:tyr_cai_left
+   tyr_gw_can_join_2 = yes
+  }
+  tyr_gw_join_2 = yes
+ }
+ remove_variable = tyr_cai_left
+ remove_variable = tyr_cai_right
+}
+
+# Optional developer diagnostic. No pulse or automatic logging.
+tyr_cai_debug = {
+ if = {
+  limit = { has_game_rule = tyr_concert_ai_enabled }
+  debug_log = "Concert AI [TimeKeeper.GetCurrentDate.GetString] [THIS.GetCountry.GetNameNoFormatting]"
+  var:tyr_cai_primary ?= { debug_log = "Concert primary [THIS.GetCountry.GetNameNoFormatting]" }
+  var:tyr_cai_secondary ?= { debug_log = "Concert secondary [THIS.GetCountry.GetNameNoFormatting]" }
+  var:tyr_cai_emerging ?= { debug_log = "Concert emerging [THIS.GetCountry.GetNameNoFormatting]" }
+  var:tyr_cai_preferred ?= { debug_log = "Concert preferred [THIS.GetCountry.GetNameNoFormatting]" }
+  var:tyr_cai_alternative ?= { debug_log = "Concert alternative [THIS.GetCountry.GetNameNoFormatting]" }
+  var:tyr_cai_comrade ?= { debug_log = "Concert comrade [THIS.GetCountry.GetNameNoFormatting]" }
+  var:tyr_cai_rescuer ?= { debug_log = "Concert rescuer [THIS.GetCountry.GetNameNoFormatting]" }
+  var:tyr_cai_attacker ?= { debug_log = "Concert attacker [THIS.GetCountry.GetNameNoFormatting]" }
+  var:tyr_cai_betrayer ?= { debug_log = "Concert betrayer [THIS.GetCountry.GetNameNoFormatting]" }
+  var:tyr_cai_defeat ?= { debug_log = "Concert defeat [THIS.GetCountry.GetNameNoFormatting]" }
+  var:tyr_cai_cooling ?= { debug_log = "Concert cooling [THIS.GetCountry.GetNameNoFormatting]" }
+  var:tyr_cai_claim_holder ?= { debug_log = "Concert claims [THIS.GetCountry.GetNameNoFormatting]" }
+ }
+}
+
+# AI Political Modernization. Country scope throughout.
+# Reassess every five years, or immediately after a change to council government.
+tyr_alm_choose_outlook = {
+	# Draw once per country. Government and IG changes still update the profile.
+	if = {
+		limit = { OR = { c:PRU ?= this c:GER ?= this c:RUS ?= this } }
+		random_list = {
+			45 = { set_variable = { name = tyr_alm_outlook value = flag:alm_national } }
+			15 = { set_variable = { name = tyr_alm_outlook value = flag:alm_civic } }
+			20 = { set_variable = { name = tyr_alm_outlook value = flag:alm_market } }
+			20 = { set_variable = { name = tyr_alm_outlook value = flag:alm_labour } }
+		}
+	}
+	else_if = {
+		limit = { OR = { c:GBR ?= this c:USA ?= this c:FRA ?= this } }
+		random_list = {
+			10 = { set_variable = { name = tyr_alm_outlook value = flag:alm_national } }
+			35 = { set_variable = { name = tyr_alm_outlook value = flag:alm_civic } }
+			35 = { set_variable = { name = tyr_alm_outlook value = flag:alm_market } }
+			20 = { set_variable = { name = tyr_alm_outlook value = flag:alm_labour } }
+		}
+	}
+	else_if = {
+		limit = { OR = { c:AUS ?= this c:TUR ?= this } }
+		random_list = {
+			15 = { set_variable = { name = tyr_alm_outlook value = flag:alm_national } }
+			45 = { set_variable = { name = tyr_alm_outlook value = flag:alm_civic } }
+			15 = { set_variable = { name = tyr_alm_outlook value = flag:alm_market } }
+			25 = { set_variable = { name = tyr_alm_outlook value = flag:alm_labour } }
+		}
+	}
+	else = {
+		random_list = {
+			25 = { set_variable = { name = tyr_alm_outlook value = flag:alm_national } }
+			25 = { set_variable = { name = tyr_alm_outlook value = flag:alm_civic } }
+			25 = { set_variable = { name = tyr_alm_outlook value = flag:alm_market } }
+			25 = { set_variable = { name = tyr_alm_outlook value = flag:alm_labour } }
+		}
+	}
+}
+
+tyr_alm_record_regime = {
+	if = {
+		limit = { tyr_alm_collective_government = yes }
+		set_variable = { name = tyr_alm_last_regime value = flag:alm_collective }
+	}
+	else = { set_variable = { name = tyr_alm_last_regime value = flag:alm_market } }
+}
+
+tyr_alm_choose_profile = {
+	if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_council_republic
+				has_law_or_variant = law_type:law_command_economy
+			}
+		}
+		set_variable = { name = tyr_alm_profile value = flag:alm_communist }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_corporate_state
+				has_law_or_variant = law_type:law_technocracy
+				AND = {
+					tyr_alm_state_path = yes
+					ig:ig_industrialists ?= { is_in_government = yes }
+					OR = {
+						ig:ig_industrialists ?= { ig_clout >= 0.15 }
+						var:tyr_alm_outlook ?= flag:alm_market
+					}
+				}
+			}
+		}
+		set_variable = { name = tyr_alm_profile value = flag:alm_corporate }
+	}
+	else_if = {
+		limit = { tyr_alm_state_path = yes }
+		set_variable = { name = tyr_alm_profile value = flag:alm_authoritarian }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_cooperative_ownership
+				AND = {
+					literacy_rate >= 0.40
+					ig:ig_trade_unions ?= { is_in_government = yes }
+					OR = {
+						ig:ig_trade_unions ?= { ig_clout >= 0.12 }
+						AND = {
+							var:tyr_alm_outlook ?= flag:alm_labour
+							ig:ig_trade_unions ?= { ig_clout >= 0.08 }
+						}
+					}
+				}
+			}
+		}
+		set_variable = { name = tyr_alm_profile value = flag:alm_social }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				has_law_or_variant = law_type:law_laissez_faire
+				var:tyr_alm_outlook ?= flag:alm_market
+				has_law_or_variant = law_type:law_presidential_republic
+				has_law_or_variant = law_type:law_parliamentary_republic
+				AND = {
+					ig:ig_industrialists ?= { is_in_government = yes }
+					pop_type_percent_country = { target = pop_type:peasants value < 0.40 }
+				}
+			}
+		}
+		set_variable = { name = tyr_alm_profile value = flag:alm_liberal }
+	}
+	else = { set_variable = { name = tyr_alm_profile value = flag:alm_conservative } }
+	set_variable = { name = tyr_alm_profile_lock years = 5 }
+}
+
+# Free initial T2 and eligible regime transitions. Keep the existing amendment transfer and native on_activate.
+# LF+ is hidden behind the JE flag, so check its prerequisites explicitly before unlocking it.
+tyr_alm_award_economy = {
+	if = {
+		limit = {
+			is_india_tag_trigger = yes tyr_alm_state_path = yes
+			tyr_alm_available = { LAW = law_india_command_economy }
+		}
+		tyrone_activate_reformed_economic_law = { LAW = law_india_command_economy }
+		if = { limit = { has_law = law_type:law_india_command_economy } set_variable = tyr_alm_grant_done }
+	}
+	else_if = {
+		limit = {
+			is_india_tag_trigger = yes
+			tyr_alm_available = { LAW = law_india_cooperative_ownership }
+		}
+		tyrone_activate_reformed_economic_law = { LAW = law_india_cooperative_ownership }
+		if = { limit = { has_law = law_type:law_india_cooperative_ownership } set_variable = tyr_alm_grant_done }
+	}
+	else_if = {
+		limit = {
+			is_india_tag_trigger = yes
+			tyr_alm_available = { LAW = law_india_command_economy }
+		}
+		tyrone_activate_reformed_economic_law = { LAW = law_india_command_economy }
+		if = { limit = { has_law = law_type:law_india_command_economy } set_variable = tyr_alm_grant_done }
+	}
+	else_if = {
+		limit = {
+			is_china_tag_trigger = yes tyr_alm_state_path = yes
+			tyr_alm_available = { LAW = law_chi_national_resources_commission }
+		}
+		tyrone_activate_reformed_economic_law = { LAW = law_chi_national_resources_commission }
+		if = { limit = { has_law = law_type:law_chi_national_resources_commission } set_variable = tyr_alm_grant_done }
+	}
+	else_if = {
+		limit = {
+			is_china_tag_trigger = yes
+			tyr_alm_available = { LAW = law_chi_cooperative_ownership }
+		}
+		tyrone_activate_reformed_economic_law = { LAW = law_chi_cooperative_ownership }
+		if = { limit = { has_law = law_type:law_chi_cooperative_ownership } set_variable = tyr_alm_grant_done }
+	}
+	else_if = {
+		limit = {
+			is_china_tag_trigger = yes
+			tyr_alm_available = { LAW = law_chi_national_resources_commission }
+		}
+		tyrone_activate_reformed_economic_law = { LAW = law_chi_national_resources_commission }
+		if = { limit = { has_law = law_type:law_chi_national_resources_commission } set_variable = tyr_alm_grant_done }
+	}
+	else_if = {
+		limit = {
+			has_law_or_variant = law_type:law_council_republic
+			tyr_alm_available = { LAW = law_command_economy }
+		}
+		tyrone_activate_reformed_economic_law = { LAW = law_command_economy }
+		if = { limit = { has_law = law_type:law_command_economy } set_variable = tyr_alm_grant_done }
+	}
+	else_if = {
+		limit = {
+			OR = { has_law_or_variant = law_type:law_council_republic has_law_or_variant = law_type:law_corporate_state }
+			tyr_alm_available = { LAW = law_cooperative_ownership }
+		}
+		tyrone_activate_reformed_economic_law = { LAW = law_cooperative_ownership }
+		if = { limit = { has_law = law_type:law_cooperative_ownership } set_variable = tyr_alm_grant_done }
+	}
+	else_if = {
+		limit = {
+			tyr_alm_state_path = yes
+			tyr_alm_collective_government = no
+			tyr_alm_available = { LAW = law_state_capitalism }
+		}
+		tyrone_activate_reformed_economic_law = { LAW = law_state_capitalism }
+		if = { limit = { has_law = law_type:law_state_capitalism } set_variable = tyr_alm_grant_done }
+	}
+	else_if = {
+		limit = {
+			is_india_tag_trigger = no
+			is_china_tag_trigger = no
+			tyr_alm_collective_government = no
+			has_technology_researched = investment_banks
+			NOR = {
+				has_law_or_variant = law_type:law_council_republic
+				has_law_or_variant = law_type:law_serfdom
+				has_law_or_variant = law_type:law_isolationism
+				has_law_or_variant = law_type:law_anarchy
+				has_law_or_variant = law_type:law_guild_system
+				has_law_or_variant = law_type:law_factory_councils
+				has_law = law_type:law_women_in_the_fields
+			}
+			OR = { tyr_alm_state_path = no year >= 1865 }
+		}
+		set_variable = laissez_faire_expanded_var
+		tyrone_activate_reformed_economic_law = { LAW = law_laissez_faire_plus }
+		if = { limit = { has_law = law_type:law_laissez_faire_plus } set_variable = tyr_alm_grant_done }
+	}
+	if = {
+		limit = { has_variable = tyr_alm_grant_done }
+		remove_variable = tyr_alm_grant_done
+		if = {
+			limit = { has_variable = tyr_alm_awarded }
+			set_variable = { name = tyr_alm_switch_lock years = 5 }
+		}
+		set_variable = tyr_alm_awarded
+		tyr_alm_record_regime = yes
+		tyr_alm_clear_track = { TRACK = economy }
+		if = {
+			limit = {
+				OR = {
+					has_variable = je_spa_economic_regeneration_master_completed_var
+					has_variable = regeneration_complete
+				}
+			}
+			tyrone_grant_economic_regeneration_amendment = yes
+		}
+	}
+}
+
+# Each track retains its own law, deadline and retry history.
+tyr_alm_clear_track = {
+	if = { limit = { has_variable = tyr_alm_$TRACK$_focus } remove_variable = tyr_alm_$TRACK$_focus }
+	if = { limit = { has_variable = tyr_alm_$TRACK$_wait } remove_variable = tyr_alm_$TRACK$_wait }
+	if = { limit = { has_variable = tyr_alm_$TRACK$_tried } remove_variable = tyr_alm_$TRACK$_tried }
+}
+
+tyr_alm_clear_focus = {
+	tyr_alm_clear_track = { TRACK = social }
+	tyr_alm_clear_track = { TRACK = wages }
+	tyr_alm_clear_track = { TRACK = economy }
+	tyr_alm_clear_track = { TRACK = politics }
+	tyr_alm_clear_legacy = yes
+}
+
+# One-time migration of a pending R1 proposal.
+tyr_alm_clear_legacy = {
+	if = { limit = { has_variable = tyr_alm_focus } remove_variable = tyr_alm_focus }
+	if = { limit = { has_variable = tyr_alm_wait } remove_variable = tyr_alm_wait }
+	if = { limit = { has_variable = tyr_alm_tried } remove_variable = tyr_alm_tried }
+}
+
+# First public coverage takes precedence. Expired deadlines beat ordinary proposals.
+# A supported fallback can advance while another track waits for political support.
+tyr_alm_queue = {
+	if = {
+		limit = { NOT = { var:tyr_alm_$TRACK$_focus ?= flag:$LAW$ } }
+		tyr_alm_clear_track = { TRACK = $TRACK$ }
+		set_variable = { name = tyr_alm_$TRACK$_focus value = flag:$LAW$ }
+		if = {
+			limit = { tyr_alm_catchup = yes }
+			set_variable = { name = tyr_alm_$TRACK$_wait years = $FAST$ }
+		}
+		else = { set_variable = { name = tyr_alm_$TRACK$_wait years = $YEARS$ } }
+	}
+	if = {
+		limit = {
+			NOR = { has_variable = tyr_alm_urgent has_variable = tyr_alm_force }
+			has_game_rule = tyr_alm_competitive
+			NOT = { has_variable = tyr_alm_$TRACK$_wait }
+		}
+		set_variable = { name = tyr_alm_pick value = flag:$LAW$ }
+		set_variable = tyr_alm_force
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = tyr_alm_pick }
+			government_legitimacy >= 50
+			tyr_alm_supported = { LAW = $LAW$ }
+		}
+		set_variable = { name = tyr_alm_pick value = flag:$LAW$ }
+	}
+	if = {
+		limit = { always = $URGENT$ var:tyr_alm_pick ?= flag:$LAW$ }
+		set_variable = tyr_alm_urgent
+	}
+}
+
+tyr_alm_deliver = {
+	if = {
+		limit = { has_variable = tyr_alm_force }
+		enact_law = law_type:$LAW$
+		tyr_alm_clear_track = { TRACK = $TRACK$ }
+	}
+	else = {
+		start_enactment = law_type:$LAW$
+		if = {
+			limit = { is_enacting_law = law_type:$LAW$ }
+			if = {
+				limit = { has_variable = tyr_alm_$TRACK$_tried }
+				add_enactment_modifier = { name = agreeable_to_imposition }
+			}
+			set_variable = tyr_alm_$TRACK$_tried
+		}
+	}
+}
+
+tyr_alm_plan_social = {
+	if = {
+		limit = {
+			NOR = { is_india_tag_trigger = yes is_china_tag_trigger = yes }
+			NOT = { has_law_or_variant = law_type:law_public_health_insurance }
+			tyr_alm_candidate = { LAW = law_public_health_insurance }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_public_health_insurance YEARS = 1 FAST = 1 URGENT = yes }
+	}
+	else_if = {
+		limit = {
+			is_india_tag_trigger = yes
+			NOT = { has_law_or_variant = law_type:law_public_health_insurance }
+			tyr_alm_candidate = { LAW = law_caste_public_health_insurance }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_caste_public_health_insurance YEARS = 1 FAST = 1 URGENT = yes }
+	}
+	else_if = {
+		limit = {
+			is_india_tag_trigger = yes
+			NOT = { has_law_or_variant = law_type:law_public_health_insurance }
+			tyr_alm_candidate = { LAW = law_chartered_public_health_insurance }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_chartered_public_health_insurance YEARS = 1 FAST = 1 URGENT = yes }
+	}
+	else_if = {
+		limit = {
+			is_china_tag_trigger = yes
+			NOT = { has_law_or_variant = law_type:law_public_health_insurance }
+			tyr_alm_candidate = { LAW = law_chi_national_healthcare }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_chi_national_healthcare YEARS = 1 FAST = 1 URGENT = yes }
+	}
+	else_if = {
+		limit = {
+			is_china_tag_trigger = yes
+			has_law_or_variant = law_type:law_no_health_system
+			tyr_alm_candidate = { LAW = law_chi_urban_healthcare }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_chi_urban_healthcare YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			is_china_tag_trigger = yes
+			has_law_or_variant = law_type:law_no_health_system
+			tyr_alm_candidate = { LAW = law_chi_religious_practices }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_chi_religious_practices YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			is_india_tag_trigger = yes
+			has_law_or_variant = law_type:law_no_health_system
+			tyr_alm_candidate = { LAW = law_chartered_private_health_insurance }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_chartered_private_health_insurance YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			is_india_tag_trigger = yes
+			has_law_or_variant = law_type:law_no_health_system
+			tyr_alm_candidate = { LAW = law_chartered_charitable_health_system }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_chartered_charitable_health_system YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			is_india_tag_trigger = yes
+			has_law_or_variant = law_type:law_no_health_system
+			tyr_alm_candidate = { LAW = law_caste_private_health_insurance }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_caste_private_health_insurance YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			is_india_tag_trigger = yes
+			has_law_or_variant = law_type:law_no_health_system
+			tyr_alm_candidate = { LAW = law_caste_charitable_health_system }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_caste_charitable_health_system YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			NOR = { is_india_tag_trigger = yes is_china_tag_trigger = yes }
+			has_law_or_variant = law_type:law_no_health_system
+			tyr_alm_candidate = { LAW = law_private_health_insurance }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_private_health_insurance YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			NOR = { is_india_tag_trigger = yes is_china_tag_trigger = yes }
+			has_law_or_variant = law_type:law_no_health_system
+			tyr_alm_candidate = { LAW = law_charitable_health_system }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_charitable_health_system YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			is_china_tag_trigger = yes
+			has_law_or_variant = law_type:law_no_schools
+			tyr_alm_candidate = { LAW = law_chi_state_led }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_chi_state_led YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			is_china_tag_trigger = yes
+			has_law_or_variant = law_type:law_no_schools
+			tyr_alm_candidate = { LAW = law_chi_merchent_led }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_chi_merchent_led YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			is_china_tag_trigger = yes
+			has_law_or_variant = law_type:law_no_schools
+			tyr_alm_candidate = { LAW = law_chi_religious_focus }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_chi_religious_focus YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			is_india_tag_trigger = yes
+			has_law_or_variant = law_type:law_no_schools
+			tyr_alm_candidate = { LAW = law_chartered_public_schools }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_chartered_public_schools YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			is_india_tag_trigger = yes
+			has_law_or_variant = law_type:law_no_schools
+			tyr_alm_candidate = { LAW = law_chartered_imperial_public_schools }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_chartered_imperial_public_schools YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			is_india_tag_trigger = yes
+			has_law_or_variant = law_type:law_no_schools
+			tyr_alm_candidate = { LAW = law_chartered_private_schools }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_chartered_private_schools YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			is_india_tag_trigger = yes
+			has_law_or_variant = law_type:law_no_schools
+			tyr_alm_candidate = { LAW = law_chartered_religious_schools }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_chartered_religious_schools YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			NOR = { is_india_tag_trigger = yes is_china_tag_trigger = yes }
+			has_law_or_variant = law_type:law_no_schools
+			tyr_alm_candidate = { LAW = law_public_schools }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_public_schools YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			NOR = { is_india_tag_trigger = yes is_china_tag_trigger = yes }
+			has_law_or_variant = law_type:law_no_schools
+			tyr_alm_candidate = { LAW = law_private_schools }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_private_schools YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			NOR = { is_india_tag_trigger = yes is_china_tag_trigger = yes }
+			has_law_or_variant = law_type:law_no_schools
+			tyr_alm_candidate = { LAW = law_religious_schools }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_religious_schools YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			year >= 1850
+			NOR = { has_law_or_variant = law_type:law_no_schools has_law_or_variant = law_type:law_compulsory_primary_school }
+			tyr_alm_candidate = { LAW = law_compulsory_primary_school }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_compulsory_primary_school YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			has_law_or_variant = law_type:law_child_labor_allowed
+			tyr_alm_candidate = { LAW = law_restricted_child_labor }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_restricted_child_labor YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			NOR = { is_india_tag_trigger = yes is_china_tag_trigger = yes }
+			tyr_alm_budget = yes
+			NOR = { has_law_or_variant = law_type:law_public_schools }
+			tyr_alm_candidate = { LAW = law_public_schools }
+		}
+		tyr_alm_queue = { TRACK = social LAW = law_public_schools YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else = { tyr_alm_clear_track = { TRACK = social } }
+}
+
+tyr_alm_plan_wages = {
+	if = {
+		limit = {
+			is_india_tag_trigger = yes
+			year >= 1850
+			tyr_alm_budget = yes
+			NOR = { has_law_or_variant = law_type:law_worker_protections }
+			tyr_alm_candidate = { LAW = law_india_imperial_labour_protections }
+		}
+		tyr_alm_queue = { TRACK = wages LAW = law_india_imperial_labour_protections YEARS = 4 FAST = 2 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			year >= 1850
+			tyr_alm_budget = yes
+			NOR = { has_law_or_variant = law_type:law_worker_protections }
+			tyr_alm_candidate = { LAW = law_worker_protections }
+		}
+		tyr_alm_queue = { TRACK = wages LAW = law_worker_protections YEARS = 4 FAST = 2 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			year >= 1850
+			tyr_alm_budget = yes
+			NOR = { has_law_or_variant = law_type:law_wage_subsidies }
+			tyr_alm_candidate = { LAW = law_wage_subsidies }
+		}
+		tyr_alm_queue = { TRACK = wages LAW = law_wage_subsidies YEARS = 4 FAST = 2 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			tyr_alm_budget = yes
+			has_law_or_variant = law_type:law_no_workers_rights
+			tyr_alm_candidate = { LAW = law_regulatory_bodies }
+		}
+		tyr_alm_queue = { TRACK = wages LAW = law_regulatory_bodies YEARS = 4 FAST = 2 URGENT = no }
+	}
+	else = { tyr_alm_clear_track = { TRACK = wages } }
+}
+
+tyr_alm_plan_politics = {
+	if = {
+		limit = {
+			year >= 1855
+			NOR = { has_law_or_variant = law_type:law_ethnostate has_law_or_variant = law_type:law_multicultural }
+			tyr_alm_nationalist = yes
+			tyr_alm_candidate = { LAW = law_ethnostate }
+		}
+		tyr_alm_queue = { TRACK = politics LAW = law_ethnostate YEARS = 6 FAST = 3 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			year >= 1845
+			NOR = { has_law_or_variant = law_type:law_slavery_banned }
+			tyr_alm_candidate = { LAW = law_slavery_banned }
+		}
+		tyr_alm_queue = { TRACK = politics LAW = law_slavery_banned YEARS = 6 FAST = 3 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			is_india_tag_trigger = yes
+			year >= 1855
+			NOR = { has_law_or_variant = law_type:law_ethnostate has_law_or_variant = law_type:law_multicultural }
+			tyr_alm_candidate = { LAW = law_india_imperial_citizenship }
+		}
+		tyr_alm_queue = { TRACK = politics LAW = law_india_imperial_citizenship YEARS = 6 FAST = 3 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			is_india_tag_trigger = yes
+			year >= 1855
+			NOR = { has_law_or_variant = law_type:law_ethnostate has_law_or_variant = law_type:law_multicultural }
+			tyr_alm_candidate = { LAW = law_india_company_citizenship }
+		}
+		tyr_alm_queue = { TRACK = politics LAW = law_india_company_citizenship YEARS = 6 FAST = 3 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			year >= 1855
+			NOR = { has_law_or_variant = law_type:law_ethnostate has_law_or_variant = law_type:law_multicultural }
+			tyr_monroe_usa = yes
+			tyr_alm_candidate = { LAW = law_tyr_us_multicultural }
+		}
+		tyr_alm_queue = { TRACK = politics LAW = law_tyr_us_multicultural YEARS = 6 FAST = 3 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			year >= 1855
+			NOR = { has_law_or_variant = law_type:law_ethnostate has_law_or_variant = law_type:law_multicultural }
+			tyr_alm_nationalist = no
+			tyr_alm_candidate = { LAW = law_multicultural }
+		}
+		tyr_alm_queue = { TRACK = politics LAW = law_multicultural YEARS = 6 FAST = 3 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			NOR = { is_india_tag_trigger = yes is_china_tag_trigger = yes }
+			has_law_or_variant = law_type:law_state_religion
+			OR = { var:tyr_alm_profile ?= flag:alm_social var:tyr_alm_profile ?= flag:alm_liberal var:tyr_alm_profile ?= flag:alm_communist }
+			tyr_alm_candidate = { LAW = law_freedom_of_conscience }
+		}
+		tyr_alm_queue = { TRACK = politics LAW = law_freedom_of_conscience YEARS = 6 FAST = 3 URGENT = no }
+	}
+	else = { tyr_alm_clear_track = { TRACK = politics } }
+}
+
+tyr_alm_plan_economy = {
+	if = {
+		limit = {
+			has_law_or_variant = law_type:law_serfdom
+			tyr_alm_candidate = { LAW = law_tenant_farmers }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_tenant_farmers YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			has_law = law_type:law_women_in_the_fields
+			tyr_alm_candidate = { LAW = law_women_own_property }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_women_own_property YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			NOR = { is_india_tag_trigger = yes is_china_tag_trigger = yes }
+			has_law_or_variant = law_type:law_isolationism
+			tyr_alm_candidate = { LAW = law_protectionism }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_protectionism YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			NOR = { is_india_tag_trigger = yes is_china_tag_trigger = yes }
+			has_law_or_variant = law_type:law_guild_system
+			tyr_alm_candidate = { LAW = law_right_to_associate }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_right_to_associate YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			NOR = { is_india_tag_trigger = yes is_china_tag_trigger = yes }
+			has_law_or_variant = law_type:law_guild_system
+			tyr_alm_candidate = { LAW = law_combination_acts }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_combination_acts YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			is_china_tag_trigger = yes
+			OR = { has_law_or_variant = law_type:law_traditionalism has_law_or_variant = law_type:law_agrarianism has_law_or_variant = law_type:law_industry_banned }
+			tyr_alm_candidate = { LAW = law_chi_offical_supervision }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_chi_offical_supervision YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			NOR = { is_india_tag_trigger = yes is_china_tag_trigger = yes }
+			OR = { has_law_or_variant = law_type:law_traditionalism has_law_or_variant = law_type:law_agrarianism has_law_or_variant = law_type:law_industry_banned }
+			OR = { var:tyr_alm_profile ?= flag:alm_liberal var:tyr_alm_profile ?= flag:alm_social }
+			tyr_alm_candidate = { LAW = law_laissez_faire }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_laissez_faire YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			NOR = { is_india_tag_trigger = yes is_china_tag_trigger = yes }
+			OR = { has_law_or_variant = law_type:law_traditionalism has_law_or_variant = law_type:law_agrarianism has_law_or_variant = law_type:law_industry_banned }
+			tyr_alm_candidate = { LAW = law_interventionism }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_interventionism YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			NOR = { is_india_tag_trigger = yes is_china_tag_trigger = yes }
+			OR = { has_law_or_variant = law_type:law_traditionalism has_law_or_variant = law_type:law_agrarianism has_law_or_variant = law_type:law_industry_banned }
+			tyr_alm_candidate = { LAW = law_laissez_faire }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_laissez_faire YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			OR = { has_law_or_variant = law_type:law_per_capita_based_taxation has_law_or_variant = law_type:law_land_based_taxation has_law_or_variant = law_type:law_consumption_based_taxation }
+			tyr_alm_candidate = { LAW = law_proportional_taxation }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_proportional_taxation YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			OR = { has_law_or_variant = law_type:law_land_based_taxation has_law_or_variant = law_type:law_consumption_based_taxation }
+			tyr_alm_candidate = { LAW = law_per_capita_based_taxation }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_per_capita_based_taxation YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			year >= 1860
+			OR = { var:tyr_alm_profile ?= flag:alm_authoritarian var:tyr_alm_profile ?= flag:alm_communist }
+			OR = { has_law_or_variant = law_type:law_professional_army has_law_or_variant = law_type:law_peasant_levies }
+			tyr_alm_candidate = { LAW = law_mass_conscription }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_mass_conscription YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			has_law_or_variant = law_type:law_peasant_levies
+			tyr_alm_candidate = { LAW = law_professional_army }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_professional_army YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			year >= 1850
+			OR = { has_law_or_variant = law_type:law_women_own_property has_law_or_variant = law_type:law_no_womens_rights }
+			tyr_alm_candidate = { LAW = law_women_in_the_workplace }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_women_in_the_workplace YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			year >= 1850
+			OR = { has_law_or_variant = law_type:law_combination_acts has_law_or_variant = law_type:law_anti_strike_laws }
+			tyr_alm_candidate = { LAW = law_right_to_associate }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_right_to_associate YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			NOR = { is_india_tag_trigger = yes is_china_tag_trigger = yes }
+			has_law_or_variant = law_type:law_tenant_farmers
+			OR = { var:tyr_alm_profile ?= flag:alm_liberal var:tyr_alm_profile ?= flag:alm_corporate var:tyr_alm_profile ?= flag:alm_conservative }
+			tyr_alm_candidate = { LAW = law_commercialized_agriculture }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_commercialized_agriculture YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else_if = {
+		limit = {
+			year >= 1860
+			has_law_or_variant = law_type:law_proportional_taxation
+			OR = { var:tyr_alm_profile ?= flag:alm_social var:tyr_alm_profile ?= flag:alm_communist }
+			tyr_alm_candidate = { LAW = law_graduated_taxation }
+		}
+		tyr_alm_queue = { TRACK = economy LAW = law_graduated_taxation YEARS = 3 FAST = 1 URGENT = no }
+	}
+	else = { tyr_alm_clear_track = { TRACK = economy } }
+}
+
+# Government changes are never directly enacted.
+tyr_alm_political_proposal = {
+	if = {
+		limit = {
+			year >= 1860
+			OR = { var:tyr_alm_profile ?= flag:alm_social }
+			ig:ig_trade_unions ?= { ig_clout >= 0.30 }
+			government_legitimacy >= 50
+			tyr_alm_available = { LAW = law_council_republic }
+			tyr_alm_supported = { LAW = law_council_republic }
+		}
+		start_enactment = law_type:law_council_republic
+	}
+	else_if = {
+		limit = {
+			year >= 1860
+			OR = { var:tyr_alm_profile ?= flag:alm_liberal }
+			has_law_or_variant = law_type:law_monarchy
+			government_legitimacy >= 50
+			tyr_alm_available = { LAW = law_parliamentary_republic }
+			tyr_alm_supported = { LAW = law_parliamentary_republic }
+		}
+		start_enactment = law_type:law_parliamentary_republic
+	}
+	else_if = {
+		limit = {
+			year >= 1850
+			OR = { var:tyr_alm_profile ?= flag:alm_social var:tyr_alm_profile ?= flag:alm_liberal }
+			NOR = { has_law_or_variant = law_type:law_universal_suffrage has_law_or_variant = law_type:law_anarchy }
+			government_legitimacy >= 50
+			tyr_alm_available = { LAW = law_universal_suffrage }
+			tyr_alm_supported = { LAW = law_universal_suffrage }
+		}
+		start_enactment = law_type:law_universal_suffrage
+	}
+	else_if = {
+		limit = {
+			year >= 1860
+			OR = { var:tyr_alm_profile ?= flag:alm_corporate }
+			has_law_or_variant = law_type:law_oligarchy
+			government_legitimacy >= 50
+			tyr_alm_available = { LAW = law_technocracy }
+			tyr_alm_supported = { LAW = law_technocracy }
+		}
+		start_enactment = law_type:law_technocracy
+	}
+	else_if = {
+		limit = {
+			year >= 1860
+			OR = { var:tyr_alm_profile ?= flag:alm_communist }
+			has_law_or_variant = law_type:law_autocracy
+			government_legitimacy >= 50
+			tyr_alm_available = { LAW = law_single_party_state }
+			tyr_alm_supported = { LAW = law_single_party_state }
+		}
+		start_enactment = law_type:law_single_party_state
+	}
+}
+
+# Resolve exactly one action after all four clocks have been evaluated.
+tyr_alm_agenda = {
+	# Health before all other proposals. Remove structural T2 barriers early.
+	if = { limit = { tyr_alm_health_first = yes } tyr_alm_plan_social = yes }
+	if = { limit = { tyr_alm_structural_barriers = yes } tyr_alm_plan_economy = yes }
+	# A temporary fiscal shortfall delays execution but preserves the deadline.
+	if = { limit = { tyr_alm_budget = yes } tyr_alm_plan_wages = yes }
+	if = { limit = { tyr_alm_health_first = no } tyr_alm_plan_social = yes }
+	tyr_alm_plan_politics = yes
+	if = { limit = { tyr_alm_structural_barriers = no } tyr_alm_plan_economy = yes }
+	if = {
+		limit = { var:tyr_alm_pick ?= flag:law_public_health_insurance }
+		tyr_alm_deliver = { TRACK = social LAW = law_public_health_insurance }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_caste_public_health_insurance }
+		tyr_alm_deliver = { TRACK = social LAW = law_caste_public_health_insurance }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_chartered_public_health_insurance }
+		tyr_alm_deliver = { TRACK = social LAW = law_chartered_public_health_insurance }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_chi_national_healthcare }
+		tyr_alm_deliver = { TRACK = social LAW = law_chi_national_healthcare }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_chi_urban_healthcare }
+		tyr_alm_deliver = { TRACK = social LAW = law_chi_urban_healthcare }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_chi_religious_practices }
+		tyr_alm_deliver = { TRACK = social LAW = law_chi_religious_practices }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_chartered_private_health_insurance }
+		tyr_alm_deliver = { TRACK = social LAW = law_chartered_private_health_insurance }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_chartered_charitable_health_system }
+		tyr_alm_deliver = { TRACK = social LAW = law_chartered_charitable_health_system }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_caste_private_health_insurance }
+		tyr_alm_deliver = { TRACK = social LAW = law_caste_private_health_insurance }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_caste_charitable_health_system }
+		tyr_alm_deliver = { TRACK = social LAW = law_caste_charitable_health_system }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_private_health_insurance }
+		tyr_alm_deliver = { TRACK = social LAW = law_private_health_insurance }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_charitable_health_system }
+		tyr_alm_deliver = { TRACK = social LAW = law_charitable_health_system }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_chi_state_led }
+		tyr_alm_deliver = { TRACK = social LAW = law_chi_state_led }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_chi_merchent_led }
+		tyr_alm_deliver = { TRACK = social LAW = law_chi_merchent_led }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_chi_religious_focus }
+		tyr_alm_deliver = { TRACK = social LAW = law_chi_religious_focus }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_chartered_public_schools }
+		tyr_alm_deliver = { TRACK = social LAW = law_chartered_public_schools }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_chartered_imperial_public_schools }
+		tyr_alm_deliver = { TRACK = social LAW = law_chartered_imperial_public_schools }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_chartered_private_schools }
+		tyr_alm_deliver = { TRACK = social LAW = law_chartered_private_schools }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_chartered_religious_schools }
+		tyr_alm_deliver = { TRACK = social LAW = law_chartered_religious_schools }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_public_schools }
+		tyr_alm_deliver = { TRACK = social LAW = law_public_schools }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_private_schools }
+		tyr_alm_deliver = { TRACK = social LAW = law_private_schools }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_religious_schools }
+		tyr_alm_deliver = { TRACK = social LAW = law_religious_schools }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_compulsory_primary_school }
+		tyr_alm_deliver = { TRACK = social LAW = law_compulsory_primary_school }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_restricted_child_labor }
+		tyr_alm_deliver = { TRACK = social LAW = law_restricted_child_labor }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_india_imperial_labour_protections }
+		tyr_alm_deliver = { TRACK = wages LAW = law_india_imperial_labour_protections }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_worker_protections }
+		tyr_alm_deliver = { TRACK = wages LAW = law_worker_protections }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_wage_subsidies }
+		tyr_alm_deliver = { TRACK = wages LAW = law_wage_subsidies }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_regulatory_bodies }
+		tyr_alm_deliver = { TRACK = wages LAW = law_regulatory_bodies }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_ethnostate }
+		tyr_alm_deliver = { TRACK = politics LAW = law_ethnostate }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_slavery_banned }
+		tyr_alm_deliver = { TRACK = politics LAW = law_slavery_banned }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_india_imperial_citizenship }
+		tyr_alm_deliver = { TRACK = politics LAW = law_india_imperial_citizenship }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_india_company_citizenship }
+		tyr_alm_deliver = { TRACK = politics LAW = law_india_company_citizenship }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_tyr_us_multicultural }
+		tyr_alm_deliver = { TRACK = politics LAW = law_tyr_us_multicultural }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_multicultural }
+		tyr_alm_deliver = { TRACK = politics LAW = law_multicultural }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_freedom_of_conscience }
+		tyr_alm_deliver = { TRACK = politics LAW = law_freedom_of_conscience }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_tenant_farmers }
+		tyr_alm_deliver = { TRACK = economy LAW = law_tenant_farmers }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_women_own_property }
+		tyr_alm_deliver = { TRACK = economy LAW = law_women_own_property }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_protectionism }
+		tyr_alm_deliver = { TRACK = economy LAW = law_protectionism }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_right_to_associate }
+		tyr_alm_deliver = { TRACK = economy LAW = law_right_to_associate }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_combination_acts }
+		tyr_alm_deliver = { TRACK = economy LAW = law_combination_acts }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_chi_offical_supervision }
+		tyr_alm_deliver = { TRACK = economy LAW = law_chi_offical_supervision }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_laissez_faire }
+		tyr_alm_deliver = { TRACK = economy LAW = law_laissez_faire }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_interventionism }
+		tyr_alm_deliver = { TRACK = economy LAW = law_interventionism }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_proportional_taxation }
+		tyr_alm_deliver = { TRACK = economy LAW = law_proportional_taxation }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_per_capita_based_taxation }
+		tyr_alm_deliver = { TRACK = economy LAW = law_per_capita_based_taxation }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_mass_conscription }
+		tyr_alm_deliver = { TRACK = economy LAW = law_mass_conscription }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_professional_army }
+		tyr_alm_deliver = { TRACK = economy LAW = law_professional_army }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_women_in_the_workplace }
+		tyr_alm_deliver = { TRACK = economy LAW = law_women_in_the_workplace }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_commercialized_agriculture }
+		tyr_alm_deliver = { TRACK = economy LAW = law_commercialized_agriculture }
+	}
+	else_if = {
+		limit = { var:tyr_alm_pick ?= flag:law_graduated_taxation }
+		tyr_alm_deliver = { TRACK = economy LAW = law_graduated_taxation }
+	}
+	else = { tyr_alm_political_proposal = yes }
+	if = { limit = { has_variable = tyr_alm_pick } remove_variable = tyr_alm_pick }
+	if = { limit = { has_variable = tyr_alm_force } remove_variable = tyr_alm_force }
+	if = { limit = { has_variable = tyr_alm_urgent } remove_variable = tyr_alm_urgent }
+}
+
+# One funded step per review. Require the exact tech grants for each level.
+tyr_alm_invest = {
+	if = {
+		limit = {
+			has_technology_researched = medical_degrees
+			has_technology_researched = pharmaceuticals
+			tyr_alm_can_expand = { INST = institution_health_system LEVEL = 1 }
+		}
+		set_institution_investment_level = { institution = institution_health_system level = 2 }
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = rationalism
+			has_technology_researched = empiricism
+			tyr_alm_can_expand = { INST = institution_schools LEVEL = 1 }
+		}
+		set_institution_investment_level = { institution = institution_schools level = 2 }
+	}
+	else_if = {
+		limit = {
+			has_law_or_variant = law_type:law_worker_protections
+			has_technology_researched = labor_movement
+			tyr_alm_can_expand = { INST = institution_workplace_safety LEVEL = 1 }
+		}
+		set_institution_investment_level = { institution = institution_workplace_safety level = 2 }
+	}
+	else_if = {
+		limit = {
+			has_law_or_variant = law_type:law_wage_subsidies
+			has_technology_researched = democracy
+			tyr_alm_can_expand = { INST = institution_social_security LEVEL = 1 }
+		}
+		set_institution_investment_level = { institution = institution_social_security level = 2 }
+	}
+	else_if = {
+		limit = {
+			has_law_or_variant = law_type:law_worker_protections
+			has_technology_researched = labor_movement
+			tyr_alm_can_expand = { INST = institution_workplace_safety LEVEL = 2 }
+		}
+		set_institution_investment_level = { institution = institution_workplace_safety level = 3 }
+	}
+	else_if = {
+		limit = {
+			has_law_or_variant = law_type:law_wage_subsidies
+			has_technology_researched = democracy
+			has_technology_researched = egalitarianism
+			tyr_alm_can_expand = { INST = institution_social_security LEVEL = 2 }
+		}
+		set_institution_investment_level = { institution = institution_social_security level = 3 }
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = medical_degrees
+			has_technology_researched = pharmaceuticals
+			has_technology_researched = quinine
+			tyr_alm_can_expand = { INST = institution_health_system LEVEL = 2 }
+		}
+		set_institution_investment_level = { institution = institution_health_system level = 3 }
+	}
+	else_if = {
+		limit = {
+			has_technology_researched = rationalism
+			has_technology_researched = empiricism
+			has_technology_researched = dialectics
+			tyr_alm_can_expand = { INST = institution_schools LEVEL = 2 }
+		}
+		set_institution_investment_level = { institution = institution_schools level = 3 }
+	}
+	else_if = {
+		limit = {
+			has_law_or_variant = law_type:law_worker_protections
+			year >= 1870
+			has_technology_researched = labor_movement
+			has_technology_researched = socialism
+			tyr_alm_can_expand = { INST = institution_workplace_safety LEVEL = 3 }
+		}
+		set_institution_investment_level = { institution = institution_workplace_safety level = 4 }
+	}
+	else_if = {
+		limit = {
+			has_law_or_variant = law_type:law_wage_subsidies
+			year >= 1870
+			has_technology_researched = democracy
+			has_technology_researched = egalitarianism
+			has_technology_researched = human_rights
+			tyr_alm_can_expand = { INST = institution_social_security LEVEL = 3 }
+		}
+		set_institution_investment_level = { institution = institution_social_security level = 4 }
+	}
+	else_if = {
+		limit = {
+			year >= 1870
+			has_technology_researched = medical_degrees
+			has_technology_researched = pharmaceuticals
+			has_technology_researched = quinine
+			has_technology_researched = malaria_prevention
+			tyr_alm_can_expand = { INST = institution_health_system LEVEL = 3 }
+		}
+		set_institution_investment_level = { institution = institution_health_system level = 4 }
+	}
+}
+
+# Competitive only. Annual review in independent AI country scope.
+tyr_alm_research = {
+	if = {
+		limit = { year >= 1841 NOT = { has_technology_researched = pharmaceuticals } }
+		if = {
+			limit = { NOT = { has_technology_researched = rationalism } }
+			if = {
+				limit = { year >= 1846 }
+				add_technology_researched = rationalism
+			}
+			else = { add_technology_progress = { technology = rationalism progress = 3500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = academia } has_technology_researched = rationalism }
+			if = {
+				limit = { year >= 1846 }
+				add_technology_researched = academia
+			}
+			else = { add_technology_progress = { technology = academia progress = 3500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = medical_degrees } has_technology_researched = academia }
+			if = {
+				limit = { year >= 1846 }
+				add_technology_researched = medical_degrees
+			}
+			else = { add_technology_progress = { technology = medical_degrees progress = 3500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = pharmaceuticals } has_technology_researched = medical_degrees }
+			if = {
+				limit = { year >= 1846 }
+				add_technology_researched = pharmaceuticals
+			}
+			else = { add_technology_progress = { technology = pharmaceuticals progress = 3500 } }
+		}
+	}
+	if = {
+		limit = { year >= 1847 NOT = { has_technology_researched = human_rights } }
+		if = {
+			limit = { NOT = { has_technology_researched = democracy } has_technology_researched = rationalism }
+			if = {
+				limit = { year >= 1855 }
+				add_technology_researched = democracy
+			}
+			else = { add_technology_progress = { technology = democracy progress = 2500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = mass_communication } has_technology_researched = democracy }
+			if = {
+				limit = { year >= 1855 }
+				add_technology_researched = mass_communication
+			}
+			else = { add_technology_progress = { technology = mass_communication progress = 2500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = egalitarianism } has_technology_researched = democracy }
+			if = {
+				limit = { year >= 1855 }
+				add_technology_researched = egalitarianism
+			}
+			else = { add_technology_progress = { technology = egalitarianism progress = 2500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = labor_movement } has_technology_researched = mass_communication has_technology_researched = egalitarianism }
+			if = {
+				limit = { year >= 1851 }
+				add_technology_researched = labor_movement
+			}
+			else = { add_technology_progress = { technology = labor_movement progress = 2500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = human_rights } has_technology_researched = egalitarianism }
+			if = {
+				limit = { year >= 1855 }
+				add_technology_researched = human_rights
+			}
+			else = { add_technology_progress = { technology = human_rights progress = 2500 } }
+		}
+	}
+	if = {
+		limit = { year >= 1849 tyr_alm_has_t2 = no tyr_alm_collective_government = no NOT = { has_technology_researched = investment_banks } }
+		if = {
+			limit = { NOT = { has_technology_researched = urbanization } }
+			if = {
+				limit = { year >= 1856 }
+				add_technology_researched = urbanization
+			}
+			else = { add_technology_progress = { technology = urbanization progress = 2500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = tech_bureaucracy } has_technology_researched = urbanization }
+			if = {
+				limit = { year >= 1856 }
+				add_technology_researched = tech_bureaucracy
+			}
+			else = { add_technology_progress = { technology = tech_bureaucracy progress = 2500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = international_trade } has_technology_researched = tech_bureaucracy }
+			if = {
+				limit = { year >= 1856 }
+				add_technology_researched = international_trade
+			}
+			else = { add_technology_progress = { technology = international_trade progress = 2500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = centralization } has_technology_researched = tech_bureaucracy }
+			if = {
+				limit = { year >= 1856 }
+				add_technology_researched = centralization
+			}
+			else = { add_technology_progress = { technology = centralization progress = 2500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = currency_standards } has_technology_researched = international_trade has_technology_researched = centralization }
+			if = {
+				limit = { year >= 1856 }
+				add_technology_researched = currency_standards
+			}
+			else = { add_technology_progress = { technology = currency_standards progress = 2500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = banking } has_technology_researched = currency_standards }
+			if = {
+				limit = { year >= 1856 }
+				add_technology_researched = banking
+			}
+			else = { add_technology_progress = { technology = banking progress = 2500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = central_banking } has_technology_researched = banking }
+			if = {
+				limit = { year >= 1856 }
+				add_technology_researched = central_banking
+			}
+			else = { add_technology_progress = { technology = central_banking progress = 2500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = stock_exchange } has_technology_researched = international_trade }
+			if = {
+				limit = { year >= 1856 }
+				add_technology_researched = stock_exchange
+			}
+			else = { add_technology_progress = { technology = stock_exchange progress = 2500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = postal_savings } has_technology_researched = stock_exchange }
+			if = {
+				limit = { year >= 1856 }
+				add_technology_researched = postal_savings
+			}
+			else = { add_technology_progress = { technology = postal_savings progress = 2500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = mutual_funds } has_technology_researched = central_banking has_technology_researched = postal_savings }
+			if = {
+				limit = { year >= 1858 }
+				add_technology_researched = mutual_funds
+			}
+			else = { add_technology_progress = { technology = mutual_funds progress = 2500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = corporate_charters } has_technology_researched = stock_exchange }
+			if = {
+				limit = { year >= 1856 }
+				add_technology_researched = corporate_charters
+			}
+			else = { add_technology_progress = { technology = corporate_charters progress = 2500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = joint_stock_companies } has_technology_researched = banking has_technology_researched = corporate_charters }
+			if = {
+				limit = { year >= 1859 }
+				add_technology_researched = joint_stock_companies
+			}
+			else = { add_technology_progress = { technology = joint_stock_companies progress = 2500 } }
+		}
+		else_if = {
+			limit = { NOT = { has_technology_researched = investment_banks } has_technology_researched = joint_stock_companies has_technology_researched = mutual_funds }
+			if = {
+				limit = { year >= 1861 }
+				add_technology_researched = investment_banks
+			}
+			else = { add_technology_progress = { technology = investment_banks progress = 2500 } }
+		}
+	}
+}
+
+tyr_alm_clear_stall = {
+	if = { limit = { has_variable = tyr_alm_bill } remove_variable = tyr_alm_bill }
+	if = { limit = { has_variable = tyr_alm_grace } remove_variable = tyr_alm_grace }
+}
+
+tyr_alm_check_stall = {
+	if = {
+		limit = { enacting_any_law = no }
+		tyr_alm_clear_stall = yes
+	}
+	else_if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = tyr_alm_bill }
+				NOT = { currently_enacting_law ?= var:tyr_alm_bill }
+			}
+		}
+		set_variable = { name = tyr_alm_bill value = currently_enacting_law }
+		set_variable = { name = tyr_alm_grace years = 3 }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_variable = tyr_alm_grace }
+			modifier:country_cannot_cancel_law_enactment_bool = no
+			NOT = { has_journal_entry = je_law_imposition }
+			is_at_war = no
+			government_legitimacy >= 30
+			NOT = { has_modifier = in_default }
+			currently_enacting_law ?= var:tyr_alm_bill
+			tyr_alm_overdue = yes
+		}
+		cancel_enactment = yes
+		tyr_alm_clear_stall = yes
+	}
+}
+
+# At most one overdue law each review, before ordinary proposals.
+tyr_alm_rescue = {
+	if = {
+		limit = { tyr_alm_due_0 = yes }
+		enact_law = law_type:law_public_health_insurance
+		tyr_alm_clear_track = { TRACK = social }
+	}
+	else_if = {
+		limit = { tyr_alm_due_1 = yes }
+		enact_law = law_type:law_tenant_farmers
+		tyr_alm_clear_track = { TRACK = economy }
+	}
+	else_if = {
+		limit = { tyr_alm_due_2 = yes }
+		enact_law = law_type:law_women_own_property
+		tyr_alm_clear_track = { TRACK = economy }
+	}
+	else_if = {
+		limit = { tyr_alm_due_3 = yes }
+		enact_law = law_type:law_interventionism
+		tyr_alm_clear_track = { TRACK = economy }
+	}
+	else_if = {
+		limit = { tyr_alm_due_4 = yes }
+		enact_law = law_type:law_protectionism
+		tyr_alm_clear_track = { TRACK = economy }
+	}
+	else_if = {
+		limit = { tyr_alm_due_5 = yes }
+		enact_law = law_type:law_right_to_associate
+		tyr_alm_clear_track = { TRACK = economy }
+	}
+	else_if = {
+		limit = { tyr_alm_due_6 = yes }
+		enact_law = law_type:law_combination_acts
+		tyr_alm_clear_track = { TRACK = economy }
+	}
+	else_if = {
+		limit = { tyr_alm_due_7 = yes }
+		enact_law = law_type:law_public_schools
+		tyr_alm_clear_track = { TRACK = social }
+	}
+	else_if = {
+		limit = { tyr_alm_due_8 = yes }
+		enact_law = law_type:law_interventionism
+		tyr_alm_clear_track = { TRACK = economy }
+	}
+	else_if = {
+		limit = { tyr_alm_due_9 = yes }
+		enact_law = law_type:law_compulsory_primary_school
+		tyr_alm_clear_track = { TRACK = social }
+	}
+	else_if = {
+		limit = { tyr_alm_due_10 = yes }
+		enact_law = law_type:law_worker_protections
+		tyr_alm_clear_track = { TRACK = wages }
+	}
+	else_if = {
+		limit = { tyr_alm_due_11 = yes }
+		enact_law = law_type:law_wage_subsidies
+		tyr_alm_clear_track = { TRACK = wages }
+	}
+	else_if = {
+		limit = { tyr_alm_due_12 = yes }
+		enact_law = law_type:law_right_to_associate
+		tyr_alm_clear_track = { TRACK = economy }
+	}
+	else_if = {
+		limit = { tyr_alm_due_13 = yes }
+		enact_law = law_type:law_proportional_taxation
+		tyr_alm_clear_track = { TRACK = economy }
+	}
+}
+
+tyr_alm_review = {
+	if = {
+		limit = { has_game_rule = tyr_alm_competitive tyr_alm_eligible = yes }
+		tyr_alm_research = yes
+		tyr_alm_check_stall = yes
+	}
+	if = { limit = { has_variable = tyr_alm_focus } tyr_alm_clear_legacy = yes }
+	if = { limit = { NOT = { has_variable = tyr_alm_outlook } } tyr_alm_choose_outlook = yes }
+	if = {
+		limit = {
+			tyr_alm_needs_alignment = no
+			OR = { tyr_alm_has_t2 = yes has_variable = tyr_alm_awarded }
+		}
+		tyr_alm_record_regime = yes
+	}
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = tyr_alm_profile_lock }
+				AND = {
+					var:tyr_alm_profile ?= flag:alm_communist
+					NOR = {
+						has_law_or_variant = law_type:law_council_republic
+						has_law_or_variant = law_type:law_command_economy
+					}
+				}
+				AND = {
+					has_law_or_variant = law_type:law_council_republic
+					NOT = { var:tyr_alm_profile ?= flag:alm_communist }
+				}
+			}
+		}
+		tyr_alm_choose_profile = yes
+	}
+	if = {
+		limit = {
+			year >= 1855
+			OR = {
+				AND = {
+					tyr_alm_has_t2 = no
+					NOT = { has_variable = tyr_alm_awarded }
+				}
+				AND = {
+					tyr_alm_needs_alignment = yes
+					NOT = { has_variable = tyr_alm_switch_lock }
+				}
+			}
+			OR = {
+				enacting_any_law = no
+				currently_enacting_law ?= {
+					NOT = { currently_active_law_in_group = root.active_law:lawgroup_economic_system }
+				}
+			}
+		}
+		tyr_alm_award_economy = yes
+	}
+	if = {
+		limit = {
+			is_at_war = no
+			tyr_alm_budget = yes
+			is_expanding_institution = no
+			kai_can_afford_institution = yes
+		}
+		tyr_alm_invest = yes
+	}
+	if = {
+		limit = {
+			is_at_war = no
+			enacting_any_law = no
+			government_legitimacy >= 30
+			NOT = { has_modifier = in_default }
+		}
+		if = {
+			limit = { has_game_rule = tyr_alm_competitive tyr_alm_overdue = yes }
+			tyr_alm_rescue = yes
+		}
+		else = { tyr_alm_agenda = yes }
+	}
+}
+
+# AI industrial cities. State scope except for tyr_metro_review.
+tyr_metro_clear_state = {
+	if = { limit = { has_modifier = tyr_metro_hub } remove_modifier = tyr_metro_hub }
+	if = { limit = { has_modifier = tyr_metro_recruitment } remove_modifier = tyr_metro_recruitment }
+	if = { limit = { has_variable = tyr_metro_last } remove_variable = tyr_metro_last }
+	if = { limit = { has_variable = tyr_metro_pause } remove_variable = tyr_metro_pause }
+	if = { limit = { has_variable = tyr_metro_rotation } remove_variable = tyr_metro_rotation }
+}
+
+# State scope. Only the first eligible industry gets this month's batch.
+# Check staffing once per batch, but recheck financing before each level.
+tyr_metro_order = {
+	if = {
+		limit = {
+			var:tyr_metro_slots > 0
+			var:tyr_metro_rotation <= $INDEX$
+			owner = { has_technology_researched = $TECH$ }
+			tyr_metro_can_expand = { TYPE = $TYPE$ }
+		}
+		set_variable = { name = tyr_metro_rotation value = $NEXT$ }
+		while = {
+			limit = { var:tyr_metro_slots > 0 }
+			if = {
+				limit = { owner = { tyr_metro_private = yes } }
+				start_privately_funded_building_construction = $TYPE$
+			}
+			else_if = {
+				limit = { owner = { tyr_metro_public = yes } }
+				start_building_construction = $TYPE$
+			}
+			else = { set_variable = { name = tyr_metro_slots value = 1 } }
+			change_variable = { name = tyr_metro_slots add = -1 }
+		}
+	}
+}
+
+tyr_metro_scan = {
+	tyr_metro_order = { TYPE = building_tooling_workshop TECH = manufacturies INDEX = 0 NEXT = 1 }
+	tyr_metro_order = { TYPE = building_food_industry TECH = manufacturies INDEX = 1 NEXT = 2 }
+	tyr_metro_order = { TYPE = building_textile_mill TECH = manufacturies INDEX = 2 NEXT = 3 }
+	tyr_metro_order = { TYPE = building_furniture_manufactory TECH = manufacturies INDEX = 3 NEXT = 4 }
+	tyr_metro_order = { TYPE = building_paper_mill TECH = manufacturies INDEX = 4 NEXT = 5 }
+	tyr_metro_order = { TYPE = building_steel_mill TECH = steelworking INDEX = 5 NEXT = 6 }
+	tyr_metro_order = { TYPE = building_chemical_plant TECH = intensive_agriculture INDEX = 6 NEXT = 7 }
+	tyr_metro_order = { TYPE = building_glassworks TECH = manufacturies INDEX = 7 NEXT = 8 }
+	tyr_metro_order = { TYPE = building_motor_industry TECH = atmospheric_engine INDEX = 8 NEXT = 9 }
+	tyr_metro_order = { TYPE = building_electrics_industry TECH = telephone INDEX = 9 NEXT = 10 }
+	tyr_metro_order = { TYPE = building_automotive_industry TECH = combustion_engine INDEX = 10 NEXT = 11 }
+	tyr_metro_order = { TYPE = building_explosives_factory TECH = intensive_agriculture INDEX = 11 NEXT = 12 }
+	tyr_metro_order = { TYPE = building_arms_industry TECH = gunsmithing INDEX = 12 NEXT = 13 }
+	tyr_metro_order = { TYPE = building_munition_plant TECH = percussion_cap INDEX = 13 NEXT = 14 }
+	tyr_metro_order = { TYPE = building_artillery_foundry TECH = gunsmithing INDEX = 14 NEXT = 15 }
+	tyr_metro_order = { TYPE = building_synthetics_plant TECH = aniline INDEX = 15 NEXT = 0 }
+}
+
+tyr_metro_industry = {
+	set_variable = { name = tyr_metro_slots value = tyr_metro_orders }
+	if = {
+		limit = { NOT = { has_variable = tyr_metro_rotation } }
+		set_variable = { name = tyr_metro_rotation value = 0 }
+	}
+	tyr_metro_scan = yes
+	# Wrap once if all remaining industries are unavailable.
+	if = {
+		limit = { var:tyr_metro_slots > 0 var:tyr_metro_rotation > 0 }
+		set_variable = { name = tyr_metro_rotation value = 0 }
+		tyr_metro_scan = yes
+	}
+	remove_variable = tyr_metro_slots
+}
+
+tyr_metro_develop = {
+	if = {
+		limit = { NOT = { has_modifier = tyr_metro_hub } }
+		add_modifier = { name = tyr_metro_hub }
+	}
+	set_variable = { name = tyr_metro_current value = tyr_metro_levels }
+	# A net loss is a warning, not an instruction to respawn deleted factories.
+	if = {
+		limit = {
+			has_variable = tyr_metro_last
+			var:tyr_metro_current < var:tyr_metro_last
+		}
+		set_variable = { name = tyr_metro_pause days = 60 }
+	}
+	set_variable = { name = tyr_metro_last value = var:tyr_metro_current }
+	remove_variable = tyr_metro_current
+	if = {
+		limit = {
+			OR = {
+				has_variable = tyr_metro_pause
+				any_scope_building = {
+					tyr_metro_factory = yes
+					level >= 1
+					occupancy < 0.95
+				}
+			}
+		}
+		if = {
+			limit = { NOT = { has_modifier = tyr_metro_recruitment } }
+			add_modifier = { name = tyr_metro_recruitment }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = tyr_metro_recruitment }
+		remove_modifier = tyr_metro_recruitment
+	}
+	if = {
+		limit = {
+			owner = {
+				is_construction_paused = no
+				NOT = { has_modifier = in_default }
+				OR = { tyr_metro_public = yes tyr_metro_private = yes }
+			}
+		}
+		# Rail orders remain possible during the vacancy pause and above the industrial target.
+		if = {
+			limit = {
+				infrastructure_delta < 20
+				owner = { tyr_metro_public = yes }
+				owner = { has_technology_researched = railways }
+				can_construct_building = building_railway
+				NOT = {
+					any_scope_building = {
+						is_building_type = building_railway
+						is_under_construction = yes
+					}
+				}
+			}
+			start_building_construction = building_railway
+		}
+		if = {
+			limit = {
+				NOT = { has_variable = tyr_metro_pause }
+				infrastructure_delta >= 3
+				market_access >= 0.90
+				var:tyr_metro_last < tyr_metro_target
+				NOT = {
+					any_scope_building = {
+						count >= 3
+						tyr_metro_factory = yes
+						level >= 5
+						occupancy < 0.70
+					}
+				}
+			}
+			tyr_metro_industry = yes
+		}
+	}
+}
+
+tyr_metro_review = {
+	if = {
+		limit = { tyr_metro_eligible = yes }
+		ordered_scope_state = {
+			limit = {
+				is_incorporated = yes
+				is_treaty_port = no
+				is_isolated_from_market = no
+			}
+			order_by = tyr_metro_site_score
+			max = 1
+			check_range_bounds = no
+			save_scope_as = tyr_metro_chosen
+		}
+	}
+	if = {
+		limit = { has_variable = tyr_metro_site }
+		var:tyr_metro_site ?= {
+			if = {
+				limit = {
+					owner = root
+					NOT = { scope:tyr_metro_chosen ?= this }
+				}
+				tyr_metro_clear_state = yes
+			}
+		}
+		remove_variable = tyr_metro_site
+	}
+	scope:tyr_metro_chosen ?= {
+		if = {
+			limit = { owner = root }
+			tyr_metro_develop = yes
+			owner = { set_variable = { name = tyr_metro_site value = scope:tyr_metro_chosen } }
+		}
+	}
 }

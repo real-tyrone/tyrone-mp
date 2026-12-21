@@ -237,6 +237,83 @@ TRY_REPLACE:ai_strategy_default = {
 	diplomatic_play_support = {
 		value = 0
 
+		# The support delta also influences native sway eligibility.
+		if = {
+			limit = { tyr_cai_play_actor = yes }
+			if = {
+				limit = { tyr_cai_defends = yes }
+				add = { desc = tyr_cai_play_defence value = 205 }
+			}
+			else_if = {
+				limit = { tyr_cai_bound = { WHO = scope:enemy_country } }
+				add = { desc = tyr_cai_play_opposed value = -240 }
+			}
+			else_if = {
+				limit = { var:tyr_cai_betrayer ?= scope:country }
+				add = { desc = tyr_cai_play_betrayal value = -160 }
+			}
+			else_if = {
+				limit = { tyr_cai_contain = { WHO = scope:country } }
+				add = { desc = tyr_cai_play_rival value = -145 }
+			}
+			else_if = {
+				limit = { tyr_cai_attacking_side = yes var:tyr_concert_alliance ?= scope:country tyr_cai_contain = { WHO = scope:enemy_country } }
+				add = { desc = tyr_cai_play_shared value = 120 }
+			}
+			else_if = {
+				limit = { tyr_cai_attacking_side = no tyr_cai_contain = { WHO = scope:enemy_country } }
+				add = { desc = tyr_cai_play_containment value = 90 }
+			}
+			else_if = {
+				limit = {
+     OR = {
+      tyr_cai_regional_stake = yes
+      AND = {
+       var:tyr_cai_claim_holder ?= scope:enemy_country
+       NOT = { has_truce_with = scope:enemy_country }
+      }
+     }
+    }
+				add = { desc = tyr_cai_play_regional value = 65 }
+			}
+			else_if = {
+				limit = {
+     OR = {
+      tyr_cai_unification_play = yes
+      AND = { has_variable = risorgimento_unifying_stance scope:diplomatic_play_type = play_type:dp_secession }
+      AND = {
+       OR = { has_variable = veiled_protectorate_support_ottomans has_variable = veiled_protectorate_support_egypt }
+       OR = { c:TUR ?= scope:country c:EGY ?= scope:country }
+      }
+     }
+    }
+				add = { desc = tyr_cai_play_local value = -45 }
+			}
+			else_if = {
+				limit = { tyr_cai_attacking_side = yes var:tyr_concert_alliance ?= scope:country }
+				add = { desc = tyr_cai_play_offensive value = -40 }
+			}
+			else_if = {
+				limit = { always = yes }
+				add = { desc = tyr_cai_play_remote value = -155 }
+			}
+
+   if = {
+    limit = {
+     tyr_cai_defends = no
+     NOT = { has_strategic_adjacency = scope:enemy_country }
+     NOT = { has_strategic_adjacency = scope:country }
+     NOT = { can_reach_target_country_to_coerce = { TARGET_COUNTRY = scope:enemy_country } }
+     NOT = { can_reach_target_country_to_coerce = { TARGET_COUNTRY = scope:country } }
+    }
+    add = { desc = tyr_cai_play_reach value = -125 }
+   }
+   if = {
+    limit = { tyr_cai_defends = no OR = { scaled_debt > 0.65 is_at_war = yes } }
+    add = { desc = tyr_cai_play_capacity value = -55 }
+   }
+  }
+
 		add = {
 			desc = "DIPLOMATIC_REPUTATION_REASON"
 			value = "scope:country.modifier:country_diplomatic_reputation_add"
@@ -1248,6 +1325,12 @@ TRY_REPLACE:ai_strategy_default = {
 	# Using this value in other strategies will function additively
 	diplomatic_play_neutrality = {
 		value = 50
+		# No candidate-side scopes here. Direct defensive commitments are scored in support.
+		if = {
+			limit = { tyr_cai_actor = yes }
+			add = 20
+			if = { limit = { year >= 1860 has_variable = tyr_cai_primary } add = 10 }
+		}
 
 		# Ottomans should avoid unnecessary entanglements while trying to pursue the Tanzimat reforms
 		if = {

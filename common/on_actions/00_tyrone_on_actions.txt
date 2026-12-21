@@ -3492,8 +3492,9 @@ tyr_concert_recognize_play = {
   save_scope_as = tyr_awg_grant_play
   scope:initiator = { tyr_awg_setup_leaders = yes }
   every_country = {
-   limit = { is_player = yes var:tyr_concert_coalition ?= scope:initiator NOT = { this = scope:initiator } NOT = { this = scope:target } }
-   tyr_awg_grant = yes
+   limit = { var:tyr_concert_coalition ?= scope:initiator NOT = { this = scope:initiator } NOT = { this = scope:target } }
+   if = { limit = { is_player = yes } tyr_awg_grant = yes }
+   else_if = { limit = { tyr_cai_actor = yes } trigger_event = { id = tyr_concert.34 days = 1 popup = no } }
   }
   scope:initiator = {
    set_variable = { name = tyr_concert_play value = scope:tyr_concert_new_play }
@@ -3551,7 +3552,39 @@ tyr_intervention_war_ended = {
 
 # Remember initial/sway goals before they can be enforced or removed.
 tyr_awg_capture_initial_goals = {
- effect = { save_scope_as = tyr_awg_grant_play every_country = { limit = { is_player = yes any_in_list = { variable = tyr_awg_eligible this = scope:tyr_awg_grant_play } } trigger_event = { id = tyr_concert.24 days = 1 popup = no } } }
+ effect = {
+  save_scope_as = tyr_awg_grant_play
+  if = {
+   limit = {
+    has_game_rule = tyr_concert_ai_enabled
+    OR = { initiator = { tyr_concert_ranked = yes } target = { tyr_concert_ranked = yes } }
+   }
+   initiator = { save_scope_as = tyr_cai_aggressor }
+   target = { save_scope_as = tyr_cai_defender }
+  }
+  every_country = {
+   if = {
+    limit = { is_player = yes any_in_list = { variable = tyr_awg_eligible this = scope:tyr_awg_grant_play } }
+    trigger_event = { id = tyr_concert.24 days = 1 popup = no }
+   }
+   else_if = {
+    limit = {
+     exists = scope:tyr_cai_aggressor
+     exists = scope:tyr_cai_defender
+    tyr_cai_actor = yes
+    OR = {
+     this = scope:tyr_cai_aggressor
+     this = scope:tyr_cai_defender
+     is_diplomatic_play_enemy_of = scope:tyr_cai_aggressor
+     is_diplomatic_play_enemy_of = scope:tyr_cai_defender
+     has_war_with = scope:tyr_cai_aggressor
+     has_war_with = scope:tyr_cai_defender
+    }
+    }
+    trigger_event = { id = tyr_concert.31 days = 1 popup = no }
+   }
+  }
+ }
 }
 
 tyr_awg_goal_enforced = {
@@ -3573,8 +3606,8 @@ tyr_awg_cleanup = {
   save_scope_as = tyr_awg_finished
   every_country = {
    limit = { is_player = yes }
-   remove_from_variable_list = { name = tyr_awg_eligible target = scope:tyr_awg_finished }
-   remove_from_variable_list = { name = tyr_awg_used target = scope:tyr_awg_finished }
+   remove_list_variable = { name = tyr_awg_eligible target = scope:tyr_awg_finished }
+   remove_list_variable = { name = tyr_awg_used target = scope:tyr_awg_finished }
    if = { limit = { var:tyr_awg_play ?= scope:tyr_awg_finished } remove_variable = tyr_awg_play remove_variable = tyr_awg_war remove_variable = awg_panel_open remove_variable = awg_selected_enemy remove_variable = awg_state_mode
   remove_variable = tyr_awg_subject_mode
   clear_variable_list = tyr_awg_subjects remove_variable = awg_confirm_pending remove_variable = awg_pending_type clear_variable_list = tyr_awg_states }
@@ -3602,6 +3635,14 @@ tyr_concert_startup_repair = {
 
 tyr_concert_refresh_formed_country_color = {
  effect = {
+  if = {
+   limit = { has_game_rule = tyr_concert_ai_enabled tyr_concert_european_capital = yes }
+   remove_global_variable = tyr_cai_wait
+   if = {
+    limit = { OR = { c:GER ?= this c:ITA ?= this } }
+    set_variable = { name = tyr_cai_new_power years = 5 }
+   }
+  }
   remove_variable = tyr_concert_country_color_cached
   tyr_concert_cache_country_color = yes
  }
@@ -4302,4 +4343,179 @@ tyr_lap_postwar_recovery_apply = {
   }
   add_modifier = { name = tyr_lap_regional_reconstruction years = 5 }
  }
+}
+
+
+tyr_cai_shock = {
+ trigger = { has_game_rule = tyr_concert_ai_enabled }
+ effect = { remove_global_variable = tyr_cai_wait }
+}
+
+
+# on_war_end exposes actor (initiator) and target. Do not invalidate the ledger
+# for unrelated wars. The claimant is rechecked against actual ownership below.
+tyr_cai_war_end = {
+ trigger = {
+  has_game_rule = tyr_concert_ai_enabled
+  exists = scope:actor
+  exists = scope:target
+  OR = { scope:actor = { tyr_concert_ranked = yes } scope:target = { tyr_concert_ranked = yes } }
+ }
+ effect = {
+  remove_global_variable = tyr_cai_wait
+  scope:actor = {
+   if = {
+    limit = { tyr_cai_actor = yes scope:target = { any_scope_state = { has_claim_by = scope:actor } } }
+    set_variable = { name = tyr_cai_claim_holder value = scope:target }
+   }
+  }
+  scope:target = {
+   if = {
+    limit = { tyr_cai_actor = yes scope:actor = { any_scope_state = { has_claim_by = scope:target } } }
+    set_variable = { name = tyr_cai_claim_holder value = scope:actor }
+   }
+  }
+ }
+}
+
+# Native abandonment notification identifies actor as backer and target as abandoned leader.
+tyr_cai_abandoned = {
+ trigger = {
+  has_game_rule = tyr_concert_ai_enabled
+  exists = scope:actor
+  exists = scope:target
+  scope:target = { tyr_cai_actor = yes tyr_cai_bound = { WHO = scope:actor } }
+ }
+ effect = {
+  scope:target = { set_variable = { name = tyr_cai_betrayer value = scope:actor years = 8 } }
+  remove_global_variable = tyr_cai_wait
+ }
+}
+
+# Discard temporary plans on demotion, subjugation or player takeover.
+# Keep the permanent award receipt and never undo a country's existing laws.
+tyr_alm_cleanup = {
+	trigger = {
+		has_variable = tyr_alm_profile
+		tyr_alm_eligible = no
+	}
+	effect = {
+		tyr_alm_clear_stall = yes
+		tyr_alm_clear_focus = yes
+		remove_variable = tyr_alm_profile
+		if = { limit = { has_variable = tyr_alm_profile_lock } remove_variable = tyr_alm_profile_lock }
+	}
+}
+
+tyr_metro_monthly = {
+	trigger = { OR = { has_variable = tyr_metro_site tyr_metro_eligible = yes } }
+	effect = { tyr_metro_review = yes }
+}
+
+tyr_metro_transfer = {
+	trigger = { has_modifier = tyr_metro_hub }
+	effect = { tyr_metro_clear_state = yes }
+}
+
+# AI-v-AI only. No country combat modifier or effects on concurrent wars.
+tyr_r3_north = {
+	trigger = {
+		OR = { c:PRU ?= this c:NGF ?= this }
+		is_ai = yes
+		is_player = no
+		is_subject = no
+		is_revolutionary = no
+		is_secessionist = no
+		NOT = { exists = c:GER }
+		NOT = { has_variable = tyr_ga_active }
+		c:AUS ?= { is_ai = yes is_player = no is_subject = no NOT = { has_variable = tyr_ga_active } }
+	}
+	effect = {
+		if = {
+			limit = {
+				has_war_with = c:AUS
+				any_scope_war = {
+					is_warleader = root
+					is_warleader = c:AUS
+					diplomatic_play ?= { is_diplomatic_play_type = dp_leadership_germany }
+					any_war_participant = { OR = { is_player = yes is_ai = no } }
+				}
+			}
+			set_variable = { name = tyr_r3_human_war years = 12 }
+		}
+		else_if = {
+			limit = { has_war_with = c:AUS NOT = { has_variable = tyr_r3_human_war } }
+			random_scope_war = {
+				limit = {
+					is_warleader = root
+					is_warleader = c:AUS
+					has_war_goal = unification_leadership
+					diplomatic_play ?= { is_diplomatic_play_type = dp_leadership_germany }
+					NOT = { any_war_participant = { OR = { is_player = yes is_ai = no } } }
+				}
+				if = {
+					limit = { NOT = { root = { has_variable = tyr_r3_brothers_seen } } }
+					root = {
+						set_variable = { name = tyr_r3_brothers_seen years = 12 }
+						set_variable = { name = tyr_r3_resolve months = 12 }
+					}
+				}
+				if = {
+					limit = { root = { has_variable = tyr_r3_resolve } }
+					if = {
+						limit = { has_war_support = { target = root value < 95 } }
+						add_war_war_support = { target = root value = 2 }
+					}
+					if = {
+						limit = { has_war_support = { target = c:AUS value > 5 } }
+						add_war_war_support = { target = c:AUS value = -3 }
+					}
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				c:NGF ?= this
+				is_at_war = no
+				is_diplomatic_play_committed_participant = no
+				has_technology_researched = pan-nationalism
+				country_rank >= rank_value:major_power
+				has_variable = tyr_r3_brothers_seen
+				NOT = { has_variable = tyr_r3_human_war }
+				NOT = { exists = c:RHN }
+				NOT = { exists = c:SGF }
+				c:AUS = { is_at_war = no }
+				OR = { has_variable = je_unification_fail has_variable = je_german_confederate_unifier }
+				NOT = {
+					any_country = {
+						OR = { country_has_primary_culture = cu:north_german country_has_primary_culture = cu:south_german }
+						OR = { is_player = yes overlord ?= { is_player = yes } }
+					}
+				}
+			}
+			# The original JE only checks Pan-Nationalism upon entry. Retry after a later unlock.
+			if = {
+				limit = {
+					has_variable = je_german_confederate_unifier
+					NOT = { has_variable = je_unification_fail }
+					c:AUS = { has_variable = je_unification_fail }
+					has_journal_entry = je_german_unification
+					is_unification_candidate = GER
+				}
+				change_tag = GER
+				add_primary_culture = cu:south_german
+			}
+			else_if = {
+				limit = {
+					has_variable = je_unification_fail
+					c:AUS = { has_variable = je_german_confederate_unifier }
+					NOT = { has_journal_entry = je_avenge_brothers_war }
+					NOT = { has_variable = tyr_r3_retry }
+					NOT = { any_country = { is_player = yes tyr_avenge_brothers_war_recovery_country = yes } }
+				}
+				add_journal_entry = { type = je_avenge_brothers_war }
+				set_variable = { name = tyr_r3_retry years = 5 }
+			}
+		}
+	}
 }
