@@ -3292,12 +3292,22 @@ on_actions_trade_partners_market_update = {
 }
 
 tyr_ai_player_cleanup_start = {
- effect = { every_country = { limit = { OR = { is_player = yes is_ai = no } } tyr_remove_ai_only_bonuses = yes } }
+ effect = { every_country = { limit = { tyr_ai_bonus_eligible = no } tyr_remove_ai_only_bonuses = yes } }
 }
 
 tyr_ai_player_cleanup_country = {
- trigger = { OR = { is_player = yes is_ai = no } }
+ trigger = { tyr_ai_bonus_eligible = no }
  effect = { tyr_remove_ai_only_bonuses = yes }
+}
+
+tyr_ai_subject_cleanup = {
+	effect = {
+		if = { limit = { tyr_ai_bonus_eligible = no } tyr_remove_ai_only_bonuses = yes }
+		every_subject_or_below = {
+			limit = { tyr_ai_bonus_eligible = no }
+			tyr_remove_ai_only_bonuses = yes
+		}
+	}
 }
 
 tyr_ai_staff_isolated_port = {
@@ -3933,10 +3943,7 @@ tyrone_sync_ai_budget_buff = {
 		if = {
 			limit = {
 				has_game_rule = buff_ai_enabled
-				is_ai = yes
-				NOT = {
-					any_overlord_or_above = { is_player = yes }
-				}
+				tyr_ai_bonus_eligible = yes
 			}
 			if = {
 				limit = { NOT = { has_modifier = ai_budget_buff } }
@@ -4582,13 +4589,13 @@ tyr_supply_monthly = {
 }
 
 tyr_trade_start = {
-	effect = { every_country = { limit = { is_ai = yes is_player = no } tyr_trade_sync = yes } }
+	effect = { every_country = { limit = { tyr_ai_bonus_eligible = yes } tyr_trade_sync = yes } }
 }
 
 tyr_trade_monthly = {
 	trigger = { is_ai = yes is_player = no }
 	effect = {
-		tyr_trade_sync = yes
+		if = { limit = { tyr_ai_bonus_eligible = yes } tyr_trade_sync = yes }
 		if = {
 			limit = { tyr_trade_manager = yes }
 			if = {
@@ -4624,5 +4631,17 @@ tyr_trade_monthly = {
 			tyr_trade_reset = yes
 			remove_variable = tyr_trade_active
 		}
+	}
+}
+
+# ROOT gives up land. scope:target is the newly released country.
+tyr_india_split_release = {
+	trigger = {
+		scope:target ?= { OR = { country_definition = cd:RJT country_definition = cd:VDH country_definition = cd:DKN } }
+	}
+	effect = {
+		save_scope_as = tyr_india_giver
+		scope:target = { save_scope_as = tyr_india_taker }
+		tyr_india_split_release_effect = yes
 	}
 }
