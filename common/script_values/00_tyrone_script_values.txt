@@ -5915,6 +5915,12 @@ tyr_metro_orders = {
 	if = { limit = { infrastructure_delta < 12 } max = 2 }
 	if = { limit = { has_modifier = tyr_metro_recruitment year >= 1855 } max = 8 }
 	else_if = { limit = { has_modifier = tyr_metro_recruitment } max = 5 }
+	if = {
+		limit = { owner = { has_variable = tyr_resource_building } }
+		multiply = 0.67
+		floor = yes
+		min = 1
+	}
 }
 
 tyr_capacity_admin_batch = {
@@ -5932,6 +5938,11 @@ tyr_capacity_sector_goal = {
 	if = { limit = { year >= 1850 } multiply = 1.25 }
 	if = { limit = { year >= 1870 } multiply = 1.20 }
 	min = 10
+	if = {
+		limit = { net_total_income >= 10000 }
+		if = { limit = { country_rank = rank_value:great_power } min = 30 }
+		add = { value = net_total_income divide = 2000 max = 150 }
+	}
 	max = 1500
 	floor = yes
 }
@@ -5946,11 +5957,14 @@ tyr_capacity_sector_batch = {
 	if = { limit = { investment_pool >= 500000000 } add = 10 }
 	if = { limit = { investment_pool >= 1000000000 } add = 20 }
 	if = { limit = { investment_pool_net_income < 0 } multiply = 0.5 }
+	# Monthly review instead of every second month. Preserve the private annual pace.
+	multiply = 0.5
+	if = { limit = { net_total_income >= 10000 } min = { value = net_total_income divide = 8000 min = 2 max = 20 } }
 	if = { limit = { is_at_war = yes } multiply = 0.5 }
 	if = { limit = { scaled_debt >= 0.20 } max = 4 }
 	# If private construction is already sufficient, fill only the gap to target.
 	if = {
-		limit = { has_sufficient_construction_capacity_for_investment = yes construction_queue_private_duration < 8 }
+		limit = { tyr_capacity_private_pressure = no }
 		max = {
 			value = tyr_capacity_sector_goal
 			subtract = "country_has_building_type_levels(bt:building_construction_sector)"
@@ -5963,6 +5977,7 @@ tyr_capacity_sector_batch = {
 tyr_capacity_sector_score = {
 	value = state_population
 	max = 5000000
+	if = { limit = { has_modifier = tyr_metro_hub } add = 12000000 }
 	if = { limit = { has_building = building_iron_mine } add = 3000000 }
 	if = { limit = { has_building = building_coal_mine } add = 2000000 }
 	if = { limit = { has_building = building_logging_camp } add = 1000000 }
@@ -5975,7 +5990,7 @@ tyr_capacity_sector_room = {
 	value = modifier:state_building_construction_sector_max_level_add
 	b:building_construction_sector ?= { subtract = this.level }
 	max = { value = infrastructure_delta divide = 2 }
-	max = 10
+	max = 15
 	min = 0
 	floor = yes
 }

@@ -178,23 +178,39 @@ tyr_arrivals_eligible = {
 	}
 }
 
-tyr_capacity_sector_needed = {
-	tyr_capacity_ai = yes
-	investment_pool >= 2000000
-	NOR = { has_modifier = in_default has_law_or_variant = law_type:law_command_economy }
-	has_technology_researched = urbanization
-	is_construction_paused = no
-	has_wasted_construction = no
-	scaled_debt < 0.45
-	NOT = { has_modifier = tyr_capacity_relief }
-	OR = {
-		investment_pool >= 50000000
-		tyr_capacity_open = yes
-	}
+# Keep the private demand and government surplus routes independent.
+tyr_capacity_private_pressure = {
+	tyr_capacity_pool_ready = yes
 	OR = {
 		has_sufficient_construction_capacity_for_investment = no
 		construction_queue_private_duration >= 8
-		country_has_building_type_levels = { target = bt:building_construction_sector value < tyr_capacity_sector_goal }
+	}
+}
+
+tyr_capacity_sector_needed = {
+	tyr_capacity_ai = yes
+	has_technology_researched = urbanization
+	is_construction_paused = no
+	scaled_debt < 0.45
+	NOR = { has_modifier = in_default has_modifier = tyr_capacity_relief }
+	OR = {
+		has_wasted_construction = no
+		construction_queue_government_duration >= 4
+		tyr_capacity_private_pressure = yes
+	}
+	OR = {
+		tyr_capacity_private_pressure = yes
+		AND = {
+			OR = { net_total_income >= 10000 tyr_capacity_pool_ready = yes }
+			country_has_building_type_levels = { target = bt:building_construction_sector value < tyr_capacity_sector_goal }
+			# Don't order a second target-based batch before the first one completes.
+			NOT = { any_scope_state = { any_scope_building = { is_building_type = building_construction_sector is_under_construction = yes } } }
+		}
+	}
+	OR = {
+		investment_pool >= 50000000
+		tyr_capacity_open = yes
+		AND = { net_total_income >= 10000 construction_queue_government_duration < 64 construction_queue_num_queued_government_levels < 320 }
 	}
 }
 

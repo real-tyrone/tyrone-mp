@@ -167,14 +167,16 @@ tyr_ai_pay_debt_from_pool = {
 		investment_pool >= principal
 	}
 	when_taken = {
-		set_variable = { name = tyr_ai_debt_transfer value = principal }
+		# Pool debits leave principal unchanged until the treasury receives payment.
 		if = {
 			limit = { investment_pool >= { value = principal add = 10000000 } }
-			change_variable = { name = tyr_ai_debt_transfer add = 10000000 }
+			add_investment_pool = { value = principal add = 10000000 multiply = -1 }
+			add_treasury = { value = principal add = 10000000 }
 		}
-		add_investment_pool = { value = var:tyr_ai_debt_transfer multiply = -1 }
-		add_treasury = { value = var:tyr_ai_debt_transfer }
-		remove_variable = tyr_ai_debt_transfer
+		else = {
+			add_investment_pool = { value = principal multiply = -1 }
+			add_treasury = principal
+		}
 		if = {
 			limit = { has_modifier = tyr_capacity_relief scaled_debt <= 0.20 }
 			remove_modifier = tyr_capacity_relief
@@ -214,13 +216,23 @@ tyr_capacity_sector_decision = {
 		NOT = { has_variable = tyr_capacity_sector_wait }
 		OR = {
 			tyr_capacity_has_allocation = yes
-			AND = { investment_pool >= 2000000 tyr_capacity_ai = yes }
+			tyr_capacity_ai = yes
 		}
 	}
 	possible = { is_ai = yes is_player = no }
 	when_taken = {
-		set_variable = { name = tyr_capacity_sector_wait months = 2 }
+		set_variable = { name = tyr_capacity_sector_wait days = 30 }
 		tyr_capacity_review = yes
+		if = {
+			limit = {
+				tyr_capacity_ai = yes
+				tyr_capacity_open = yes
+				scaled_debt < 0.45
+				NOT = { has_modifier = tyr_capacity_relief }
+				exists = market
+			}
+			tyr_resource_review = yes
+		}
 	}
 	ai_chance = { value = 100 }
 }
