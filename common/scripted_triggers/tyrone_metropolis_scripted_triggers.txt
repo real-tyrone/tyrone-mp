@@ -100,3 +100,110 @@ tyr_metro_can_expand = {
 		}
 	}
 }
+
+# Independent full-economy powers. Public services do not depend on the city rule.
+tyr_capacity_ai = {
+	is_ai = yes
+	is_player = no
+	is_subject = no
+	is_revolutionary = no
+	is_secessionist = no
+	tyr_lag_is_simplified_ai = no
+	OR = { country_rank = rank_value:major_power country_rank = rank_value:great_power }
+}
+
+tyr_capacity_open = {
+	is_construction_paused = no
+	NOT = { has_modifier = in_default }
+	construction_queue_government_duration < 40
+	construction_queue_num_queued_government_levels < 240
+}
+
+tyr_capacity_site = {
+	is_incorporated = yes
+	is_treaty_port = no
+	is_isolated_from_market = no
+	market_access >= 0.90
+	infrastructure_delta >= 3
+	can_construct_building = $TYPE$
+	NOT = {
+		any_scope_building = {
+			is_building_type = $TYPE$
+			OR = { is_under_construction = yes AND = { level > 0 occupancy < 0.75 } }
+		}
+	}
+}
+
+tyr_capacity_admin_needed = {
+	tyr_capacity_ai = yes
+	bureaucracy < 0
+	NOT = { has_variable = tyr_capacity_admin_wait }
+	has_technology_researched = tech_bureaucracy
+	tyr_capacity_open = yes
+	any_scope_state = { tyr_capacity_site = { TYPE = building_government_administration } }
+}
+
+tyr_capacity_pool_ready = {
+	tyr_capacity_ai = yes
+	investment_pool >= 2000000
+	NOR = {
+		has_law_or_variant = law_type:law_command_economy
+		has_law = law_type:law_india_laissez_faire
+		has_modifier = in_default
+	}
+}
+
+tyr_growth_eligible = {
+	is_ai = yes
+	is_player = no
+	is_revolutionary = no
+	is_secessionist = no
+	NOT = { is_country_type = decentralized }
+	tyr_lag_is_simplified_ai = no
+}
+
+tyr_arrivals_eligible = {
+	OR = {
+		AND = {
+			OR = { has_game_rule = tyr_arrivals_ai has_game_rule = tyr_arrivals_all }
+			tyr_growth_eligible = yes
+		}
+		AND = { has_game_rule = tyr_arrivals_all is_player = yes }
+	}
+	is_revolutionary = no
+	is_secessionist = no
+	total_population >= 100000
+	NOR = {
+		has_law_or_variant = law_type:law_closed_borders
+		has_law_or_variant = law_type:law_ethnostate
+	}
+}
+
+tyr_capacity_sector_needed = {
+	tyr_capacity_ai = yes
+	investment_pool >= 2000000
+	NOR = { has_modifier = in_default has_law_or_variant = law_type:law_command_economy }
+	has_technology_researched = urbanization
+	is_construction_paused = no
+	has_wasted_construction = no
+	scaled_debt < 0.45
+	NOT = { has_modifier = tyr_capacity_relief }
+	OR = {
+		investment_pool >= 50000000
+		tyr_capacity_open = yes
+	}
+	OR = {
+		has_sufficient_construction_capacity_for_investment = no
+		construction_queue_private_duration >= 8
+		country_has_building_type_levels = { target = bt:building_construction_sector value < tyr_capacity_sector_goal }
+	}
+}
+
+tyr_capacity_has_allocation = {
+	OR = {
+		has_modifier = tyr_capacity_private_20
+		has_modifier = tyr_capacity_private_15
+		has_modifier = tyr_capacity_private_10
+		has_modifier = tyr_capacity_private
+	}
+}

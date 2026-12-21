@@ -5916,3 +5916,151 @@ tyr_metro_orders = {
 	if = { limit = { has_modifier = tyr_metro_recruitment year >= 1855 } max = 8 }
 	else_if = { limit = { has_modifier = tyr_metro_recruitment } max = 5 }
 }
+
+tyr_capacity_admin_batch = {
+	value = 1
+	if = { limit = { bureaucracy <= -50 } add = 1 }
+	if = { limit = { bureaucracy <= -150 } add = 2 }
+	if = { limit = { bureaucracy <= -350 } add = 4 }
+	if = { limit = { bureaucracy <= -700 } add = 4 }
+}
+
+# Minimum planning target. Growth above target requires evidence of unmet demand.
+tyr_capacity_sector_goal = {
+	value = gdp
+	divide = 1000000
+	if = { limit = { year >= 1850 } multiply = 1.25 }
+	if = { limit = { year >= 1870 } multiply = 1.20 }
+	min = 10
+	max = 1500
+	floor = yes
+}
+
+tyr_capacity_sector_batch = {
+	value = 1
+	if = { limit = { investment_pool >= 10000000 } add = 3 }
+	if = { limit = { investment_pool >= 25000000 } add = 4 }
+	if = { limit = { investment_pool >= 50000000 } add = 4 }
+	if = { limit = { investment_pool >= 100000000 } add = 8 }
+	if = { limit = { investment_pool >= 250000000 } add = 10 }
+	if = { limit = { investment_pool >= 500000000 } add = 10 }
+	if = { limit = { investment_pool >= 1000000000 } add = 20 }
+	if = { limit = { investment_pool_net_income < 0 } multiply = 0.5 }
+	if = { limit = { is_at_war = yes } multiply = 0.5 }
+	if = { limit = { scaled_debt >= 0.20 } max = 4 }
+	# If private construction is already sufficient, fill only the gap to target.
+	if = {
+		limit = { has_sufficient_construction_capacity_for_investment = yes construction_queue_private_duration < 8 }
+		max = {
+			value = tyr_capacity_sector_goal
+			subtract = "country_has_building_type_levels(bt:building_construction_sector)"
+		}
+	}
+	floor = yes
+	min = 1
+}
+
+tyr_capacity_sector_score = {
+	value = state_population
+	max = 5000000
+	if = { limit = { has_building = building_iron_mine } add = 3000000 }
+	if = { limit = { has_building = building_coal_mine } add = 2000000 }
+	if = { limit = { has_building = building_logging_camp } add = 1000000 }
+	if = { limit = { has_building = building_steel_mill } add = 3000000 }
+	if = { limit = { market_access >= 0.99 } add = 1000000 }
+}
+
+# State scope. Reserve two infrastructure points per level.
+tyr_capacity_sector_room = {
+	value = modifier:state_building_construction_sector_max_level_add
+	b:building_construction_sector ?= { subtract = this.level }
+	max = { value = infrastructure_delta divide = 2 }
+	max = 10
+	min = 0
+	floor = yes
+}
+
+tyr_capacity_campus_batch = {
+	value = 100
+	if = {
+		limit = {
+			owner = { country_innovation < max_innovation }
+			any_scope_building = {
+				is_building_type = building_university
+				level >= 100
+				occupancy >= 0.90
+				building_has_goods_shortage = no
+			}
+		}
+		add = 100
+	}
+	every_scope_building = {
+		limit = { is_building_type = building_university }
+		subtract = this.level
+	}
+	min = 0
+	if = { limit = { year < 1845 } max = 2 }
+	else_if = { limit = { year < 1855 } max = 4 }
+	else = { max = 8 }
+}
+
+# Local living standards, population and open jobs. A qualifying metropolis takes priority.
+tyr_arrivals_destination = {
+	value = state_population
+	max = 50000000
+	add = { value = average_sol multiply = 300000 }
+	if = { limit = { has_modifier = tyr_metro_hub } add = 100000000 }
+	if = { limit = { is_capital = yes } add = 1000000 }
+}
+
+# Annual arrivals, capped at 3% of the state, 0.4% of the country and 200k people.
+tyr_arrivals_size = {
+	value = state_population
+	divide = 200
+	if = { limit = { average_sol >= 20 } multiply = 3 }
+	else_if = { limit = { average_sol >= 16 } multiply = 2 }
+	else_if = { limit = { average_sol >= 13 } multiply = 1.5 }
+	if = { limit = { owner = { has_law_or_variant = law_type:law_multicultural } } multiply = 2 }
+	else_if = { limit = { owner = { has_law_or_variant = law_type:law_cultural_exclusion } } multiply = 1.25 }
+	else = { multiply = 0.5 }
+	if = { limit = { owner = { has_law_or_variant = law_type:law_total_separation } } multiply = 1.25 }
+	if = { limit = { owner = { has_law_or_variant = law_type:law_no_migration_controls } } multiply = 1.25 }
+	else = { multiply = 0.5 }
+	if = { limit = { has_modifier = tyr_metro_recruitment } multiply = 1.25 }
+	if = { limit = { owner = { is_at_war = yes } } multiply = 0.5 }
+	max = { value = state_population multiply = 0.03 }
+	max = { value = owner.total_population divide = 250 }
+	max = 200000
+}
+
+tyr_supply_rail_gap = {
+	value = 0
+	if = { limit = { has_state_trait = state_trait_tyr_africa_t1 } add = 5 }
+	if = { limit = { has_state_trait = state_trait_tyr_africa_t2 } add = 10 }
+	if = { limit = { has_state_trait = state_trait_tyr_africa_t3 } add = 20 }
+
+	every_scope_building = {
+		limit = { is_building_type = building_railway }
+		subtract = this.level
+	}
+	min = 0
+}
+
+tyr_supply_urban_gap = {
+	value = 0
+	if = { limit = { has_state_trait = state_trait_tyr_africa_t1 } add = 5 }
+	if = { limit = { has_state_trait = state_trait_tyr_africa_t2 } add = 10 }
+	if = { limit = { has_state_trait = state_trait_tyr_africa_t3 } add = 20 }
+
+	every_scope_building = {
+		limit = { is_building_type = building_urban_center }
+		subtract = this.level
+	}
+	min = 0
+}
+
+tyr_supply_score = {
+	value = state_population
+	if = { limit = { is_in_geographic_region = geographic_region_africa } add = 2000000 }
+	if = { limit = { market_access >= 0.95 } add = 500000 }
+}

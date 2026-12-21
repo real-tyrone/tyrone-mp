@@ -46,24 +46,24 @@ tyr_colonial_charter_target_valid = {
     }
 }
 
-# Country scope: territory available to found or expand Arabia.
+# Keep ownership, capital selection and transfer eligibility aligned.
+tyr_arabia_seed = {
+    region = sr:region_arabia
+    is_under_colonization = no
+    is_treaty_port = no
+}
+
+tyr_arabia_seed_subject = {
+    NOT = { has_variable = tyr_arabia_colony }
+    is_at_war = no
+    is_diplomatic_play_committed_participant = no
+    any_scope_state = { tyr_arabia_seed = yes }
+}
+
 tyr_arabia_colony_territory = {
     OR = {
-        any_scope_state = {
-            region = sr:region_arabia
-            is_under_colonization = no
-            is_treaty_port = no
-        }
-        any_subject_or_below = {
-            NOT = { has_variable = tyr_arabia_colony }
-            is_at_war = no
-            is_diplomatic_play_committed_participant = no
-            any_scope_state = {
-                region = sr:region_arabia
-                is_under_colonization = no
-                is_treaty_port = no
-            }
-        }
+        any_scope_state = { tyr_arabia_seed = yes }
+        any_subject_or_below = { tyr_arabia_seed_subject = yes }
     }
 }
 
@@ -423,13 +423,19 @@ tyr_india_colony_can_establish = {
     custom_tooltip = {
         text = tyr_india_colony_tags_tt
         hidden_trigger = {
-            OR = { NOT = { exists = c:BIC } c:BIC ?= { is_subject = no } }
-            OR = { NOT = { exists = c:BHT } c:BHT ?= { is_subject = no } }
+            NOT = {
+                any_subject_or_below = { OR = { c:BIC ?= this c:BHT ?= this } }
+            }
         }
     }
     custom_tooltip = {
-        text = tyr_india_colony_six_states_tt
-        hidden_trigger = { any_state_region = { count >= 6 any_scope_state = { tyr_india_colony_eligible_state = yes } } }
+        text = tyr_india_colony_one_state_tt
+        hidden_trigger = {
+            OR = {
+                any_scope_state = { tyr_india_colony_eligible_state = yes }
+                any_subject_or_below = { any_scope_state = { tyr_india_colony_eligible_state = yes } }
+            }
+        }
     }
     custom_tooltip = {
         text = colonial_administration_cooldown
@@ -474,4 +480,78 @@ tyr_colonial_monopoly_selection_valid = {
     # peace-conference monopoly; the subject, ownership and competing
     # monopoly checks above are re-evaluated at execution.
 
+}
+
+# Owner market. Cotton is sold as fabric.
+tyr_supply_demand = {
+	market_capital.market ?= {
+		mg:$GOOD$ ?= {
+			market_goods_buy_orders > 0
+			OR = {
+				market_goods_has_goods_shortage = yes
+				market_goods_pricier > 0.01
+				market_goods_buy_orders > market_goods_sell_orders
+				AND = {
+					market_goods_consumption > market_goods_production
+					market_goods_cheaper < 0.05
+					root.market.owner ?= { has_variable = tyr_trade_active has_variable = tyr_trade_input_$GOOD$ }
+				}
+			}
+		}
+	}
+}
+
+tyr_supply_sponsor = {
+	is_ai = yes
+	is_player = no
+	gold_reserves >= 250000
+	NOR = { has_modifier = in_default has_variable = tyr_supply_grant }
+}
+
+tyr_supply_private = {
+	is_construction_paused = no
+	investment_pool >= 500000
+	construction_queue_private_duration < 32
+	construction_queue_num_queued_private_levels < 240
+	NOT = { has_law_or_variant = law_type:law_command_economy }
+}
+
+tyr_supply_public = {
+	tyr_capacity_open = yes
+	scaled_debt < 0.55
+}
+
+# State scope. A grant is one paid level, never an order in a disabled queue.
+tyr_supply_grant_available = {
+	owner = {
+		OR = {
+			AND = { is_subject = yes top_overlord ?= { tyr_supply_sponsor = yes } }
+			AND = { tyr_lag_is_simplified_ai = yes gold_reserves >= 100000 NOT = { has_variable = tyr_supply_grant } }
+		}
+	}
+}
+
+tyr_supply_site = {
+	is_under_colonization = no
+	is_treaty_port = no
+	can_construct_building = $TYPE$
+	NOT = { any_scope_building = { is_building_type = $TYPE$ is_under_construction = yes } }
+	OR = {
+		AND = {
+			NOT = { has_modifier = tyr_lag_ai_construction_penalty }
+			owner = {
+				tyr_lag_is_simplified_ai = no
+				OR = { tyr_supply_public = yes tyr_supply_private = yes }
+			}
+		}
+		tyr_supply_grant_available = yes
+	}
+}
+
+tyr_supply_connected = {
+	is_isolated_from_market = no
+	market_access >= 0.70
+	infrastructure_delta >= 0
+	NOT = { any_scope_building = { is_building_type = $TYPE$ level > 0 occupancy < 0.65 } }
+	tyr_supply_site = { TYPE = $TYPE$ }
 }

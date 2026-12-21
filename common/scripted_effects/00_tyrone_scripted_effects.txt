@@ -2218,6 +2218,9 @@ trade_partners_market_update_observer = {
 
 # Only modifiers assigned by the AI bonus system are removed.
 tyr_remove_ai_only_bonuses = {
+ tyr_trade_clear = yes
+ tyr_capacity_clear_allocation = yes
+ if = { limit = { has_modifier = tyr_capacity_relief } remove_modifier = tyr_capacity_relief }
  if = { limit = { has_modifier = gp_iron_construction_buff } remove_modifier = gp_iron_construction_buff }
  if = { limit = { has_modifier = mp_iron_construction_buff } remove_modifier = mp_iron_construction_buff }
  if = { limit = { has_modifier = gp_steel_construction_buff } remove_modifier = gp_steel_construction_buff }
@@ -105405,10 +105408,6 @@ tyr_lag_apply_state_effect = {
     if = {
         limit = { owner = { tyr_lag_is_simplified_ai = yes } }
         if = {
-            limit = { has_building = building_construction_sector }
-            remove_building = building_construction_sector
-        }
-        if = {
             limit = { NOT = { has_modifier = tyr_lag_ai_states } }
             add_modifier = { name = tyr_lag_ai_states }
         }
@@ -108916,13 +108915,22 @@ tyr_establish_india_colony = {
         position = 0
         save_scope_as = tyr_india_colony_culture
     }
-    random_state_region = {
+    if = {
         limit = { any_scope_state = { tyr_india_colony_eligible_state = yes } }
         random_scope_state = {
             limit = { tyr_india_colony_eligible_state = yes }
             save_scope_as = tyr_india_colony_seed
-            owner = { save_scope_as = tyr_india_seed_owner }
-            if = { limit = { NOT = { owner = root } } set_state_owner = scope:tyr_india_colonizer }
+        }
+    }
+    else = {
+        random_subject_or_below = {
+            limit = { any_scope_state = { tyr_india_colony_eligible_state = yes } }
+            save_scope_as = tyr_india_seed_owner
+            random_scope_state = {
+                limit = { tyr_india_colony_eligible_state = yes }
+                save_scope_as = tyr_india_colony_seed
+                set_state_owner = scope:tyr_india_colonizer
+            }
         }
     }
     create_dynamic_country = {
@@ -110688,6 +110696,12 @@ tyr_alm_review = {
 
 # AI industrial cities. State scope except for tyr_metro_review.
 tyr_metro_clear_state = {
+	# Only withdraw subsidies introduced by the metropolis programme.
+	every_scope_building = {
+		limit = { has_variable = tyr_metro_subsidy }
+		if = { limit = { is_subsidized = yes } set_subsidized = no }
+		remove_variable = tyr_metro_subsidy
+	}
 	if = { limit = { has_modifier = tyr_metro_hub } remove_modifier = tyr_metro_hub }
 	if = { limit = { has_modifier = tyr_metro_recruitment } remove_modifier = tyr_metro_recruitment }
 	if = { limit = { has_variable = tyr_metro_last } remove_variable = tyr_metro_last }
@@ -110735,9 +110749,9 @@ tyr_metro_scan = {
 	tyr_metro_order = { TYPE = building_electrics_industry TECH = telephone INDEX = 9 NEXT = 10 }
 	tyr_metro_order = { TYPE = building_automotive_industry TECH = combustion_engine INDEX = 10 NEXT = 11 }
 	tyr_metro_order = { TYPE = building_explosives_factory TECH = intensive_agriculture INDEX = 11 NEXT = 12 }
-	tyr_metro_order = { TYPE = building_arms_industry TECH = gunsmithing INDEX = 12 NEXT = 13 }
-	tyr_metro_order = { TYPE = building_munition_plant TECH = percussion_cap INDEX = 13 NEXT = 14 }
-	tyr_metro_order = { TYPE = building_artillery_foundry TECH = gunsmithing INDEX = 14 NEXT = 15 }
+	tyr_metro_defence_order = { GOOD = small_arms TYPE = building_arms_industry TECH = gunsmithing INDEX = 12 NEXT = 13 }
+	tyr_metro_defence_order = { GOOD = ammunition TYPE = building_munition_plant TECH = percussion_cap INDEX = 13 NEXT = 14 }
+	tyr_metro_defence_order = { GOOD = artillery TYPE = building_artillery_foundry TECH = gunsmithing INDEX = 14 NEXT = 15 }
 	tyr_metro_order = { TYPE = building_synthetics_plant TECH = aniline INDEX = 15 NEXT = 0 }
 }
 
@@ -110758,6 +110772,20 @@ tyr_metro_industry = {
 }
 
 tyr_metro_develop = {
+	tyr_capacity_campus = yes
+	# State scope. Cover all completed factories and resource buildings, even during a construction pause.
+	every_scope_building = {
+		limit = {
+			level >= 1
+			is_subsidized = no
+			OR = {
+				is_building_group = bg_manufacturing
+				is_building_group = bg_extraction
+			}
+		}
+		set_subsidized = yes
+		if = { limit = { is_subsidized = yes } set_variable = tyr_metro_subsidy }
+	}
 	if = {
 		limit = { NOT = { has_modifier = tyr_metro_hub } }
 		add_modifier = { name = tyr_metro_hub }
@@ -110872,4 +110900,1625 @@ tyr_metro_review = {
 			owner = { set_variable = { name = tyr_metro_site value = scope:tyr_metro_chosen } }
 		}
 	}
+}
+
+# State scope. Campus target is local; never count other states' universities.
+tyr_capacity_campus = {
+	if = {
+		limit = {
+			owner = {
+				tyr_capacity_open = yes
+				has_technology_researched = academia
+				scaled_debt < 0.50
+				bureaucracy >= 0
+			}
+			tyr_capacity_site = { TYPE = building_university }
+			NOT = { has_variable = tyr_capacity_campus_wait }
+			tyr_capacity_campus_batch > 0
+		}
+		set_variable = { name = tyr_capacity_uni_slots value = tyr_capacity_campus_batch }
+		while = {
+			limit = { var:tyr_capacity_uni_slots > 0 owner = { tyr_capacity_open = yes } }
+			start_building_construction = building_university
+			change_variable = { name = tyr_capacity_uni_slots add = -1 }
+		}
+		remove_variable = tyr_capacity_uni_slots
+		set_variable = { name = tyr_capacity_campus_wait months = 3 }
+	}
+}
+
+# Country scope. Spread construction sectors across eligible states to respect local caps.
+tyr_capacity_clear_allocation = {
+	if = { limit = { has_modifier = tyr_capacity_private_20 } remove_modifier = tyr_capacity_private_20 }
+	if = { limit = { has_modifier = tyr_capacity_private_15 } remove_modifier = tyr_capacity_private_15 }
+	if = { limit = { has_modifier = tyr_capacity_private_10 } remove_modifier = tyr_capacity_private_10 }
+	if = { limit = { has_modifier = tyr_capacity_private } remove_modifier = tyr_capacity_private }
+}
+
+tyr_capacity_review = {
+	if = {
+		limit = { tyr_capacity_pool_ready = no }
+		tyr_capacity_clear_allocation = yes
+	}
+	else_if = {
+		limit = { investment_pool >= 500000000 }
+		if = {
+			limit = { NOT = { has_modifier = tyr_capacity_private_20 } }
+			tyr_capacity_clear_allocation = yes
+			add_modifier = { name = tyr_capacity_private_20 }
+		}
+	}
+	else_if = {
+		limit = { investment_pool >= 100000000 }
+		if = {
+			limit = { NOT = { has_modifier = tyr_capacity_private_15 } }
+			tyr_capacity_clear_allocation = yes
+			add_modifier = { name = tyr_capacity_private_15 }
+		}
+	}
+	else_if = {
+		limit = { investment_pool >= 25000000 }
+		if = {
+			limit = { NOT = { has_modifier = tyr_capacity_private_10 } }
+			tyr_capacity_clear_allocation = yes
+			add_modifier = { name = tyr_capacity_private_10 }
+		}
+	}
+	else_if = {
+		limit = { investment_pool >= 2000000 }
+		if = {
+			limit = { NOT = { has_modifier = tyr_capacity_private } }
+			tyr_capacity_clear_allocation = yes
+			add_modifier = { name = tyr_capacity_private }
+		}
+	}
+	if = {
+		limit = { tyr_capacity_sector_needed = yes }
+		set_variable = { name = tyr_capacity_sector_slots value = tyr_capacity_sector_batch }
+		ordered_scope_state = {
+			limit = {
+				tyr_capacity_site = { TYPE = building_construction_sector }
+				tyr_capacity_sector_room >= 1
+			}
+			order_by = tyr_capacity_sector_score
+			max = 10
+			check_range_bounds = no
+			if = {
+				limit = { owner = { var:tyr_capacity_sector_slots > 0 } }
+				set_variable = { name = tyr_capacity_local_slots value = tyr_capacity_sector_room }
+				while = {
+					limit = {
+						var:tyr_capacity_local_slots > 0
+						owner = { var:tyr_capacity_sector_slots > 0 }
+						can_construct_building = building_construction_sector
+					}
+					start_building_construction = building_construction_sector
+					change_variable = { name = tyr_capacity_local_slots add = -1 }
+					owner = { change_variable = { name = tyr_capacity_sector_slots add = -1 } }
+				}
+				remove_variable = tyr_capacity_local_slots
+			}
+		}
+		remove_variable = tyr_capacity_sector_slots
+	}
+}
+
+# State scope. A single military level per quarter across all three goods.
+tyr_metro_defence_order = {
+	if = {
+		limit = {
+			var:tyr_metro_slots > 0
+			var:tyr_metro_rotation <= $INDEX$
+			NOT = { has_variable = tyr_metro_defence_wait }
+			owner = {
+				has_technology_researched = $TECH$
+				market_capital.market ?= {
+					mg:$GOOD$ ?= {
+						market_goods_buy_orders > 0
+						market_goods_pricier > 0.10
+					}
+				}
+			}
+			tyr_metro_can_expand = { TYPE = $TYPE$ }
+			NOT = { any_scope_building = { is_building_type = $TYPE$ is_under_construction = yes } }
+		}
+		set_variable = { name = tyr_metro_slots value = 1 }
+		tyr_metro_order = { TYPE = $TYPE$ TECH = $TECH$ INDEX = $INDEX$ NEXT = $NEXT$ }
+		set_variable = { name = tyr_metro_defence_wait months = 3 }
+	}
+}
+
+# Reconcile permanent, mutually exclusive modifiers on takeover or rule changes.
+tyr_growth_review = {
+	if = {
+		limit = { has_game_rule = tyr_growth_5 tyr_growth_eligible = yes }
+		if = {
+			limit = { NOT = { has_modifier = tyr_growth_bonus_5 } }
+			add_modifier = { name = tyr_growth_bonus_5 }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = tyr_growth_bonus_5 }
+		remove_modifier = tyr_growth_bonus_5
+	}
+	if = {
+		limit = { has_game_rule = tyr_growth_10 tyr_growth_eligible = yes }
+		if = {
+			limit = { NOT = { has_modifier = tyr_growth_bonus_10 } }
+			add_modifier = { name = tyr_growth_bonus_10 }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = tyr_growth_bonus_10 }
+		remove_modifier = tyr_growth_bonus_10
+	}
+	if = {
+		limit = { has_game_rule = tyr_growth_15 tyr_growth_eligible = yes }
+		if = {
+			limit = { NOT = { has_modifier = tyr_growth_bonus_15 } }
+			add_modifier = { name = tyr_growth_bonus_15 }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = tyr_growth_bonus_15 }
+		remove_modifier = tyr_growth_bonus_15
+	}
+	if = {
+		limit = { has_game_rule = tyr_growth_20 tyr_growth_eligible = yes }
+		if = {
+			limit = { NOT = { has_modifier = tyr_growth_bonus_20 } }
+			add_modifier = { name = tyr_growth_bonus_20 }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = tyr_growth_bonus_20 }
+		remove_modifier = tyr_growth_bonus_20
+	}
+}
+
+# State scope. One weighted foreign cohort, no transfer or subtraction from an origin.
+tyr_arrivals_create = {
+	if = {
+		limit = { is_in_geographic_region = geographic_region_eastern_europe }
+		random_list = {
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:polish } } }
+				create_pop = { culture = polish pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:ukrainian } } }
+				create_pop = { culture = ukrainian pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:ashkenazi } } }
+				create_pop = { culture = ashkenazi pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:russian } } }
+				create_pop = { culture = russian pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:north_german } } }
+				create_pop = { culture = north_german pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:armenian } } }
+				create_pop = { culture = armenian pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+		}
+	}
+	else_if = {
+		limit = { is_in_geographic_region = geographic_region_balkans }
+		random_list = {
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:greek } } }
+				create_pop = { culture = greek pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:serb } } }
+				create_pop = { culture = serb pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:croat } } }
+				create_pop = { culture = croat pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:albanian } } }
+				create_pop = { culture = albanian pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:turkish } } }
+				create_pop = { culture = turkish pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:armenian } } }
+				create_pop = { culture = armenian pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+		}
+	}
+	else_if = {
+		limit = { is_in_geographic_region = geographic_region_europe }
+		random_list = {
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:irish } } }
+				create_pop = { culture = irish pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:polish } } }
+				create_pop = { culture = polish pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:south_italian } } }
+				create_pop = { culture = south_italian pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:north_italian } } }
+				create_pop = { culture = north_italian pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:ashkenazi } } }
+				create_pop = { culture = ashkenazi pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:south_german } } }
+				create_pop = { culture = south_german pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:czech } } }
+				create_pop = { culture = czech pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+		}
+	}
+	else_if = {
+		limit = { is_in_geographic_region = geographic_region_middle_east }
+		random_list = {
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:armenian } } }
+				create_pop = { culture = armenian pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:greek } } }
+				create_pop = { culture = greek pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:persian } } }
+				create_pop = { culture = persian pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:turkish } } }
+				create_pop = { culture = turkish pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:mashriqi } } }
+				create_pop = { culture = mashriqi pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:kurdish } } }
+				create_pop = { culture = kurdish pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+		}
+	}
+	else_if = {
+		limit = { is_in_geographic_region = geographic_region_india }
+		random_list = {
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:bengali } } }
+				create_pop = { culture = bengali pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:panjabi } } }
+				create_pop = { culture = panjabi pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:tamil } } }
+				create_pop = { culture = tamil pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:gujarati } } }
+				create_pop = { culture = gujarati pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:marathi } } }
+				create_pop = { culture = marathi pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:pashtun } } }
+				create_pop = { culture = pashtun pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+		}
+	}
+	else_if = {
+		limit = { is_in_geographic_region = geographic_region_central_asia }
+		random_list = {
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:uzbek } } }
+				create_pop = { culture = uzbek pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:tatar } } }
+				create_pop = { culture = tatar pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:russian } } }
+				create_pop = { culture = russian pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:kazak } } }
+				create_pop = { culture = kazak pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:persian } } }
+				create_pop = { culture = persian pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+		}
+	}
+	else_if = {
+		limit = { is_in_geographic_region = geographic_region_east_asia }
+		random_list = {
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:han } } }
+				create_pop = { culture = han pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:korean } } }
+				create_pop = { culture = korean pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:japanese } } }
+				create_pop = { culture = japanese pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:hakka } } }
+				create_pop = { culture = hakka pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:yue } } }
+				create_pop = { culture = yue pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:vietnamese } } }
+				create_pop = { culture = vietnamese pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+		}
+	}
+	else_if = {
+		limit = { is_in_geographic_region = geographic_region_asia }
+		random_list = {
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:han } } }
+				create_pop = { culture = han pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:tamil } } }
+				create_pop = { culture = tamil pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:malay } } }
+				create_pop = { culture = malay pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:javan } } }
+				create_pop = { culture = javan pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:thai } } }
+				create_pop = { culture = thai pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:vietnamese } } }
+				create_pop = { culture = vietnamese pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+		}
+	}
+	else_if = {
+		limit = { is_in_geographic_region = geographic_region_africa }
+		random_list = {
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:hausa } } }
+				create_pop = { culture = hausa pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:yoruba } } }
+				create_pop = { culture = yoruba pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:swahili } } }
+				create_pop = { culture = swahili pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:somali } } }
+				create_pop = { culture = somali pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:sudanese } } }
+				create_pop = { culture = sudanese pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:maghrebi } } }
+				create_pop = { culture = maghrebi pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:misri } } }
+				create_pop = { culture = misri pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+		}
+	}
+	else_if = {
+		limit = { is_in_geographic_region = geographic_region_south_america }
+		random_list = {
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:north_italian } } }
+				create_pop = { culture = north_italian pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:spanish } } }
+				create_pop = { culture = spanish pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:portuguese } } }
+				create_pop = { culture = portuguese pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:south_german } } }
+				create_pop = { culture = south_german pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:brazilian } } }
+				create_pop = { culture = brazilian pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:platinean } } }
+				create_pop = { culture = platinean pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+		}
+	}
+	else_if = {
+		limit = { is_in_geographic_region = geographic_region_north_america }
+		random_list = {
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:irish } } }
+				create_pop = { culture = irish pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:north_german } } }
+				create_pop = { culture = north_german pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:south_italian } } }
+				create_pop = { culture = south_italian pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:mexican } } }
+				create_pop = { culture = mexican pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:polish } } }
+				create_pop = { culture = polish pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:han } } }
+				create_pop = { culture = han pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:ashkenazi } } }
+				create_pop = { culture = ashkenazi pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+		}
+	}
+	else_if = {
+		limit = { is_in_geographic_region = geographic_region_oceania }
+		random_list = {
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:british } } }
+				create_pop = { culture = british pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:irish } } }
+				create_pop = { culture = irish pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:han } } }
+				create_pop = { culture = han pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:scottish } } }
+				create_pop = { culture = scottish pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:malay } } }
+				create_pop = { culture = malay pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+		}
+	}
+	else = {
+		random_list = {
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:portuguese } } }
+				create_pop = { culture = portuguese pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:british } } }
+				create_pop = { culture = british pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:french } } }
+				create_pop = { culture = french pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:spanish } } }
+				create_pop = { culture = spanish pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:han } } }
+				create_pop = { culture = han pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+			10 = {
+				trigger = { owner = { NOT = { country_has_primary_culture = cu:south_italian } } }
+				create_pop = { culture = south_italian pop_type = laborers size = { value = tyr_arrivals_size } }
+			}
+		}
+	}
+}
+
+# Single-level contracts for constrained economies. Verify delivery before debit.
+tyr_supply_contract = {
+	set_variable = { name = tyr_supply_before value = 0 }
+	if = {
+		limit = { any_scope_building = { is_building_type = $TYPE$ } }
+		every_scope_building = {
+			limit = { is_building_type = $TYPE$ }
+			state = { set_variable = { name = tyr_supply_before value = prev.level } }
+		}
+		add_building_level = { building = $TYPE$ level = 1 }
+	}
+	else = { create_building = { building = $TYPE$ level = 1 reserves = 1 } }
+	if = {
+		limit = { any_scope_building = { is_building_type = $TYPE$ level > prev.var:tyr_supply_before } }
+		owner = {
+			if = {
+				limit = { is_subject = yes top_overlord ?= { tyr_supply_sponsor = yes } }
+				top_overlord = {
+					add_treasury = $COST$
+					set_variable = { name = tyr_supply_grant days = 30 }
+				}
+			}
+			else = {
+				add_treasury = $COST$
+				set_variable = { name = tyr_supply_grant days = 80 }
+			}
+		}
+	}
+	remove_variable = tyr_supply_before
+}
+
+tyr_supply_order = {
+	if = {
+		limit = {
+			tyr_supply_grant_available = yes
+			OR = {
+				is_in_geographic_region = geographic_region_africa
+				has_modifier = tyr_lag_ai_construction_penalty
+				owner = { OR = { tyr_lag_is_simplified_ai = yes NOR = { tyr_supply_private = yes tyr_supply_public = yes } } }
+			}
+		}
+		tyr_supply_contract = { TYPE = $TYPE$ COST = $COST$ }
+	}
+	else = {
+		while = {
+			count = $COUNT$
+			if = {
+				limit = { owner = { tyr_supply_private = yes } }
+				start_privately_funded_building_construction = $TYPE$
+			}
+			else_if = {
+				limit = { owner = { tyr_supply_public = yes } }
+				start_building_construction = $TYPE$
+			}
+		}
+	}
+}
+
+# Independent selection for each priority crop. Extra levels require spare land.
+tyr_supply_crop = {
+	if = {
+		limit = { tyr_supply_demand = { GOOD = $GOOD$ } }
+		if = {
+			limit = { NOT = { has_variable = tyr_supply_land_checked } }
+			set_variable = { name = tyr_supply_land_checked }
+			every_scope_state = {
+				limit = {
+					free_arable_land >= 1
+					is_under_colonization = no
+					is_treaty_port = no
+					is_isolated_from_market = no
+					market_access >= 0.70
+					infrastructure_delta >= 0
+				}
+				add_to_temporary_list = tyr_supply_arable
+				owner = { if = { limit = { NOT = { has_variable = tyr_supply_has_land } } set_variable = { name = tyr_supply_has_land } } }
+			}
+		}
+		if = {
+			limit = { has_variable = tyr_supply_has_land }
+			tyr_supply_plant = { GOOD = $GOOD$ TYPE = $TYPE$ }
+		}
+	}
+}
+
+tyr_supply_plant = {
+	ordered_in_list = {
+		list = tyr_supply_arable
+		limit = {
+			free_arable_land >= 1
+			has_potential_resource = $TYPE$
+			tyr_supply_connected = { TYPE = $TYPE$ }
+		}
+		order_by = tyr_supply_score
+		max = 1
+		check_range_bounds = no
+		if = {
+			limit = {
+				free_arable_land >= 5
+				infrastructure_delta >= 5
+				owner = {
+					tyr_supply_private = yes
+					market_capital.market ?= {
+						mg:$GOOD$ ?= {
+							market_goods_buy_orders >= 300
+							OR = { market_goods_has_goods_shortage = yes market_goods_pricier >= 0.20 }
+						}
+					}
+				}
+			}
+			tyr_supply_order = { TYPE = $TYPE$ COUNT = 5 COST = -25000 }
+		}
+		else_if = {
+			limit = {
+				free_arable_land >= 2
+				infrastructure_delta >= 2
+				owner = { market_capital.market ?= { mg:$GOOD$ ?= { market_goods_buy_orders >= 80 market_goods_pricier >= 0.05 } } }
+			}
+			tyr_supply_order = { TYPE = $TYPE$ COUNT = 2 COST = -25000 }
+		}
+		else = { tyr_supply_order = { TYPE = $TYPE$ COUNT = 1 COST = -25000 } }
+	}
+}
+
+tyr_supply_extract = {
+	if = {
+		limit = { NOT = { has_variable = tyr_supply_mined } tyr_supply_demand = { GOOD = $GOOD$ } }
+		random_in_list = {
+			list = tyr_supply_african_states
+			limit = {
+				has_potential_resource = $TYPE$
+				tyr_supply_connected = { TYPE = $TYPE$ }
+			}
+			tyr_supply_order = { TYPE = $TYPE$ COUNT = 1 COST = -40000 }
+			owner = { set_variable = { name = tyr_supply_mined days = 60 } }
+		}
+	}
+}
+
+tyr_supply_industry = {
+	if = {
+		limit = {
+			NOT = { has_variable = tyr_supply_industrial }
+			tyr_supply_demand = { GOOD = $GOOD$ }
+		}
+		random_in_list = {
+			list = tyr_supply_african_states
+			limit = {
+				tyr_supply_urban_gap > 0
+				tyr_supply_connected = { TYPE = $TYPE$ }
+			}
+			tyr_supply_order = { TYPE = $TYPE$ COUNT = 1 COST = -50000 }
+			owner = { set_variable = { name = tyr_supply_industrial days = 60 } }
+		}
+	}
+}
+
+tyr_supply_africa = {
+	every_scope_state = {
+		limit = { is_in_geographic_region = geographic_region_africa }
+		add_to_temporary_list = tyr_supply_african_states
+	}
+	# Technical assistance requires domestic prerequisites and a knowledgeable AI sponsor.
+	if = {
+		limit = {
+			is_subject = yes
+			NOT = { has_technology_researched = railways }
+			has_technology_researched = mechanical_tools
+			has_technology_researched = atmospheric_engine
+			top_overlord ?= { is_ai = yes is_player = no has_technology_researched = railways }
+			any_scope_state = { is_in_geographic_region = geographic_region_africa has_state_trait = state_trait_tyr_africa_t1 }
+		}
+		add_technology_progress = { technology = railways progress = 500 }
+	}
+	if = {
+		limit = { has_technology_researched = navigation }
+		random_in_list = {
+			list = tyr_supply_african_states
+			limit = {
+				is_isolated_from_market = yes
+				is_coastal = yes
+				NOT = { any_scope_building = { is_building_type = building_port level >= 1 } }
+				tyr_supply_site = { TYPE = building_port }
+			}
+			tyr_supply_order = { TYPE = building_port COUNT = 1 COST = -50000 }
+		}
+	}
+	if = {
+		limit = { has_technology_researched = railways }
+		ordered_in_list = {
+			list = tyr_supply_african_states
+			limit = {
+				is_isolated_from_market = no
+				OR = { tyr_supply_rail_gap > 0 infrastructure_delta < 2 }
+				tyr_supply_site = { TYPE = building_railway }
+			}
+			order_by = tyr_supply_score
+			max = 1
+			check_range_bounds = no
+			if = {
+				limit = { tyr_supply_rail_gap >= 2 }
+				tyr_supply_order = { TYPE = building_railway COUNT = 2 COST = -50000 }
+			}
+			else = { tyr_supply_order = { TYPE = building_railway COUNT = 1 COST = -50000 } }
+		}
+	}
+	every_in_list = {
+		list = tyr_supply_african_states
+		limit = {
+			NOT = { has_modifier = tyr_supply_development }
+			any_scope_building = { is_building_type = building_railway level >= 1 }
+			OR = {
+				has_state_trait = state_trait_tyr_africa_t1
+				has_state_trait = state_trait_tyr_africa_t2
+				has_state_trait = state_trait_tyr_africa_t3
+			}
+		}
+		add_modifier = { name = tyr_supply_development days = 365 }
+	}
+
+	# Two extraction candidates and one urban industry per quarter. Rotate even if unavailable.
+	if = {
+		limit = { NOT = { has_variable = tyr_supply_turn } }
+		random_list = {
+			10 = { set_variable = { name = tyr_supply_turn value = 0 } }
+			10 = { set_variable = { name = tyr_supply_turn value = 1 } }
+			10 = { set_variable = { name = tyr_supply_turn value = 2 } }
+			10 = { set_variable = { name = tyr_supply_turn value = 3 } }
+		}
+	}
+	if = {
+		limit = { var:tyr_supply_turn = 0 }
+		if = { limit = { has_technology_researched = rubber_mastication } tyr_supply_extract = { GOOD = rubber TYPE = building_rubber_plantation } }
+		tyr_supply_extract = { GOOD = fish TYPE = building_fishing_wharf }
+		if = { limit = { has_technology_researched = manufacturies } tyr_supply_industry = { GOOD = tools TYPE = building_tooling_workshop } }
+		set_variable = { name = tyr_supply_turn value = 1 }
+	}
+	else_if = {
+		limit = { var:tyr_supply_turn = 1 }
+		if = { limit = { has_technology_researched = pumpjacks } tyr_supply_extract = { GOOD = oil TYPE = building_oil_rig } }
+		tyr_supply_extract = { GOOD = wood TYPE = building_logging_camp }
+		if = { limit = { has_technology_researched = manufacturies } tyr_supply_industry = { GOOD = clothes TYPE = building_textile_mill } }
+		set_variable = { name = tyr_supply_turn value = 2 }
+	}
+	else_if = {
+		limit = { var:tyr_supply_turn = 2 }
+		if = { limit = { has_technology_researched = shaft_mining } tyr_supply_extract = { GOOD = iron TYPE = building_iron_mine } }
+		if = { limit = { has_technology_researched = shaft_mining } tyr_supply_extract = { GOOD = lead TYPE = building_lead_mine } }
+		if = { limit = { has_technology_researched = manufacturies } tyr_supply_industry = { GOOD = paper TYPE = building_paper_mill } }
+		set_variable = { name = tyr_supply_turn value = 3 }
+	}
+	else_if = {
+		limit = { var:tyr_supply_turn = 3 }
+		if = { limit = { has_technology_researched = shaft_mining } tyr_supply_extract = { GOOD = coal TYPE = building_coal_mine } }
+		if = { limit = { has_technology_researched = shaft_mining } tyr_supply_extract = { GOOD = sulfur TYPE = building_sulfur_mine } }
+		if = { limit = { has_technology_researched = manufacturies } tyr_supply_industry = { GOOD = groceries TYPE = building_food_industry } }
+		set_variable = { name = tyr_supply_turn value = 0 }
+	}
+}
+
+tyr_supply_review = {
+	random_list = {
+		10 = { tyr_supply_transport_first = yes }
+		10 = { tyr_supply_crops_first = yes }
+	}
+	if = { limit = { has_variable = tyr_supply_has_land } remove_variable = tyr_supply_has_land }
+	if = { limit = { has_variable = tyr_supply_land_checked } remove_variable = tyr_supply_land_checked }
+}
+
+tyr_supply_transport_first = {
+	if = {
+		limit = { any_scope_state = { is_in_geographic_region = geographic_region_africa } }
+		tyr_supply_africa = yes
+	}
+	tyr_supply_agriculture = yes
+}
+
+tyr_supply_crops_first = {
+	tyr_supply_agriculture = yes
+	if = {
+		limit = { any_scope_state = { is_in_geographic_region = geographic_region_africa } }
+		tyr_supply_africa = yes
+	}
+}
+
+tyr_supply_agriculture = {
+	if = {
+		limit = { has_technology_researched = enclosure }
+		random_list = {
+			10 = {
+				tyr_supply_crop = { GOOD = fabric TYPE = building_cotton_plantation }
+				tyr_supply_crop = { GOOD = silk TYPE = building_silk_plantation }
+				tyr_supply_crop = { GOOD = sugar TYPE = building_sugar_plantation }
+			}
+			10 = {
+				tyr_supply_crop = { GOOD = silk TYPE = building_silk_plantation }
+				tyr_supply_crop = { GOOD = sugar TYPE = building_sugar_plantation }
+				tyr_supply_crop = { GOOD = fabric TYPE = building_cotton_plantation }
+			}
+			10 = {
+				tyr_supply_crop = { GOOD = sugar TYPE = building_sugar_plantation }
+				tyr_supply_crop = { GOOD = fabric TYPE = building_cotton_plantation }
+				tyr_supply_crop = { GOOD = silk TYPE = building_silk_plantation }
+			}
+		}
+		random_list = {
+			10 = { tyr_supply_crop = { GOOD = tea TYPE = building_tea_plantation } }
+			10 = { tyr_supply_crop = { GOOD = coffee TYPE = building_coffee_plantation } }
+			10 = { tyr_supply_crop = { GOOD = dye TYPE = building_dye_plantation } }
+			10 = { tyr_supply_crop = { GOOD = opium TYPE = building_opium_plantation } }
+			10 = { tyr_supply_crop = { GOOD = tobacco TYPE = building_tobacco_plantation } }
+			10 = { tyr_supply_crop = { GOOD = fruit TYPE = building_banana_plantation } }
+			10 = { tyr_supply_crop = { GOOD = wine TYPE = building_vineyard } }
+			10 = { tyr_supply_crop = { GOOD = meat TYPE = building_livestock_ranch } }
+			10 = { tyr_supply_crop = { GOOD = grain TYPE = building_wheat_farm } }
+			10 = { tyr_supply_crop = { GOOD = grain TYPE = building_millet_farm } }
+			10 = { tyr_supply_crop = { GOOD = grain TYPE = building_maize_farm } }
+			10 = { tyr_supply_crop = { GOOD = grain TYPE = building_rice_farm } }
+			10 = { tyr_supply_crop = { GOOD = grain TYPE = building_rye_farm } }
+
+		}
+	}
+}
+
+tyr_trade_clear = {
+	if = { limit = { has_modifier = tyr_trade_interest_bonus } remove_modifier = tyr_trade_interest_bonus }
+	if = { limit = { has_modifier = tyr_trade_buff_bonus } remove_modifier = tyr_trade_buff_bonus }
+	if = { limit = { has_modifier = tyr_trade_plus_bonus } remove_modifier = tyr_trade_plus_bonus }
+}
+
+tyr_trade_sync = {
+	if = {
+		limit = { has_game_rule = tyr_trade_interest }
+		if = {
+			limit = { NOT = { has_modifier = tyr_trade_interest_bonus } }
+			tyr_trade_clear = yes
+			add_modifier = { name = tyr_trade_interest_bonus }
+		}
+	}
+	else_if = {
+		limit = { has_game_rule = tyr_trade_buff }
+		if = {
+			limit = { NOT = { has_modifier = tyr_trade_buff_bonus } }
+			tyr_trade_clear = yes
+			add_modifier = { name = tyr_trade_buff_bonus }
+		}
+	}
+	else_if = {
+		limit = { has_game_rule = tyr_trade_plus }
+		if = {
+			limit = { NOT = { has_modifier = tyr_trade_plus_bonus } }
+			tyr_trade_clear = yes
+			add_modifier = { name = tyr_trade_plus_bonus }
+		}
+	}
+}
+
+tyr_trade_import = {
+	if = {
+		limit = { NOT = { capital = { sg:$GOOD$ ?= { import_tariff_level = $LEVEL$ } } } }
+		set_import_tariff_level = { goods = g:$GOOD$ level = $LEVEL$ }
+	}
+}
+
+tyr_trade_export = {
+	if = {
+		limit = { NOT = { capital = { sg:$GOOD$ ?= { export_tariff_level = $LEVEL$ } } } }
+		set_export_tariff_level = { goods = g:$GOOD$ level = $LEVEL$ }
+	}
+}
+
+
+# Paid slots persist across batches. Release only this good before repricing it.
+tyr_trade_release = {
+	if = {
+		limit = { has_variable = tyr_trade_paid_$GOOD$ }
+		remove_variable = tyr_trade_paid_$GOOD$
+		change_variable = { name = tyr_trade_used add = -1 }
+	}
+}
+
+tyr_trade_charge = {
+	set_variable = { name = tyr_trade_paid_$GOOD$ }
+	change_variable = { name = tyr_trade_used add = 1 }
+}
+
+tyr_trade_neutral = {
+	if = {
+		limit = { has_variable = tyr_trade_managed_$GOOD$ }
+		tyr_trade_import = { GOOD = $GOOD$ LEVEL = no_tariffs_or_subventions }
+		tyr_trade_export = { GOOD = $GOOD$ LEVEL = no_tariffs_or_subventions }
+		remove_variable = tyr_trade_managed_$GOOD$
+	}
+}
+
+tyr_trade_good = {
+	tyr_trade_release = { GOOD = $GOOD$ }
+	if = {
+		limit = {
+			NOT = { is_banning_goods = g:$GOOD$ }
+			market = { mg:$GOOD$ ?= {
+				market_goods_buy_orders > 0
+				OR = {
+					market_goods_has_goods_shortage = yes
+					market_goods_pricier >= 0.10
+					AND = {
+						root = { tyr_trade_priority = { GOOD = $GOOD$ } }
+						market_goods_cheaper < $TARGET$
+						market_goods_consumption > 0
+					}
+				}
+			} }
+		}
+		tyr_trade_deficit = { GOOD = $GOOD$ }
+	}
+	else_if = {
+		limit = {
+			NOT = { is_banning_goods = g:$GOOD$ }
+			market = { mg:$GOOD$ ?= {
+				market_goods_production > 0
+				market_goods_sell_orders > market_goods_buy_orders
+				OR = {
+					market_goods_cheaper >= 0.12
+					AND = { market_goods_cheaper >= 0.05 root = { has_variable = tyr_trade_export_$GOOD$ } }
+				}
+			} }
+			NOT = { AND = { is_at_war = yes has_variable = tyr_trade_military_$GOOD$ } }
+		}
+		tyr_trade_surplus = { GOOD = $GOOD$ }
+	}
+	else = { tyr_trade_neutral = { GOOD = $GOOD$ } }
+}
+
+tyr_trade_deficit = {
+	if = {
+		limit = {
+			market = { mg:$GOOD$ ?= { OR = { market_goods_has_goods_shortage = yes market_goods_pricier >= 0.10 } } }
+			NOT = { tyr_trade_blocked = { KIND = no_tariffs GOOD = $GOOD$ } }
+		}
+		tyr_trade_export = { GOOD = $GOOD$ LEVEL = high_tariffs }
+	}
+	else = { tyr_trade_export = { GOOD = $GOOD$ LEVEL = no_tariffs_or_subventions } }
+	if = {
+		limit = {
+			tyr_trade_can_pay = { GOOD = $GOOD$ }
+			OR = {
+				tyr_trade_short = { GOOD = $GOOD$ }
+				AND = {
+					var:tyr_trade_cap > 1
+					OR = {
+						var:tyr_trade_used < var:tyr_trade_export_cap
+						has_variable = tyr_trade_focus_$GOOD$
+						AND = { is_at_war = yes has_variable = tyr_trade_military_$GOOD$ }
+					}
+					OR = {
+						tyr_trade_priority = { GOOD = $GOOD$ }
+						market = { mg:$GOOD$ ?= { market_goods_pricier >= 0.20 } }
+					}
+				}
+			}
+		}
+		tyr_trade_charge = { GOOD = $GOOD$ }
+		if = {
+			limit = { var:tyr_trade_cap >= 8 tyr_trade_short = { GOOD = $GOOD$ } }
+			tyr_trade_import = { GOOD = $GOOD$ LEVEL = high_subventions }
+		}
+		else = { tyr_trade_import = { GOOD = $GOOD$ LEVEL = low_subventions } }
+	}
+	else = { tyr_trade_import = { GOOD = $GOOD$ LEVEL = no_tariffs_or_subventions } }
+	set_variable = { name = tyr_trade_managed_$GOOD$ }
+}
+
+tyr_trade_surplus = {
+	if = {
+		limit = { NOT = { tyr_trade_blocked = { KIND = no_tariffs GOOD = $GOOD$ } } }
+		tyr_trade_import = { GOOD = $GOOD$ LEVEL = high_tariffs }
+	}
+	else = { tyr_trade_import = { GOOD = $GOOD$ LEVEL = no_tariffs_or_subventions } }
+	if = {
+		limit = {
+			var:tyr_trade_used < var:tyr_trade_export_cap
+			OR = {
+				has_variable = tyr_trade_export_$GOOD$
+				market = { mg:$GOOD$ ?= { market_goods_cheaper >= 0.25 } }
+			}
+			tyr_trade_can_pay = { GOOD = $GOOD$ }
+		}
+		tyr_trade_charge = { GOOD = $GOOD$ }
+		tyr_trade_export = { GOOD = $GOOD$ LEVEL = low_subventions }
+	}
+	else = { tyr_trade_export = { GOOD = $GOOD$ LEVEL = no_tariffs_or_subventions } }
+	set_variable = { name = tyr_trade_managed_$GOOD$ }
+}
+
+# A profile never authorizes exporting a shortage. Recheck production each year.
+tyr_trade_specialize = {
+	if = {
+		limit = { market = { mg:$GOOD$ ?= { market_goods_production > 0 market_goods_production >= market_goods_consumption } } }
+		set_variable = { name = tyr_trade_export_$GOOD$ days = 395 }
+	}
+}
+
+tyr_trade_profile = {
+	set_variable = { name = tyr_trade_profile_wait days = 350 }
+	set_variable = { name = tyr_trade_military_ammunition }
+	set_variable = { name = tyr_trade_military_small_arms }
+	set_variable = { name = tyr_trade_military_artillery }
+	set_variable = { name = tyr_trade_military_tanks }
+	set_variable = { name = tyr_trade_military_aeroplanes }
+	set_variable = { name = tyr_trade_military_ironclads }
+	set_variable = { name = tyr_trade_military_manowars }
+	set_variable = { name = tyr_trade_military_explosives }
+	set_variable = { name = tyr_trade_input_grain }
+	set_variable = { name = tyr_trade_input_iron }
+	set_variable = { name = tyr_trade_input_coal }
+	set_variable = { name = tyr_trade_input_wood }
+	set_variable = { name = tyr_trade_input_fabric }
+	set_variable = { name = tyr_trade_input_silk }
+	set_variable = { name = tyr_trade_input_dye }
+	set_variable = { name = tyr_trade_input_sugar }
+	set_variable = { name = tyr_trade_input_fish }
+	set_variable = { name = tyr_trade_input_groceries }
+	set_variable = { name = tyr_trade_input_rubber }
+	set_variable = { name = tyr_trade_input_oil }
+	set_variable = { name = tyr_trade_input_tools }
+	set_variable = { name = tyr_trade_input_steel }
+	set_variable = { name = tyr_trade_input_paper }
+	set_variable = { name = tyr_trade_input_engines }
+	if = {
+		limit = { OR = { c:GBR ?= this } }
+		if = { limit = { market = { mg:fabric ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_fabric days = 395 } }
+		if = { limit = { market = { mg:rubber ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_rubber days = 395 } }
+		if = { limit = { market = { mg:silk ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_silk days = 395 } }
+		tyr_trade_specialize = { GOOD = engines }
+		tyr_trade_specialize = { GOOD = tools }
+		tyr_trade_specialize = { GOOD = clothes }
+	}
+	else_if = {
+		limit = { OR = { c:FRA ?= this } }
+		if = { limit = { market = { mg:silk ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_silk days = 395 } }
+		if = { limit = { market = { mg:fabric ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_fabric days = 395 } }
+		if = { limit = { market = { mg:rubber ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_rubber days = 395 } }
+		tyr_trade_specialize = { GOOD = luxury_clothes }
+		tyr_trade_specialize = { GOOD = luxury_furniture }
+		tyr_trade_specialize = { GOOD = wine }
+	}
+	else_if = {
+		limit = { OR = { c:GER ?= this c:PRU ?= this c:NGF ?= this } }
+		if = { limit = { market = { mg:rubber ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_rubber days = 395 } }
+		if = { limit = { market = { mg:oil ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_oil days = 395 } }
+		if = { limit = { market = { mg:sulfur ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_sulfur days = 395 } }
+		tyr_trade_specialize = { GOOD = steel }
+		tyr_trade_specialize = { GOOD = engines }
+		tyr_trade_specialize = { GOOD = tools }
+		tyr_trade_specialize = { GOOD = artillery }
+	}
+	else_if = {
+		limit = { OR = { c:RUS ?= this } }
+		if = { limit = { market = { mg:engines ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_engines days = 395 } }
+		if = { limit = { market = { mg:tools ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_tools days = 395 } }
+		if = { limit = { market = { mg:rubber ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_rubber days = 395 } }
+		tyr_trade_specialize = { GOOD = grain }
+		tyr_trade_specialize = { GOOD = wood }
+		tyr_trade_specialize = { GOOD = oil }
+		tyr_trade_specialize = { GOOD = iron }
+	}
+	else_if = {
+		limit = { OR = { c:AUS ?= this } }
+		if = { limit = { market = { mg:fabric ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_fabric days = 395 } }
+		if = { limit = { market = { mg:dye ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_dye days = 395 } }
+		if = { limit = { market = { mg:rubber ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_rubber days = 395 } }
+		tyr_trade_specialize = { GOOD = furniture }
+		tyr_trade_specialize = { GOOD = clothes }
+		tyr_trade_specialize = { GOOD = tools }
+	}
+	else_if = {
+		limit = { OR = { c:ITA ?= this c:SAR ?= this c:SIC ?= this } }
+		if = { limit = { market = { mg:coal ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_coal days = 395 } }
+		if = { limit = { market = { mg:iron ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_iron days = 395 } }
+		if = { limit = { market = { mg:oil ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_oil days = 395 } }
+		tyr_trade_specialize = { GOOD = silk }
+		tyr_trade_specialize = { GOOD = luxury_clothes }
+		tyr_trade_specialize = { GOOD = wine }
+	}
+	else_if = {
+		limit = { OR = { c:USA ?= this } }
+		if = { limit = { market = { mg:rubber ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_rubber days = 395 } }
+		if = { limit = { market = { mg:silk ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_silk days = 395 } }
+		if = { limit = { market = { mg:dye ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_dye days = 395 } }
+		tyr_trade_specialize = { GOOD = fabric }
+		tyr_trade_specialize = { GOOD = grain }
+		tyr_trade_specialize = { GOOD = oil }
+		tyr_trade_specialize = { GOOD = engines }
+	}
+	else_if = {
+		limit = { OR = { c:BRZ ?= this } }
+		if = { limit = { market = { mg:tools ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_tools days = 395 } }
+		if = { limit = { market = { mg:engines ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_engines days = 395 } }
+		if = { limit = { market = { mg:steel ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_steel days = 395 } }
+		tyr_trade_specialize = { GOOD = coffee }
+		tyr_trade_specialize = { GOOD = sugar }
+		tyr_trade_specialize = { GOOD = rubber }
+		tyr_trade_specialize = { GOOD = fabric }
+	}
+	else_if = {
+		limit = { OR = { c:JAP ?= this } }
+		if = { limit = { market = { mg:iron ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_iron days = 395 } }
+		if = { limit = { market = { mg:coal ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_coal days = 395 } }
+		if = { limit = { market = { mg:rubber ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_rubber days = 395 } }
+		tyr_trade_specialize = { GOOD = silk }
+		tyr_trade_specialize = { GOOD = clothes }
+		tyr_trade_specialize = { GOOD = luxury_clothes }
+	}
+	else_if = {
+		limit = { OR = { c:CHI ?= this } }
+		if = { limit = { market = { mg:tools ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_tools days = 395 } }
+		if = { limit = { market = { mg:engines ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_engines days = 395 } }
+		if = { limit = { market = { mg:steel ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_steel days = 395 } }
+		tyr_trade_specialize = { GOOD = silk }
+		tyr_trade_specialize = { GOOD = tea }
+		tyr_trade_specialize = { GOOD = porcelain }
+	}
+	else_if = {
+		limit = { OR = { c:EGY ?= this } }
+		if = { limit = { market = { mg:tools ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_tools days = 395 } }
+		if = { limit = { market = { mg:engines ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_engines days = 395 } }
+		if = { limit = { market = { mg:steel ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_steel days = 395 } }
+		tyr_trade_specialize = { GOOD = fabric }
+		tyr_trade_specialize = { GOOD = sugar }
+		tyr_trade_specialize = { GOOD = grain }
+	}
+	else_if = {
+		limit = { OR = { c:BIC ?= this } }
+		if = { limit = { market = { mg:tools ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_tools days = 395 } }
+		if = { limit = { market = { mg:engines ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_engines days = 395 } }
+		if = { limit = { market = { mg:steel ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_steel days = 395 } }
+		tyr_trade_specialize = { GOOD = fabric }
+		tyr_trade_specialize = { GOOD = dye }
+		tyr_trade_specialize = { GOOD = opium }
+		tyr_trade_specialize = { GOOD = tea }
+	}
+	else_if = {
+		limit = { OR = { c:TUR ?= this } }
+		if = { limit = { market = { mg:tools ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_tools days = 395 } }
+		if = { limit = { market = { mg:steel ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_steel days = 395 } }
+		if = { limit = { market = { mg:coal ?= { market_goods_consumption > market_goods_production } } } set_variable = { name = tyr_trade_focus_coal days = 395 } }
+		tyr_trade_specialize = { GOOD = copper }
+		tyr_trade_specialize = { GOOD = tobacco }
+		tyr_trade_specialize = { GOOD = fruit }
+	}
+	if = { limit = { has_company = company_type:company_krupp } tyr_trade_specialize = { GOOD = artillery } }
+	if = { limit = { has_company = company_type:company_schneider_creusot } tyr_trade_specialize = { GOOD = steel } }
+	if = { limit = { has_company = company_type:company_armstrong_whitworth } tyr_trade_specialize = { GOOD = artillery } }
+	if = { limit = { has_company = company_type:company_anglo_sicilian_sulphur_company } tyr_trade_specialize = { GOOD = sulfur } }
+	if = { limit = { has_company = company_type:company_anglo_persian_oil } tyr_trade_specialize = { GOOD = oil } }
+	if = { limit = { has_company = company_type:company_national_iranian_oil } tyr_trade_specialize = { GOOD = oil } }
+	if = { limit = { has_company = company_type:company_standard_oil } tyr_trade_specialize = { GOOD = oil } }
+	if = { limit = { has_company = company_type:company_ford_motor } tyr_trade_specialize = { GOOD = automobiles } }
+	if = { limit = { has_company = company_type:company_basic_metal_mining } tyr_trade_specialize = { GOOD = iron } }
+	if = { limit = { has_company = company_type:company_basic_steel } tyr_trade_specialize = { GOOD = steel } }
+	if = { limit = { has_company = company_type:company_basic_motors } tyr_trade_specialize = { GOOD = engines } }
+	if = { limit = { has_company = company_type:company_basic_oil } tyr_trade_specialize = { GOOD = oil } }
+	if = { limit = { has_company = company_type:company_basic_fabrics } tyr_trade_specialize = { GOOD = fabric } }
+	if = { limit = { has_company = company_type:company_basic_textiles } tyr_trade_specialize = { GOOD = clothes } }
+	if = { limit = { has_company = company_type:company_basic_weapons } tyr_trade_specialize = { GOOD = small_arms } }
+	if = { limit = { has_company = company_type:company_basic_munitions } tyr_trade_specialize = { GOOD = ammunition } }
+	if = { limit = { has_company = company_type:company_basic_food } tyr_trade_specialize = { GOOD = groceries } }
+	if = { limit = { has_company = company_type:company_basic_wine_and_fruit } tyr_trade_specialize = { GOOD = wine } }
+	if = { limit = { has_company = company_type:company_basic_silk_and_dye } tyr_trade_specialize = { GOOD = silk } }
+	if = { limit = { has_company = company_type:company_basic_forestry } tyr_trade_specialize = { GOOD = wood } }
+	if = { limit = { has_company = company_type:company_basic_paper } tyr_trade_specialize = { GOOD = paper } }
+	if = { limit = { has_company = company_type:company_basic_chemicals } tyr_trade_specialize = { GOOD = fertilizer } }
+}
+
+tyr_trade_batch_gp = {
+	if = {
+		limit = { is_at_war = yes }
+		tyr_trade_good = { GOOD = ammunition TARGET = 0.05 }
+		tyr_trade_good = { GOOD = small_arms TARGET = 0.05 }
+		tyr_trade_good = { GOOD = artillery TARGET = 0.05 }
+	}
+	else = {
+		tyr_trade_good = { GOOD = fabric TARGET = 0.15 }
+		tyr_trade_good = { GOOD = silk TARGET = 0.15 }
+		tyr_trade_good = { GOOD = sugar TARGET = 0.15 }
+	}
+	tyr_trade_good = { GOOD = grain TARGET = 0.15 }
+	tyr_trade_good = { GOOD = iron TARGET = 0.15 }
+	tyr_trade_good = { GOOD = coal TARGET = 0.15 }
+	if = {
+		limit = { var:tyr_trade_index <= 0 }
+		if = { limit = { is_at_war = yes } tyr_trade_good = { GOOD = fabric TARGET = 0.15 } }
+		if = { limit = { is_at_war = yes } tyr_trade_good = { GOOD = silk TARGET = 0.15 } }
+		if = { limit = { is_at_war = yes } tyr_trade_good = { GOOD = sugar TARGET = 0.15 } }
+		if = { limit = { is_at_war = no } tyr_trade_good = { GOOD = ammunition TARGET = 0.05 } }
+		set_variable = { name = tyr_trade_index value = 4 }
+	}
+	else_if = {
+		limit = { var:tyr_trade_index <= 4 }
+		if = { limit = { is_at_war = no } tyr_trade_good = { GOOD = small_arms TARGET = 0.05 } }
+		if = { limit = { is_at_war = no } tyr_trade_good = { GOOD = artillery TARGET = 0.05 } }
+		tyr_trade_good = { GOOD = tools TARGET = 0.10 }
+		tyr_trade_good = { GOOD = wood TARGET = 0.15 }
+		set_variable = { name = tyr_trade_index value = 8 }
+	}
+	else_if = {
+		limit = { var:tyr_trade_index <= 8 }
+		tyr_trade_good = { GOOD = dye TARGET = 0.15 }
+		tyr_trade_good = { GOOD = rubber TARGET = 0.10 }
+		tyr_trade_good = { GOOD = oil TARGET = 0.10 }
+		tyr_trade_good = { GOOD = sulfur TARGET = 0.05 }
+		set_variable = { name = tyr_trade_index value = 12 }
+	}
+	else_if = {
+		limit = { var:tyr_trade_index <= 12 }
+		tyr_trade_good = { GOOD = lead TARGET = 0.05 }
+		tyr_trade_good = { GOOD = steel TARGET = 0.10 }
+		tyr_trade_good = { GOOD = engines TARGET = 0.05 }
+		tyr_trade_good = { GOOD = paper TARGET = 0.10 }
+		set_variable = { name = tyr_trade_index value = 16 }
+	}
+	else_if = {
+		limit = { var:tyr_trade_index <= 16 }
+		tyr_trade_good = { GOOD = fertilizer TARGET = 0.05 }
+		tyr_trade_good = { GOOD = clothes TARGET = 0.05 }
+		tyr_trade_good = { GOOD = furniture TARGET = 0.05 }
+		tyr_trade_good = { GOOD = groceries TARGET = 0.15 }
+		set_variable = { name = tyr_trade_index value = 20 }
+	}
+	else_if = {
+		limit = { var:tyr_trade_index <= 20 }
+		tyr_trade_good = { GOOD = fish TARGET = 0.15 }
+		tyr_trade_good = { GOOD = meat TARGET = 0.05 }
+		tyr_trade_good = { GOOD = glass TARGET = 0.05 }
+		tyr_trade_good = { GOOD = copper TARGET = 0.05 }
+		set_variable = { name = tyr_trade_index value = 24 }
+	}
+	else_if = {
+		limit = { var:tyr_trade_index <= 24 }
+		tyr_trade_good = { GOOD = explosives TARGET = 0.05 }
+		tyr_trade_good = { GOOD = coffee TARGET = 0.05 }
+		tyr_trade_good = { GOOD = luxury_clothes TARGET = 0.05 }
+		tyr_trade_good = { GOOD = luxury_furniture TARGET = 0.05 }
+		set_variable = { name = tyr_trade_index value = 28 }
+	}
+	else_if = {
+		limit = { var:tyr_trade_index <= 28 }
+		tyr_trade_good = { GOOD = hardwood TARGET = 0.05 }
+		tyr_trade_good = { GOOD = merchant_marine TARGET = 0.05 }
+		tyr_trade_good = { GOOD = wine TARGET = 0.05 }
+		tyr_trade_good = { GOOD = fruit TARGET = 0.05 }
+		set_variable = { name = tyr_trade_index value = 32 }
+	}
+	else_if = {
+		limit = { var:tyr_trade_index <= 32 }
+		tyr_trade_good = { GOOD = tea TARGET = 0.05 }
+		tyr_trade_good = { GOOD = opium TARGET = 0.05 }
+		tyr_trade_good = { GOOD = steamers TARGET = 0.05 }
+		tyr_trade_good = { GOOD = tobacco TARGET = 0.05 }
+		set_variable = { name = tyr_trade_index value = 36 }
+	}
+	else_if = {
+		limit = { var:tyr_trade_index <= 36 }
+		tyr_trade_good = { GOOD = porcelain TARGET = 0.05 }
+		tyr_trade_good = { GOOD = telephones TARGET = 0.05 }
+		tyr_trade_good = { GOOD = radios TARGET = 0.05 }
+		tyr_trade_good = { GOOD = liquor TARGET = 0.05 }
+		set_variable = { name = tyr_trade_index value = 40 }
+	}
+	else_if = {
+		limit = { var:tyr_trade_index <= 40 }
+		tyr_trade_good = { GOOD = automobiles TARGET = 0.05 }
+		tyr_trade_good = { GOOD = ironclads TARGET = 0.05 }
+		tyr_trade_good = { GOOD = clippers TARGET = 0.05 }
+		tyr_trade_good = { GOOD = manowars TARGET = 0.05 }
+		set_variable = { name = tyr_trade_index value = 44 }
+	}
+	else = {
+		tyr_trade_good = { GOOD = tanks TARGET = 0.05 }
+		tyr_trade_good = { GOOD = aeroplanes TARGET = 0.05 }
+		set_variable = { name = tyr_trade_index value = 0 }
+	}
+}
+
+tyr_trade_batch_major = {
+	if = {
+		limit = { is_at_war = yes }
+		tyr_trade_good = { GOOD = ammunition TARGET = 0.05 }
+		tyr_trade_good = { GOOD = small_arms TARGET = 0.05 }
+		tyr_trade_good = { GOOD = artillery TARGET = 0.05 }
+	}
+	else = {
+		tyr_trade_good = { GOOD = fabric TARGET = 0.15 }
+		tyr_trade_good = { GOOD = silk TARGET = 0.15 }
+		tyr_trade_good = { GOOD = sugar TARGET = 0.15 }
+	}
+	tyr_trade_good = { GOOD = grain TARGET = 0.15 }
+	tyr_trade_good = { GOOD = iron TARGET = 0.15 }
+	tyr_trade_good = { GOOD = coal TARGET = 0.15 }
+	if = {
+		limit = { var:tyr_trade_index <= 0 }
+		if = { limit = { is_at_war = yes } tyr_trade_good = { GOOD = fabric TARGET = 0.15 } }
+		if = { limit = { is_at_war = yes } tyr_trade_good = { GOOD = silk TARGET = 0.15 } }
+		if = { limit = { is_at_war = yes } tyr_trade_good = { GOOD = sugar TARGET = 0.15 } }
+		if = { limit = { is_at_war = no } tyr_trade_good = { GOOD = ammunition TARGET = 0.05 } }
+		if = { limit = { is_at_war = no } tyr_trade_good = { GOOD = small_arms TARGET = 0.05 } }
+		if = { limit = { is_at_war = no } tyr_trade_good = { GOOD = artillery TARGET = 0.05 } }
+		tyr_trade_good = { GOOD = tools TARGET = 0.10 }
+		tyr_trade_good = { GOOD = wood TARGET = 0.15 }
+		tyr_trade_good = { GOOD = dye TARGET = 0.15 }
+		tyr_trade_good = { GOOD = rubber TARGET = 0.10 }
+		set_variable = { name = tyr_trade_index value = 10 }
+	}
+	else_if = {
+		limit = { var:tyr_trade_index <= 10 }
+		tyr_trade_good = { GOOD = oil TARGET = 0.10 }
+		tyr_trade_good = { GOOD = sulfur TARGET = 0.05 }
+		tyr_trade_good = { GOOD = lead TARGET = 0.05 }
+		tyr_trade_good = { GOOD = steel TARGET = 0.10 }
+		tyr_trade_good = { GOOD = engines TARGET = 0.05 }
+		tyr_trade_good = { GOOD = paper TARGET = 0.10 }
+		tyr_trade_good = { GOOD = fertilizer TARGET = 0.05 }
+		tyr_trade_good = { GOOD = clothes TARGET = 0.05 }
+		tyr_trade_good = { GOOD = furniture TARGET = 0.05 }
+		tyr_trade_good = { GOOD = groceries TARGET = 0.15 }
+		set_variable = { name = tyr_trade_index value = 20 }
+	}
+	else_if = {
+		limit = { var:tyr_trade_index <= 20 }
+		tyr_trade_good = { GOOD = fish TARGET = 0.15 }
+		tyr_trade_good = { GOOD = meat TARGET = 0.05 }
+		tyr_trade_good = { GOOD = glass TARGET = 0.05 }
+		tyr_trade_good = { GOOD = copper TARGET = 0.05 }
+		tyr_trade_good = { GOOD = explosives TARGET = 0.05 }
+		tyr_trade_good = { GOOD = coffee TARGET = 0.05 }
+		tyr_trade_good = { GOOD = luxury_clothes TARGET = 0.05 }
+		tyr_trade_good = { GOOD = luxury_furniture TARGET = 0.05 }
+		tyr_trade_good = { GOOD = hardwood TARGET = 0.05 }
+		tyr_trade_good = { GOOD = merchant_marine TARGET = 0.05 }
+		set_variable = { name = tyr_trade_index value = 30 }
+	}
+	else_if = {
+		limit = { var:tyr_trade_index <= 30 }
+		tyr_trade_good = { GOOD = wine TARGET = 0.05 }
+		tyr_trade_good = { GOOD = fruit TARGET = 0.05 }
+		tyr_trade_good = { GOOD = tea TARGET = 0.05 }
+		tyr_trade_good = { GOOD = opium TARGET = 0.05 }
+		tyr_trade_good = { GOOD = steamers TARGET = 0.05 }
+		tyr_trade_good = { GOOD = tobacco TARGET = 0.05 }
+		tyr_trade_good = { GOOD = porcelain TARGET = 0.05 }
+		tyr_trade_good = { GOOD = telephones TARGET = 0.05 }
+		tyr_trade_good = { GOOD = radios TARGET = 0.05 }
+		tyr_trade_good = { GOOD = liquor TARGET = 0.05 }
+		set_variable = { name = tyr_trade_index value = 40 }
+	}
+	else = {
+		tyr_trade_good = { GOOD = automobiles TARGET = 0.05 }
+		tyr_trade_good = { GOOD = ironclads TARGET = 0.05 }
+		tyr_trade_good = { GOOD = clippers TARGET = 0.05 }
+		tyr_trade_good = { GOOD = manowars TARGET = 0.05 }
+		tyr_trade_good = { GOOD = tanks TARGET = 0.05 }
+		tyr_trade_good = { GOOD = aeroplanes TARGET = 0.05 }
+		set_variable = { name = tyr_trade_index value = 0 }
+	}
+}
+
+tyr_trade_batch_minor = {
+	if = { limit = { is_at_war = yes }
+		tyr_trade_good = { GOOD = ammunition TARGET = 0.05 }
+		tyr_trade_good = { GOOD = small_arms TARGET = 0.05 }
+		tyr_trade_good = { GOOD = artillery TARGET = 0.05 }
+	}
+	tyr_trade_good = { GOOD = grain TARGET = 0.15 }
+	tyr_trade_good = { GOOD = iron TARGET = 0.15 }
+	tyr_trade_good = { GOOD = coal TARGET = 0.15 }
+	if = {
+		limit = { is_at_war = no }
+		if = {
+			limit = { var:tyr_trade_index <= 0 }
+			tyr_trade_good = { GOOD = fabric TARGET = 0.15 }
+			tyr_trade_good = { GOOD = tools TARGET = 0.10 }
+			tyr_trade_good = { GOOD = wood TARGET = 0.15 }
+			set_variable = { name = tyr_trade_index value = 3 }
+		}
+		else_if = {
+			limit = { var:tyr_trade_index <= 3 }
+			tyr_trade_good = { GOOD = sugar TARGET = 0.15 }
+			tyr_trade_good = { GOOD = fertilizer TARGET = 0.05 }
+			tyr_trade_good = { GOOD = fish TARGET = 0.15 }
+			set_variable = { name = tyr_trade_index value = 6 }
+		}
+		else_if = {
+			limit = { var:tyr_trade_index <= 6 }
+			tyr_trade_good = { GOOD = paper TARGET = 0.10 }
+			tyr_trade_good = { GOOD = clothes TARGET = 0.05 }
+			tyr_trade_good = { GOOD = engines TARGET = 0.05 }
+			set_variable = { name = tyr_trade_index value = 9 }
+		}
+		else = {
+			tyr_trade_good = { GOOD = steel TARGET = 0.10 }
+			tyr_trade_good = { GOOD = groceries TARGET = 0.15 }
+			tyr_trade_good = { GOOD = dye TARGET = 0.15 }
+			set_variable = { name = tyr_trade_index value = 0 }
+		}
+	}
+}
+
+# Rare path only. No price scans on exit, migration from R1 or a budget cut.
+tyr_trade_reset = {
+	if = { limit = { has_variable = tyr_trade_managed_grain } tyr_trade_release = { GOOD = grain } tyr_trade_neutral = { GOOD = grain } }
+	if = { limit = { has_variable = tyr_trade_managed_iron } tyr_trade_release = { GOOD = iron } tyr_trade_neutral = { GOOD = iron } }
+	if = { limit = { has_variable = tyr_trade_managed_coal } tyr_trade_release = { GOOD = coal } tyr_trade_neutral = { GOOD = coal } }
+	if = { limit = { has_variable = tyr_trade_managed_fabric } tyr_trade_release = { GOOD = fabric } tyr_trade_neutral = { GOOD = fabric } }
+	if = { limit = { has_variable = tyr_trade_managed_silk } tyr_trade_release = { GOOD = silk } tyr_trade_neutral = { GOOD = silk } }
+	if = { limit = { has_variable = tyr_trade_managed_sugar } tyr_trade_release = { GOOD = sugar } tyr_trade_neutral = { GOOD = sugar } }
+	if = { limit = { has_variable = tyr_trade_managed_ammunition } tyr_trade_release = { GOOD = ammunition } tyr_trade_neutral = { GOOD = ammunition } }
+	if = { limit = { has_variable = tyr_trade_managed_small_arms } tyr_trade_release = { GOOD = small_arms } tyr_trade_neutral = { GOOD = small_arms } }
+	if = { limit = { has_variable = tyr_trade_managed_artillery } tyr_trade_release = { GOOD = artillery } tyr_trade_neutral = { GOOD = artillery } }
+	if = { limit = { has_variable = tyr_trade_managed_tools } tyr_trade_release = { GOOD = tools } tyr_trade_neutral = { GOOD = tools } }
+	if = { limit = { has_variable = tyr_trade_managed_wood } tyr_trade_release = { GOOD = wood } tyr_trade_neutral = { GOOD = wood } }
+	if = { limit = { has_variable = tyr_trade_managed_dye } tyr_trade_release = { GOOD = dye } tyr_trade_neutral = { GOOD = dye } }
+	if = { limit = { has_variable = tyr_trade_managed_rubber } tyr_trade_release = { GOOD = rubber } tyr_trade_neutral = { GOOD = rubber } }
+	if = { limit = { has_variable = tyr_trade_managed_oil } tyr_trade_release = { GOOD = oil } tyr_trade_neutral = { GOOD = oil } }
+	if = { limit = { has_variable = tyr_trade_managed_sulfur } tyr_trade_release = { GOOD = sulfur } tyr_trade_neutral = { GOOD = sulfur } }
+	if = { limit = { has_variable = tyr_trade_managed_lead } tyr_trade_release = { GOOD = lead } tyr_trade_neutral = { GOOD = lead } }
+	if = { limit = { has_variable = tyr_trade_managed_steel } tyr_trade_release = { GOOD = steel } tyr_trade_neutral = { GOOD = steel } }
+	if = { limit = { has_variable = tyr_trade_managed_engines } tyr_trade_release = { GOOD = engines } tyr_trade_neutral = { GOOD = engines } }
+	if = { limit = { has_variable = tyr_trade_managed_paper } tyr_trade_release = { GOOD = paper } tyr_trade_neutral = { GOOD = paper } }
+	if = { limit = { has_variable = tyr_trade_managed_fertilizer } tyr_trade_release = { GOOD = fertilizer } tyr_trade_neutral = { GOOD = fertilizer } }
+	if = { limit = { has_variable = tyr_trade_managed_clothes } tyr_trade_release = { GOOD = clothes } tyr_trade_neutral = { GOOD = clothes } }
+	if = { limit = { has_variable = tyr_trade_managed_furniture } tyr_trade_release = { GOOD = furniture } tyr_trade_neutral = { GOOD = furniture } }
+	if = { limit = { has_variable = tyr_trade_managed_groceries } tyr_trade_release = { GOOD = groceries } tyr_trade_neutral = { GOOD = groceries } }
+	if = { limit = { has_variable = tyr_trade_managed_fish } tyr_trade_release = { GOOD = fish } tyr_trade_neutral = { GOOD = fish } }
+	if = { limit = { has_variable = tyr_trade_managed_meat } tyr_trade_release = { GOOD = meat } tyr_trade_neutral = { GOOD = meat } }
+	if = { limit = { has_variable = tyr_trade_managed_glass } tyr_trade_release = { GOOD = glass } tyr_trade_neutral = { GOOD = glass } }
+	if = { limit = { has_variable = tyr_trade_managed_copper } tyr_trade_release = { GOOD = copper } tyr_trade_neutral = { GOOD = copper } }
+	if = { limit = { has_variable = tyr_trade_managed_explosives } tyr_trade_release = { GOOD = explosives } tyr_trade_neutral = { GOOD = explosives } }
+	if = { limit = { has_variable = tyr_trade_managed_coffee } tyr_trade_release = { GOOD = coffee } tyr_trade_neutral = { GOOD = coffee } }
+	if = { limit = { has_variable = tyr_trade_managed_luxury_clothes } tyr_trade_release = { GOOD = luxury_clothes } tyr_trade_neutral = { GOOD = luxury_clothes } }
+	if = { limit = { has_variable = tyr_trade_managed_luxury_furniture } tyr_trade_release = { GOOD = luxury_furniture } tyr_trade_neutral = { GOOD = luxury_furniture } }
+	if = { limit = { has_variable = tyr_trade_managed_hardwood } tyr_trade_release = { GOOD = hardwood } tyr_trade_neutral = { GOOD = hardwood } }
+	if = { limit = { has_variable = tyr_trade_managed_merchant_marine } tyr_trade_release = { GOOD = merchant_marine } tyr_trade_neutral = { GOOD = merchant_marine } }
+	if = { limit = { has_variable = tyr_trade_managed_wine } tyr_trade_release = { GOOD = wine } tyr_trade_neutral = { GOOD = wine } }
+	if = { limit = { has_variable = tyr_trade_managed_fruit } tyr_trade_release = { GOOD = fruit } tyr_trade_neutral = { GOOD = fruit } }
+	if = { limit = { has_variable = tyr_trade_managed_tea } tyr_trade_release = { GOOD = tea } tyr_trade_neutral = { GOOD = tea } }
+	if = { limit = { has_variable = tyr_trade_managed_opium } tyr_trade_release = { GOOD = opium } tyr_trade_neutral = { GOOD = opium } }
+	if = { limit = { has_variable = tyr_trade_managed_steamers } tyr_trade_release = { GOOD = steamers } tyr_trade_neutral = { GOOD = steamers } }
+	if = { limit = { has_variable = tyr_trade_managed_tobacco } tyr_trade_release = { GOOD = tobacco } tyr_trade_neutral = { GOOD = tobacco } }
+	if = { limit = { has_variable = tyr_trade_managed_porcelain } tyr_trade_release = { GOOD = porcelain } tyr_trade_neutral = { GOOD = porcelain } }
+	if = { limit = { has_variable = tyr_trade_managed_telephones } tyr_trade_release = { GOOD = telephones } tyr_trade_neutral = { GOOD = telephones } }
+	if = { limit = { has_variable = tyr_trade_managed_radios } tyr_trade_release = { GOOD = radios } tyr_trade_neutral = { GOOD = radios } }
+	if = { limit = { has_variable = tyr_trade_managed_liquor } tyr_trade_release = { GOOD = liquor } tyr_trade_neutral = { GOOD = liquor } }
+	if = { limit = { has_variable = tyr_trade_managed_automobiles } tyr_trade_release = { GOOD = automobiles } tyr_trade_neutral = { GOOD = automobiles } }
+	if = { limit = { has_variable = tyr_trade_managed_ironclads } tyr_trade_release = { GOOD = ironclads } tyr_trade_neutral = { GOOD = ironclads } }
+	if = { limit = { has_variable = tyr_trade_managed_clippers } tyr_trade_release = { GOOD = clippers } tyr_trade_neutral = { GOOD = clippers } }
+	if = { limit = { has_variable = tyr_trade_managed_manowars } tyr_trade_release = { GOOD = manowars } tyr_trade_neutral = { GOOD = manowars } }
+	if = { limit = { has_variable = tyr_trade_managed_tanks } tyr_trade_release = { GOOD = tanks } tyr_trade_neutral = { GOOD = tanks } }
+	if = { limit = { has_variable = tyr_trade_managed_aeroplanes } tyr_trade_release = { GOOD = aeroplanes } tyr_trade_neutral = { GOOD = aeroplanes } }
+
+	set_variable = { name = tyr_trade_used value = 0 }
+}
+
+tyr_trade_budget = {
+	if = {
+		limit = { has_variable = tyr_trade_cap }
+		set_variable = { name = tyr_trade_previous_cap value = var:tyr_trade_cap }
+	}
+	if = {
+		limit = { OR = { has_modifier = in_default scaled_debt >= 0.65 } }
+		set_variable = { name = tyr_trade_cap value = 0 }
+	}
+	else_if = {
+		limit = { OR = { taking_loans = yes scaled_gold_reserves < 0.05 } }
+		set_variable = { name = tyr_trade_cap value = 1 }
+	}
+	else_if = {
+		limit = { OR = { net_total_income < 0 tyr_trade_minor = yes } }
+		set_variable = { name = tyr_trade_cap value = 2 }
+	}
+	else_if = {
+		limit = { scaled_gold_reserves < 0.10 }
+		set_variable = { name = tyr_trade_cap value = 4 }
+	}
+	else_if = {
+		limit = { OR = { scaled_gold_reserves < 0.15 tyr_trade_major = yes } }
+		set_variable = { name = tyr_trade_cap value = 8 }
+	}
+	else = { set_variable = { name = tyr_trade_cap value = 16 } }
+	set_variable = { name = tyr_trade_export_cap value = var:tyr_trade_cap }
+	change_variable = { name = tyr_trade_export_cap add = -1 }
+	if = {
+		limit = {
+			OR = {
+				var:tyr_trade_used > var:tyr_trade_cap
+				AND = {
+					var:tyr_trade_used > 0
+					has_variable = tyr_trade_previous_cap
+					var:tyr_trade_previous_cap > var:tyr_trade_cap
+					var:tyr_trade_cap <= 4
+				}
+			}
+		}
+		tyr_trade_reset = yes
+	}
+}
+
+tyr_trade_review = {
+	if = {
+		limit = { NOT = { has_variable = tyr_trade_index } }
+		set_variable = { name = tyr_trade_index value = 0 }
+		set_variable = { name = tyr_trade_used value = 0 }
+		if = { limit = { has_variable = tyr_trade_active } tyr_trade_reset = yes }
+	}
+	if = {
+		limit = { NOT = { has_variable = tyr_trade_profile_wait } }
+		tyr_trade_profile = yes
+	}
+	if = {
+		limit = { is_at_war = yes NOT = { has_variable = tyr_trade_war } }
+		set_variable = { name = tyr_trade_war }
+		tyr_trade_reset = yes
+	}
+	else_if = {
+		limit = { is_at_war = no has_variable = tyr_trade_war }
+		remove_variable = tyr_trade_war
+		tyr_trade_reset = yes
+	}
+	if = {
+		limit = { tyr_trade_minor = yes NOT = { has_variable = tyr_trade_was_minor } }
+		set_variable = { name = tyr_trade_was_minor }
+		if = { limit = { has_variable = tyr_trade_active } tyr_trade_reset = yes }
+	}
+	else_if = {
+		limit = { tyr_trade_minor = no has_variable = tyr_trade_was_minor }
+		remove_variable = tyr_trade_was_minor
+	}
+	tyr_trade_budget = yes
+	# Preflight once. Only countries with relevant articles need goods-level checks.
+	if = {
+		limit = {
+			any_scope_treaty = {
+				any_scope_article = {
+					source_country = root
+					OR = { has_type = no_tariffs has_type = pc_enforced_no_tariffs has_type = no_subventions has_type = pc_enforced_no_subventions }
+				}
+			}
+		}
+		set_variable = { name = tyr_trade_restricted }
+	}
+	set_variable = { name = tyr_trade_active }
+	if = { limit = { country_rank = rank_value:great_power } tyr_trade_batch_gp = yes }
+	else_if = {
+		limit = { tyr_trade_major = yes }
+		set_variable = { name = tyr_trade_wait days = 75 }
+		tyr_trade_batch_major = yes
+	}
+	else = {
+		set_variable = { name = tyr_trade_wait days = 165 }
+		tyr_trade_batch_minor = yes
+	}
+	if = { limit = { has_variable = tyr_trade_restricted } remove_variable = tyr_trade_restricted }
 }

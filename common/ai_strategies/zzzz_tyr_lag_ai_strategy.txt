@@ -6416,6 +6416,24 @@ TRY_REPLACE:ai_strategy_default = {
 	# Using this value in other strategies will function additively
 	wanted_navy_size = {
 		value = wanted_navy_size_script_value # moved to script_values so this can be called outside of AI
+		# Grow an existing naval GP's ambition gradually. Do not inflate supply
+		# ship demand or the shared value used by other systems.
+		if = {
+			limit = {
+				is_ai = yes
+				is_player = no
+				country_rank = rank_value:great_power
+				cached_ai_incorporated_coastal_population > 0
+				navy_size >= 50
+				scaled_debt < 0.30
+				NOT = { has_modifier = in_default }
+			}
+			min = {
+				value = fixed_income
+				divide = 2000
+				max = 500
+			}
+		}
 	}
 
 	# How many supply ships should the AI want to have
@@ -11652,141 +11670,72 @@ if = {
 	#   default role (e.g. a custom raid_fleet with replace_key = raid_fleet swaps out the one
 	#   defined here). Without a replace_key the composition is added alongside the existing set.
 	fleet_compositions = {
-		main_battle_fleet = { # A single main battle fleet that can concentrate the AI's fleet power in one place
+		# Keep a general-purpose fleet even for countries without capital ships.
+		main_battle_fleet = {
 			ai_ship_category_weights = {
-				ai_ship_category_battle_line = 100.0
-				ai_ship_category_screens = 100.0
-				ai_ship_category_torpedo_craft = 100.0
-				ai_ship_category_carriers = 100.0
-				ai_ship_category_transports = 100.0
+				ai_ship_category_battle_line = 100
+				ai_ship_category_screens = 100
+				ai_ship_category_torpedo_craft = 100
+				ai_ship_category_carriers = 100
+				ai_ship_category_transports = 100
+				ai_ship_category_coastal_defense = 100
+				ai_ship_category_submarines = 10
 			}
 			mission_type_weights = {
-				intercept = 1.0
-				project_power = 0.0
-				blockade = 1.0
-				raid_supply = 0.0
-				protect_supply = 0.0
-				port_bombardment = 1.0
-				piracy = 0.0
-				privateer = 0.0
-				hunt_pirates = 0.0
+				intercept = 1.5
+				blockade = 1.25
+				port_bombardment = 1
+				protect_supply = 0.75
+				project_power = 0.5
+				hunt_pirates = 0.25
+				raid_supply = 0.15
 			}
-
-			min_ships_wanted = 30 # This is a soft limit
-			num_fleets_wanted = {
-				value = 1
-			}
-
-			potential = { # No main battle fleet if you don't even have capital ships!
-				any_scope_ship = {
-					is_ai_ship_category = ai_ship_category_battle_line
-				}
-			}
+			min_ships_wanted = 100
+			num_fleets_wanted = { value = 1 }
 		}
-		secondary_fleet = { # A secondary battle fleet for large AI navies so they can cover more of the world
-			ai_ship_category_weights = { # Intended to be around half the size of the main fleet
-				ai_ship_category_battle_line = 50.0
-				ai_ship_category_screens = 50.0
-				ai_ship_category_torpedo_craft = 50.0
-				ai_ship_category_carriers = 50.0
-				ai_ship_category_transports = 50.0
-			}
-			mission_type_weights = {
-				intercept = 0.5
-				project_power = 0.0
-				blockade = 0.25
-				raid_supply = 0.5
-				protect_supply = 1.0
-				port_bombardment = 0.25
-				piracy = 0.0
-				privateer = 0.0
-				hunt_pirates = 1.0
-			}
 
-			min_ships_wanted = 10 # This is a soft limit
-			num_fleets_wanted = { # Only if we have a large navy
-				value = navy_size_adjusted_by_tech
-				divide = 100
-				max = 1
-			}
-		}
-		light_ship_fleet = { # Small fleets for raiding and projecting power, cruisers & torpedo only
+		secondary_fleet = {
+			potential = { navy_size >= 750 }
 			ai_ship_category_weights = {
-				ai_ship_category_screens = 30.0
-				ai_ship_category_torpedo_craft = 20.0
+				ai_ship_category_battle_line = 50
+				ai_ship_category_screens = 50
+				ai_ship_category_carriers = 50
+				ai_ship_category_transports = 50
 			}
 			mission_type_weights = {
-				intercept = 0.0
-				project_power = 1.0
-				blockade = 0.0
-				raid_supply = 1.0
-				protect_supply = 0.25
-				port_bombardment = 0.0
-				piracy = 1.0
-				privateer = 1.0
-				hunt_pirates = 1.0
+				intercept = 1
+				blockade = 1
+				project_power = 1
+				protect_supply = 1.25
+				port_bombardment = 0.5
+				hunt_pirates = 0.5
 			}
-
-			min_ships_wanted = 10 # Soft floor for a useful independent light fleet
-			num_fleets_wanted = {
-				value = navy_size_adjusted_by_tech
-				divide = 50
-				max = 5
-			}
+			min_ships_wanted = 150
+			num_fleets_wanted = { value = 1 }
 		}
-		submarine_raiding_fleet = { # Small all-submarine fleets that only raid enemy supply
-			ai_ship_category_weights = {
-				ai_ship_category_submarines = 100.0
-			}
-			mission_type_weights = {
-				raid_supply = 1.0
-			}
 
-			min_ships_wanted = 8 # This is a soft limit
-			num_fleets_wanted = { # Aim for 10 submarines per fleet and require enough for the soft floor before adding a second.
-				value = ai_num_submarines
-				divide = 10
-				ceiling = yes
-				max = {
-					value = ai_num_submarines
-					divide = 8
-					floor = yes
-				}
-				min = 1
-				max = 8
-			}
-
+		# One raiding role, no cruiser or capital ship allocation. Keep some
+		# torpedo craft with the main fleet for screening.
+		light_ship_fleet = {
 			potential = {
-				any_scope_ship = {
-					is_ai_ship_category = ai_ship_category_submarines
-				}
+				navy_size >= 100
+				any_scope_ship = { count >= 30 is_ai_ship_category = ai_ship_category_torpedo_craft }
 			}
+			ai_ship_category_weights = { ai_ship_category_torpedo_craft = 200 }
+			mission_type_weights = { raid_supply = 1.5 }
+			min_ships_wanted = 20
+			num_fleets_wanted = { value = 1 }
 		}
-		coastal_defense_fleet = { # A single fleet for the AI's coastal defense ships that only does intercept orders
-			ai_ship_category_weights = {
-				ai_ship_category_coastal_defense = 100.0
-			}
-			mission_type_weights = {
-				intercept = 1.0
-				project_power = 0.0
-				blockade = 0.0
-				raid_supply = 0.0
-				protect_supply = 0.0
-				port_bombardment = 0.0
-				piracy = 0.0
-				privateer = 0.0
-				hunt_pirates = 0.0
-			}
 
-			num_fleets_wanted = {
-				value = 1
-			}
-
+		submarine_raiding_fleet = {
 			potential = {
-				any_scope_ship = {
-					is_ai_ship_category = ai_ship_category_coastal_defense
-				}
+				navy_size >= 150
+				any_scope_ship = { count >= 25 is_ai_ship_category = ai_ship_category_submarines }
 			}
+			ai_ship_category_weights = { ai_ship_category_submarines = 100 }
+			mission_type_weights = { raid_supply = 1.5 }
+			min_ships_wanted = 20
+			num_fleets_wanted = { value = 1 }
 		}
 	}
 

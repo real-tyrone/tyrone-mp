@@ -1497,43 +1497,22 @@ tyr_colony_arabia_create_button = {
 	desc = "tyr_colony_arabia_create_button_desc"
 
 	visible = {
-		any_scope_state = {
-			region = sr:region_arabia
+		OR = {
+			any_scope_state = { region = sr:region_arabia }
+			any_subject_or_below = { any_scope_state = { region = sr:region_arabia } }
 		}
-		NOT = {
-			any_subject_or_below = {
-				has_variable = tyr_arabia_colony
-			}
-		}
+		NOT = { any_subject_or_below = { has_variable = tyr_arabia_colony } }
 	}
 
 	cooldown = { days = 90 }
-
 	possible = {
-		hidden_trigger = { is_subject = no NOT = { exists = var:tyr_arabia_colony_country } }
-		any_scope_state = {
-			region = sr:region_arabia
-			is_largest_state_in_region = yes
-			count >= 2
-		}
-
-		#prevents splitting off during diplo play or war as it invalidates wargoals. is_at_war is there for clarity for players even though it's technically included in the former
-		is_diplomatic_play_committed_participant = no
-		is_at_war = no
-
+		tyr_arabia_colony_can_create = yes
 		custom_tooltip = {
 			text = colonial_administration_cooldown
-			NOT = {
-				any_subject_or_below = {
-					has_variable = newly_formed_colonial_nation_var
-				}
-			}
+			NOT = { any_subject_or_below = { has_variable = newly_formed_colonial_nation_var } }
 		}
 	}
-
-	ai_chance = {
-		value = 100
-	}
+	ai_chance = { value = 100 }
 
 	effect = {
 		save_scope_as = overlord_country
@@ -1543,46 +1522,38 @@ tyr_colony_arabia_create_button = {
 			save_scope_as = colony_culture_scope
 		}
 		if = {
-			limit = {
-				any_scope_state = {
-					region = sr:region_arabia
-					state_has_decree_variant = { DECREE = decree_greener_grass_campaign }
-				}
-			}
+			limit = { any_scope_state = { tyr_arabia_seed = yes state_has_decree_variant = { DECREE = decree_greener_grass_campaign } } }
 			random_scope_state = {
-				limit = {
-					region = sr:region_arabia
-					state_has_decree_variant = { DECREE = decree_greener_grass_campaign }
-				}
+				limit = { tyr_arabia_seed = yes state_has_decree_variant = { DECREE = decree_greener_grass_campaign } }
+				save_scope_as = newly_formed_colonial_nation_capital_scope
+			}
+		}
+		else_if = {
+			limit = { any_scope_state = { tyr_arabia_seed = yes } }
+			random_scope_state = {
+				limit = { tyr_arabia_seed = yes }
 				save_scope_as = newly_formed_colonial_nation_capital_scope
 			}
 		}
 		else = {
-			random_scope_state = {
-				limit = {
-					region = sr:region_arabia
+			random_subject_or_below = {
+				limit = { tyr_arabia_seed_subject = yes }
+				random_scope_state = {
+					limit = { tyr_arabia_seed = yes }
+					save_scope_as = newly_formed_colonial_nation_capital_scope
+					set_state_owner = scope:overlord_country
 				}
-				save_scope_as = newly_formed_colonial_nation_capital_scope
 			}
 		}
-
 		create_dynamic_country = {
 			origin = root
-			country_type = colonial
+			country_type = recognized
 			tier = principality
 			culture = scope:colony_culture_scope
 			capital = scope:newly_formed_colonial_nation_capital_scope
-
-
+			on_created = { set_country_type = colonial }
 		}
 		hidden_effect = {
-			every_scope_state = {
-				limit = {
-					region = sr:region_arabia
-				}
-				remove_variable = state_to_cede
-				set_state_owner = scope:newly_formed_colonial_nation_capital_scope.owner
-			}
 			scope:newly_formed_colonial_nation_capital_scope.owner = {
 					tyr_colonial_tech_initialize = yes
 					add_modifier = { name = tyr_arabia_workforce }
@@ -1634,8 +1605,7 @@ tyr_colony_arabia_create_button = {
 			}
 		}
 		trigger_event = { id = colonial_administration_events.1 days = 1 popup = yes }
-		custom_tooltip = je_colonial_administration_button_tt_1
-		custom_tooltip = je_colonial_administration_button_tt_2
+		custom_tooltip = tyr_regional_colony_transfer_tt
 	}
 }
 

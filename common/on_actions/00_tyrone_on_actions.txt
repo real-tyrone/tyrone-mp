@@ -4519,3 +4519,110 @@ tyr_r3_north = {
 		}
 	}
 }
+
+
+
+tyr_growth_monthly = {
+	trigger = {
+		OR = {
+			has_modifier = tyr_growth_bonus_5
+			has_modifier = tyr_growth_bonus_10
+			has_modifier = tyr_growth_bonus_15
+			has_modifier = tyr_growth_bonus_20
+			tyr_growth_eligible = yes
+		}
+	}
+	effect = { tyr_growth_review = yes }
+}
+
+tyr_arrivals_yearly = {
+	trigger = { tyr_arrivals_eligible = yes }
+	effect = {
+		ordered_scope_state = {
+			limit = {
+				is_incorporated = yes
+				is_treaty_port = no
+				is_isolated_from_market = no
+				market_access >= 0.90
+				average_sol >= 10
+				state_population >= 50000
+				infrastructure_delta >= 0
+			}
+			order_by = tyr_arrivals_destination
+			max = 1
+			check_range_bounds = no
+			tyr_arrivals_create = yes
+		}
+	}
+}
+
+tyr_supply_monthly = {
+	trigger = {
+		is_ai = yes
+		is_player = no
+		is_revolutionary = no
+		is_secessionist = no
+		NOR = { is_country_type = decentralized has_variable = tyr_supply_wait has_modifier = in_default }
+	}
+	effect = {
+		if = {
+			limit = { NOT = { has_variable = tyr_supply_scheduled } }
+			set_variable = { name = tyr_supply_scheduled }
+			random_list = {
+				10 = { set_variable = { name = tyr_supply_wait days = 15 } }
+				10 = { set_variable = { name = tyr_supply_wait days = 45 } }
+				10 = { set_variable = { name = tyr_supply_wait days = 75 } }
+			}
+		}
+		else = {
+			set_variable = { name = tyr_supply_wait days = 75 }
+			tyr_supply_review = yes
+		}
+	}
+}
+
+tyr_trade_start = {
+	effect = { every_country = { limit = { is_ai = yes is_player = no } tyr_trade_sync = yes } }
+}
+
+tyr_trade_monthly = {
+	trigger = { is_ai = yes is_player = no }
+	effect = {
+		tyr_trade_sync = yes
+		if = {
+			limit = { tyr_trade_manager = yes }
+			if = {
+				limit = { NOT = { has_variable = tyr_trade_scheduled } }
+				set_variable = { name = tyr_trade_scheduled }
+				if = { limit = { country_rank = rank_value:great_power } tyr_trade_review = yes }
+				else_if = {
+					limit = { tyr_trade_major = yes }
+					random_list = {
+						10 = { set_variable = { name = tyr_trade_wait days = 15 } }
+						10 = { set_variable = { name = tyr_trade_wait days = 45 } }
+						10 = { set_variable = { name = tyr_trade_wait days = 75 } }
+					}
+				}
+				else = {
+					random_list = {
+						10 = { set_variable = { name = tyr_trade_wait days = 15 } }
+						10 = { set_variable = { name = tyr_trade_wait days = 45 } }
+						10 = { set_variable = { name = tyr_trade_wait days = 75 } }
+						10 = { set_variable = { name = tyr_trade_wait days = 105 } }
+						10 = { set_variable = { name = tyr_trade_wait days = 135 } }
+						10 = { set_variable = { name = tyr_trade_wait days = 165 } }
+					}
+				}
+			}
+			else_if = {
+				limit = { OR = { country_rank = rank_value:great_power NOT = { has_variable = tyr_trade_wait } } }
+				tyr_trade_review = yes
+			}
+		}
+		else_if = {
+			limit = { has_variable = tyr_trade_active }
+			tyr_trade_reset = yes
+			remove_variable = tyr_trade_active
+		}
+	}
+}

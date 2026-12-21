@@ -10,10 +10,7 @@
 			state_infrastructure_balance < 0
 		}
 		any_scope_state = {
-			OR = {
-				has_building = building_university
-				has_building = building_construction_sector
-			}
+			has_building = building_university
 		}
 	}
 
@@ -27,32 +24,20 @@
 			state_infrastructure_balance < 0
 		}
 		any_scope_state = {
-			OR = {
-				has_building = building_university
-				has_building = building_construction_sector
-			}
+			has_building = building_university
 		}
 	}
 
 	when_taken = {
 		every_scope_state = {
 			limit = {
-				OR = {
-					has_building = building_university
-					has_building = building_construction_sector
-				}
+				has_building = building_university
 			}
 			while = {
 				limit = {
 					has_building = building_university
 				}
 				remove_building = building_university
-			}
-			while = {
-				limit = {
-					has_building = building_construction_sector
-				}
-				remove_building = building_construction_sector
 			}
 		}
 	}
@@ -93,11 +78,14 @@ ai_delete_all_barracks = {
 tyr_ai_reinvest_reserves = {
 	is_shown = {
 		is_ai = yes
-		NOT = { has_variable = tyr_ai_reinvested_this_year }
+		is_player = no
+		NOR = { has_variable = tyr_ai_reinvested_this_year has_variable = tyr_ai_debt_paid_this_year }
 	}
 
 	possible = {
 		is_ai = yes
+		is_player = no
+		NOT = { has_variable = tyr_ai_debt_paid_this_year }
 		gold_reserves_limit > 0
 		tyr_ai_reinvestment_surplus > 0
 	}
@@ -130,6 +118,110 @@ tyr_ai_propose_economic_reform = {
 			tyr_alm_review = yes
 			set_variable = { name = tyr_ai_reform_attempted years = 1 }
 		}
+	}
+	ai_chance = { value = 100 }
+}
+
+tyr_capacity_admin_decision = {
+	is_shown = {
+		tyr_capacity_ai = yes
+		bureaucracy < 0
+		NOT = { has_variable = tyr_capacity_admin_wait }
+	}
+	possible = { tyr_capacity_admin_needed = yes }
+	when_taken = {
+		if = {
+			limit = { tyr_capacity_admin_needed = yes }
+			set_variable = { name = tyr_capacity_admin_slots value = tyr_capacity_admin_batch }
+			ordered_scope_state = {
+				limit = { tyr_capacity_site = { TYPE = building_government_administration } }
+				order_by = state_population
+				max = 1
+				check_range_bounds = no
+				while = {
+					limit = { owner = { var:tyr_capacity_admin_slots > 0 tyr_capacity_open = yes } }
+					start_building_construction = building_government_administration
+					owner = { change_variable = { name = tyr_capacity_admin_slots add = -1 } }
+				}
+			}
+			remove_variable = tyr_capacity_admin_slots
+			set_variable = { name = tyr_capacity_admin_wait months = 3 }
+		}
+	}
+	ai_chance = { value = 100 }
+}
+
+# Country scope. Snapshot the principal before either account changes.
+tyr_ai_pay_debt_from_pool = {
+	is_shown = {
+		is_ai = yes
+		is_player = no
+		NOT = { has_variable = tyr_ai_debt_paid_this_year }
+	}
+	possible = {
+		is_ai = yes
+		is_player = no
+		NOT = { has_variable = tyr_ai_debt_paid_this_year }
+		scaled_debt > 0.10
+		principal > 0
+		investment_pool >= principal
+	}
+	when_taken = {
+		set_variable = { name = tyr_ai_debt_transfer value = principal }
+		if = {
+			limit = { investment_pool >= { value = principal add = 10000000 } }
+			change_variable = { name = tyr_ai_debt_transfer add = 10000000 }
+		}
+		add_investment_pool = { value = var:tyr_ai_debt_transfer multiply = -1 }
+		add_treasury = { value = var:tyr_ai_debt_transfer }
+		remove_variable = tyr_ai_debt_transfer
+		if = {
+			limit = { has_modifier = tyr_capacity_relief scaled_debt <= 0.20 }
+			remove_modifier = tyr_capacity_relief
+		}
+		set_variable = { name = tyr_ai_debt_paid_this_year years = 1 }
+	}
+	ai_chance = { value = 100 }
+}
+
+# One country-level decision for both edges. No state or building checks.
+tyr_capacity_relief_decision = {
+	is_shown = {
+		is_ai = yes
+		is_player = no
+		OR = {
+			AND = { scaled_debt > 0.50 NOT = { has_modifier = tyr_capacity_relief } }
+			AND = { scaled_debt <= 0.20 has_modifier = tyr_capacity_relief }
+		}
+	}
+	possible = { is_ai = yes is_player = no }
+	when_taken = {
+		if = {
+			limit = { scaled_debt > 0.50 NOT = { has_modifier = tyr_capacity_relief } }
+			add_modifier = { name = tyr_capacity_relief }
+		}
+		else_if = {
+			limit = { scaled_debt <= 0.20 has_modifier = tyr_capacity_relief }
+			remove_modifier = tyr_capacity_relief
+		}
+	}
+	ai_chance = { value = 100 }
+}
+
+tyr_capacity_sector_decision = {
+	is_shown = {
+		is_ai = yes
+		is_player = no
+		NOT = { has_variable = tyr_capacity_sector_wait }
+		OR = {
+			tyr_capacity_has_allocation = yes
+			AND = { investment_pool >= 2000000 tyr_capacity_ai = yes }
+		}
+	}
+	possible = { is_ai = yes is_player = no }
+	when_taken = {
+		set_variable = { name = tyr_capacity_sector_wait months = 2 }
+		tyr_capacity_review = yes
 	}
 	ai_chance = { value = 100 }
 }
