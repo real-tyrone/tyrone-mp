@@ -4353,8 +4353,20 @@ tyr_spa_bu_recognizing = {
 		tyr_spa_bourbon_treaty_active = yes
 		has_variable = tyr_spa_pact_1
 		NOT = { has_diplomatic_pact = { who = c:FRA type = rivalry } }
-		exists = ruler
-		ruler ?= c:FRA.ruler
+		# Subject status can update before the new shared ruler resolves.
+		OR = {
+			AND = { exists = ruler ruler ?= c:FRA.ruler }
+			AND = {
+				tyr_spa_car_active = yes
+				c:FRA ?= { has_law = law_type:law_monarchy ruler_is_legitimist = yes }
+				OR = {
+					AND = { has_variable = tyr_spa_succession_0 tyr_spa_succession_0_spain_leads = yes c:FRA ?= { is_subject_of = c:SPA } }
+					AND = { has_variable = tyr_spa_succession_0 tyr_spa_succession_0_spain_leads = no is_subject_of = c:FRA }
+					AND = { c:FRA ?= { has_variable = tyr_spa_succession_1 is_subject_of = c:SPA } tyr_spa_succession_1_spain_leads = yes }
+					AND = { c:FRA ?= { has_variable = tyr_spa_succession_1 } tyr_spa_succession_1_spain_leads = no is_subject_of = c:FRA }
+				}
+			}
+		}
 	}
 }
 
@@ -4396,4 +4408,201 @@ tyr_spa_bu_france_first = {
 
 tyr_spa_bu_decisive = {
 	OR = { tyr_spa_bourbon_spain_ranks_first = yes tyr_spa_bu_france_first = yes }
+}
+
+tyr_spa_pact_1_can_ratify = {
+	tyr_spa_car_active = yes
+	exists = c:FRA
+	NOT = { has_variable = tyr_spa_pact_1 }
+	is_subject = no
+	exists = c:FRA
+	c:FRA ?= {
+		is_subject = no
+		has_law = law_type:law_monarchy
+		ruler_is_legitimist = yes
+		has_technology_researched = nationalism
+	}
+	has_technology_researched = nationalism
+	"relations(c:FRA)" >= 50
+	NOT = { has_diplomatic_pact = { who = c:FRA type = rivalry } }
+	any_scope_treaty = { binds = c:FRA any_scope_article = { has_type = alliance } }
+	NOT = { has_variable = tyr_spa_pact_1 }
+	has_variable = tyr_spa_pact_1_offer_pending
+	OR = {
+		AND = { c:FRA ?= ROOT scope:tyr_petitioner ?= c:SPA NOT = { has_variable = tyr_spa_pact_1_from_france } }
+		AND = { c:SPA ?= ROOT scope:tyr_petitioner ?= c:FRA has_variable = tyr_spa_pact_1_from_france }
+	}
+}
+
+tyr_spa_succession_0_can_ratify = {
+	c:SPA ?= this
+	c:SPA ?= {
+		has_variable = tyr_spa_pact_1
+	}
+	NOT = { has_variable = tyr_spa_succession_0 }
+	c:FRA ?= {
+		NOT = { has_variable = tyr_spa_succession_1 }
+	}
+	is_subject = no
+	has_gov_regency = no exists = ruler
+	exists = c:FRA
+	c:FRA ?= {
+		is_subject = no
+		has_gov_regency = no exists = ruler
+	}
+	c:SPA ?= {
+		tyr_spa_car_active = yes
+		has_variable = tyr_spa_pact_1
+	}
+	c:FRA ?= {
+		has_law = law_type:law_monarchy
+		ruler_is_legitimist = yes
+	}
+	"relations(c:FRA)" >= 80
+	has_technology_researched = pan-nationalism
+	c:FRA ?= {
+		has_technology_researched = pan-nationalism
+	}
+	has_variable = tyr_spa_succession_0_offer_pending
+	tyr_spa_bu_promise_valid = yes
+	c:FRA ?= ROOT
+}
+
+tyr_spa_succession_1_can_ratify = {
+	c:FRA ?= this
+	c:SPA ?= {
+		has_variable = tyr_spa_pact_1
+	}
+	NOT = { has_variable = tyr_spa_succession_1 }
+	c:SPA ?= {
+		NOT = { has_variable = tyr_spa_succession_0 }
+	}
+	is_subject = no
+	has_gov_regency = no exists = ruler
+	exists = c:SPA
+	c:SPA ?= {
+		is_subject = no
+		has_gov_regency = no exists = ruler
+	}
+	c:SPA ?= {
+		tyr_spa_car_active = yes
+		has_variable = tyr_spa_pact_1
+	}
+	c:FRA ?= {
+		has_law = law_type:law_monarchy
+		ruler_is_legitimist = yes
+	}
+	"relations(c:SPA)" >= 80
+	has_technology_researched = pan-nationalism
+	c:SPA ?= {
+		has_technology_researched = pan-nationalism
+	}
+	has_variable = tyr_spa_succession_1_offer_pending
+	tyr_spa_bu_promise_valid = yes
+	c:SPA ?= ROOT
+}
+
+tyr_spa_works_can_ratify = {
+	tyr_spa_valid_french_union = yes
+	NOT = { has_variable = tyr_spa_works_active }
+	NOT = { has_variable = tyr_spa_works_success }
+	has_technology_researched = mechanical_tools
+	NOT = { has_law = law_type:law_traditionalism }
+	c:FRA ?= {
+		has_technology_researched = mechanized_workshops
+		NOT = { has_law = law_type:law_traditionalism }
+	}
+	tyr_spa_commitments < tyr_spa_slots_total
+	exists = var:tyr_spa_junior
+	exists = var:tyr_spa_lead
+	has_variable = tyr_spa_works_offer_pending
+	OR = {
+		AND = { c:FRA ?= ROOT scope:tyr_petitioner ?= c:SPA NOT = { has_variable = tyr_spa_works_from_france } }
+		AND = { c:SPA ?= ROOT scope:tyr_petitioner ?= c:FRA has_variable = tyr_spa_works_from_france }
+	}
+}
+
+tyr_spa_science_can_ratify = {
+	tyr_spa_valid_french_union = yes
+	NOT = { has_variable = tyr_spa_science_active }
+	NOT = { has_variable = tyr_spa_science_success }
+	has_technology_researched = analytical_philosophy
+	c:FRA ?= {
+		has_technology_researched = analytical_philosophy
+	}
+	institution_investment_level = { institution = institution_schools value >= 3 }
+	c:FRA ?= {
+		institution_investment_level = { institution = institution_schools value >= 4 }
+	}
+	tyr_spa_commitments < tyr_spa_slots_total
+	exists = var:tyr_spa_junior
+	exists = var:tyr_spa_lead
+	has_variable = tyr_spa_science_offer_pending
+	OR = {
+		AND = { c:FRA ?= ROOT scope:tyr_petitioner ?= c:SPA NOT = { has_variable = tyr_spa_science_from_france } }
+		AND = { c:SPA ?= ROOT scope:tyr_petitioner ?= c:FRA has_variable = tyr_spa_science_from_france }
+	}
+}
+
+tyr_spa_army_can_ratify = {
+	tyr_spa_valid_french_union = yes
+	NOT = { has_variable = tyr_spa_army_active }
+	NOT = { has_variable = tyr_spa_army_success }
+	has_technology_researched = military_statistics
+	has_technology_researched = repeaters
+	c:FRA ?= {
+		has_technology_researched = military_statistics
+		has_technology_researched = repeaters
+	}
+	tyr_spa_commitments < tyr_spa_slots_total
+	exists = var:tyr_spa_junior
+	exists = var:tyr_spa_lead
+	has_variable = tyr_spa_army_offer_pending
+	OR = {
+		AND = { c:FRA ?= ROOT scope:tyr_petitioner ?= c:SPA NOT = { has_variable = tyr_spa_army_from_france } }
+		AND = { c:SPA ?= ROOT scope:tyr_petitioner ?= c:FRA has_variable = tyr_spa_army_from_france }
+	}
+}
+
+tyr_spa_navy_can_ratify = {
+	tyr_spa_valid_french_union = yes
+	NOT = { has_variable = tyr_spa_navy_active }
+	NOT = { has_variable = tyr_spa_navy_success }
+	has_technology_researched = ironclad_tech
+	c:FRA ?= {
+		has_technology_researched = ironclad_tech
+	}
+	tyr_spa_commitments < tyr_spa_slots_total
+	exists = var:tyr_spa_junior
+	exists = var:tyr_spa_lead
+	has_variable = tyr_spa_navy_offer_pending
+	OR = {
+		AND = { c:FRA ?= ROOT scope:tyr_petitioner ?= c:SPA NOT = { has_variable = tyr_spa_navy_from_france } }
+		AND = { c:SPA ?= ROOT scope:tyr_petitioner ?= c:FRA has_variable = tyr_spa_navy_from_france }
+	}
+}
+
+tyr_spa_transport_can_ratify = {
+	tyr_spa_valid_french_union = yes
+	NOT = { has_variable = tyr_spa_transport_active }
+	NOT = { has_variable = tyr_spa_transport_success }
+	has_technology_researched = steel_railway_cars
+	c:FRA ?= {
+		has_technology_researched = steel_railway_cars
+	}
+	tyr_spa_commitments < tyr_spa_slots_total
+	exists = var:tyr_spa_junior
+	exists = var:tyr_spa_lead
+	has_variable = tyr_spa_transport_offer_pending
+	OR = {
+		AND = { c:FRA ?= ROOT scope:tyr_petitioner ?= c:SPA NOT = { has_variable = tyr_spa_transport_from_france } }
+		AND = { c:SPA ?= ROOT scope:tyr_petitioner ?= c:FRA has_variable = tyr_spa_transport_from_france }
+	}
+}
+
+tyr_spa_bu_succeeded = {
+	OR = {
+		tyr_spa_bu_recognizing = yes
+		AND = { exists = c:SPA c:SPA ?= { tyr_spa_bourbon_union_formed = yes has_variable = tyr_spa_union_car } }
+	}
 }
