@@ -15,6 +15,11 @@
 			has_game_rule = tyr_consolidation_australia_enabled
 			has_game_rule = tyr_consolidation_indonesia_enabled
 			has_game_rule = tyr_consolidation_north_america_enabled
+			tyr_consolidation_china_ready = yes
+			AND = {
+				has_game_rule = tyr_consolidation_india_enabled
+				exists = c:BIC c:BIC ?= { is_ai = yes is_player = no }
+			}
 		}
 		game_date >= 1836.1.1
 		game_date < 1836.2.1
@@ -36,6 +41,11 @@
 			has_game_rule = tyr_consolidation_australia_enabled
 			has_game_rule = tyr_consolidation_indonesia_enabled
 			has_game_rule = tyr_consolidation_north_america_enabled
+			tyr_consolidation_china_ready = yes
+			AND = {
+				has_game_rule = tyr_consolidation_india_enabled
+				exists = c:BIC c:BIC ?= { is_ai = yes is_player = no }
+			}
 		}
 		game_date >= 1836.1.1
 		game_date < 1836.2.1
@@ -44,6 +54,29 @@
 	when_taken = {
 		hidden_effect = {
 			set_global_variable = tyr_regions_consolidated
+			# India: test the Company itself, irrespective of its overlord.
+			if = {
+				limit = {
+					has_game_rule = tyr_consolidation_india_enabled
+					exists = c:BIC c:BIC ?= { is_ai = yes is_player = no }
+				}
+				c:BIC = {
+					every_subject_or_below = {
+						limit = {
+							OR = {
+								is_princely_state = yes
+								capital ?= { is_in_geographic_region = geographic_region_india }
+							}
+						}
+						c:BIC = { annex = prev }
+					}
+					every_scope_state = {
+						limit = { is_incorporated = no }
+						set_state_type = incorporated
+					}
+					add_modifier = { name = tyr_consolidation_india_administration }
+				}
+			}
 			# Indochina
 			if = {
 				limit = { has_game_rule = tyr_consolidation_indochina_enabled }
@@ -434,6 +467,11 @@
 						set_state_owner = c:HBC
 					}
 				}
+			}
+			# Run last: the player taking the decision may be a Qing subject.
+			if = {
+				limit = { tyr_consolidation_china_ready = yes }
+				c:CHI = { tyr_china_unify_administration_effect = yes }
 			}
 		}
 	}
