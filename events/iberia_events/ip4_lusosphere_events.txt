@@ -25,9 +25,11 @@ lusofonia.1 = {
 	}
 
 	cancellation_trigger = {
-		NOR = {
-			exists = scope:relevant_treaty_scope
-			exists = scope:brazil_scope
+		OR = {
+			NOT = { exists = scope:relevant_treaty_scope }
+			NOT = { exists = scope:brazil_scope }
+			NOT = { ruler ?= scope:portuguese_monarch_scope }
+			tyr_spa_brazil_owner = no
 		}
 	}
 
@@ -42,7 +44,9 @@ lusofonia.1 = {
 			limit = {
 				binds = ROOT
 				any_scope_article = {
-					has_type = amend_succession
+					source_country = c:BRZ
+					target_country = ROOT
+					OR = { has_type = amend_succession has_type = pc_enforced_amend_succession }
 				}
 			}
 			save_scope_as = relevant_treaty_scope
@@ -59,19 +63,32 @@ lusofonia.1 = {
 	option = {
 		name = lusofonia.1.a
 		default_option = yes
-		c:BRZ ?= {
-			if = {
-				limit = {
-					exists = heir
-				}
-				hidden_effect = {
-					heir ?= {
-						set_variable = brazil_spurned_heir
-						place_character_in_void = 10000
+		if = {
+			limit = {
+				tyr_spa_brazil_claim = yes
+				ruler ?= scope:portuguese_monarch_scope
+				scope:relevant_treaty_scope ?= {
+					any_scope_article = {
+						OR = { has_type = amend_succession has_type = pc_enforced_amend_succession }
+						source_country = c:BRZ
+						target_country = ROOT
 					}
 				}
 			}
-			set_heir = scope:portuguese_monarch_scope
+			c:BRZ ?= {
+				if = {
+					limit = {
+						exists = heir
+					}
+					hidden_effect = {
+						heir ?= {
+							set_variable = brazil_spurned_heir
+							place_character_in_void = 10000
+						}
+					}
+				}
+				set_heir = scope:portuguese_monarch_scope
+			}
 		}
 	}
 
@@ -111,17 +128,14 @@ lusofonia.2 = {
 	cooldown = { days = never_fire_again_modifier_time }
 
 	cancellation_trigger = {
-		NOR = {
-			exists = scope:portugal_scope
-			exists = scope:brazil_scope
-			exists = scope:pedro_scope
+		OR = {
+			NOT = { exists = scope:portugal_scope }
+			NOT = { exists = scope:brazil_scope }
+			NOT = { exists = scope:pedro_scope }
 		}
 	}
 
 	immediate = {
-		c:POR ?= {
-			save_scope_as = portugal_scope
-		}
 		c:BRZ ?= {
 			save_scope_as = brazil_scope
 		}
@@ -236,9 +250,11 @@ lusofonia.3 = {
 	}
 
 	immediate = {
-		c:POR ?= {
+		if = {
+			limit = { tyr_spa_brazil_owner = yes }
 			save_scope_as = portugal_scope
 		}
+		else = { c:POR ?= { save_scope_as = portugal_scope } }
 		c:BRZ ?= {
 			save_scope_as = brazil_scope
 		}
@@ -262,7 +278,7 @@ lusofonia.3 = {
 		}
 		if = {
 			limit = {
-				c:POR ?= this
+				tyr_spa_brazil_owner = yes
 			}
 			change_relations = {
 				country = scope:brazil_scope
@@ -358,7 +374,7 @@ lusofonia.3 = {
 		}
 		if = {
 			limit = {
-				c:POR ?= this
+				tyr_spa_brazil_owner = yes
 			}
 			c:BRZ ?= {
 				add_modifier = {
@@ -414,7 +430,11 @@ lusofonia.4 = {
 	cooldown = { days = never_fire_again_modifier_time }
 
 	cancellation_trigger = {
-
+		OR = {
+			NOT = { exists = scope:portugal_scope }
+			NOT = { ruler ?= scope:abdicating_monarch }
+			NOT = { heir ?= scope:portuguese_monarch_scope }
+		}
 	}
 
 	immediate = {
@@ -432,9 +452,6 @@ lusofonia.4 = {
 				save_scope_as = portuguese_monarch_scope
 				set_character_immortal = yes
 			}
-		}
-		c:POR ?= {
-			save_scope_as = portugal_scope
 		}
 		c:BRZ ?= {
 			save_scope_as = brazil_scope

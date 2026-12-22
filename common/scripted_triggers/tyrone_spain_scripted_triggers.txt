@@ -318,11 +318,44 @@ tyr_spa_offer_hoh = {
 	custom_tooltip = { text = tyr_sc_cooldown NOT = { has_variable = hohenzollern_king_search_var } }
 }
 
+tyr_spa_sav_italian_court = {
+	exists = c:ITA
+	c:ITA ?= {
+		OR = {
+			c:SAR ?= this
+			was_formed_from = SAR
+			ruler ?= { OR = { has_variable = house_savoy var:dynasty_var ?= flag:house_savoy } }
+		}
+	}
+}
+
 tyr_spa_offer_sav = {
 	custom_tooltip = { text = tyr_sc_eligible_dynast tyr_spa_valid_nominee = { LINE = sav } }
-	OR = {
-		AND = { exists = c:SAR c:SAR ?= { has_law = law_type:law_monarchy  } "relations(c:SAR)" >= relations_threshold:cordial }
-		AND = { exists = c:ITA c:ITA ?= { has_law = law_type:law_monarchy OR = { c:SAR ?= this was_formed_from = SAR ruler ?= { OR = { has_variable = house_savoy var:dynasty_var ?= flag:house_savoy } } } } "relations(c:ITA)" >= relations_threshold:cordial }
+	trigger_if = {
+		limit = { exists = c:SAR tyr_spa_sav_italian_court = yes }
+		OR = {
+			AND = {
+				c:SAR ?= { has_law = law_type:law_monarchy }
+				"relations(c:SAR)" >= relations_threshold:cordial
+			}
+			AND = {
+				c:ITA ?= { has_law = law_type:law_monarchy }
+				"relations(c:ITA)" >= relations_threshold:cordial
+			}
+		}
+	}
+	trigger_else_if = {
+		limit = { exists = c:SAR }
+		c:SAR ?= { has_law = law_type:law_monarchy }
+		"relations(c:SAR)" >= relations_threshold:cordial
+	}
+	trigger_else_if = {
+		limit = { tyr_spa_sav_italian_court = yes }
+		c:ITA ?= { has_law = law_type:law_monarchy }
+		"relations(c:ITA)" >= relations_threshold:cordial
+	}
+	trigger_else = {
+		custom_tooltip = { text = tyr_sc_sav_no_court always = no }
 	}
 	custom_tooltip = { text = tyr_sc_cooldown NOT = { has_variable = italian_king_search_var } }
 }
@@ -412,16 +445,21 @@ tyr_spa_offer_orl = {
 }
 
 tyr_spa_abdication = {
-	custom_tooltip = { text = tyr_sc_no_vote NOT = { has_variable = tyr_spa_military_pending } }
-	custom_tooltip = { text = tyr_sc_settled has_variable = tyr_spa_settled }
-	has_law = law_type:law_monarchy
-	custom_tooltip = { text = tyr_sc_no_regency NOT = { has_gov_regency = yes } }
-	custom_tooltip = { text = tyr_sc_no_prov NOT = { has_journal_entry = je_spain_provisional_government } }
-	has_technology_researched = nationalism
-	legitimacy >= 50
-	custom_tooltip = { text = tyr_sc_cabinet tyr_spa_cabinet >= 0.25 }
-	is_at_war = no
-	tyr_spa_order = yes
+	custom_tooltip = {
+		text = tyr_sc_settled
+		has_variable = tyr_spa_settled
+		NOT = { has_variable = tyr_spa_military_pending }
+	}
+	custom_tooltip = { text = tyr_sc_abd_monarchy has_law = law_type:law_monarchy }
+	custom_tooltip = {
+		text = tyr_sc_no_regency
+		NOT = { has_gov_regency = yes }
+		NOT = { has_journal_entry = je_spain_provisional_government }
+	}
+	custom_tooltip = { text = tyr_sc_abd_nationalism has_technology_researched = nationalism }
+	custom_tooltip = { text = tyr_sc_abd_legitimacy legitimacy >= tyr_spa_abdication_legitimacy }
+	custom_tooltip = { text = tyr_sc_cabinet tyr_spa_cabinet >= tyr_spa_abdication_clout }
+	custom_tooltip = { text = tyr_sc_abd_peace is_at_war = no tyr_spa_order = yes }
 	custom_tooltip = { text = tyr_sc_unused NOT = { has_variable = tyr_spa_abdicated } }
 	custom_tooltip = {
 		text = tyr_sc_has_alternative
@@ -2606,11 +2644,83 @@ tyr_spa_common_senior = {
 	}
 }
 
-tyr_spa_brazil_ready = {
+# Portugal keeps the claim in a personal union. A tag change alone is insufficient.
+tyr_spa_brazil_successor = {
+	c:IBE ?= this
+	NOT = { exists = c:POR }
 	OR = {
-		c:POR ?= this
-		c:IBE ?= this
+		was_formed_from = POR
+		has_variable = tyr_spa_inherited_brazil
+		# Existing saves from the Spanish-led unification route.
+		AND = {
+			was_formed_from = SPA
+			NOT = { has_variable = tyr_spa_brazil_handoff_checked }
+			has_variable = pursued_iberian_unification
+			tyr_spa_bra_active = yes
+			NOT = { has_variable = tyr_spa_federated }
+		}
 	}
+}
+
+tyr_spa_brazil_owner = {
+	OR = { c:POR ?= this tyr_spa_brazil_successor = yes }
+}
+
+tyr_spa_brazil_article = {
+	tyr_spa_brazil_claim = yes
+	has_journal_entry = je_portugal_united_kingdom
+	has_law = law_type:law_monarchy
+	exists = ruler
+	c:BRZ ?= {
+		has_law = law_type:law_monarchy
+		has_gov_regency = no
+		is_revolutionary = no
+		NOT = {
+			any_scope_treaty = {
+				any_scope_article = {
+					OR = { has_type = amend_succession has_type = pc_enforced_amend_succession }
+					source_country = c:BRZ
+				}
+			}
+		}
+	}
+}
+
+tyr_spa_brazil_claim = {
+	custom_tooltip = {
+		text = tyr_spa_brazil_claim_tt
+		tyr_spa_brazil_owner = yes
+		exists = c:BRZ
+		NOR = {
+			has_variable = unified_with_brazil_var
+			has_variable = tyr_spa_lusophone_reward
+			has_variable = completed_uk_var
+			has_modifier = modifier_portugal_transoceanic_empire
+			has_variable = quinto_imperio_var
+			c:BRZ ?= { has_variable = tyr_spa_lusophone_reward }
+			c:BRZ ?= { exists = var:tyr_spa_atlantic_partner }
+		}
+	}
+}
+
+tyr_spa_brazil_autonomy = {
+	custom_tooltip = {
+		text = tyr_spa_brazil_autonomy_tt
+		OR = {
+			is_subject = no
+			AND = {
+				c:POR ?= this
+				is_subject_type = subject_type_personal_union
+				c:SPA ?= { tyr_spa_bra_active = yes }
+				is_subject_of = c:SPA
+			}
+		}
+	}
+}
+
+tyr_spa_brazil_ready = {
+	tyr_spa_brazil_owner = yes
+	NOT = { c:BRZ ?= { exists = var:tyr_spa_atlantic_partner } }
 	NOT = { has_variable = unified_with_brazil_var }
 	has_law = law_type:law_monarchy
 	OR = {
@@ -2751,13 +2861,6 @@ tyr_spa_hist_180_eligible = {
 tyr_spa_hist_180_ready = {
 	NOT = { has_variable = tyr_spa_hist_180 }
 	tyr_spa_hist_180_eligible = yes
-}
-
-tyr_spa_atlantic_ready = {
-	tyr_spa_atlantic_terms = yes
-	NOT = { has_variable = tyr_spa_atlantic_treaty }
-	NOT = { has_variable = tyr_spa_atlantic_offer_pending }
-	NOT = { has_variable = tyr_spa_portuguese_petition }
 }
 
 tyr_spa_hist_111_eligible = {
@@ -2911,51 +3014,6 @@ tyr_spa_invitation_orl = {
 	exists = var:tyr_spa_invited_court
 	tyr_spa_offer_orl = yes
 	var:tyr_spa_invited_court ?= c:FRA
-}
-
-tyr_spa_atlantic_terms = {
-	tyr_spa_bra_active = yes
-	is_subject = no
-	OR = {
-		c:IBE ?= this
-		c:POR ?= {
-			is_subject_of = prev is_subject_type = subject_type_personal_union
-			has_variable = iberia_permanent_personal_union
-			var:tyr_spa_senior ?= prev
-		}
-	}
-	has_technology_researched = pan-nationalism
-	exists = c:BRZ
-	c:BRZ ?= {
-		is_subject = no
-		has_law = law_type:law_monarchy
-		ruler ?= { OR = { has_variable = house_braganca var:dynasty_var ?= flag:house_braganca } }
-		has_technology_researched = pan-nationalism
-	}
-	any_scope_treaty = { binds = c:BRZ any_scope_article = { has_type = alliance } }
-	"relations(c:BRZ)" >= 80
-	has_variable = tyr_spa_pact_7
-	exists = ruler
-	exists = c:BRZ.ruler
-}
-
-tyr_spa_proposed_direction = {
-	OR = {
-		AND = { scope:tyr_atlantic_senior ?= this prestige >= c:BRZ.prestige }
-		AND = { scope:tyr_atlantic_senior ?= c:BRZ prestige < c:BRZ.prestige }
-	}
-}
-
-tyr_spa_brazil_acceleration = {
-	c:BRZ ?= this
-	exists = var:tyr_spa_atlantic_partner
-	var:tyr_spa_atlantic_partner = {
-		has_variable = tyr_spa_atlantic_treaty
-		has_variable = tyr_spa_brazil_leads
-		tyr_spa_atlantic_terms = yes
-		heir ?= c:BRZ.ruler
-	}
-	prestige >= { value = var:tyr_spa_atlantic_partner.prestige multiply = 1.25 }
 }
 
 tyr_spa_programme_10_complete = {
@@ -3551,9 +3609,48 @@ tyr_spa_miguelist_court = {
 
 tyr_spa_available_dynast = {
 	tyr_spa_free_dynast = yes
-	trigger_if = {
-		limit = { has_template = POR_fernando_de_saxe_coburg_gotha_template }
-		has_global_variable = tyr_spa_maria_gone
+}
+
+tyr_spa_constitutional_descendant = {
+	OR = {
+		has_template = POR_pedro_v_de_braganca_template
+		has_template = POR_luis_i_de_braganca_template
+		has_template = POR_carlos_i_de_braganca_template
+		has_template = POR_manuel_ii_de_braganca_template
+	}
+}
+
+tyr_spa_shared_line = {
+	OR = {
+		has_template = POR_maria_ii_de_braganca
+		has_template = POR_fernando_de_saxe_coburg_gotha_template
+		tyr_spa_constitutional_descendant = yes
+	}
+}
+
+# A regent holds office, but the minor holds the crown.
+tyr_spa_same_iberian_monarch = {
+	c:SPA ?= this
+	tyr_spa_bra_active = yes
+	tyr_spa_miguelist_court = no
+	c:POR ?= { has_law = law_type:law_monarchy }
+	OR = {
+		AND = { has_gov_regency = no ruler ?= { tyr_spa_owns_both_crowns = yes } }
+		AND = { has_gov_regency = yes heir ?= { tyr_spa_owns_both_crowns = yes } }
+	}
+}
+
+tyr_spa_owns_both_crowns = {
+	is_character_alive = yes
+	NOT = { has_variable = tyr_spa_deceased }
+	tyr_spa_character_house = { HOUSE = house_braganca DYNASTY = flag:house_braganca }
+	tyr_spa_holds_portugal = yes
+}
+
+tyr_spa_holds_portugal = {
+	c:POR ?= {
+		trigger_if = { limit = { has_gov_regency = yes } heir ?= prev }
+		trigger_else = { ruler ?= prev }
 	}
 }
 
@@ -4600,7 +4697,10 @@ tyr_spa_pact_2_offer_can_ratify = {
 	any_scope_treaty = { binds = c:FRA any_scope_article = { has_type = alliance } }
 	NOT = { has_variable = tyr_spa_pact_2 }
 	has_variable = tyr_spa_pact_2_offer_pending
-	c:FRA ?= ROOT
+	OR = {
+		AND = { c:FRA ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:FRA ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 }
 
 tyr_spa_pact_3_offer_can_ratify = {
@@ -4621,7 +4721,10 @@ tyr_spa_pact_3_offer_can_ratify = {
 	any_scope_treaty = { binds = c:FRA any_scope_article = { has_type = alliance } }
 	NOT = { has_variable = tyr_spa_pact_3 }
 	has_variable = tyr_spa_pact_3_offer_pending
-	c:FRA ?= ROOT
+	OR = {
+		AND = { c:FRA ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:FRA ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 }
 
 tyr_spa_pact_4_offer_can_ratify = {
@@ -4641,7 +4744,10 @@ tyr_spa_pact_4_offer_can_ratify = {
 	NOT = { has_diplomatic_pact = { who = c:POR type = rivalry } }
 	NOT = { has_variable = tyr_spa_pact_4 }
 	has_variable = tyr_spa_pact_4_offer_pending
-	c:POR ?= ROOT
+	OR = {
+		AND = { c:POR ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:POR ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 }
 
 tyr_spa_pact_5_offer_can_ratify = {
@@ -4662,7 +4768,10 @@ tyr_spa_pact_5_offer_can_ratify = {
 	any_scope_treaty = { binds = c:ITA any_scope_article = { has_type = alliance } }
 	NOT = { has_variable = tyr_spa_pact_5 }
 	has_variable = tyr_spa_pact_5_offer_pending
-	c:ITA ?= ROOT
+	OR = {
+		AND = { c:ITA ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:ITA ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 }
 
 tyr_spa_pact_6_offer_can_ratify = {
@@ -4681,7 +4790,10 @@ tyr_spa_pact_6_offer_can_ratify = {
 	NOT = { has_variable = tyr_spa_pact_6 }
 	NOT = { has_variable = tyr_spa_iberian_contest }
 	has_variable = tyr_spa_pact_6_offer_pending
-	c:POR ?= ROOT
+	OR = {
+		AND = { c:POR ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:POR ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 }
 
 tyr_spa_pact_7_offer_can_ratify = {
@@ -4702,7 +4814,10 @@ tyr_spa_pact_7_offer_can_ratify = {
 	NOT = { has_diplomatic_pact = { who = c:BRZ type = rivalry } }
 	NOT = { has_variable = tyr_spa_pact_7 }
 	has_variable = tyr_spa_pact_7_offer_pending
-	c:BRZ ?= ROOT
+	OR = {
+		AND = { c:BRZ ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:BRZ ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 }
 
 tyr_spa_pact_8_offer_can_ratify = {
@@ -4723,7 +4838,10 @@ tyr_spa_pact_8_offer_can_ratify = {
 	NOT = { has_diplomatic_pact = { who = c:POR type = rivalry } }
 	NOT = { has_variable = tyr_spa_pact_8 }
 	has_variable = tyr_spa_pact_8_offer_pending
-	c:POR ?= ROOT
+	OR = {
+		AND = { c:POR ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:POR ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 }
 
 tyr_spa_sar_offer_can_ratify = {
@@ -4741,7 +4859,10 @@ tyr_spa_sar_offer_can_ratify = {
 	any_scope_treaty = { binds = c:SAR any_scope_article = { has_type = alliance } }
 	"relations(c:SAR)" >= 80
 	has_variable = tyr_spa_sar_offer_pending
-	c:SAR ?= ROOT
+	OR = {
+		AND = { c:SAR ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:SAR ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 }
 
 tyr_spa_french_union_bon0_can_ratify = {
@@ -4771,7 +4892,10 @@ tyr_spa_french_union_bon0_can_ratify = {
 	any_scope_treaty = { binds = c:FRA any_scope_article = { has_type = alliance } }
 	prestige >= { value = c:FRA.prestige multiply = 1.25 }
 	has_variable = tyr_spa_french_union_bon0_pending
-	c:FRA ?= ROOT
+	OR = {
+		AND = { c:FRA ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:FRA ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 	c:FRA ?= { NOT = { has_variable = tyr_spa_french_union_bon1_pending } }
 	NOT = { has_diplomatic_pact = { who = c:FRA type = rivalry } }
 }
@@ -4803,7 +4927,10 @@ tyr_spa_french_union_bon1_can_ratify = {
 	any_scope_treaty = { binds = c:SPA any_scope_article = { has_type = alliance } }
 	prestige >= { value = c:SPA.prestige multiply = 1.25 }
 	has_variable = tyr_spa_french_union_bon1_pending
-	c:SPA ?= ROOT
+	OR = {
+		AND = { c:SPA ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:SPA ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 	c:SPA ?= { NOT = { has_variable = tyr_spa_french_union_bon0_pending } }
 	NOT = { has_diplomatic_pact = { who = c:SPA type = rivalry } }
 }
@@ -4835,7 +4962,10 @@ tyr_spa_french_union_orl0_can_ratify = {
 	any_scope_treaty = { binds = c:FRA any_scope_article = { has_type = alliance } }
 	prestige >= { value = c:FRA.prestige multiply = 1.25 }
 	has_variable = tyr_spa_french_union_orl0_pending
-	c:FRA ?= ROOT
+	OR = {
+		AND = { c:FRA ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:FRA ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 	c:FRA ?= { NOT = { has_variable = tyr_spa_french_union_orl1_pending } }
 }
 
@@ -4866,7 +4996,10 @@ tyr_spa_french_union_orl1_can_ratify = {
 	any_scope_treaty = { binds = c:SPA any_scope_article = { has_type = alliance } }
 	prestige >= { value = c:SPA.prestige multiply = 1.25 }
 	has_variable = tyr_spa_french_union_orl1_pending
-	c:SPA ?= ROOT
+	OR = {
+		AND = { c:SPA ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:SPA ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 	c:SPA ?= { NOT = { has_variable = tyr_spa_french_union_orl0_pending } }
 }
 
@@ -4974,7 +5107,10 @@ tyr_spa_engineers_offer_0_can_ratify = {
 	}
 	"relations(c:PRU)" >= 80
 	has_variable = tyr_spa_engineers_offer_0_pending
-	c:PRU ?= ROOT
+	OR = {
+		AND = { c:PRU ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:PRU ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 }
 
 tyr_spa_engineers_offer_1_can_ratify = {
@@ -4989,7 +5125,10 @@ tyr_spa_engineers_offer_1_can_ratify = {
 	}
 	"relations(c:NGF)" >= 80
 	has_variable = tyr_spa_engineers_offer_1_pending
-	c:NGF ?= ROOT
+	OR = {
+		AND = { c:NGF ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:NGF ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 }
 
 tyr_spa_engineers_offer_2_can_ratify = {
@@ -5004,7 +5143,10 @@ tyr_spa_engineers_offer_2_can_ratify = {
 	}
 	"relations(c:GER)" >= 80
 	has_variable = tyr_spa_engineers_offer_2_pending
-	c:GER ?= ROOT
+	OR = {
+		AND = { c:GER ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:GER ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 }
 
 tyr_spa_mission_offer_0_can_ratify = {
@@ -5021,7 +5163,10 @@ tyr_spa_mission_offer_0_can_ratify = {
 	}
 	"relations(c:PRU)" >= 80
 	has_variable = tyr_spa_mission_offer_0_pending
-	c:PRU ?= ROOT
+	OR = {
+		AND = { c:PRU ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:PRU ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 }
 
 tyr_spa_mission_offer_1_can_ratify = {
@@ -5038,7 +5183,10 @@ tyr_spa_mission_offer_1_can_ratify = {
 	}
 	"relations(c:NGF)" >= 80
 	has_variable = tyr_spa_mission_offer_1_pending
-	c:NGF ?= ROOT
+	OR = {
+		AND = { c:NGF ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:NGF ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 }
 
 tyr_spa_mission_offer_2_can_ratify = {
@@ -5055,7 +5203,10 @@ tyr_spa_mission_offer_2_can_ratify = {
 	}
 	"relations(c:GER)" >= 80
 	has_variable = tyr_spa_mission_offer_2_pending
-	c:GER ?= ROOT
+	OR = {
+		AND = { c:GER ?= ROOT scope:tyr_petitioner ?= this }
+		AND = { c:GER ?= scope:tyr_petitioner scope:tyr_sc_contract ?= ROOT }
+	}
 }
 
 tyr_spa_island_CUB0_can_ratify = {
@@ -5160,13 +5311,6 @@ tyr_spa_federate_can_ratify = {
 	c:POR ?= ROOT
 }
 
-tyr_spa_atlantic_can_ratify = {
-	tyr_spa_atlantic_terms = yes tyr_spa_proposed_direction = yes c:BRZ ?= ROOT
-	NOT = { has_variable = tyr_spa_atlantic_treaty }
-	has_variable = tyr_spa_atlantic_offer_pending
-	OR = { NOT = { AND = { c:SPA ?= this c:POR ?= { is_subject_of = prev is_subject_type = subject_type_personal_union } } } has_variable = tyr_spa_lisbon_assent }
-}
-
 tyr_spa_e7_can_engineers_cancel = {
 	OR = {
 			has_variable = tyr_spa_engineers_active
@@ -5208,20 +5352,22 @@ tyr_spa_e7_can_enforce_0 = {
 		NOT = { has_truce_with = c:POR }
 }
 
-tyr_spa_e7_can_invoke_atlantic = {
-	has_variable = tyr_spa_atlantic_treaty tyr_spa_atlantic_terms = yes NOT = { AND = { has_variable = tyr_spa_brazil_leads } } prestige >= { value = c:BRZ.prestige multiply = 1.25 } c:BRZ ?= { heir ?= prev.ruler }
-}
-
 tyr_spa_e7_can_pact_2_withdraw = {
-	exists = var:tyr_spa_pact_2_origin var:tyr_spa_pact_2_origin ?= {
-			has_variable = tyr_spa_pact_2
-		}
+	is_player = yes
+	exists = var:tyr_spa_pact_2_origin
+	var:tyr_spa_pact_2_origin ?= {
+		has_variable = tyr_spa_pact_2
+		var:tyr_spa_pact_2_partner ?= prev
+	}
 }
 
 tyr_spa_e7_can_pact_3_withdraw = {
-	exists = var:tyr_spa_pact_3_origin var:tyr_spa_pact_3_origin ?= {
-			has_variable = tyr_spa_pact_3
-		}
+	is_player = yes
+	exists = var:tyr_spa_pact_3_origin
+	var:tyr_spa_pact_3_origin ?= {
+		has_variable = tyr_spa_pact_3
+		var:tyr_spa_pact_3_partner ?= prev
+	}
 }
 
 tyr_spa_e7_can_pact_4_withdraw = {
@@ -5246,11 +5392,6 @@ tyr_spa_e7_can_pact_7_withdraw = {
 	exists = var:tyr_spa_pact_7_origin var:tyr_spa_pact_7_origin ?= {
 			has_variable = tyr_spa_pact_7
 		}
-}
-
-tyr_spa_e7_can_brazil_invoke = {
-	c:BRZ ?= this
-		var:tyr_spa_atlantic_partner ?= { has_variable = tyr_spa_brazil_leads } tyr_spa_brazil_acceleration = yes
 }
 
 tyr_spa_e7_can_pact_8_withdraw = {
@@ -5293,4 +5434,159 @@ tyr_spa_e7_can_mission_withdraw = {
 				has_variable = tyr_spa_mission_success
 			}
 		}
+}
+
+tyr_spa_french_union_bon_can_send = {
+	tyr_spa_bu_participant = yes
+	OR = {
+		c:SPA ?= { tyr_spa_french_union_bon0_allowed = yes }
+		c:FRA ?= { tyr_spa_french_union_bon1_allowed = yes }
+	}
+}
+
+tyr_spa_french_union_orl_can_send = {
+	tyr_spa_bu_participant = yes
+	OR = {
+		c:SPA ?= { tyr_spa_french_union_orl0_allowed = yes }
+		c:FRA ?= { tyr_spa_french_union_orl1_allowed = yes }
+	}
+}
+
+tyr_spa_courts_bon_open = {
+	tyr_spa_bon_active = yes
+	exists = c:FRA
+	c:FRA ?= {
+		has_law = law_type:law_monarchy
+		ruler ?= { OR = { has_variable = house_bonaparte var:dynasty_var ?= flag:house_bonaparte } }
+	}
+	tyr_spa_courts_bon_complete = no
+}
+
+tyr_spa_courts_bon_start = {
+	NOT = { has_global_variable = tyr_sc_global_courts_bon }
+	exists = c:SPA
+	c:SPA ?= {
+		tyr_spa_courts_bon_open = yes
+		NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_bon }
+	}
+}
+
+tyr_spa_courts_orl_open = {
+	tyr_spa_orl_active = yes
+	exists = c:FRA
+	c:FRA ?= {
+		has_law = law_type:law_monarchy
+		ruler ?= { OR = { has_variable = house_orleans var:dynasty_var ?= flag:house_orleans } }
+	}
+	tyr_spa_courts_orl_complete = no
+}
+
+tyr_spa_courts_orl_start = {
+	NOT = { has_global_variable = tyr_sc_global_courts_orl }
+	exists = c:SPA
+	c:SPA ?= {
+		tyr_spa_courts_orl_open = yes
+		NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_orl }
+	}
+}
+
+tyr_spa_courts_hoh_open = { tyr_spa_hoh_active = yes }
+
+tyr_spa_courts_hoh_start = {
+	NOT = { has_global_variable = tyr_sc_global_courts_hoh }
+	exists = c:SPA
+	c:SPA ?= {
+		tyr_spa_courts_hoh_open = yes
+		NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_hoh }
+	}
+}
+
+tyr_spa_courts_sav_open = {
+	tyr_spa_sav_active = yes
+	tyr_spa_courts_sav_complete = no
+}
+
+tyr_spa_courts_sav_start = {
+	NOT = { has_global_variable = tyr_sc_global_courts_sav }
+	exists = c:SPA
+	c:SPA ?= {
+		tyr_spa_courts_sav_open = yes
+		NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_sav }
+	}
+}
+
+tyr_spa_courts_bra_open = {
+	tyr_spa_bra_active = yes
+	tyr_spa_courts_bra_complete = no
+}
+
+tyr_spa_courts_bra_start = {
+	NOT = { has_global_variable = tyr_sc_global_courts_bra }
+	OR = {
+		AND = { exists = c:SPA c:SPA ?= { tyr_spa_courts_bra_open = yes NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_bra } } }
+		AND = { exists = c:IBE c:IBE ?= { tyr_spa_courts_bra_open = yes NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_bra } } }
+	}
+}
+
+tyr_spa_courts_rep_open = {
+	tyr_spa_rep_active = yes
+	has_variable = tyr_spa_done_43
+	tyr_spa_courts_rep_complete = no
+}
+
+tyr_spa_courts_rep_start = {
+	NOT = { has_global_variable = tyr_sc_global_courts_rep }
+	exists = c:SPA
+	c:SPA ?= {
+		tyr_spa_courts_rep_open = yes
+		NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_rep }
+	}
+}
+
+tyr_spa_partner_view = {
+	is_player = yes
+	c:$PARTNER$ ?= this
+	is_involved_in_journal_entry = je_tyr_spa_courts_$ROUTE$
+	exists = global_var:tyr_sc_host_$ROUTE$
+}
+
+tyr_spa_partner_can_offer = {
+	tyr_spa_partner_view = { PARTNER = $PARTNER$ ROUTE = $ROUTE$ }
+	global_var:tyr_sc_host_$ROUTE$ ?= {
+		tyr_spa_courts_$ROUTE$_open = yes
+		tyr_spa_$OFFER$_allowed = yes
+	}
+}
+
+tyr_spa_courts_bon_complete = {
+	tyr_spa_valid_french_union = yes
+}
+
+tyr_spa_courts_orl_complete = {
+	tyr_spa_valid_french_union = yes
+}
+
+tyr_spa_courts_sav_complete = {
+	OR = { AND = { exists = c:ITA c:ITA ?= { is_subject_of = c:SPA is_subject_type = subject_type_personal_union } } AND = { is_subject_of = c:ITA is_subject_type = subject_type_personal_union } }
+}
+
+tyr_spa_courts_bra_complete = {
+	OR = {
+		c:POR ?= { has_variable = unified_with_brazil_var is_subject_of = prev is_subject_type = subject_type_personal_union }
+		has_variable = unified_with_brazil_var AND = { is_subject_of = c:BRZ is_subject_type = subject_type_personal_union } }
+}
+
+tyr_spa_courts_rep_complete = {
+	has_variable = tyr_spa_federated
+}
+
+tyr_spa_uses_shared_succession = {
+	c:POR ?= this
+	has_law = law_type:law_monarchy
+	tyr_spa_miguelist_court = no
+	c:SPA ?= {
+		tyr_spa_bra_active = yes
+		trigger_if = { limit = { has_gov_regency = yes } heir ?= { tyr_spa_shared_line = yes } }
+		trigger_else = { ruler ?= { tyr_spa_shared_line = yes } }
+	}
 }

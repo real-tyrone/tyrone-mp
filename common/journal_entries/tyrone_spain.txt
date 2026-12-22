@@ -625,7 +625,24 @@ REPLACE:je_spain_provisional_government = {
 		trigger = {
 			custom_tooltip = {
 				text = successfully_crowned_a_king_tt
-				has_gov_regency = no
+				has_law = law_type:law_monarchy
+				OR = {
+					has_gov_regency = no
+					# regency.1 moves a crowned child to heir scope. A vacancy
+					# alone must never count as a successful foreign accession.
+					AND = {
+						has_variable = tyr_spa_settled
+						NOT = { has_variable = tyr_spa_invitation }
+						heir ?= { is_adult = no }
+						OR = {
+							AND = { var:tyr_spa_house ?= flag:tyr_sav has_global_variable = tyr_spa_founded_sav heir ?= { has_variable = tyr_spa_sav_line } }
+							AND = { var:tyr_spa_house ?= flag:tyr_bra has_global_variable = tyr_spa_founded_bra heir ?= { has_variable = tyr_spa_bra_line } }
+							AND = { var:tyr_spa_house ?= flag:tyr_hoh has_global_variable = tyr_spa_founded_hoh heir ?= { has_variable = tyr_spa_hoh_line } }
+							AND = { var:tyr_spa_house ?= flag:tyr_bon has_global_variable = tyr_spa_founded_bon heir ?= { has_variable = tyr_spa_bon_line } }
+							AND = { var:tyr_spa_house ?= flag:tyr_orl has_global_variable = tyr_spa_founded_orl heir ?= { has_variable = tyr_spa_orl_line } }
+						}
+					}
+				}
 			}
 		}
 		effect = {
@@ -2612,52 +2629,93 @@ je_tyr_spa_consolidation = {
 	widget = { gui = "gui/journal_entry_widgets/tyr_spanish_crown.gui" name = "tyr_sc_return" container = "custom_widget_container_1" }
 	icon = "gfx/interface/icons/event_icons/tyr_sc_consolidation.dds"
 	group = je_group_historical_content
-	is_shown_when_inactive = { has_law = law_type:law_monarchy
-		has_variable = tyr_spa_settled
-		custom_tooltip = { text = tyr_sc_no_prov NOT = { has_journal_entry = je_spain_provisional_government } }
-		NOT = { has_variable = tyr_spa_stable }
-		OR = {
-			tyr_spa_esp_active = yes
-			tyr_spa_bra_active = yes
-			tyr_spa_bon_active = yes
-			tyr_spa_hoh_active = yes
-			tyr_spa_orl_active = yes
-			tyr_spa_sav_active = yes
-		} }
-	possible = { has_law = law_type:law_monarchy
-		has_variable = tyr_spa_settled
-		custom_tooltip = { text = tyr_sc_no_prov NOT = { has_journal_entry = je_spain_provisional_government } }
-		NOT = { has_variable = tyr_spa_stable }
-		OR = {
-			tyr_spa_esp_active = yes
-			tyr_spa_bra_active = yes
-			tyr_spa_bon_active = yes
-			tyr_spa_hoh_active = yes
-			tyr_spa_orl_active = yes
-			tyr_spa_sav_active = yes
-		} }
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	current_value = {
+		value = 0
+		if = {
+			limit = { root = { NOT = { has_variable = tyr_spa_under_2 } } }
+			add = 730
+		}
+		else_if = {
+			limit = { root = { has_journal_entry = je_tyr_spa_consolidation } }
+			add = root.je:je_tyr_spa_consolidation.journal_entry_age
+			max = 729
+		}
+	}
+	goal_add_value = {
+		value = 730
+		subtract = {
+			value = 0
+			if = {
+				limit = { root = { NOT = { has_variable = tyr_spa_under_2 } } }
+				add = 730
+			}
+			else_if = {
+				limit = { root = { has_journal_entry = je_tyr_spa_consolidation } }
+				add = root.je:je_tyr_spa_consolidation.journal_entry_age
+				max = 729
+			}
+		}
+	}
+	progressbar = yes
+	progress_desc = tyr_sc_consolidation_term
+	is_shown_when_inactive = { custom_tooltip = {
+				text = tyr_sc_consolidation_recognized
+				has_law = law_type:law_monarchy
+				has_variable = tyr_spa_settled
+				NOT = { has_variable = tyr_spa_stable }
+				OR = {
+					tyr_spa_esp_active = yes
+					tyr_spa_bra_active = yes
+					tyr_spa_bon_active = yes
+					tyr_spa_hoh_active = yes
+					tyr_spa_orl_active = yes
+					tyr_spa_sav_active = yes
+				}
+			}
+			custom_tooltip = { text = tyr_sc_no_prov NOT = { has_journal_entry = je_spain_provisional_government } } }
+	possible = { custom_tooltip = {
+				text = tyr_sc_consolidation_recognized
+				has_law = law_type:law_monarchy
+				has_variable = tyr_spa_settled
+				NOT = { has_variable = tyr_spa_stable }
+				OR = {
+					tyr_spa_esp_active = yes
+					tyr_spa_bra_active = yes
+					tyr_spa_bon_active = yes
+					tyr_spa_hoh_active = yes
+					tyr_spa_orl_active = yes
+					tyr_spa_sav_active = yes
+				}
+			}
+			custom_tooltip = { text = tyr_sc_no_prov NOT = { has_journal_entry = je_spain_provisional_government } } }
 	outcome = {
 		header = je_standard_completion_header
 		effect_header = je_standard_on_completion_header
 		color = "gold_positive"
 		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = {
-			has_law = law_type:law_monarchy
-			has_variable = tyr_spa_settled
-			custom_tooltip = { text = tyr_sc_no_prov NOT = { has_journal_entry = je_spain_provisional_government } }
-			NOT = { has_variable = tyr_spa_stable }
-			OR = {
-				tyr_spa_esp_active = yes
-				tyr_spa_bra_active = yes
-				tyr_spa_bon_active = yes
-				tyr_spa_hoh_active = yes
-				tyr_spa_orl_active = yes
-				tyr_spa_sav_active = yes
+			custom_tooltip = {
+				text = tyr_sc_consolidation_recognized
+				has_law = law_type:law_monarchy
+				has_variable = tyr_spa_settled
+				NOT = { has_variable = tyr_spa_stable }
+				OR = {
+					tyr_spa_esp_active = yes
+					tyr_spa_bra_active = yes
+					tyr_spa_bon_active = yes
+					tyr_spa_hoh_active = yes
+					tyr_spa_orl_active = yes
+					tyr_spa_sav_active = yes
+				}
 			}
-			NOT = { has_variable = tyr_spa_under_2 }
-			legitimacy >= 75
-			tyr_spa_order = yes
-			NOT = {
+			custom_tooltip = { text = tyr_sc_no_prov NOT = { has_journal_entry = je_spain_provisional_government } }
+			custom_tooltip = { text = tyr_sc_consolidation_term NOT = { has_variable = tyr_spa_under_2 } }
+			custom_tooltip = { text = tyr_sc_d_need_legitimacy75 legitimacy >= 75 }
+			custom_tooltip = { text = tyr_sc_consolidation_order tyr_spa_order = yes }
+			custom_tooltip = {
+				text = tyr_sc_consolidation_movements
+				NOT = {
 				any_political_movement = {
 					is_insurrectionary = yes
 					OR = {
@@ -2671,6 +2729,7 @@ je_tyr_spa_consolidation = {
 						AND = { owner = { var:tyr_spa_house ?= flag:tyr_bon } is_political_movement_type = movement_bonapartist }
 						AND = { owner = { var:tyr_spa_house ?= flag:tyr_orl } is_political_movement_type = movement_orleanist }
 					}
+				}
 				}
 			}
 		}
@@ -3351,42 +3410,40 @@ je_tyr_spa_courts_car = {
 je_tyr_spa_courts_bon = {
 	widget = { gui = "gui/journal_entry_widgets/tyr_spanish_crown.gui" name = "tyr_sc_e7_courts_bon" container = "custom_widget_container_1" }
 	icon = "gfx/interface/icons/event_icons/tyr_sc_courts_bon.dds"
-	group = je_group_historical_content
-	is_shown_when_inactive = { tyr_spa_bon_active = yes
-		exists = c:FRA
-		c:FRA ?= {
-			has_law = law_type:law_monarchy
-			ruler ?= { OR = { has_variable = house_bonaparte var:dynasty_var ?= flag:house_bonaparte } }
+	group = je_group_global_international_situations
+	activation_description = { always = yes }
+	is_shown_when_inactive = { tyr_spa_courts_bon_start = yes }
+	possible = { tyr_spa_courts_bon_start = yes }
+	should_be_involved = { OR = { c:FRA ?= this c:SPA ?= this } }
+	should_show_when_not_involved = { always = no }
+	should_be_pinned_by_default_involved = yes
+	immediate = {
+		set_global_variable = { name = tyr_sc_global_courts_bon value = scope:journal_entry }
+		if = {
+			limit = { exists = c:SPA c:SPA ?= { tyr_spa_courts_bon_open = yes } }
+			set_global_variable = { name = tyr_sc_host_bon value = c:SPA }
 		}
-		NOT = { AND = { tyr_spa_valid_french_union = yes } } }
-	possible = { tyr_spa_bon_active = yes
-		exists = c:FRA
-		c:FRA ?= {
-			has_law = law_type:law_monarchy
-			ruler ?= { OR = { has_variable = house_bonaparte var:dynasty_var ?= flag:house_bonaparte } }
-		}
-		NOT = { AND = { tyr_spa_valid_french_union = yes } } }
+	}
 	scripted_button = tyr_spa_pact_2_offer
+	scripted_button = tyr_spa_partner_pact_2_offer
 	scripted_button = tyr_spa_pact_2_leave
 	outcome = {
 		header = je_standard_completion_header
 		color = "gold_positive"
 		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = { custom_tooltip = { text = tyr_sc_e7_goal_courts_bon tyr_spa_valid_french_union = yes } }
+		trigger = { AND = { exists = global_var:tyr_sc_host_bon global_var:tyr_sc_host_bon ?= { custom_tooltip = { text = tyr_sc_e7_goal_courts_bon tyr_spa_courts_bon_complete = yes } } } }
+		effect = { hidden_effect = { tyr_spa_close_courts = { ROUTE = bon } } }
 	}
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = {
-			NOT = { AND = { tyr_spa_bon_active = yes
-					exists = c:FRA
-					c:FRA ?= {
-						has_law = law_type:law_monarchy
-						ruler ?= { OR = { has_variable = house_bonaparte var:dynasty_var ?= flag:house_bonaparte } }
-					} } }
-			NOT = { AND = { tyr_spa_valid_french_union = yes } }
+			OR = {
+				NOT = { exists = global_var:tyr_sc_host_bon }
+				global_var:tyr_sc_host_bon ?= { tyr_spa_courts_bon_open = no tyr_spa_courts_bon_complete = no }
+			}
 		}
-
+		effect = { hidden_effect = { tyr_spa_close_courts = { ROUTE = bon } } }
 	}
 	weight = 5000
 }
@@ -3394,42 +3451,40 @@ je_tyr_spa_courts_bon = {
 je_tyr_spa_courts_orl = {
 	widget = { gui = "gui/journal_entry_widgets/tyr_spanish_crown.gui" name = "tyr_sc_e7_courts_orl" container = "custom_widget_container_1" }
 	icon = "gfx/interface/icons/event_icons/tyr_sc_courts_orl.dds"
-	group = je_group_historical_content
-	is_shown_when_inactive = { tyr_spa_orl_active = yes
-		exists = c:FRA
-		c:FRA ?= {
-			has_law = law_type:law_monarchy
-			ruler ?= { OR = { has_variable = house_orleans var:dynasty_var ?= flag:house_orleans } }
+	group = je_group_global_international_situations
+	activation_description = { always = yes }
+	is_shown_when_inactive = { tyr_spa_courts_orl_start = yes }
+	possible = { tyr_spa_courts_orl_start = yes }
+	should_be_involved = { OR = { c:FRA ?= this c:SPA ?= this } }
+	should_show_when_not_involved = { always = no }
+	should_be_pinned_by_default_involved = yes
+	immediate = {
+		set_global_variable = { name = tyr_sc_global_courts_orl value = scope:journal_entry }
+		if = {
+			limit = { exists = c:SPA c:SPA ?= { tyr_spa_courts_orl_open = yes } }
+			set_global_variable = { name = tyr_sc_host_orl value = c:SPA }
 		}
-		NOT = { AND = { tyr_spa_valid_french_union = yes } } }
-	possible = { tyr_spa_orl_active = yes
-		exists = c:FRA
-		c:FRA ?= {
-			has_law = law_type:law_monarchy
-			ruler ?= { OR = { has_variable = house_orleans var:dynasty_var ?= flag:house_orleans } }
-		}
-		NOT = { AND = { tyr_spa_valid_french_union = yes } } }
+	}
 	scripted_button = tyr_spa_pact_3_offer
+	scripted_button = tyr_spa_partner_pact_3_offer
 	scripted_button = tyr_spa_pact_3_leave
 	outcome = {
 		header = je_standard_completion_header
 		color = "gold_positive"
 		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = { custom_tooltip = { text = tyr_sc_e7_goal_courts_orl tyr_spa_valid_french_union = yes } }
+		trigger = { AND = { exists = global_var:tyr_sc_host_orl global_var:tyr_sc_host_orl ?= { custom_tooltip = { text = tyr_sc_e7_goal_courts_orl tyr_spa_courts_orl_complete = yes } } } }
+		effect = { hidden_effect = { tyr_spa_close_courts = { ROUTE = orl } } }
 	}
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = {
-			NOT = { AND = { tyr_spa_orl_active = yes
-					exists = c:FRA
-					c:FRA ?= {
-						has_law = law_type:law_monarchy
-						ruler ?= { OR = { has_variable = house_orleans var:dynasty_var ?= flag:house_orleans } }
-					} } }
-			NOT = { AND = { tyr_spa_valid_french_union = yes } }
+			OR = {
+				NOT = { exists = global_var:tyr_sc_host_orl }
+				global_var:tyr_sc_host_orl ?= { tyr_spa_courts_orl_open = no tyr_spa_courts_orl_complete = no }
+			}
 		}
-
+		effect = { hidden_effect = { tyr_spa_close_courts = { ROUTE = orl } } }
 	}
 	weight = 5000
 }
@@ -3437,26 +3492,47 @@ je_tyr_spa_courts_orl = {
 je_tyr_spa_courts_hoh = {
 	widget = { gui = "gui/journal_entry_widgets/tyr_spanish_crown.gui" name = "tyr_sc_e7_courts_hoh" container = "custom_widget_container_1" }
 	icon = "gfx/interface/icons/event_icons/tyr_sc_courts_hoh.dds"
-	group = je_group_historical_content
-	is_shown_when_inactive = { tyr_spa_hoh_active = yes }
-	possible = { tyr_spa_hoh_active = yes }
+	group = je_group_global_international_situations
+	activation_description = { always = yes }
+	is_shown_when_inactive = { tyr_spa_courts_hoh_start = yes }
+	possible = { tyr_spa_courts_hoh_start = yes }
+	should_be_involved = { OR = { c:POR ?= this c:PRU ?= this c:NGF ?= this c:GER ?= this c:SPA ?= this } }
+	should_show_when_not_involved = { always = no }
+	should_be_pinned_by_default_involved = yes
+	immediate = {
+		set_global_variable = { name = tyr_sc_global_courts_hoh value = scope:journal_entry }
+		if = {
+			limit = { exists = c:SPA c:SPA ?= { tyr_spa_courts_hoh_open = yes } }
+			set_global_variable = { name = tyr_sc_host_hoh value = c:SPA }
+		}
+	}
 	scripted_button = tyr_spa_pact_4_offer
+	scripted_button = tyr_spa_partner_pact_4_offer
 	scripted_button = tyr_spa_pact_4_leave
 	scripted_button = tyr_spa_engineers_offer_0
+	scripted_button = tyr_spa_partner_engineers_offer_0
 	scripted_button = tyr_spa_engineers_offer_1
+	scripted_button = tyr_spa_partner_engineers_offer_1
 	scripted_button = tyr_spa_engineers_offer_2
+	scripted_button = tyr_spa_partner_engineers_offer_2
 	scripted_button = tyr_spa_engineers_cancel
 	scripted_button = tyr_spa_mission_offer_0
+	scripted_button = tyr_spa_partner_mission_offer_0
 	scripted_button = tyr_spa_mission_offer_1
+	scripted_button = tyr_spa_partner_mission_offer_1
 	scripted_button = tyr_spa_mission_offer_2
+	scripted_button = tyr_spa_partner_mission_offer_2
 	scripted_button = tyr_spa_mission_cancel
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = {
-			NOT = { AND = { tyr_spa_hoh_active = yes } }
+			OR = {
+				NOT = { exists = global_var:tyr_sc_host_hoh }
+				global_var:tyr_sc_host_hoh ?= { tyr_spa_courts_hoh_open = no }
+			}
 		}
-
+		effect = { hidden_effect = { tyr_spa_close_courts = { ROUTE = hoh } } }
 	}
 	weight = 5000
 }
@@ -3464,28 +3540,42 @@ je_tyr_spa_courts_hoh = {
 je_tyr_spa_courts_sav = {
 	widget = { gui = "gui/journal_entry_widgets/tyr_spanish_crown.gui" name = "tyr_sc_e7_courts_sav" container = "custom_widget_container_1" }
 	icon = "gfx/interface/icons/event_icons/tyr_sc_courts_sav.dds"
-	group = je_group_historical_content
-	is_shown_when_inactive = { tyr_spa_sav_active = yes
-		NOT = { AND = { OR = { AND = { exists = c:ITA c:ITA ?= { is_subject_of = c:SPA is_subject_type = subject_type_personal_union } } AND = { is_subject_of = c:ITA is_subject_type = subject_type_personal_union } } } } }
-	possible = { tyr_spa_sav_active = yes
-		NOT = { AND = { OR = { AND = { exists = c:ITA c:ITA ?= { is_subject_of = c:SPA is_subject_type = subject_type_personal_union } } AND = { is_subject_of = c:ITA is_subject_type = subject_type_personal_union } } } } }
+	group = je_group_global_international_situations
+	activation_description = { always = yes }
+	is_shown_when_inactive = { tyr_spa_courts_sav_start = yes }
+	possible = { tyr_spa_courts_sav_start = yes }
+	should_be_involved = { OR = { c:SAR ?= this c:ITA ?= this c:SPA ?= this } }
+	should_show_when_not_involved = { always = no }
+	should_be_pinned_by_default_involved = yes
+	immediate = {
+		set_global_variable = { name = tyr_sc_global_courts_sav value = scope:journal_entry }
+		if = {
+			limit = { exists = c:SPA c:SPA ?= { tyr_spa_courts_sav_open = yes } }
+			set_global_variable = { name = tyr_sc_host_sav value = c:SPA }
+		}
+	}
 	scripted_button = tyr_spa_pact_5_offer
+	scripted_button = tyr_spa_partner_pact_5_offer
 	scripted_button = tyr_spa_pact_5_leave
 	scripted_button = tyr_spa_sar_offer
+	scripted_button = tyr_spa_partner_sar_offer
 	outcome = {
 		header = je_standard_completion_header
 		color = "gold_positive"
 		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = { custom_tooltip = { text = tyr_sc_e7_goal_courts_sav OR = { AND = { exists = c:ITA c:ITA ?= { is_subject_of = c:SPA is_subject_type = subject_type_personal_union } } AND = { is_subject_of = c:ITA is_subject_type = subject_type_personal_union } } } }
+		trigger = { AND = { exists = global_var:tyr_sc_host_sav global_var:tyr_sc_host_sav ?= { custom_tooltip = { text = tyr_sc_e7_goal_courts_sav tyr_spa_courts_sav_complete = yes } } } }
+		effect = { hidden_effect = { tyr_spa_close_courts = { ROUTE = sav } } }
 	}
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = {
-			NOT = { AND = { tyr_spa_sav_active = yes } }
-			NOT = { AND = { OR = { AND = { exists = c:ITA c:ITA ?= { is_subject_of = c:SPA is_subject_type = subject_type_personal_union } } AND = { is_subject_of = c:ITA is_subject_type = subject_type_personal_union } } } }
+			OR = {
+				NOT = { exists = global_var:tyr_sc_host_sav }
+				global_var:tyr_sc_host_sav ?= { tyr_spa_courts_sav_open = no tyr_spa_courts_sav_complete = no }
+			}
 		}
-
+		effect = { hidden_effect = { tyr_spa_close_courts = { ROUTE = sav } } }
 	}
 	weight = 5000
 }
@@ -3493,33 +3583,47 @@ je_tyr_spa_courts_sav = {
 je_tyr_spa_courts_bra = {
 	widget = { gui = "gui/journal_entry_widgets/tyr_spanish_crown.gui" name = "tyr_sc_e7_courts_bra" container = "custom_widget_container_1" }
 	icon = "gfx/interface/icons/event_icons/tyr_sc_courts_bra.dds"
-	group = je_group_historical_content
-	is_shown_when_inactive = { tyr_spa_bra_active = yes
-		NOT = { AND = { OR = { has_variable = unified_with_brazil_var AND = { is_subject_of = c:BRZ is_subject_type = subject_type_personal_union } } } } }
-	possible = { tyr_spa_bra_active = yes
-		NOT = { AND = { OR = { has_variable = unified_with_brazil_var AND = { is_subject_of = c:BRZ is_subject_type = subject_type_personal_union } } } } }
+	group = je_group_global_international_situations
+	activation_description = { always = yes }
+	is_shown_when_inactive = { tyr_spa_courts_bra_start = yes }
+	possible = { tyr_spa_courts_bra_start = yes }
+	should_be_involved = { OR = { c:POR ?= this c:BRZ ?= this OR = { AND = { c:SPA ?= this tyr_spa_bra_active = yes } AND = { c:IBE ?= this tyr_spa_bra_active = yes } } } }
+	should_show_when_not_involved = { always = no }
+	should_be_pinned_by_default_involved = yes
+	immediate = {
+		set_global_variable = { name = tyr_sc_global_courts_bra value = scope:journal_entry }
+		if = {
+			limit = { exists = c:SPA c:SPA ?= { tyr_spa_courts_bra_open = yes } }
+			set_global_variable = { name = tyr_sc_host_bra value = c:SPA }
+		}
+		else_if = {
+			limit = { exists = c:IBE c:IBE ?= { tyr_spa_courts_bra_open = yes } }
+			set_global_variable = { name = tyr_sc_host_bra value = c:IBE }
+		}
+	}
 	scripted_button = tyr_spa_pact_6_offer
+	scripted_button = tyr_spa_partner_pact_6_offer
 	scripted_button = tyr_spa_pact_6_leave
 	scripted_button = tyr_spa_pact_7_offer
+	scripted_button = tyr_spa_partner_pact_7_offer
 	scripted_button = tyr_spa_pact_7_leave
-	scripted_button = tyr_spa_atlantic
-	scripted_button = tyr_spa_reverse_atlantic
-	scripted_button = tyr_spa_invoke_atlantic
-	scripted_button = tyr_spa_end_atlantic
 	outcome = {
 		header = je_standard_completion_header
 		color = "gold_positive"
 		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = { custom_tooltip = { text = tyr_sc_e7_goal_courts_bra OR = { has_variable = unified_with_brazil_var AND = { is_subject_of = c:BRZ is_subject_type = subject_type_personal_union } } } }
+		trigger = { AND = { exists = global_var:tyr_sc_host_bra global_var:tyr_sc_host_bra ?= { custom_tooltip = { text = tyr_sc_e7_goal_courts_bra tyr_spa_courts_bra_complete = yes } } } }
+		effect = { hidden_effect = { tyr_spa_close_courts = { ROUTE = bra } } }
 	}
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = {
-			NOT = { AND = { tyr_spa_bra_active = yes } }
-			NOT = { AND = { OR = { has_variable = unified_with_brazil_var AND = { is_subject_of = c:BRZ is_subject_type = subject_type_personal_union } } } }
+			OR = {
+				NOT = { exists = global_var:tyr_sc_host_bra }
+				global_var:tyr_sc_host_bra ?= { tyr_spa_courts_bra_open = no tyr_spa_courts_bra_complete = no }
+			}
 		}
-
+		effect = { hidden_effect = { tyr_spa_close_courts = { ROUTE = bra } } }
 	}
 	weight = 5000
 }
@@ -3527,31 +3631,41 @@ je_tyr_spa_courts_bra = {
 je_tyr_spa_courts_rep = {
 	widget = { gui = "gui/journal_entry_widgets/tyr_spanish_crown.gui" name = "tyr_sc_e7_courts_rep" container = "custom_widget_container_1" }
 	icon = "gfx/interface/icons/event_icons/tyr_sc_courts_rep.dds"
-	group = je_group_historical_content
-	is_shown_when_inactive = { tyr_spa_rep_active = yes
-		has_variable = tyr_spa_done_43
-		NOT = { AND = { has_variable = tyr_spa_federated } } }
-	possible = { tyr_spa_rep_active = yes
-		has_variable = tyr_spa_done_43
-		NOT = { AND = { has_variable = tyr_spa_federated } } }
+	group = je_group_global_international_situations
+	activation_description = { always = yes }
+	is_shown_when_inactive = { tyr_spa_courts_rep_start = yes }
+	possible = { tyr_spa_courts_rep_start = yes }
+	should_be_involved = { OR = { c:POR ?= this c:SPA ?= this } }
+	should_show_when_not_involved = { always = no }
+	should_be_pinned_by_default_involved = yes
+	immediate = {
+		set_global_variable = { name = tyr_sc_global_courts_rep value = scope:journal_entry }
+		if = {
+			limit = { exists = c:SPA c:SPA ?= { tyr_spa_courts_rep_open = yes } }
+			set_global_variable = { name = tyr_sc_host_rep value = c:SPA }
+		}
+	}
 	scripted_button = tyr_spa_pact_8_offer
+	scripted_button = tyr_spa_partner_pact_8_offer
 	scripted_button = tyr_spa_pact_8_leave
 	scripted_button = tyr_spa_federate
 	outcome = {
 		header = je_standard_completion_header
 		color = "gold_positive"
 		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = { custom_tooltip = { text = tyr_sc_e7_goal_courts_rep has_variable = tyr_spa_federated } }
+		trigger = { AND = { exists = global_var:tyr_sc_host_rep global_var:tyr_sc_host_rep ?= { custom_tooltip = { text = tyr_sc_e7_goal_courts_rep tyr_spa_courts_rep_complete = yes } } } }
+		effect = { hidden_effect = { tyr_spa_close_courts = { ROUTE = rep } } }
 	}
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = {
-			NOT = { AND = { tyr_spa_rep_active = yes
-					has_variable = tyr_spa_done_43 } }
-			NOT = { AND = { has_variable = tyr_spa_federated } }
+			OR = {
+				NOT = { exists = global_var:tyr_sc_host_rep }
+				global_var:tyr_sc_host_rep ?= { tyr_spa_courts_rep_open = no tyr_spa_courts_rep_complete = no }
+			}
 		}
-
+		effect = { hidden_effect = { tyr_spa_close_courts = { ROUTE = rep } } }
 	}
 	weight = 5000
 }
@@ -3587,13 +3701,13 @@ je_tyr_spa_lisbon = {
 je_tyr_spa_partner_2 = {
 	icon = "gfx/interface/icons/event_icons/tyr_sc_courts_bon.dds"
 	group = je_group_foreign_affairs
-	is_shown_when_inactive = { exists = var:tyr_spa_pact_2_origin var:tyr_spa_pact_2_origin ?= { has_variable = tyr_spa_pact_2 var:tyr_spa_pact_2_partner ?= prev } }
-	possible = { exists = var:tyr_spa_pact_2_origin var:tyr_spa_pact_2_origin ?= { has_variable = tyr_spa_pact_2 var:tyr_spa_pact_2_partner ?= prev } }
+	is_shown_when_inactive = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_bon } exists = var:tyr_spa_pact_2_origin var:tyr_spa_pact_2_origin ?= { has_variable = tyr_spa_pact_2 var:tyr_spa_pact_2_partner ?= prev } }
+	possible = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_bon } exists = var:tyr_spa_pact_2_origin var:tyr_spa_pact_2_origin ?= { has_variable = tyr_spa_pact_2 var:tyr_spa_pact_2_partner ?= prev } }
 	widget = { gui = "gui/journal_entry_widgets/tyr_spanish_crown.gui" name = "tyr_sc_e7_partner_2" container = "custom_widget_container_1" }
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = { NOT = { AND = { exists = var:tyr_spa_pact_2_origin var:tyr_spa_pact_2_origin ?= { has_variable = tyr_spa_pact_2 var:tyr_spa_pact_2_partner ?= prev } } } }
+		trigger = { OR = { is_involved_in_journal_entry = je_tyr_spa_courts_bon AND = { NOT = { AND = { exists = var:tyr_spa_pact_2_origin var:tyr_spa_pact_2_origin ?= { has_variable = tyr_spa_pact_2 var:tyr_spa_pact_2_partner ?= prev } } } } } }
 	}
 	weight = 5000
 }
@@ -3601,13 +3715,13 @@ je_tyr_spa_partner_2 = {
 je_tyr_spa_partner_3 = {
 	icon = "gfx/interface/icons/event_icons/tyr_sc_courts_orl.dds"
 	group = je_group_foreign_affairs
-	is_shown_when_inactive = { exists = var:tyr_spa_pact_3_origin var:tyr_spa_pact_3_origin ?= { has_variable = tyr_spa_pact_3 var:tyr_spa_pact_3_partner ?= prev } }
-	possible = { exists = var:tyr_spa_pact_3_origin var:tyr_spa_pact_3_origin ?= { has_variable = tyr_spa_pact_3 var:tyr_spa_pact_3_partner ?= prev } }
+	is_shown_when_inactive = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_orl } exists = var:tyr_spa_pact_3_origin var:tyr_spa_pact_3_origin ?= { has_variable = tyr_spa_pact_3 var:tyr_spa_pact_3_partner ?= prev } }
+	possible = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_orl } exists = var:tyr_spa_pact_3_origin var:tyr_spa_pact_3_origin ?= { has_variable = tyr_spa_pact_3 var:tyr_spa_pact_3_partner ?= prev } }
 	widget = { gui = "gui/journal_entry_widgets/tyr_spanish_crown.gui" name = "tyr_sc_e7_partner_3" container = "custom_widget_container_1" }
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = { NOT = { AND = { exists = var:tyr_spa_pact_3_origin var:tyr_spa_pact_3_origin ?= { has_variable = tyr_spa_pact_3 var:tyr_spa_pact_3_partner ?= prev } } } }
+		trigger = { OR = { is_involved_in_journal_entry = je_tyr_spa_courts_orl AND = { NOT = { AND = { exists = var:tyr_spa_pact_3_origin var:tyr_spa_pact_3_origin ?= { has_variable = tyr_spa_pact_3 var:tyr_spa_pact_3_partner ?= prev } } } } } }
 	}
 	weight = 5000
 }
@@ -3615,13 +3729,13 @@ je_tyr_spa_partner_3 = {
 je_tyr_spa_partner_4 = {
 	icon = "gfx/interface/icons/event_icons/tyr_sc_courts_hoh.dds"
 	group = je_group_foreign_affairs
-	is_shown_when_inactive = { exists = var:tyr_spa_pact_4_origin var:tyr_spa_pact_4_origin ?= { has_variable = tyr_spa_pact_4 var:tyr_spa_pact_4_partner ?= prev } }
-	possible = { exists = var:tyr_spa_pact_4_origin var:tyr_spa_pact_4_origin ?= { has_variable = tyr_spa_pact_4 var:tyr_spa_pact_4_partner ?= prev } }
+	is_shown_when_inactive = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_hoh } exists = var:tyr_spa_pact_4_origin var:tyr_spa_pact_4_origin ?= { has_variable = tyr_spa_pact_4 var:tyr_spa_pact_4_partner ?= prev } }
+	possible = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_hoh } exists = var:tyr_spa_pact_4_origin var:tyr_spa_pact_4_origin ?= { has_variable = tyr_spa_pact_4 var:tyr_spa_pact_4_partner ?= prev } }
 	widget = { gui = "gui/journal_entry_widgets/tyr_spanish_crown.gui" name = "tyr_sc_e7_partner_4" container = "custom_widget_container_1" }
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = { NOT = { AND = { exists = var:tyr_spa_pact_4_origin var:tyr_spa_pact_4_origin ?= { has_variable = tyr_spa_pact_4 var:tyr_spa_pact_4_partner ?= prev } } } }
+		trigger = { OR = { is_involved_in_journal_entry = je_tyr_spa_courts_hoh AND = { NOT = { AND = { exists = var:tyr_spa_pact_4_origin var:tyr_spa_pact_4_origin ?= { has_variable = tyr_spa_pact_4 var:tyr_spa_pact_4_partner ?= prev } } } } } }
 	}
 	weight = 5000
 }
@@ -3629,13 +3743,13 @@ je_tyr_spa_partner_4 = {
 je_tyr_spa_partner_5 = {
 	icon = "gfx/interface/icons/event_icons/tyr_sc_courts_sav.dds"
 	group = je_group_foreign_affairs
-	is_shown_when_inactive = { exists = var:tyr_spa_pact_5_origin var:tyr_spa_pact_5_origin ?= { has_variable = tyr_spa_pact_5 var:tyr_spa_pact_5_partner ?= prev } }
-	possible = { exists = var:tyr_spa_pact_5_origin var:tyr_spa_pact_5_origin ?= { has_variable = tyr_spa_pact_5 var:tyr_spa_pact_5_partner ?= prev } }
+	is_shown_when_inactive = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_sav } exists = var:tyr_spa_pact_5_origin var:tyr_spa_pact_5_origin ?= { has_variable = tyr_spa_pact_5 var:tyr_spa_pact_5_partner ?= prev } }
+	possible = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_sav } exists = var:tyr_spa_pact_5_origin var:tyr_spa_pact_5_origin ?= { has_variable = tyr_spa_pact_5 var:tyr_spa_pact_5_partner ?= prev } }
 	widget = { gui = "gui/journal_entry_widgets/tyr_spanish_crown.gui" name = "tyr_sc_e7_partner_5" container = "custom_widget_container_1" }
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = { NOT = { AND = { exists = var:tyr_spa_pact_5_origin var:tyr_spa_pact_5_origin ?= { has_variable = tyr_spa_pact_5 var:tyr_spa_pact_5_partner ?= prev } } } }
+		trigger = { OR = { is_involved_in_journal_entry = je_tyr_spa_courts_sav AND = { NOT = { AND = { exists = var:tyr_spa_pact_5_origin var:tyr_spa_pact_5_origin ?= { has_variable = tyr_spa_pact_5 var:tyr_spa_pact_5_partner ?= prev } } } } } }
 	}
 	weight = 5000
 }
@@ -3643,13 +3757,13 @@ je_tyr_spa_partner_5 = {
 je_tyr_spa_partner_6 = {
 	icon = "gfx/interface/icons/event_icons/tyr_sc_courts_bra.dds"
 	group = je_group_foreign_affairs
-	is_shown_when_inactive = { exists = var:tyr_spa_pact_6_origin var:tyr_spa_pact_6_origin ?= { has_variable = tyr_spa_pact_6 var:tyr_spa_pact_6_partner ?= prev } }
-	possible = { exists = var:tyr_spa_pact_6_origin var:tyr_spa_pact_6_origin ?= { has_variable = tyr_spa_pact_6 var:tyr_spa_pact_6_partner ?= prev } }
+	is_shown_when_inactive = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_bra } exists = var:tyr_spa_pact_6_origin var:tyr_spa_pact_6_origin ?= { has_variable = tyr_spa_pact_6 var:tyr_spa_pact_6_partner ?= prev } }
+	possible = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_bra } exists = var:tyr_spa_pact_6_origin var:tyr_spa_pact_6_origin ?= { has_variable = tyr_spa_pact_6 var:tyr_spa_pact_6_partner ?= prev } }
 	widget = { gui = "gui/journal_entry_widgets/tyr_spanish_crown.gui" name = "tyr_sc_e7_partner_6" container = "custom_widget_container_1" }
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = { NOT = { AND = { exists = var:tyr_spa_pact_6_origin var:tyr_spa_pact_6_origin ?= { has_variable = tyr_spa_pact_6 var:tyr_spa_pact_6_partner ?= prev } } } }
+		trigger = { OR = { is_involved_in_journal_entry = je_tyr_spa_courts_bra AND = { NOT = { AND = { exists = var:tyr_spa_pact_6_origin var:tyr_spa_pact_6_origin ?= { has_variable = tyr_spa_pact_6 var:tyr_spa_pact_6_partner ?= prev } } } } } }
 	}
 	weight = 5000
 }
@@ -3657,13 +3771,13 @@ je_tyr_spa_partner_6 = {
 je_tyr_spa_partner_7 = {
 	icon = "gfx/interface/icons/event_icons/tyr_sc_courts_bra.dds"
 	group = je_group_foreign_affairs
-	is_shown_when_inactive = { exists = var:tyr_spa_pact_7_origin var:tyr_spa_pact_7_origin ?= { has_variable = tyr_spa_pact_7 var:tyr_spa_pact_7_partner ?= prev } }
-	possible = { exists = var:tyr_spa_pact_7_origin var:tyr_spa_pact_7_origin ?= { has_variable = tyr_spa_pact_7 var:tyr_spa_pact_7_partner ?= prev } }
+	is_shown_when_inactive = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_bra } exists = var:tyr_spa_pact_7_origin var:tyr_spa_pact_7_origin ?= { has_variable = tyr_spa_pact_7 var:tyr_spa_pact_7_partner ?= prev } }
+	possible = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_bra } exists = var:tyr_spa_pact_7_origin var:tyr_spa_pact_7_origin ?= { has_variable = tyr_spa_pact_7 var:tyr_spa_pact_7_partner ?= prev } }
 	widget = { gui = "gui/journal_entry_widgets/tyr_spanish_crown.gui" name = "tyr_sc_e7_partner_7" container = "custom_widget_container_1" }
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = { NOT = { AND = { exists = var:tyr_spa_pact_7_origin var:tyr_spa_pact_7_origin ?= { has_variable = tyr_spa_pact_7 var:tyr_spa_pact_7_partner ?= prev } } } }
+		trigger = { OR = { is_involved_in_journal_entry = je_tyr_spa_courts_bra AND = { NOT = { AND = { exists = var:tyr_spa_pact_7_origin var:tyr_spa_pact_7_origin ?= { has_variable = tyr_spa_pact_7 var:tyr_spa_pact_7_partner ?= prev } } } } } }
 	}
 	weight = 5000
 }
@@ -3671,13 +3785,13 @@ je_tyr_spa_partner_7 = {
 je_tyr_spa_partner_8 = {
 	icon = "gfx/interface/icons/event_icons/tyr_sc_courts_rep.dds"
 	group = je_group_foreign_affairs
-	is_shown_when_inactive = { exists = var:tyr_spa_pact_8_origin var:tyr_spa_pact_8_origin ?= { has_variable = tyr_spa_pact_8 var:tyr_spa_pact_8_partner ?= prev } }
-	possible = { exists = var:tyr_spa_pact_8_origin var:tyr_spa_pact_8_origin ?= { has_variable = tyr_spa_pact_8 var:tyr_spa_pact_8_partner ?= prev } }
+	is_shown_when_inactive = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_rep } exists = var:tyr_spa_pact_8_origin var:tyr_spa_pact_8_origin ?= { has_variable = tyr_spa_pact_8 var:tyr_spa_pact_8_partner ?= prev } }
+	possible = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_rep } exists = var:tyr_spa_pact_8_origin var:tyr_spa_pact_8_origin ?= { has_variable = tyr_spa_pact_8 var:tyr_spa_pact_8_partner ?= prev } }
 	widget = { gui = "gui/journal_entry_widgets/tyr_spanish_crown.gui" name = "tyr_sc_e7_partner_8" container = "custom_widget_container_1" }
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = { NOT = { AND = { exists = var:tyr_spa_pact_8_origin var:tyr_spa_pact_8_origin ?= { has_variable = tyr_spa_pact_8 var:tyr_spa_pact_8_partner ?= prev } } } }
+		trigger = { OR = { is_involved_in_journal_entry = je_tyr_spa_courts_rep AND = { NOT = { AND = { exists = var:tyr_spa_pact_8_origin var:tyr_spa_pact_8_origin ?= { has_variable = tyr_spa_pact_8 var:tyr_spa_pact_8_partner ?= prev } } } } } }
 	}
 	weight = 5000
 }
@@ -3685,13 +3799,13 @@ je_tyr_spa_partner_8 = {
 je_tyr_spa_partner_9 = {
 	icon = "gfx/interface/icons/event_icons/tyr_sc_engineers.dds"
 	group = je_group_foreign_affairs
-	is_shown_when_inactive = { exists = c:SPA c:SPA ?= { var:tyr_spa_engineers_german ?= prev OR = { has_variable = tyr_spa_engineers_active has_variable = tyr_spa_engineers_success } } }
-	possible = { exists = c:SPA c:SPA ?= { var:tyr_spa_engineers_german ?= prev OR = { has_variable = tyr_spa_engineers_active has_variable = tyr_spa_engineers_success } } }
+	is_shown_when_inactive = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_hoh } exists = c:SPA c:SPA ?= { var:tyr_spa_engineers_german ?= prev OR = { has_variable = tyr_spa_engineers_active has_variable = tyr_spa_engineers_success } } }
+	possible = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_hoh } exists = c:SPA c:SPA ?= { var:tyr_spa_engineers_german ?= prev OR = { has_variable = tyr_spa_engineers_active has_variable = tyr_spa_engineers_success } } }
 	widget = { gui = "gui/journal_entry_widgets/tyr_spanish_crown.gui" name = "tyr_sc_e7_partner_9" container = "custom_widget_container_1" }
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = { NOT = { AND = { exists = c:SPA c:SPA ?= { var:tyr_spa_engineers_german ?= prev OR = { has_variable = tyr_spa_engineers_active has_variable = tyr_spa_engineers_success } } } } }
+		trigger = { OR = { is_involved_in_journal_entry = je_tyr_spa_courts_hoh AND = { NOT = { AND = { exists = c:SPA c:SPA ?= { var:tyr_spa_engineers_german ?= prev OR = { has_variable = tyr_spa_engineers_active has_variable = tyr_spa_engineers_success } } } } } } }
 	}
 	weight = 5000
 }
@@ -3699,13 +3813,13 @@ je_tyr_spa_partner_9 = {
 je_tyr_spa_partner_10 = {
 	icon = "gfx/interface/icons/event_icons/tyr_sc_mission.dds"
 	group = je_group_foreign_affairs
-	is_shown_when_inactive = { exists = c:SPA c:SPA ?= { var:tyr_spa_mission_german ?= prev OR = { has_variable = tyr_spa_mission_active has_variable = tyr_spa_mission_success } } }
-	possible = { exists = c:SPA c:SPA ?= { var:tyr_spa_mission_german ?= prev OR = { has_variable = tyr_spa_mission_active has_variable = tyr_spa_mission_success } } }
+	is_shown_when_inactive = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_hoh } exists = c:SPA c:SPA ?= { var:tyr_spa_mission_german ?= prev OR = { has_variable = tyr_spa_mission_active has_variable = tyr_spa_mission_success } } }
+	possible = { NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_hoh } exists = c:SPA c:SPA ?= { var:tyr_spa_mission_german ?= prev OR = { has_variable = tyr_spa_mission_active has_variable = tyr_spa_mission_success } } }
 	widget = { gui = "gui/journal_entry_widgets/tyr_spanish_crown.gui" name = "tyr_sc_e7_partner_10" container = "custom_widget_container_1" }
 	outcome = {
 		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = { NOT = { AND = { exists = c:SPA c:SPA ?= { var:tyr_spa_mission_german ?= prev OR = { has_variable = tyr_spa_mission_active has_variable = tyr_spa_mission_success } } } } }
+		trigger = { OR = { is_involved_in_journal_entry = je_tyr_spa_courts_hoh AND = { NOT = { AND = { exists = c:SPA c:SPA ?= { var:tyr_spa_mission_german ?= prev OR = { has_variable = tyr_spa_mission_active has_variable = tyr_spa_mission_success } } } } } } }
 	}
 	weight = 5000
 }
