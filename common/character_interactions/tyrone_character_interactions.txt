@@ -699,6 +699,7 @@ reconquer_spain_napoleon = {
 	}
 
 	possible = {
+		NOR = { c:SPA ?= { tyr_spa_bon_active = yes } c:IBE ?= { tyr_spa_bon_active = yes } }
 		OR = {
 			exists = c:SPA
 			exists = c:IBE
@@ -706,36 +707,37 @@ reconquer_spain_napoleon = {
 	}
 
 	effect = {
-		c:FRA = { 
-			save_scope_as = france_scope 
-			change_infamy = 75
-		}
 		if = {
-			limit = {
-				exists = c:SPA
+			limit = { NOR = { c:SPA ?= { tyr_spa_bon_active = yes } c:IBE ?= { tyr_spa_bon_active = yes } } }
+			c:FRA = {
+				save_scope_as = france_scope
+				change_infamy = 75
 			}
-			c:SPA ?= {
-				save_scope_as = spain_scope
+			if = {
+				limit = {
+					exists = c:SPA
+				}
+				c:SPA ?= {
+					save_scope_as = spain_scope
+				}
+			}
+			else_if = {
+				limit = {
+					exists = c:IBE
+				}
+				c:IBE ?= {
+					save_scope_as = spain_scope
+				}
+			}
+			c:FRA = {
+				trigger_event = {
+					id = empire_of_france.2
+				}
+				set_variable = {
+					name = invaded_spain_var
+				}
 			}
 		}
-		else_if = {
-			limit = {
-				exists = c:IBE
-			}
-			c:IBE ?= {
-				save_scope_as = spain_scope
-			}
-		}
-		
-		c:FRA = {
-			trigger_event = {
-				id = empire_of_france.2
-			}
-			set_variable = {
-				name = invaded_spain_var
-			}
-		}
-		
 	}
 }
 
@@ -862,4 +864,27 @@ tyr_gir_change_chancellor = {
 	ai_chance = {
 		value = 0
 	}
+}
+
+tyr_spa_decree = {
+	icon = "gfx/interface/icons/event_icons/napoleon_empire_icon.dds"
+	potential = {
+		is_ruler_of_own_country = yes
+		owner ?= scope:actor
+		owner ?= { tyr_spa_bon_active = yes has_variable = tyr_spa_imperial has_variable = tyr_spa_done_20 }
+	}
+	possible = { tyr_spa_may_decree = yes }
+	effect = {
+		if = {
+			limit = { tyr_spa_may_decree = yes }
+			owner = {
+				activate_law = currently_enacting_law.type
+				add_modifier = { name = tyr_spa_overreach years = 5 is_decaying = yes }
+				set_variable = { name = tyr_spa_decree_wait years = 5 }
+				if = { limit = { NOT = { has_variable = tyr_spa_decrees } } set_variable = { name = tyr_spa_decrees value = 0 } }
+				change_variable = { name = tyr_spa_decrees add = 1 }
+			}
+		}
+	}
+	ai_chance = { value = 0 }
 }

@@ -1,0 +1,380 @@
+﻿
+
+tyr_spa_capture_vote = {
+	trigger = { tyr_spa_isa_active = yes currently_enacting_law ?= { type = { is_same_law_group_as = law_type:law_oligarchy } } }
+	effect = { tyr_spa_before_vote = yes }
+}
+tyr_spa_after_vote = {
+	trigger = { owner ?= { OR = { has_variable = tyr_spa_settled has_modifier = tyr_spa_retention } } }
+	effect = {
+		owner = {
+			if = { limit = { has_modifier = tyr_spa_retention has_law = law_type:law_slavery_banned } remove_modifier = tyr_spa_retention }
+			if = { limit = { tyr_spa_isa_active = yes active_law:lawgroup_distribution_of_power ?= ROOT } tyr_spa_cortes = yes }
+			if = { limit = { active_law:lawgroup_governance_principles ?= ROOT } tyr_spa_reconcile = yes }
+		}
+	}
+}
+
+tyr_spa_scientific_progress = {
+	trigger = {
+		c:SPA ?= this
+		exists = scope:technology
+		has_variable = tyr_spa_science_active
+		has_variable = tyr_spa_new_tech
+		tyr_spa_valid_french_union = yes
+	}
+	effect = { change_variable = { name = tyr_spa_new_tech add = 1 } }
+}
+
+tyr_spa_record_defeat = {
+	trigger = {
+		exists = scope:victim_of_wargoal
+		exists = scope:enemy_country
+		OR = {
+			AND = { tyr_crown_country = yes scope:enemy_country = c:FRA }
+			AND = { c:FRA ?= this scope:enemy_country = { tyr_crown_country = yes } }
+		}
+	}
+	effect = { set_variable = { name = tyr_spa_lost_to days = 1825 value = scope:enemy_country } }
+}
+
+tyr_spa_end_dependency = {
+	trigger = {
+		OR = {
+			has_variable = tyr_spa_senior
+			has_variable = tyr_spa_voluntary_iberia
+			has_variable = tyr_spa_federal_partner
+			has_variable = tyr_spa_brazil_observed
+			has_modifier = tyr_crown_union_benefit
+		}
+	}
+	effect = {
+		if = {
+			limit = { OR = { c:FRA ?= this c:SPA ?= this } }
+			c:SPA ?= {
+				if = { limit = { has_variable = tyr_spa_french_union } tyr_spa_dissolve_partnership = yes }
+			}
+		}
+		tyr_spa_clear_union = yes
+		if = {
+			limit = { has_variable = tyr_spa_voluntary_iberia }
+			remove_variable = tyr_spa_voluntary_iberia
+		}
+		if = {
+			limit = { has_variable = tyr_spa_federal_partner }
+			remove_variable = tyr_spa_federal_partner
+		}
+		if = {
+			limit = { has_variable = tyr_spa_brazil_observed }
+			remove_variable = tyr_spa_brazil_observed
+		}
+		if = {
+			limit = { has_variable = tyr_spa_brazil_young }
+			remove_variable = tyr_spa_brazil_young
+		}
+		if = {
+			limit = { has_modifier = tyr_spa_associated }
+			remove_modifier = tyr_spa_associated
+		}
+		if = {
+			limit = { has_modifier = tyr_crown_union_benefit }
+			remove_modifier = tyr_crown_union_benefit
+		}
+	}
+}
+
+tyr_spa_check_partner = {
+	trigger = { has_variable = tyr_spa_programme_origin }
+	effect = {
+		if = {
+			limit = {
+				NOT = { var:tyr_spa_programme_origin ?= { tyr_crown_country = yes } }
+			}
+			if = { limit = { has_modifier = tyr_spa_works_partner } remove_modifier = tyr_spa_works_partner }
+			if = { limit = { has_modifier = tyr_spa_science_partner } remove_modifier = tyr_spa_science_partner }
+			if = { limit = { has_modifier = tyr_spa_army_partner } remove_modifier = tyr_spa_army_partner }
+			if = { limit = { has_modifier = tyr_spa_army_domestic } remove_modifier = tyr_spa_army_domestic }
+			if = { limit = { has_modifier = tyr_spa_navy_partner } remove_modifier = tyr_spa_navy_partner }
+			if = { limit = { has_modifier = tyr_spa_navy_domestic } remove_modifier = tyr_spa_navy_domestic }
+			if = { limit = { has_modifier = tyr_spa_transport_partner } remove_modifier = tyr_spa_transport_partner }
+			if = { limit = { has_modifier = tyr_spa_transport_domestic } remove_modifier = tyr_spa_transport_domestic }
+			if = { limit = { has_modifier = tyr_spa_engineers_partner } remove_modifier = tyr_spa_engineers_partner }
+			if = { limit = { has_modifier = tyr_spa_mission_partner } remove_modifier = tyr_spa_mission_partner }
+			remove_variable = tyr_spa_programme_origin
+		}
+	}
+}
+
+# Communal privileges belong to the country that earned them.
+tyr_spa_commons_owner_changed = {
+	trigger = { has_modifier = tyr_spa_hist_111a_state }
+	effect = {
+		if = {
+			limit = { NOT = { AND = { var:tyr_spa_commons_owner ?= owner owner ?= { tyr_spa_car_active = yes } } } }
+			remove_modifier = tyr_spa_hist_111a_state
+		}
+	}
+}
+
+# Native on_new_ruler supplies the new character as ROOT. Accession events handle provisional governments themselves.
+tyr_spa_ruler_selected = {
+	trigger = {
+		owner ?= {
+			tyr_crown_country = yes
+			has_variable = tyr_spa_settled
+			has_gov_regency = no
+			NOT = { has_journal_entry = je_spain_provisional_government }
+			ruler ?= ROOT
+		}
+	}
+	effect = {
+		owner ?= {
+			tyr_spa_reconcile_ruling_house = yes
+			tyr_spa_refresh_claims = yes
+			tyr_spa_reconcile = yes
+		}
+	}
+}
+
+tyr_spa_register_heir = {
+	trigger = { owner ?= { tyr_crown_country = yes NOT = { has_variable = tyr_spa_appointing } heir ?= ROOT } }
+	effect = {
+		owner ?= {
+			if = {
+				limit = { exists = var:tyr_spa_military_king ruler ?= var:tyr_spa_military_king }
+				tyr_spa_remember_heir = yes
+			}
+			tyr_spa_refresh_claims = yes
+		}
+	}
+}
+
+# on_lost_war also exposes the opposing leader and play, unlike capitulation.
+tyr_spa_lost_civil_war = {
+	trigger = {
+		OR = { c:SPA ?= this c:SPC ?= this }
+		has_dlc_feature = ip4_content
+		exists = scope:enemy_country
+		exists = scope:diplomatic_play
+		scope:diplomatic_play = { is_diplomatic_play_type = dp_revolution }
+		NOT = { has_variable = tyr_spa_court_evacuated }
+	}
+	effect = {
+		if = {
+			limit = { c:SPC ?= this c:SPA ?= scope:enemy_country }
+			tyr_spa_transfer_court = { LINE = car WINNER = scope:enemy_country }
+		}
+		else_if = {
+			limit = { c:SPA ?= this c:SPC ?= scope:enemy_country }
+			tyr_spa_transfer_court = { LINE = isa WINNER = scope:enemy_country }
+		}
+	}
+}
+
+# ROOT is the capitulating country. Neither the JE nor a saved rival capital
+# is required. In a concurrent war use the target-specific annexation hook.
+tyr_spa_exile_losing_court = {
+	trigger = {
+		OR = { c:SPA ?= this c:SPC ?= this }
+		exists = c:SPA
+		exists = c:SPC
+		has_dlc_feature = ip4_content
+		NOT = { has_variable = tyr_spa_court_evacuated }
+		OR = {
+			AND = { tyr_spa_bourbon_war = yes NOT = { any_scope_war = { count > 1 } } }
+			AND = {
+				NOT = { any_scope_war = { always = yes } }
+				NOT = { has_variable = tyr_spa_settled }
+			}
+		}
+	}
+	effect = {
+		if = {
+			limit = { c:SPC ?= this }
+			tyr_spa_transfer_court = { LINE = car WINNER = c:SPA }
+		}
+		else = { tyr_spa_transfer_court = { LINE = isa WINNER = c:SPC } }
+	}
+}
+
+tyr_spa_royal_death = {
+	trigger = { OR = {
+		has_variable = tyr_spa_commissioned_king
+		AND = { has_template = SPA_baldomero_espartero is_ruler_of_own_country = yes }
+		has_variable = tyr_spa_isa_line
+		has_variable = tyr_spa_car_line
+		has_variable = tyr_spa_dynast
+		has_template = POR_maria_ii_de_braganca
+	} }
+	effect = {
+		# If the engine has already crowned the heir, use the last living
+		# king's record. Never take the new ruler's heir as the old one.
+		owner ?= {
+			if = {
+				limit = {
+					tyr_spa_esp_active = yes
+					NOT = { has_variable = tyr_spa_protector }
+					NOT = { has_variable = tyr_spa_military_pending }
+					OR = {
+						var:tyr_spa_military_king ?= ROOT
+						AND = { NOT = { exists = var:tyr_spa_military_king } root = { has_variable = tyr_spa_commissioned_king } }
+						AND = { ruler ?= ROOT root = { has_template = SPA_baldomero_espartero } }
+					}
+				}
+				if = {
+					limit = { ruler ?= ROOT has_gov_regency = no exists = heir }
+					tyr_spa_remember_heir = yes
+				}
+				var:tyr_spa_military_heir ?= { save_scope_as = tyr_original_heir }
+				tyr_spa_clear_military_crown = yes
+				set_variable = tyr_spa_military_pending
+				# Native regency.1 can take three days to move a child into heir scope.
+				trigger_event = { id = tyr_crown.201 days = 4 }
+			}
+		}
+		# The dying character may still be addressable during this callback.
+		if = {
+			limit = {
+				tyr_spa_shared_line = yes
+				OR = { c:SPA.ruler ?= ROOT c:POR.ruler ?= ROOT global_var:tyr_spa_bra_claimant ?= ROOT has_template = POR_maria_ii_de_braganca }
+				c:SPA ?= { tyr_spa_bra_active = yes }
+			}
+			c:SPA ?= { set_variable = { name = tyr_spa_iberian_inheritance days = 5 } }
+		}
+		set_variable = tyr_spa_deceased
+		if = {
+			limit = { OR = { has_variable = tyr_spa_dynast has_template = POR_maria_ii_de_braganca } }
+			if = {
+				limit = { exists = global_var:tyr_spa_crown_host }
+				global_var:tyr_spa_crown_host ?= { trigger_event = { id = tyr_crown.200 days = 1 } }
+			}
+			else = { c:SPA ?= { trigger_event = { id = tyr_crown.200 days = 1 } } }
+		}
+		owner ?= {
+			if = {
+				limit = { tyr_crown_country = yes has_variable = tyr_spa_settled }
+				if = {
+					limit = { root = { has_variable = tyr_spa_car_line } tyr_spa_car_active = no }
+					tyr_spa_resolve_line = { LINE = car }
+				}
+				else_if = {
+					limit = { root = { has_variable = tyr_spa_isa_line } tyr_spa_isa_active = no }
+					tyr_spa_resolve_line = { LINE = isa }
+				}
+			}
+		}
+	}
+}
+
+tyr_spa_wartime_ruler = {
+	trigger = { owner ?= { tyr_spa_bourbon_war = yes ruler ?= ROOT } }
+	effect = { owner ?= { tyr_spa_track_bourbons = yes } }
+}
+
+tyr_spa_start_courts = {
+	effect = {
+		c:SPA ?= {
+			if = { limit = { tyr_crown_country = yes } tyr_spa_refresh_claims = yes }
+		}
+	}
+}
+
+# Global monthly pulse. Delay only within the birth month, so the recipient
+# follows the surviving country across the civil war and subsequent formations.
+tyr_spa_birthday_calendar = {
+	trigger = {
+		OR = {
+			game_date = 1848.3.1
+			game_date = 1849.9.1
+			game_date = 1851.12.1
+			game_date = 1857.11.1
+			game_date = 1870.6.1
+			game_date = 1886.5.1
+			game_date = 1914.1.1
+			game_date = 1910.4.1
+			game_date = 1907.9.1
+			game_date = 1898.10.1
+			game_date = 1891.8.1
+			game_date = 1889.11.1
+			game_date = 1888.11.1
+			game_date = 1886.11.1
+			game_date = 1869.1.1
+			game_date = 1868.9.1
+			game_date = 1866.2.1
+			game_date = 1865.7.1
+			game_date = 1864.7.1
+			game_date = 1864.3.1
+			game_date = 1863.9.1
+			game_date = 1862.7.1
+			game_date = 1860.6.1
+			game_date = 1854.2.1
+			game_date = 1853.9.1
+			game_date = 1848.9.1
+			game_date = 1845.5.1
+			game_date = 1838.10.1
+			game_date = 1837.9.1
+		}
+	}
+	effect = {
+		if = {
+			limit = { exists = global_var:tyr_spa_crown_host }
+			global_var:tyr_spa_crown_host ?= { tyr_spa_schedule_birth = yes }
+		}
+		else = { c:SPA ?= { tyr_spa_schedule_birth = yes } }
+	}
+}
+
+# Losing a core freezes its membership. Imported levels cannot count as domestic construction.
+tyr_sc_office_transfer = {
+	trigger = { is_in_geographic_region = geographic_region_iberia_old }
+	effect = {
+		if = {
+			limit = { has_variable = tyr_sc_initial_stock }
+			if = {
+				limit = { var:tyr_sc_cohort_owner ?= owner }
+				if = {
+					limit = { has_variable = tyr_sc_departure_stock }
+					if = {
+						limit = { tyr_sc_state_stock > var:tyr_sc_departure_stock }
+						change_variable = { name = tyr_sc_initial_stock add = { value = tyr_sc_state_stock subtract = var:tyr_sc_departure_stock } }
+					}
+					remove_variable = tyr_sc_departure_stock
+				}
+				else_if = {
+					limit = { tyr_sc_state_stock > var:tyr_sc_initial_stock }
+					set_variable = { name = tyr_sc_initial_stock value = tyr_sc_state_stock }
+				}
+			}
+			else_if = {
+				limit = { NOT = { has_variable = tyr_sc_departure_stock } }
+				set_variable = { name = tyr_sc_departure_stock value = tyr_sc_state_stock }
+			}
+		}
+		else_if = {
+			limit = { is_incorporated = yes owner ?= { has_journal_entry = je_tyr_spa_43 NOT = { has_variable = tyr_spa_43_stage3 } } }
+			set_variable = { name = tyr_sc_initial_stock value = tyr_sc_state_stock }
+			set_variable = { name = tyr_sc_cohort_owner value = owner }
+		}
+	}
+}
+
+tyr_sc_office_incorporated = {
+	trigger = {
+		is_in_geographic_region = geographic_region_iberia_old
+		NOT = { has_variable = tyr_sc_initial_stock }
+		owner ?= { has_journal_entry = je_tyr_spa_43 NOT = { has_variable = tyr_spa_43_stage3 } }
+	}
+	effect = {
+		set_variable = { name = tyr_sc_initial_stock value = tyr_sc_state_stock }
+		set_variable = { name = tyr_sc_cohort_owner value = owner }
+	}
+}
+
+# Either country may inherit second. A foreign monarch need not change owner.
+tyr_spa_inherited_crown = {
+	trigger = {
+		OR = { c:SPA.ruler ?= ROOT c:POR.ruler ?= ROOT }
+		c:SPA ?= { tyr_spa_same_iberian_monarch = yes }
+	}
+	effect = { c:SPA ?= { tyr_spa_check_inheritance = yes } }
+}

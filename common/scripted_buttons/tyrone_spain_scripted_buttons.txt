@@ -614,15 +614,6 @@ scw_congress_button = {
 
 scw_gco_button = {
 
-
-
-
-
-
-
-
-
-
 	name = scw_gco_button
 	desc = scw_gco_button_desc
 	visible = {
@@ -630,8 +621,6 @@ scw_gco_button = {
 		NOT = { exists = c:GCO }
 	}
 	possible = {
-
-
 
 		custom_tooltip = {
 
@@ -822,11 +811,6 @@ scw_gco_button = {
 			}
 		}
 
-
-
-
-
-
 		custom_tooltip = {
 			text = scw_no_pending_congress_tt
 			NOT = { has_variable = scw_congress_pending }
@@ -909,15 +893,6 @@ scw_gco_button = {
 
 scw_plt_button = {
 
-
-
-
-
-
-
-
-
-
 	name = scw_plt_button
 	desc = scw_plt_button_desc
 	visible = {
@@ -925,8 +900,6 @@ scw_plt_button = {
 		NOT = { exists = c:PLT }
 	}
 	possible = {
-
-
 
 		custom_tooltip = {
 
@@ -1117,11 +1090,6 @@ scw_plt_button = {
 			}
 		}
 
-
-
-
-
-
 		custom_tooltip = {
 			text = scw_no_pending_congress_tt
 			NOT = { has_variable = scw_congress_pending }
@@ -1204,15 +1172,6 @@ scw_plt_button = {
 
 scw_uca_button = {
 
-
-
-
-
-
-
-
-
-
 	name = scw_uca_button
 	desc = scw_uca_button_desc
 	visible = {
@@ -1220,8 +1179,6 @@ scw_uca_button = {
 		NOT = { exists = c:UCA }
 	}
 	possible = {
-
-
 
 		custom_tooltip = {
 
@@ -1528,13 +1485,6 @@ scw_uca_button = {
 			}
 		}
 
-
-
-
-
-
-
-
 		custom_tooltip = {
 			text = scw_no_pending_congress_tt
 			NOT = { has_variable = scw_congress_pending }
@@ -1629,15 +1579,6 @@ scw_uca_button = {
 
 scw_pbc_button = {
 
-
-
-
-
-
-
-
-
-
 	name = scw_pbc_button
 	desc = scw_pbc_button_desc
 	visible = {
@@ -1645,8 +1586,6 @@ scw_pbc_button = {
 		NOT = { exists = c:PBC }
 	}
 	possible = {
-
-
 
 		custom_tooltip = {
 
@@ -1895,12 +1834,6 @@ scw_pbc_button = {
 			}
 		}
 
-
-
-
-
-
-
 		custom_tooltip = {
 			text = scw_no_pending_congress_tt
 			NOT = { has_variable = scw_congress_pending }
@@ -2013,4 +1946,1019 @@ scw_los_altos_button = {
 		trigger_event = { id = scw_events.25 popup = yes }
 	}
 	ai_chance = { value = 1 }
+}
+
+tyr_spa_abdicate = {
+	name = tyr_spa_abdicate
+	desc = tyr_spa_abdicate_desc
+	visible = { has_law = law_type:law_monarchy }
+	possible = {
+		tyr_spa_abdication = yes
+	}
+	selected = { always = no }
+	effect = {
+		if = {
+			limit = { has_law = law_type:law_monarchy
+				tyr_spa_abdication = yes }
+			hidden_effect = { tyr_spa_track_bourbons = yes set_variable = tyr_spa_appointing }
+			set_variable = tyr_spa_abdicated
+			tyr_spa_abdication_costs = yes
+			heir ?= {
+				set_variable = deposed_spanish_heir
+				if = {
+					limit = { OR = { has_variable = tyr_spa_isa_line has_variable = tyr_spa_car_line has_variable = tyr_spa_dynast } }
+					tyr_spa_make_dynastic_heir = yes
+					disinherit_character = yes
+				}
+				else = { place_character_in_void = 500 }
+			}
+			ruler ?= {
+				if = { limit = { NOT = { has_variable = tyr_spa_dynast } } set_variable = deposed_spanish_monarch }
+				if = {
+					limit = { OR = { has_variable = tyr_spa_isa_line has_variable = tyr_spa_car_line has_variable = tyr_spa_dynast } }
+					tyr_spa_make_pretender = yes
+					remove_character_role = ruler
+				}
+				else = { place_character_in_void = 500 }
+			}
+			hidden_effect = {
+				if = { limit = { var:tyr_spa_house ?= flag:tyr_isa } tyr_spa_resolve_line = { LINE = isa } }
+				else_if = { limit = { var:tyr_spa_house ?= flag:tyr_car } tyr_spa_resolve_line = { LINE = car } }
+			}
+			set_variable = glorious_revolution_var
+			custom_tooltip = {
+				text = tyr_sc_start_provisional
+				add_journal_entry = { type = je_spain_provisional_government }
+			}
+			hidden_effect = { remove_variable = tyr_spa_appointing }
+			tyr_spa_reconcile = yes
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_montpensier = {
+	name = tyr_spa_montpensier
+	desc = tyr_spa_montpensier_desc
+	visible = { always = yes }
+	possible = {
+		custom_tooltip = { text = tyr_sc_open_process has_journal_entry = je_spain_provisional_government }
+		tyr_spa_offer_orl = yes
+		hidden_trigger = { NOT = { has_variable = king_searching_var } }
+	}
+	selected = { always = no }
+	effect = {
+		if = {
+			limit = { custom_tooltip = { text = tyr_sc_open_process has_journal_entry = je_spain_provisional_government }
+				tyr_spa_offer_orl = yes
+				NOT = { has_variable = king_searching_var } }
+			save_scope_as = spain_scope
+			set_variable = king_searching_var
+			set_variable = { name = tyr_spa_invitation value = flag:tyr_orl }
+			set_variable = { name = tyr_spa_nominee value = global_var:tyr_spa_orl_claimant }
+			set_variable = { name = tyr_spa_invited_court value = c:FRA }
+				c:FRA ?= { trigger_event = { id = tyr_crown.2 popup = yes } }
+		}
+	}
+	ai_chance = { value = 1 }
+}
+
+tyr_spa_revoke = {
+	name = tyr_spa_revoke
+	desc = tyr_spa_revoke_desc
+	visible = { has_variable = tyr_spa_charters }
+	possible = {
+		tyr_spa_car_active = yes
+	}
+	selected = { always = no }
+	effect = {
+		if = {
+			limit = { has_variable = tyr_spa_charters
+				tyr_spa_car_active = yes }
+			if = {
+				limit = { has_variable = tyr_spa_charters }
+				remove_variable = tyr_spa_charters
+			}
+			every_scope_state = {
+				limit = { has_modifier = tyr_spa_fueros }
+				remove_modifier = tyr_spa_fueros
+				add_radicals_in_state = { value = 0.10 }
+			}
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_1_offer = {
+	name = tyr_spa_pact_1_offer
+	desc = tyr_spa_pact_1_offer_desc
+	visible = {
+		tyr_spa_bu_participant = yes tyr_spa_bu_courts_open = yes
+		NOR = { c:SPA ?= { has_variable = tyr_spa_pact_1 } c:SPA ?= { has_variable = tyr_spa_pact_1_offer_pending } }
+	}
+	possible = { custom_tooltip = { text = tyr_sc_e4_pact_1_offer_gate tyr_spa_bu_participant = yes tyr_spa_bu_courts_open = yes c:SPA ?= { tyr_spa_pact_1_offer_allowed = yes } } }
+	selected = { always = no }
+	effect = {
+		custom_tooltip = tyr_sc_e4_pact_1_offer_effect
+		hidden_effect = {
+			if = {
+				limit = { tyr_spa_bu_participant = yes tyr_spa_bu_courts_open = yes c:SPA ?= { tyr_spa_pact_1_offer_allowed = yes } }
+				tyr_spa_bourbon_offer = yes
+			}
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_1_leave = {
+	name = tyr_spa_pact_1_leave
+	desc = tyr_spa_pact_1_leave_desc
+	visible = {
+		tyr_spa_bu_participant = yes tyr_spa_bu_courts_open = yes
+		c:SPA ?= { has_variable = tyr_spa_pact_1 }
+	}
+	possible = { custom_tooltip = { text = tyr_sc_e4_pact_1_leave_gate tyr_spa_bu_participant = yes tyr_spa_bu_courts_open = yes c:SPA ?= { has_variable = tyr_spa_pact_1 } } }
+	selected = { always = no }
+	effect = {
+		custom_tooltip = tyr_sc_e4_pact_1_leave_effect
+		hidden_effect = {
+			if = {
+				limit = { tyr_spa_bu_participant = yes tyr_spa_bu_courts_open = yes c:SPA ?= { has_variable = tyr_spa_pact_1 } }
+				c:SPA ?= { tyr_spa_bourbon_leave = yes }
+			}
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_2_offer = {
+	name = tyr_spa_pact_2_offer
+	desc = tyr_spa_pact_2_offer_desc
+	visible = { global_var:tyr_sc_host_bon ?= this tyr_spa_bon_active = yes
+		exists = c:FRA
+		NOT = { has_variable = tyr_spa_pact_2 } }
+	possible = {
+		tyr_spa_pact_2_offer_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_pact_2_offer = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_2_leave = {
+	name = tyr_spa_pact_2_leave
+	desc = tyr_spa_pact_2_leave_desc
+	visible = { global_var:tyr_sc_host_bon ?= this has_variable = tyr_spa_pact_2 }
+	possible = {
+		has_variable = tyr_spa_pact_2
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_pact_2_leave = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_3_offer = {
+	name = tyr_spa_pact_3_offer
+	desc = tyr_spa_pact_3_offer_desc
+	visible = { global_var:tyr_sc_host_orl ?= this tyr_spa_orl_active = yes
+		exists = c:FRA
+		NOT = { has_variable = tyr_spa_pact_3 } }
+	possible = {
+		tyr_spa_pact_3_offer_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_pact_3_offer = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_3_leave = {
+	name = tyr_spa_pact_3_leave
+	desc = tyr_spa_pact_3_leave_desc
+	visible = { global_var:tyr_sc_host_orl ?= this has_variable = tyr_spa_pact_3 }
+	possible = {
+		has_variable = tyr_spa_pact_3
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_pact_3_leave = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_4_offer = {
+	name = tyr_spa_pact_4_offer
+	desc = tyr_spa_pact_4_offer_desc
+	visible = { global_var:tyr_sc_host_hoh ?= this tyr_spa_hoh_active = yes
+		exists = c:POR
+		NOT = { has_variable = tyr_spa_pact_4 } }
+	possible = {
+		tyr_spa_pact_4_offer_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_pact_4_offer = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_4_leave = {
+	name = tyr_spa_pact_4_leave
+	desc = tyr_spa_pact_4_leave_desc
+	visible = { global_var:tyr_sc_host_hoh ?= this has_variable = tyr_spa_pact_4 }
+	possible = {
+		has_variable = tyr_spa_pact_4
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_pact_4_leave = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_5_offer = {
+	name = tyr_spa_pact_5_offer
+	desc = tyr_spa_pact_5_offer_desc
+	visible = { global_var:tyr_sc_host_sav ?= this tyr_spa_sav_active = yes
+		exists = c:ITA
+		NOT = { has_variable = tyr_spa_pact_5 } }
+	possible = {
+		tyr_spa_pact_5_offer_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_pact_5_offer = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_5_leave = {
+	name = tyr_spa_pact_5_leave
+	desc = tyr_spa_pact_5_leave_desc
+	visible = { global_var:tyr_sc_host_sav ?= this has_variable = tyr_spa_pact_5 }
+	possible = {
+		has_variable = tyr_spa_pact_5
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_pact_5_leave = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_6_offer = {
+	name = tyr_spa_pact_6_offer
+	desc = tyr_spa_pact_6_offer_desc
+	visible = { global_var:tyr_sc_host_bra ?= this tyr_spa_bra_active = yes
+		exists = c:POR
+		NOT = { has_variable = tyr_spa_pact_6 } }
+	possible = {
+		tyr_spa_pact_6_offer_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_pact_6_offer = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_6_leave = {
+	name = tyr_spa_pact_6_leave
+	desc = tyr_spa_pact_6_leave_desc
+	visible = { global_var:tyr_sc_host_bra ?= this has_variable = tyr_spa_pact_6 }
+	possible = {
+		has_variable = tyr_spa_pact_6
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_pact_6_leave = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_7_offer = {
+	name = tyr_spa_pact_7_offer
+	desc = tyr_spa_pact_7_offer_desc
+	visible = { global_var:tyr_sc_host_bra ?= this tyr_spa_bra_active = yes
+		exists = c:BRZ
+		NOT = { has_variable = tyr_spa_pact_7 } }
+	possible = {
+		tyr_spa_pact_7_offer_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_pact_7_offer = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_7_leave = {
+	name = tyr_spa_pact_7_leave
+	desc = tyr_spa_pact_7_leave_desc
+	visible = { global_var:tyr_sc_host_bra ?= this has_variable = tyr_spa_pact_7 }
+	possible = {
+		has_variable = tyr_spa_pact_7
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_pact_7_leave = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_8_offer = {
+	name = tyr_spa_pact_8_offer
+	desc = tyr_spa_pact_8_offer_desc
+	visible = { global_var:tyr_sc_host_rep ?= this tyr_spa_rep_active = yes
+		exists = c:POR
+		NOT = { has_variable = tyr_spa_pact_8 } }
+	possible = {
+		tyr_spa_pact_8_offer_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_pact_8_offer = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_8_leave = {
+	name = tyr_spa_pact_8_leave
+	desc = tyr_spa_pact_8_leave_desc
+	visible = { global_var:tyr_sc_host_rep ?= this has_variable = tyr_spa_pact_8 }
+	possible = {
+		has_variable = tyr_spa_pact_8
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_pact_8_leave = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_sar_offer = {
+	name = tyr_spa_sar_offer
+	desc = tyr_spa_sar_offer_desc
+	visible = { global_var:tyr_sc_host_sav ?= this tyr_spa_sav_active = yes
+		exists = c:SAR
+		NOT = { has_variable = tyr_spa_pact_5 } }
+	possible = {
+		tyr_spa_sar_offer_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_sar_offer = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_works_offer = {
+	name = tyr_spa_works_offer
+	desc = tyr_spa_works_offer_desc
+	visible = { tyr_spa_valid_french_union = yes
+		NOT = { has_variable = tyr_spa_works_active }
+		NOT = { has_variable = tyr_spa_works_success } }
+	possible = {
+		tyr_spa_works_offer_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_works_send = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_works_cancel = {
+	name = tyr_spa_works_cancel
+	desc = tyr_spa_works_cancel_desc
+	visible = { has_variable = tyr_spa_works_active }
+	possible = {
+		has_variable = tyr_spa_works_active
+	}
+	selected = { always = no }
+	effect = {
+		if = {
+			limit = { has_variable = tyr_spa_works_active
+				has_variable = tyr_spa_works_active }
+			tyr_spa_works_end = yes
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_science_offer = {
+	name = tyr_spa_science_offer
+	desc = tyr_spa_science_offer_desc
+	visible = { tyr_spa_valid_french_union = yes
+		NOT = { has_variable = tyr_spa_science_active }
+		NOT = { has_variable = tyr_spa_science_success } }
+	possible = {
+		tyr_spa_science_offer_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_science_send = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_science_cancel = {
+	name = tyr_spa_science_cancel
+	desc = tyr_spa_science_cancel_desc
+	visible = { has_variable = tyr_spa_science_active }
+	possible = {
+		has_variable = tyr_spa_science_active
+	}
+	selected = { always = no }
+	effect = {
+		if = {
+			limit = { has_variable = tyr_spa_science_active
+				has_variable = tyr_spa_science_active }
+			tyr_spa_science_end = yes
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_army_offer = {
+	name = tyr_spa_army_offer
+	desc = tyr_spa_army_offer_desc
+	visible = { tyr_spa_valid_french_union = yes
+		NOT = { has_variable = tyr_spa_army_active }
+		NOT = { has_variable = tyr_spa_army_success } }
+	possible = {
+		tyr_spa_army_offer_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_army_send = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_transport_offer = {
+	name = tyr_spa_transport_offer
+	desc = tyr_spa_transport_offer_desc
+	visible = { tyr_spa_valid_french_union = yes
+		NOT = { has_variable = tyr_spa_transport_active }
+		NOT = { has_variable = tyr_spa_transport_success } }
+	possible = {
+		tyr_spa_transport_offer_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_transport_send = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_army_cancel = {
+	name = tyr_spa_army_cancel
+	desc = tyr_spa_army_cancel_desc
+	visible = { has_variable = tyr_spa_army_active }
+	possible = {
+		has_variable = tyr_spa_army_active
+	}
+	selected = { always = no }
+	effect = {
+		if = {
+			limit = { has_variable = tyr_spa_army_active
+				has_variable = tyr_spa_army_active }
+			tyr_spa_army_end = yes
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_transport_cancel = {
+	name = tyr_spa_transport_cancel
+	desc = tyr_spa_transport_cancel_desc
+	visible = { has_variable = tyr_spa_transport_active }
+	possible = {
+		has_variable = tyr_spa_transport_active
+	}
+	selected = { always = no }
+	effect = {
+		if = {
+			limit = { has_variable = tyr_spa_transport_active
+				has_variable = tyr_spa_transport_active }
+			tyr_spa_transport_end = yes
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_navy_offer = {
+	name = tyr_spa_navy_offer
+	desc = tyr_spa_navy_offer_desc
+	visible = { tyr_spa_valid_french_union = yes
+		NOT = { has_variable = tyr_spa_navy_active }
+		NOT = { has_variable = tyr_spa_navy_success } }
+	possible = {
+		tyr_spa_navy_offer_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_navy_send = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_navy_cancel = {
+	name = tyr_spa_navy_cancel
+	desc = tyr_spa_navy_cancel_desc
+	visible = { has_variable = tyr_spa_navy_active }
+	possible = {
+		has_variable = tyr_spa_navy_active
+	}
+	selected = { always = no }
+	effect = {
+		if = {
+			limit = { has_variable = tyr_spa_navy_active
+				has_variable = tyr_spa_navy_active }
+			tyr_spa_navy_end = yes
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_engineers_offer_0 = {
+	name = tyr_spa_engineers_offer_0
+	desc = tyr_spa_engineers_offer_0_desc
+	visible = { global_var:tyr_sc_host_hoh ?= this tyr_spa_hoh_active = yes
+		is_subject = no
+		NOT = { has_variable = tyr_spa_engineers_active }
+		NOT = { has_variable = tyr_spa_engineers_success }
+		exists = c:PRU }
+	possible = {
+		tyr_spa_engineers_offer_0_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_engineers_offer_0 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_engineers_offer_1 = {
+	name = tyr_spa_engineers_offer_1
+	desc = tyr_spa_engineers_offer_1_desc
+	visible = { global_var:tyr_sc_host_hoh ?= this tyr_spa_hoh_active = yes
+		is_subject = no
+		NOT = { has_variable = tyr_spa_engineers_active }
+		NOT = { has_variable = tyr_spa_engineers_success }
+		exists = c:NGF }
+	possible = {
+		tyr_spa_engineers_offer_1_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_engineers_offer_1 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_engineers_offer_2 = {
+	name = tyr_spa_engineers_offer_2
+	desc = tyr_spa_engineers_offer_2_desc
+	visible = { global_var:tyr_sc_host_hoh ?= this tyr_spa_hoh_active = yes
+		is_subject = no
+		NOT = { has_variable = tyr_spa_engineers_active }
+		NOT = { has_variable = tyr_spa_engineers_success }
+		exists = c:GER }
+	possible = {
+		tyr_spa_engineers_offer_2_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_engineers_offer_2 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_engineers_cancel = {
+	name = tyr_spa_engineers_cancel
+	desc = tyr_spa_engineers_cancel_desc
+	visible = { global_var:tyr_sc_host_hoh ?= this OR = {
+			has_variable = tyr_spa_engineers_active
+			has_variable = tyr_spa_engineers_success
+		} }
+	possible = {
+		OR = {
+			has_variable = tyr_spa_engineers_active
+			has_variable = tyr_spa_engineers_success
+		}
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_engineers_cancel = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_mission_offer_0 = {
+	name = tyr_spa_mission_offer_0
+	desc = tyr_spa_mission_offer_0_desc
+	visible = { global_var:tyr_sc_host_hoh ?= this tyr_spa_hoh_active = yes
+		is_subject = no
+		NOT = { has_variable = tyr_spa_mission_active }
+		NOT = { has_variable = tyr_spa_mission_success }
+		exists = c:PRU }
+	possible = {
+		tyr_spa_mission_offer_0_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_mission_offer_0 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_mission_offer_1 = {
+	name = tyr_spa_mission_offer_1
+	desc = tyr_spa_mission_offer_1_desc
+	visible = { global_var:tyr_sc_host_hoh ?= this tyr_spa_hoh_active = yes
+		is_subject = no
+		NOT = { has_variable = tyr_spa_mission_active }
+		NOT = { has_variable = tyr_spa_mission_success }
+		exists = c:NGF }
+	possible = {
+		tyr_spa_mission_offer_1_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_mission_offer_1 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_mission_offer_2 = {
+	name = tyr_spa_mission_offer_2
+	desc = tyr_spa_mission_offer_2_desc
+	visible = { global_var:tyr_sc_host_hoh ?= this tyr_spa_hoh_active = yes
+		is_subject = no
+		NOT = { has_variable = tyr_spa_mission_active }
+		NOT = { has_variable = tyr_spa_mission_success }
+		exists = c:GER }
+	possible = {
+		tyr_spa_mission_offer_2_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_mission_offer_2 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_mission_cancel = {
+	name = tyr_spa_mission_cancel
+	desc = tyr_spa_mission_cancel_desc
+	visible = { global_var:tyr_sc_host_hoh ?= this OR = {
+			has_variable = tyr_spa_mission_active
+			has_variable = tyr_spa_mission_success
+		} }
+	possible = {
+		OR = {
+			has_variable = tyr_spa_mission_active
+			has_variable = tyr_spa_mission_success
+		}
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_mission_cancel = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_island_CUB0 = {
+	name = tyr_spa_island_CUB0
+	desc = tyr_spa_island_CUB0_desc
+	visible = { tyr_spa_rep_active = yes
+		has_variable = tyr_spa_done_43
+		exists = c:CUB
+		c:CUB ?= {
+			is_subject_of = prev
+		} }
+	possible = {
+		tyr_spa_island_CUB0_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_island_CUB0 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_island_CUB1 = {
+	name = tyr_spa_island_CUB1
+	desc = tyr_spa_island_CUB1_desc
+	visible = { tyr_spa_rep_active = yes
+		has_variable = tyr_spa_done_43
+		exists = c:CUB
+		c:CUB ?= {
+			is_subject_of = prev
+		} }
+	possible = {
+		tyr_spa_island_CUB1_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_island_CUB1 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_island_PCO0 = {
+	name = tyr_spa_island_PCO0
+	desc = tyr_spa_island_PCO0_desc
+	visible = { tyr_spa_rep_active = yes
+		has_variable = tyr_spa_done_43
+		exists = c:PCO
+		c:PCO ?= {
+			is_subject_of = prev
+		} }
+	possible = {
+		tyr_spa_island_PCO0_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_island_PCO0 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_island_PCO1 = {
+	name = tyr_spa_island_PCO1
+	desc = tyr_spa_island_PCO1_desc
+	visible = { tyr_spa_rep_active = yes
+		has_variable = tyr_spa_done_43
+		exists = c:PCO
+		c:PCO ?= {
+			is_subject_of = prev
+		} }
+	possible = {
+		tyr_spa_island_PCO1_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_island_PCO1 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_federate = {
+	name = tyr_spa_federate
+	desc = tyr_spa_federate_desc
+	visible = { global_var:tyr_sc_host_rep ?= this tyr_spa_rep_active = yes
+		has_variable = tyr_spa_done_43
+		has_variable = tyr_spa_pact_8 }
+	possible = {
+		tyr_spa_federate_allowed = yes
+	}
+	selected = { always = no }
+	effect = { tyr_spa_e7_do_federate = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_bu_sign = {
+	name = tyr_spa_bu_sign
+	desc = tyr_spa_bu_sign_desc
+	visible = {
+		tyr_spa_bu_participant = yes tyr_spa_bu_courts_open = yes
+		NOR = { tyr_spa_bourbon_treaty_active = yes c:SPA ?= { has_variable = tyr_spa_succession_0_offer_pending } c:FRA ?= { has_variable = tyr_spa_succession_1_offer_pending } }
+	}
+	possible = { custom_tooltip = { text = tyr_sc_e4_bu_sign_gate tyr_spa_bu_participant = yes tyr_spa_bu_courts_open = yes OR = { AND = { c:SPA ?= this tyr_spa_succession_0_offer_allowed = yes } AND = { c:FRA ?= this tyr_spa_succession_1_offer_allowed = yes } } } }
+	selected = { always = no }
+	effect = {
+		custom_tooltip = tyr_sc_e4_bu_sign_effect
+		hidden_effect = {
+			if = {
+				limit = { tyr_spa_bu_participant = yes tyr_spa_bu_courts_open = yes OR = { AND = { c:SPA ?= this tyr_spa_succession_0_offer_allowed = yes } AND = { c:FRA ?= this tyr_spa_succession_1_offer_allowed = yes } } }
+				if = { limit = { c:SPA ?= this } tyr_spa_bourbon_propose = yes }
+				else = { tyr_spa_bu_propose_french = yes }
+			}
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_bu_revoke = {
+	name = tyr_spa_bu_revoke
+	desc = tyr_spa_bu_revoke_desc
+	visible = {
+		tyr_spa_bu_participant = yes tyr_spa_bu_courts_open = yes
+		tyr_spa_bourbon_treaty_active = yes
+	}
+	possible = { custom_tooltip = { text = tyr_sc_e4_bu_revoke_gate tyr_spa_bu_participant = yes tyr_spa_bu_courts_open = yes tyr_spa_bourbon_can_revoke = yes } }
+	selected = { always = no }
+	effect = {
+		custom_tooltip = tyr_sc_e4_bu_revoke_effect
+		hidden_effect = {
+			if = {
+				limit = { tyr_spa_bu_participant = yes tyr_spa_bu_courts_open = yes tyr_spa_bourbon_can_revoke = yes }
+				tyr_spa_bourbon_revoke_active = yes
+			}
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_bu_negotiate = {
+	name = tyr_spa_bu_negotiate
+	desc = tyr_spa_bu_negotiate_desc
+	visible = {
+		tyr_spa_bu_participant = yes tyr_spa_bu_courts_open = yes
+		tyr_spa_bourbon_treaty_active = yes
+	}
+	possible = { custom_tooltip = { text = tyr_sc_e4_bu_negotiate_gate tyr_spa_bu_can_accelerate = yes } }
+	selected = { always = no }
+	effect = {
+		custom_tooltip = tyr_sc_e4_bu_negotiate_effect
+		hidden_effect = {
+			if = {
+				limit = { tyr_spa_bu_can_accelerate = yes }
+				tyr_spa_bu_accelerate = yes
+			}
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_partner_pact_2_offer = {
+	name = tyr_spa_partner_pact_2_offer
+	desc = tyr_spa_pact_2_offer_desc
+	visible = {
+		tyr_spa_partner_view = { PARTNER = FRA ROUTE = bon }
+		global_var:tyr_sc_host_bon ?= { NOT = { has_variable = tyr_spa_pact_2 } }
+	}
+	possible = { tyr_spa_partner_can_offer = { PARTNER = FRA ROUTE = bon OFFER = pact_2_offer } }
+	selected = { always = no }
+	effect = {
+		hidden_effect = {
+			tyr_spa_partner_propose = { PARTNER = FRA ROUTE = bon OFFER = pact_2_offer EVENT = tyr_crown.302 }
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_partner_pact_3_offer = {
+	name = tyr_spa_partner_pact_3_offer
+	desc = tyr_spa_pact_3_offer_desc
+	visible = {
+		tyr_spa_partner_view = { PARTNER = FRA ROUTE = orl }
+		global_var:tyr_sc_host_orl ?= { NOT = { has_variable = tyr_spa_pact_3 } }
+	}
+	possible = { tyr_spa_partner_can_offer = { PARTNER = FRA ROUTE = orl OFFER = pact_3_offer } }
+	selected = { always = no }
+	effect = {
+		hidden_effect = {
+			tyr_spa_partner_propose = { PARTNER = FRA ROUTE = orl OFFER = pact_3_offer EVENT = tyr_crown.303 }
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_partner_pact_4_offer = {
+	name = tyr_spa_partner_pact_4_offer
+	desc = tyr_spa_pact_4_offer_desc
+	visible = {
+		tyr_spa_partner_view = { PARTNER = POR ROUTE = hoh }
+		global_var:tyr_sc_host_hoh ?= { NOT = { has_variable = tyr_spa_pact_4 } }
+	}
+	possible = { tyr_spa_partner_can_offer = { PARTNER = POR ROUTE = hoh OFFER = pact_4_offer } }
+	selected = { always = no }
+	effect = {
+		hidden_effect = {
+			tyr_spa_partner_propose = { PARTNER = POR ROUTE = hoh OFFER = pact_4_offer EVENT = tyr_crown.304 }
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_partner_pact_5_offer = {
+	name = tyr_spa_partner_pact_5_offer
+	desc = tyr_spa_pact_5_offer_desc
+	visible = {
+		tyr_spa_partner_view = { PARTNER = ITA ROUTE = sav }
+		global_var:tyr_sc_host_sav ?= { NOT = { has_variable = tyr_spa_pact_5 } }
+	}
+	possible = { tyr_spa_partner_can_offer = { PARTNER = ITA ROUTE = sav OFFER = pact_5_offer } }
+	selected = { always = no }
+	effect = {
+		hidden_effect = {
+			tyr_spa_partner_propose = { PARTNER = ITA ROUTE = sav OFFER = pact_5_offer EVENT = tyr_crown.305 }
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_partner_pact_6_offer = {
+	name = tyr_spa_partner_pact_6_offer
+	desc = tyr_spa_pact_6_offer_desc
+	visible = {
+		tyr_spa_partner_view = { PARTNER = POR ROUTE = bra }
+		global_var:tyr_sc_host_bra ?= { NOT = { has_variable = tyr_spa_pact_6 } }
+	}
+	possible = { tyr_spa_partner_can_offer = { PARTNER = POR ROUTE = bra OFFER = pact_6_offer } }
+	selected = { always = no }
+	effect = {
+		hidden_effect = {
+			tyr_spa_partner_propose = { PARTNER = POR ROUTE = bra OFFER = pact_6_offer EVENT = tyr_crown.306 }
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_partner_pact_7_offer = {
+	name = tyr_spa_partner_pact_7_offer
+	desc = tyr_spa_pact_7_offer_desc
+	visible = {
+		tyr_spa_partner_view = { PARTNER = BRZ ROUTE = bra }
+		global_var:tyr_sc_host_bra ?= { NOT = { has_variable = tyr_spa_pact_7 } }
+	}
+	possible = { tyr_spa_partner_can_offer = { PARTNER = BRZ ROUTE = bra OFFER = pact_7_offer } }
+	selected = { always = no }
+	effect = {
+		hidden_effect = {
+			tyr_spa_partner_propose = { PARTNER = BRZ ROUTE = bra OFFER = pact_7_offer EVENT = tyr_crown.307 }
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_partner_pact_8_offer = {
+	name = tyr_spa_partner_pact_8_offer
+	desc = tyr_spa_pact_8_offer_desc
+	visible = {
+		tyr_spa_partner_view = { PARTNER = POR ROUTE = rep }
+		global_var:tyr_sc_host_rep ?= { NOT = { has_variable = tyr_spa_pact_8 } }
+	}
+	possible = { tyr_spa_partner_can_offer = { PARTNER = POR ROUTE = rep OFFER = pact_8_offer } }
+	selected = { always = no }
+	effect = {
+		hidden_effect = {
+			tyr_spa_partner_propose = { PARTNER = POR ROUTE = rep OFFER = pact_8_offer EVENT = tyr_crown.308 }
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_partner_sar_offer = {
+	name = tyr_spa_partner_sar_offer
+	desc = tyr_spa_sar_offer_desc
+	visible = {
+		tyr_spa_partner_view = { PARTNER = SAR ROUTE = sav }
+		global_var:tyr_sc_host_sav ?= { NOT = { has_variable = tyr_spa_pact_5 } }
+	}
+	possible = { tyr_spa_partner_can_offer = { PARTNER = SAR ROUTE = sav OFFER = sar_offer } }
+	selected = { always = no }
+	effect = {
+		hidden_effect = {
+			tyr_spa_partner_propose = { PARTNER = SAR ROUTE = sav OFFER = sar_offer EVENT = tyr_crown.309 }
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_partner_engineers_offer_0 = {
+	name = tyr_spa_partner_engineers_offer_0
+	desc = tyr_spa_engineers_offer_0_desc
+	visible = {
+		tyr_spa_partner_view = { PARTNER = PRU ROUTE = hoh }
+		global_var:tyr_sc_host_hoh ?= { NOR = { has_variable = tyr_spa_engineers_active has_variable = tyr_spa_engineers_success } }
+	}
+	possible = { tyr_spa_partner_can_offer = { PARTNER = PRU ROUTE = hoh OFFER = engineers_offer_0 } }
+	selected = { always = no }
+	effect = {
+		hidden_effect = {
+			tyr_spa_partner_propose = { PARTNER = PRU ROUTE = hoh OFFER = engineers_offer_0 EVENT = tyr_crown.385 }
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_partner_engineers_offer_1 = {
+	name = tyr_spa_partner_engineers_offer_1
+	desc = tyr_spa_engineers_offer_1_desc
+	visible = {
+		tyr_spa_partner_view = { PARTNER = NGF ROUTE = hoh }
+		global_var:tyr_sc_host_hoh ?= { NOR = { has_variable = tyr_spa_engineers_active has_variable = tyr_spa_engineers_success } }
+	}
+	possible = { tyr_spa_partner_can_offer = { PARTNER = NGF ROUTE = hoh OFFER = engineers_offer_1 } }
+	selected = { always = no }
+	effect = {
+		hidden_effect = {
+			tyr_spa_partner_propose = { PARTNER = NGF ROUTE = hoh OFFER = engineers_offer_1 EVENT = tyr_crown.386 }
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_partner_engineers_offer_2 = {
+	name = tyr_spa_partner_engineers_offer_2
+	desc = tyr_spa_engineers_offer_2_desc
+	visible = {
+		tyr_spa_partner_view = { PARTNER = GER ROUTE = hoh }
+		global_var:tyr_sc_host_hoh ?= { NOR = { has_variable = tyr_spa_engineers_active has_variable = tyr_spa_engineers_success } }
+	}
+	possible = { tyr_spa_partner_can_offer = { PARTNER = GER ROUTE = hoh OFFER = engineers_offer_2 } }
+	selected = { always = no }
+	effect = {
+		hidden_effect = {
+			tyr_spa_partner_propose = { PARTNER = GER ROUTE = hoh OFFER = engineers_offer_2 EVENT = tyr_crown.387 }
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_partner_mission_offer_0 = {
+	name = tyr_spa_partner_mission_offer_0
+	desc = tyr_spa_mission_offer_0_desc
+	visible = {
+		tyr_spa_partner_view = { PARTNER = PRU ROUTE = hoh }
+		global_var:tyr_sc_host_hoh ?= { NOR = { has_variable = tyr_spa_mission_active has_variable = tyr_spa_mission_success } }
+	}
+	possible = { tyr_spa_partner_can_offer = { PARTNER = PRU ROUTE = hoh OFFER = mission_offer_0 } }
+	selected = { always = no }
+	effect = {
+		hidden_effect = {
+			tyr_spa_partner_propose = { PARTNER = PRU ROUTE = hoh OFFER = mission_offer_0 EVENT = tyr_crown.388 }
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_partner_mission_offer_1 = {
+	name = tyr_spa_partner_mission_offer_1
+	desc = tyr_spa_mission_offer_1_desc
+	visible = {
+		tyr_spa_partner_view = { PARTNER = NGF ROUTE = hoh }
+		global_var:tyr_sc_host_hoh ?= { NOR = { has_variable = tyr_spa_mission_active has_variable = tyr_spa_mission_success } }
+	}
+	possible = { tyr_spa_partner_can_offer = { PARTNER = NGF ROUTE = hoh OFFER = mission_offer_1 } }
+	selected = { always = no }
+	effect = {
+		hidden_effect = {
+			tyr_spa_partner_propose = { PARTNER = NGF ROUTE = hoh OFFER = mission_offer_1 EVENT = tyr_crown.389 }
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_partner_mission_offer_2 = {
+	name = tyr_spa_partner_mission_offer_2
+	desc = tyr_spa_mission_offer_2_desc
+	visible = {
+		tyr_spa_partner_view = { PARTNER = GER ROUTE = hoh }
+		global_var:tyr_sc_host_hoh ?= { NOR = { has_variable = tyr_spa_mission_active has_variable = tyr_spa_mission_success } }
+	}
+	possible = { tyr_spa_partner_can_offer = { PARTNER = GER ROUTE = hoh OFFER = mission_offer_2 } }
+	selected = { always = no }
+	effect = {
+		hidden_effect = {
+			tyr_spa_partner_propose = { PARTNER = GER ROUTE = hoh OFFER = mission_offer_2 EVENT = tyr_crown.390 }
+		}
+	}
+	ai_chance = { value = 0 }
 }
