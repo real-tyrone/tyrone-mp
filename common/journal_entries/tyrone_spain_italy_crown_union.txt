@@ -16,6 +16,10 @@ je_tyr_spain_italy_dynastic_contest = {
 	}
 
 	possible = {
+		NOT = { has_global_variable = tyr_dynastic_contest_resolved }
+		NOT = { has_global_variable = tyr_spa_global_italian_contest }
+		c:SPA ?= { NOT = { is_involved_in_journal_entry = je_tyr_spain_italy_dynastic_contest } }
+		c:ITA ?= { NOT = { is_involved_in_journal_entry = je_tyr_spain_italy_dynastic_contest } }
 		tyr_spa_italian_houses = yes
 		exists = c:SPA
 		exists = c:ITA
@@ -37,7 +41,7 @@ je_tyr_spain_italy_dynastic_contest = {
 				}
 				custom_tooltip = {
 					text = tyr_crown_union_italy_ruler_bourbon_tt
-					c:ITA.ruler = { has_variable = house_bourbon }
+					c:ITA.ruler ?= { OR = { has_variable = house_bourbon var:dynasty_var ?= flag:house_bourbon } }
 				}
 			}
 			AND = {
@@ -47,7 +51,7 @@ je_tyr_spain_italy_dynastic_contest = {
 				}
 				custom_tooltip = {
 					text = tyr_crown_union_italy_ruler_savoy_tt
-					c:ITA.ruler = { has_variable = house_savoy }
+					c:ITA.ruler ?= { OR = { has_variable = house_savoy var:dynasty_var ?= flag:house_savoy } }
 				}
 			}
 		}
@@ -61,17 +65,12 @@ je_tyr_spain_italy_dynastic_contest = {
 	}
 
 	# A contextless JE has no country root; this hook runs for each participant.
+	immediate = {
+		set_global_variable = { name = tyr_spa_global_italian_contest value = scope:journal_entry }
+	}
 	immediate_all_involved = {
 		set_variable = tyr_dynastic_contest_active
 	}
-
-
-
-
-
-
-
-
 
 	weight = 5000
 	should_be_pinned_by_default_involved = yes
@@ -100,6 +99,7 @@ je_tyr_spain_italy_dynastic_contest = {
 		}
 	}
 		effect = {
+		if = { limit = { exists = global_var:tyr_spa_global_italian_contest global_var:tyr_spa_global_italian_contest ?= scope:journal_entry } remove_global_variable = tyr_spa_global_italian_contest }
 		set_global_variable = tyr_dynastic_contest_resolved
 		if = {
 			limit = { scope:journal_entry = { "scripted_bar_progress(tyr_spain_italy_dynastic_contest_bar)" <= 0 } }
@@ -138,6 +138,7 @@ je_tyr_spain_italy_dynastic_contest = {
 		}
 	}
 		effect = {
+		if = { limit = { exists = global_var:tyr_spa_global_italian_contest global_var:tyr_spa_global_italian_contest ?= scope:journal_entry } remove_global_variable = tyr_spa_global_italian_contest }
 		c:SPA ?= { remove_variable = tyr_dynastic_contest_active }
 		c:ITA ?= { remove_variable = tyr_dynastic_contest_active }
 	}
@@ -158,6 +159,8 @@ je_tyr_crown_union_consolidation = {
 	}
 
 	possible = {
+		has_variable = tyr_crown_union_winner
+		NOT = { has_variable = tyr_spa_med_pending }
 		OR = {
 			AND = {
 				c:SPA ?= this
@@ -183,14 +186,6 @@ je_tyr_crown_union_consolidation = {
 		}
 	}
 
-
-
-
-
-
-
-
-
 	weight = 5000
 	should_be_pinned_by_default_uninvolved_or_context = yes
 
@@ -215,7 +210,8 @@ je_tyr_crown_union_consolidation = {
 		scope:journal_entry = { "scripted_bar_progress(tyr_crown_union_consolidation_bar)" >= 36 }
 	}
 		effect = {
-		trigger_event = { id = tyr_crown_union.2 popup = yes }
+		set_variable = { name = tyr_spa_med_pending days = 14 }
+			trigger_event = { id = tyr_crown_union.2 popup = yes }
 	}
 	}
 
