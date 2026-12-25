@@ -1,6 +1,6 @@
 ﻿spa_claim_west_sahara_and_al_rif = {
 	is_shown = {
-		tyr_spanish_content_country = yes
+		tyr_na_spain = yes
 		OR = {
 		custom_tooltip = {
 			text = berlin_conference_ended_tt
@@ -24,6 +24,7 @@
 				}
 			}
 			s:STATE_INNER_MOROCCO = {
+				NOT = { has_global_variable = tyr_na_partition }
 				NOT = {
 					any_scope_state = {
 						has_claim_by = ROOT
@@ -60,6 +61,7 @@
 				}
 			}
 			s:STATE_INNER_MOROCCO = {
+				NOT = { has_global_variable = tyr_na_partition }
 				NOT = {
 					any_scope_state = {
 						has_claim_by = ROOT
@@ -71,6 +73,9 @@
 
 	when_taken = {
 		set_variable = west_sahara_claim_spain
+		remove_variable = tyr_na_claim_STATE_AL_RIF
+		remove_variable = tyr_na_claim_STATE_INNER_MOROCCO
+		remove_variable = tyr_na_claim_STATE_WEST_SAHARA
 		s:STATE_WEST_SAHARA = {
 			if = {
 				limit = {
@@ -98,6 +103,7 @@
 		s:STATE_INNER_MOROCCO = {
 			if = {
 				limit = {
+					NOT = { has_global_variable = tyr_na_partition }
 					NOT = {
 						any_scope_state = {
 							has_claim_by = ROOT
@@ -118,7 +124,7 @@ spa_ai_return_al_rif = {
 	is_shown = {
 		tyrone_ai_attack_country_allowed = yes
 		is_ai = yes
-		tyr_spanish_content_country = yes
+		tyr_na_spain = yes
 		custom_tooltip = {
 			text = berlin_conference_ended_tt
 			has_global_variable = berlin_conference_ended
@@ -145,7 +151,7 @@ spa_ai_return_al_rif = {
 				has_claim_by = ROOT
 			}
 			any_scope_state = {
-				NOT = { owner = ROOT }
+				owner = { tyr_na_spanish = no }
 				owner = {
 					tyrone_ai_attack_country_allowed = yes
 					NOT = { is_country_type = decentralized }
@@ -174,7 +180,7 @@ spa_ai_return_al_rif = {
 		s:STATE_AL_RIF = {
 			random_scope_state = {
 				limit = {
-					NOT = { owner = ROOT }
+					owner = { tyr_na_spanish = no }
 					owner = {
 						tyrone_ai_attack_country_allowed = yes
 						NOT = { is_country_type = decentralized }
@@ -222,9 +228,11 @@ spa_ai_return_al_rif = {
 
 spa_annex_moroccan_west_sahara_and_al_rif = {
 	is_shown = {
-		tyr_spanish_content_country = yes
+		tyr_na_spain = yes
 		c:MOR ?= {
 			is_subject_of = ROOT
+			is_player = no
+			tyr_na_peace = yes
 		}
 		OR = {
 			exists = s:STATE_WEST_SAHARA.region_state:MOR
@@ -233,8 +241,11 @@ spa_annex_moroccan_west_sahara_and_al_rif = {
 	}
 
 	possible = {
+		tyr_na_peace = yes
 		c:MOR ?= {
 			is_subject_of = ROOT
+			is_player = no
+			tyr_na_peace = yes
 		}
 		OR = {
 			exists = s:STATE_WEST_SAHARA.region_state:MOR
@@ -244,16 +255,19 @@ spa_annex_moroccan_west_sahara_and_al_rif = {
 
 	when_taken = {
 		if = {
-			limit = {
-				exists = s:STATE_WEST_SAHARA.region_state:MOR
+			limit = { tyr_na_spain = yes tyr_na_peace = yes c:MOR ?= { is_player = no tyr_na_peace = yes is_subject_of = root } }
+			if = {
+				limit = {
+					exists = s:STATE_WEST_SAHARA.region_state:MOR
+				}
+				transfer_state = { STATE = s:STATE_WEST_SAHARA GIVER = c:MOR TAKER = ROOT }
 			}
-			transfer_state = { STATE = s:STATE_WEST_SAHARA GIVER = c:MOR TAKER = ROOT }
-		}
-		if = {
-			limit = {
-				exists = s:STATE_AL_RIF.region_state:MOR
+			if = {
+				limit = {
+					exists = s:STATE_AL_RIF.region_state:MOR
+				}
+				transfer_state = { STATE = s:STATE_AL_RIF GIVER = c:MOR TAKER = ROOT }
 			}
-			transfer_state = { STATE = s:STATE_AL_RIF GIVER = c:MOR TAKER = ROOT }
 		}
 	}
 
@@ -269,10 +283,8 @@ spa_establish_spanish_guinea = {
 			has_global_variable = berlin_conference_ended
 		}
 		has_game_rule = historical_africa_berlin_enabled
-		OR = {
-			tyr_spanish_content_country = yes
-			c:IBE ?= this
-		}
+		NOT = { has_variable = tyr_na_berlin_guinea }
+		tyr_na_spain = yes
 		owns_entire_state_region = STATE_WEST_SAHARA
 		NOT = {
 			has_law = law_type:law_no_colonial_affairs
@@ -293,16 +305,678 @@ spa_establish_spanish_guinea = {
 	}
 
 	when_taken = {
-		s:STATE_GABON = {
-			set_owner_of_provinces = {
-				country = ROOT
-				provinces = { x3BD4AD x3DD6EF x402090 }
-			}
-		}
-		set_variable = spanish_africa_3_fired
+		tyr_na_gabon = yes
+		set_variable = tyr_na_berlin_guinea
 	}
 
 	ai_chance = {
 		value = 10
 	}
+}
+
+tyr_spa_pact_1_withdraw = {
+	is_shown = {
+		OR = { is_player = no NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_car } }
+		exists = var:tyr_spa_pact_1_origin
+	}
+	possible = {
+		var:tyr_spa_pact_1_origin ?= {
+			has_variable = tyr_spa_pact_1
+		}
+	}
+	when_taken = {
+		if = {
+			limit = { exists = var:tyr_spa_pact_1_origin
+				var:tyr_spa_pact_1_origin ?= {
+					has_variable = tyr_spa_pact_1
+				} }
+			var:tyr_spa_pact_1_origin ?= {
+				tyr_spa_pact_1_end = yes
+			}
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_2_withdraw = {
+	is_shown = {
+		exists = var:tyr_spa_pact_2_origin
+	}
+	possible = {
+		var:tyr_spa_pact_2_origin ?= {
+			has_variable = tyr_spa_pact_2
+		}
+	}
+	when_taken = { tyr_spa_e7_do_pact_2_withdraw = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_3_withdraw = {
+	is_shown = {
+		exists = var:tyr_spa_pact_3_origin
+	}
+	possible = {
+		var:tyr_spa_pact_3_origin ?= {
+			has_variable = tyr_spa_pact_3
+		}
+	}
+	when_taken = { tyr_spa_e7_do_pact_3_withdraw = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_4_withdraw = {
+	is_shown = {
+		exists = var:tyr_spa_pact_4_origin
+	}
+	possible = {
+		var:tyr_spa_pact_4_origin ?= {
+			has_variable = tyr_spa_pact_4
+		}
+	}
+	when_taken = { tyr_spa_e7_do_pact_4_withdraw = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_5_withdraw = {
+	is_shown = {
+		exists = var:tyr_spa_pact_5_origin
+	}
+	possible = {
+		var:tyr_spa_pact_5_origin ?= {
+			has_variable = tyr_spa_pact_5
+		}
+	}
+	when_taken = { tyr_spa_e7_do_pact_5_withdraw = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_6_withdraw = {
+	is_shown = {
+		exists = var:tyr_spa_pact_6_origin
+	}
+	possible = {
+		var:tyr_spa_pact_6_origin ?= {
+			has_variable = tyr_spa_pact_6
+		}
+	}
+	when_taken = { tyr_spa_e7_do_pact_6_withdraw = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_7_withdraw = {
+	is_shown = {
+		exists = var:tyr_spa_pact_7_origin
+	}
+	possible = {
+		var:tyr_spa_pact_7_origin ?= {
+			has_variable = tyr_spa_pact_7
+		}
+	}
+	when_taken = { tyr_spa_e7_do_pact_7_withdraw = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_pact_8_withdraw = {
+	is_shown = {
+		exists = var:tyr_spa_pact_8_origin
+	}
+	possible = {
+		var:tyr_spa_pact_8_origin ?= {
+			has_variable = tyr_spa_pact_8
+		}
+	}
+	when_taken = { tyr_spa_e7_do_pact_8_withdraw = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_french_union_bon0 = {
+	is_shown = {
+		c:SPA ?= this
+		c:SPA ?= {
+			has_variable = tyr_spa_pact_2
+		}
+	}
+	possible = {
+		tyr_spa_french_union_bon0_allowed = yes
+	}
+	when_taken = { tyr_spa_e7_do_french_union_bon0 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_french_union_bon1 = {
+	is_shown = {
+		c:FRA ?= this
+		c:SPA ?= {
+			has_variable = tyr_spa_pact_2
+		}
+	}
+	possible = {
+		tyr_spa_french_union_bon1_allowed = yes
+	}
+	when_taken = { tyr_spa_e7_do_french_union_bon1 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_french_union_orl0 = {
+	is_shown = {
+		c:SPA ?= this
+		c:SPA ?= {
+			has_variable = tyr_spa_pact_3
+		}
+	}
+	possible = {
+		tyr_spa_french_union_orl0_allowed = yes
+	}
+	when_taken = { tyr_spa_e7_do_french_union_orl0 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_french_union_orl1 = {
+	is_shown = {
+		c:FRA ?= this
+		c:SPA ?= {
+			has_variable = tyr_spa_pact_3
+		}
+	}
+	possible = {
+		tyr_spa_french_union_orl1_allowed = yes
+	}
+	when_taken = { tyr_spa_e7_do_french_union_orl1 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_succession_0_offer = {
+	is_shown = {
+		OR = { is_player = no NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_car } }
+		c:SPA ?= this
+		c:SPA ?= {
+			has_variable = tyr_spa_pact_1
+		}
+		NOT = { has_variable = tyr_spa_succession_0 }
+		c:FRA ?= {
+			NOT = { has_variable = tyr_spa_succession_1 }
+		}
+	}
+	possible = {
+		tyr_spa_succession_0_offer_allowed = yes
+	}
+	when_taken = {
+		tyr_spa_bourbon_propose = yes
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_succession_0_cancel = {
+	is_shown = {
+		OR = { is_player = no NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_car } }
+		OR = {
+			c:SPA ?= this
+			c:FRA ?= this
+		}
+		c:SPA ?= {
+			has_variable = tyr_spa_succession_0
+		}
+	}
+	possible = {
+		c:SPA ?= {
+			is_subject = no
+		}
+	}
+	when_taken = {
+		tyr_spa_bourbon_cancel = yes
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_succession_0_abdicate = {
+	is_shown = {
+		OR = { is_player = no NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_car } }
+		c:SPA ?= this
+		tyr_spa_bourbon_treaty_active = yes
+		tyr_spa_bourbon_france_leads = no
+	}
+	possible = {
+		tyr_spa_bourbon_abdication_allowed = yes
+	}
+	when_taken = { tyr_spa_bu_accelerate = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_succession_1_offer = {
+	is_shown = {
+		OR = { is_player = no NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_car } }
+		c:FRA ?= this
+		c:SPA ?= {
+			has_variable = tyr_spa_pact_1
+		}
+		NOT = { has_variable = tyr_spa_succession_1 }
+		c:SPA ?= {
+			NOT = { has_variable = tyr_spa_succession_0 }
+		}
+	}
+	possible = {
+		tyr_spa_succession_1_offer_allowed = yes
+	}
+	when_taken = { tyr_spa_bu_propose_french = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_succession_1_cancel = {
+	is_shown = {
+		OR = { is_player = no NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_car } }
+		OR = {
+			c:FRA ?= this
+			c:SPA ?= this
+		}
+		c:FRA ?= {
+			has_variable = tyr_spa_succession_1
+		}
+	}
+	possible = {
+		c:FRA ?= {
+			is_subject = no
+		}
+	}
+	when_taken = {
+		tyr_spa_bourbon_release = yes
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_succession_1_abdicate = {
+	is_shown = {
+		OR = { is_player = no NOT = { is_involved_in_journal_entry = je_tyr_spa_courts_car } }
+		c:FRA ?= this
+		tyr_spa_bourbon_treaty_active = yes
+		tyr_spa_bourbon_france_leads = yes
+	}
+	possible = { tyr_spa_bourbon_french_abdication_allowed = yes }
+	when_taken = { tyr_spa_bu_accelerate = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_contest_propose_0 = {
+	is_shown = {
+		c:SPA ?= this
+		c:SPA ?= {
+			var:tyr_spa_iberian_victor ?= c:SPA
+		}
+		NOT = { has_variable = tyr_spa_enforce_iberia }
+	}
+	possible = {
+		tyr_spa_contest_propose_0_allowed = yes
+	}
+	when_taken = { tyr_spa_e7_do_contest_propose_0 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_peaceful_0 = {
+	is_shown = {
+		c:SPA ?= this
+		c:SPA ?= {
+			has_variable = tyr_spa_pact_6
+		}
+	}
+	possible = {
+		tyr_spa_peaceful_0_allowed = yes
+	}
+	when_taken = { tyr_spa_e7_do_peaceful_0 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_enforce_0 = {
+	is_shown = {
+		c:SPA ?= this
+		has_variable = tyr_spa_enforce_iberia
+		c:SPA ?= {
+			var:tyr_spa_iberian_victor ?= c:SPA
+		}
+	}
+	possible = {
+		exists = c:SPA
+		c:SPA ?= {
+			tyr_spa_bra_active = yes
+			is_subject = no
+		}
+		exists = c:POR
+		c:POR ?= {
+			has_law = law_type:law_monarchy
+			ruler ?= { OR = { has_variable = house_braganca var:dynasty_var ?= flag:house_braganca } }
+			is_subject = no
+		}
+		is_at_war = no
+		aggressive_diplomatic_plays_permitted = yes is_diplomatic_play_committed_participant = no
+		NOT = { has_truce_with = c:POR }
+	}
+	when_taken = { tyr_spa_e7_do_enforce_0 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_contest_propose_1 = {
+	is_shown = {
+		c:POR ?= this
+		c:SPA ?= {
+			var:tyr_spa_iberian_victor ?= c:POR
+		}
+		NOT = { has_variable = tyr_spa_enforce_iberia }
+	}
+	possible = {
+		tyr_spa_contest_propose_1_allowed = yes
+	}
+	when_taken = {
+		if = {
+			limit = { c:POR ?= this
+				c:SPA ?= {
+					var:tyr_spa_iberian_victor ?= c:POR
+				}
+				NOT = { has_variable = tyr_spa_enforce_iberia }
+				tyr_spa_contest_propose_1_allowed = yes }
+			save_scope_as = tyr_petitioner
+			set_variable = { name = tyr_spa_contest_propose_1_pending days = 4 }
+			c:SPA ?= {
+				trigger_event = { id = tyr_crown.331 popup = yes }
+			}
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_peaceful_1 = {
+	is_shown = {
+		c:POR ?= this
+		c:SPA ?= {
+			has_variable = tyr_spa_pact_6
+		}
+	}
+	possible = {
+		tyr_spa_peaceful_1_allowed = yes
+	}
+	when_taken = { tyr_spa_e7_do_peaceful_1 = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_enforce_1 = {
+	is_shown = {
+		c:POR ?= this
+		has_variable = tyr_spa_enforce_iberia
+		c:SPA ?= {
+			var:tyr_spa_iberian_victor ?= c:POR
+		}
+	}
+	possible = {
+		exists = c:SPA
+		c:SPA ?= {
+			tyr_spa_bra_active = yes
+			is_subject = no
+		}
+		exists = c:POR
+		c:POR ?= {
+			has_law = law_type:law_monarchy
+			ruler ?= { OR = { has_variable = house_braganca var:dynasty_var ?= flag:house_braganca } }
+			is_subject = no
+		}
+		is_at_war = no
+		aggressive_diplomatic_plays_permitted = yes is_diplomatic_play_committed_participant = no
+		NOT = { has_truce_with = c:SPA }
+	}
+	when_taken = {
+		if = {
+			limit = { c:POR ?= this
+				has_variable = tyr_spa_enforce_iberia
+				c:SPA ?= {
+					var:tyr_spa_iberian_victor ?= c:POR
+				}
+				exists = c:SPA
+				c:SPA ?= {
+					tyr_spa_bra_active = yes
+					is_subject = no
+				}
+				exists = c:POR
+				c:POR ?= {
+					has_law = law_type:law_monarchy
+					ruler ?= { OR = { has_variable = house_braganca var:dynasty_var ?= flag:house_braganca } }
+					is_subject = no
+				}
+				is_at_war = no
+				aggressive_diplomatic_plays_permitted = yes is_diplomatic_play_committed_participant = no
+				NOT = { has_truce_with = c:SPA } }
+			if = {
+				limit = { has_variable = tyr_spa_enforce_iberia }
+				remove_variable = tyr_spa_enforce_iberia
+			}
+			create_diplomatic_play = { type = dp_tyrone_make_personal_union target_country = c:SPA }
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_works_withdraw = {
+	is_shown = {
+		OR = { is_player = no NOT = { is_involved_in_journal_entry = je_tyr_spa_partnership } }
+		exists = c:SPA
+		c:SPA ?= {
+			has_variable = tyr_spa_works_active
+		}
+		c:FRA ?= this
+	}
+	possible = {
+		c:SPA ?= {
+			has_variable = tyr_spa_works_active
+		}
+	}
+	when_taken = {
+		if = {
+			limit = { exists = c:SPA
+				c:SPA ?= {
+					has_variable = tyr_spa_works_active
+				}
+				c:FRA ?= this
+				c:SPA ?= {
+					has_variable = tyr_spa_works_active
+				} }
+			c:SPA ?= {
+				tyr_spa_works_end = yes
+			}
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_science_withdraw = {
+	is_shown = {
+		OR = { is_player = no NOT = { is_involved_in_journal_entry = je_tyr_spa_partnership } }
+		exists = c:SPA
+		c:SPA ?= {
+			has_variable = tyr_spa_science_active
+		}
+		c:FRA ?= this
+	}
+	possible = {
+		c:SPA ?= {
+			has_variable = tyr_spa_science_active
+		}
+	}
+	when_taken = {
+		if = {
+			limit = { exists = c:SPA
+				c:SPA ?= {
+					has_variable = tyr_spa_science_active
+				}
+				c:FRA ?= this
+				c:SPA ?= {
+					has_variable = tyr_spa_science_active
+				} }
+			c:SPA ?= {
+				tyr_spa_science_end = yes
+			}
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_army_withdraw = {
+	is_shown = {
+		OR = { is_player = no NOT = { is_involved_in_journal_entry = je_tyr_spa_partnership } }
+		exists = c:SPA
+		c:SPA ?= {
+			has_variable = tyr_spa_army_active
+		}
+		c:FRA ?= this
+	}
+	possible = {
+		c:SPA ?= {
+			has_variable = tyr_spa_army_active
+		}
+	}
+	when_taken = {
+		if = {
+			limit = { exists = c:SPA
+				c:SPA ?= {
+					has_variable = tyr_spa_army_active
+				}
+				c:FRA ?= this
+				c:SPA ?= {
+					has_variable = tyr_spa_army_active
+				} }
+			c:SPA ?= {
+				tyr_spa_army_end = yes
+			}
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_transport_withdraw = {
+	is_shown = {
+		OR = { is_player = no NOT = { is_involved_in_journal_entry = je_tyr_spa_partnership } }
+		exists = c:SPA
+		c:SPA ?= {
+			has_variable = tyr_spa_transport_active
+		}
+		c:FRA ?= this
+	}
+	possible = {
+		c:SPA ?= {
+			has_variable = tyr_spa_transport_active
+		}
+	}
+	when_taken = {
+		if = {
+			limit = { exists = c:SPA
+				c:SPA ?= {
+					has_variable = tyr_spa_transport_active
+				}
+				c:FRA ?= this
+				c:SPA ?= {
+					has_variable = tyr_spa_transport_active
+				} }
+			c:SPA ?= {
+				tyr_spa_transport_end = yes
+			}
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_navy_withdraw = {
+	is_shown = {
+		OR = { is_player = no NOT = { is_involved_in_journal_entry = je_tyr_spa_partnership } }
+		exists = c:SPA
+		c:SPA ?= {
+			has_variable = tyr_spa_navy_active
+		}
+		c:FRA ?= this
+	}
+	possible = {
+		c:SPA ?= {
+			has_variable = tyr_spa_navy_active
+		}
+	}
+	when_taken = {
+		if = {
+			limit = { exists = c:SPA
+				c:SPA ?= {
+					has_variable = tyr_spa_navy_active
+				}
+				c:FRA ?= this
+				c:SPA ?= {
+					has_variable = tyr_spa_navy_active
+				} }
+			c:SPA ?= {
+				tyr_spa_navy_end = yes
+			}
+		}
+	}
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_engineers_withdraw = {
+	is_shown = {
+		exists = c:SPA
+		c:SPA ?= {
+			OR = {
+				has_variable = tyr_spa_engineers_active
+				has_variable = tyr_spa_engineers_success
+			}
+		}
+		c:SPA ?= {
+			var:tyr_spa_engineers_german ?= ROOT
+		}
+	}
+	possible = {
+		c:SPA ?= {
+			OR = {
+				has_variable = tyr_spa_engineers_active
+				has_variable = tyr_spa_engineers_success
+			}
+		}
+	}
+	when_taken = { tyr_spa_e7_do_engineers_withdraw = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_mission_withdraw = {
+	is_shown = {
+		exists = c:SPA
+		c:SPA ?= {
+			OR = {
+				has_variable = tyr_spa_mission_active
+				has_variable = tyr_spa_mission_success
+			}
+		}
+		c:SPA ?= {
+			var:tyr_spa_mission_german ?= ROOT
+		}
+	}
+	possible = {
+		c:SPA ?= {
+			OR = {
+				has_variable = tyr_spa_mission_active
+				has_variable = tyr_spa_mission_success
+			}
+		}
+	}
+	when_taken = { tyr_spa_e7_do_mission_withdraw = yes }
+	ai_chance = { value = 0 }
+}
+
+tyr_spa_brz_revoke = {
+	is_shown = {
+		c:BRZ ?= this
+		exists = var:tyr_spa_atlantic_partner
+	}
+	possible = {
+		is_subject = no
+	}
+	when_taken = {
+		if = {
+			limit = { c:BRZ ?= this
+				exists = var:tyr_spa_atlantic_partner
+				is_subject = no }
+			var:tyr_spa_atlantic_partner ?= {
+				tyr_spa_revoke_atlantic = yes
+			}
+		}
+	}
+	ai_chance = { value = 0 }
 }

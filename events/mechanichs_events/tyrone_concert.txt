@@ -11,6 +11,7 @@ tyr_concert.1 = {
  immediate = {
   set_variable = { name = tyr_concert_stage value = 2 }
   add_modifier = { name = tyr_concert_clock_2 days = 30 }
+  if = { limit = { tyr_cai_actor = yes } trigger_event = { id = tyr_concert.33 days = 1 popup = no } }
   trigger_event = { id = tyr_concert.2 days = 30 popup = no }
  }
 }
@@ -220,7 +221,18 @@ tyr_concert.16 = {
 tyr_concert.17 = {
  type = country_event
  hidden = yes
- immediate = { tyr_concert_found = yes }
+ immediate = {
+  if = {
+   limit = {
+    OR = {
+     NOT = { has_game_rule = tyr_concert_ai_enabled }
+     is_player = yes
+     AND = { exists = scope:target_country tyr_cai_found = yes }
+    }
+   }
+   tyr_concert_found = yes
+  }
+ }
 }
 
 # From tyr_concert.txt
@@ -274,7 +286,18 @@ tyr_concert.20 = {
 tyr_concert.21 = {
  type = country_event
  hidden = yes
- immediate = { tyr_concert_join_attack_effect = yes }
+ immediate = {
+  if = {
+   limit = {
+    OR = {
+     NOT = { has_game_rule = tyr_concert_ai_enabled }
+     is_player = yes
+     AND = { exists = scope:target_country tyr_cai_attack = yes }
+    }
+   }
+   tyr_concert_join_attack_effect = yes
+  }
+ }
 }
 
 # From tyr_concert.txt
@@ -285,7 +308,18 @@ tyr_concert.21 = {
 tyr_concert.22 = {
  type = country_event
  hidden = yes
- immediate = { tyr_concert_join_defense_effect = yes }
+ immediate = {
+  if = {
+   limit = {
+    OR = {
+     NOT = { has_game_rule = tyr_concert_ai_enabled }
+     is_player = yes
+     AND = { exists = scope:target_country tyr_cai_defense = yes }
+    }
+   }
+   tyr_concert_join_defense_effect = yes
+  }
+ }
 }
 
 # From tyr_concert.txt
@@ -375,3 +409,135 @@ tyr_concert.30 = { type = country_event hidden = yes immediate = {
   tyr_concert_update = yes tyr_concert_ensure_entries = yes tyr_concert_refresh_ui = yes
  }
 } }
+
+
+tyr_concert.31 = {
+ type = country_event
+ hidden = yes
+ trigger = {
+  tyr_cai_actor = yes
+  exists = scope:tyr_cai_aggressor
+  exists = scope:tyr_cai_defender
+  any_scope_war = {
+   is_war_participant = scope:tyr_cai_aggressor
+   is_war_participant = scope:tyr_cai_defender
+  }
+ }
+ immediate = {
+  if = {
+   limit = { this = scope:tyr_cai_defender }
+   set_variable = { name = tyr_cai_attacker value = scope:tyr_cai_aggressor years = 8 }
+  }
+  else_if = {
+   limit = { has_war_with = scope:tyr_cai_aggressor is_in_war_together = scope:tyr_cai_defender }
+   set_variable = { name = tyr_cai_comrade value = scope:tyr_cai_defender years = 4 }
+   scope:tyr_cai_defender = {
+    if = { limit = { tyr_cai_actor = yes }
+     set_variable = { name = tyr_cai_rescuer value = root years = 7 }
+    }
+   }
+  }
+  else_if = {
+   limit = { NOT = { this = scope:tyr_cai_aggressor } has_war_with = scope:tyr_cai_defender is_in_war_together = scope:tyr_cai_aggressor }
+   set_variable = { name = tyr_cai_comrade value = scope:tyr_cai_aggressor years = 4 }
+   scope:tyr_cai_aggressor = {
+    if = { limit = { tyr_cai_actor = yes }
+     set_variable = { name = tyr_cai_comrade value = root years = 4 }
+    }
+   }
+  }
+  if = {
+   limit = {
+    exists = var:tyr_concert_alliance
+    has_war_with = var:tyr_concert_alliance
+   }
+   set_variable = { name = tyr_cai_betrayer value = var:tyr_concert_alliance years = 8 }
+  }
+  else_if = {
+   limit = { exists = var:tyr_concert_defensive_pact has_war_with = var:tyr_concert_defensive_pact }
+   set_variable = { name = tyr_cai_betrayer value = var:tyr_concert_defensive_pact years = 8 }
+  }
+  else_if = {
+   limit = { exists = var:tyr_cai_cooling has_war_with = var:tyr_cai_cooling }
+   set_variable = { name = tyr_cai_betrayer value = var:tyr_cai_cooling years = 8 }
+  }
+  remove_global_variable = tyr_cai_wait
+ }
+}
+
+
+tyr_concert.32 = {
+ type = country_event
+ hidden = yes
+ trigger = { tyr_cai_actor = yes var:tyr_concert_stage ?= 0 exists = var:tyr_concert_target }
+ immediate = {
+  save_scope_as = tyr_coalition
+  tyr_concert_recount = yes
+  if = { limit = { tyr_concert_can_notice = yes tyr_cai_launch = yes } tyr_concert_begin_notice = yes }
+ }
+}
+
+tyr_concert.33 = {
+ type = country_event
+ hidden = yes
+ trigger = { tyr_cai_actor = yes var:tyr_concert_stage ?= 2 exists = var:tyr_concert_target }
+ immediate = {
+  save_scope_as = tyr_coalition
+  tyr_concert_recount = yes
+  if = {
+   limit = { tyr_cai_launch = yes }
+   create_diplomatic_play = {
+    type = dp_tyr_concert_coalition
+    target_country = var:tyr_concert_target
+    add_war_goal = {
+     holder = var:tyr_concert_target
+     target_country = root
+     type = tyr_concert_reparations
+     primary_demand = yes
+    }
+   }
+  }
+ }
+}
+
+# Bind the delayed callback to the exact play. Never enrol a player after takeover.
+tyr_concert.34 = {
+ type = country_event
+ hidden = yes
+ trigger = {
+  tyr_cai_actor = yes
+  exists = scope:tyr_concert_new_play
+  exists = scope:initiator
+  exists = scope:target
+  var:tyr_concert_coalition ?= scope:initiator
+  exists = var:tyr_concert_coalition
+  var:tyr_concert_coalition = {
+   var:tyr_concert_stage ?= 3
+   var:tyr_concert_play ?= scope:tyr_concert_new_play
+  }
+  scope:tyr_concert_new_play = { tyr_lap_play_allows_concert_side = yes }
+  NOT = { is_diplomatic_play_participant_with = scope:initiator }
+  NOT = { is_diplomatic_play_participant_with = scope:target }
+ }
+ immediate = {
+  if = {
+   limit = {
+    var:tyr_concert_side ?= 1
+    tyr_cai_ready = yes
+    NOT = { has_truce_with = scope:target }
+    NOT = { tyr_cai_bound = { WHO = scope:target } }
+    NOT = { has_war_with = scope:initiator }
+   }
+   scope:tyr_concert_new_play = { add_initiator_backers = { root } }
+  }
+  else_if = {
+   limit = {
+    var:tyr_concert_side ?= 2
+    NOT = { has_war_with = scope:target }
+    NOT = { has_truce_with = scope:initiator }
+    OR = { tyr_cai_bound = { WHO = scope:target } is_in_same_power_bloc = scope:target }
+   }
+   scope:tyr_concert_new_play = { add_target_backers = { root } }
+  }
+ }
+}

@@ -164,9 +164,33 @@
 			limit = { tyr_lap_foreign_annexation_goal = yes }
 			multiply = { desc = "TYR_LAP_INFAMY_PENALTY" value = 6 }
 		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
+		}
 	}
 
 	on_enforced = {
+		# First Carlist War: both sides enforce annex_country. The holder and
+		# target identify the courts even during a second, unrelated war.
+		if = {
+			limit = {
+				has_dlc_feature = ip4_content
+				OR = { c:SPA ?= this c:SPC ?= this }
+				exists = scope:target_country
+				exists = scope:diplomatic_play
+				scope:diplomatic_play = { is_diplomatic_play_type = dp_revolution }
+			}
+			if = {
+				limit = { c:SPA ?= this c:SPC ?= scope:target_country }
+				scope:target_country = { tyr_spa_transfer_court = { LINE = car WINNER = root } }
+			}
+			else_if = {
+				limit = { c:SPC ?= this c:SPA ?= scope:target_country }
+				scope:target_country = { tyr_spa_transfer_court = { LINE = isa WINNER = root } }
+			}
+		}
+
 		# Record the enforceable result for the two Taiping war journals.
 		if = {
 			limit = {
@@ -284,6 +308,10 @@ REPLACE:ban_slavery = {
 				}
 				multiply = define:NDiplomacy|WAR_GOAL_INFAMY_REBELLING_SUBJECT_MULT
 			}
+		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
 		}
 	}
 
@@ -426,6 +454,10 @@ REPLACE:conquer_state = {
 		if = {
 			limit = { tyr_lap_foreign_state_conquest_goal = yes }
 			multiply = { desc = "TYR_LAP_INFAMY_PENALTY" value = 6 }
+		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
 		}
 	}
 
@@ -618,10 +650,26 @@ REPLACE:liberate_country = {
 				}
 			}
 		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
+		}
 	}
 
 	on_enforced = {
 		# ROOT is the liberator; target_country is the liberated nation.
+		# Only take provinces still owned by the country facing this demand.
+		if = {
+			limit = {
+				exists = scope:stakeholder
+				scope:stakeholder != root
+				scope:stakeholder != scope:target_country
+				scope:target_country ?= { OR = { country_definition = cd:RJT country_definition = cd:VDH country_definition = cd:DKN } }
+			}
+			scope:stakeholder = { save_scope_as = tyr_india_giver }
+			scope:target_country = { save_scope_as = tyr_india_taker }
+			tyr_india_split_release_effect = yes
+		}
 		change_relations = { country = scope:target_country value = 100 }
 		ROOT.power_bloc ?= {
 			add_leverage = { target = scope:target_country value = 1000 }
@@ -715,6 +763,10 @@ REPLACE:liberate_subject = {
 
 		scope:target_country = {
 			add = country_infamy_value
+		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
 		}
 	}
 
@@ -834,6 +886,10 @@ REPLACE:make_dominion = {
 		if = {
 			limit = { tyr_lap_foreign_subjugation_goal = yes }
 			multiply = { desc = "TYR_LAP_INFAMY_PENALTY" value = 6 }
+		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
 		}
 	}
 	on_enforced = {
@@ -971,6 +1027,10 @@ REPLACE:make_protectorate = {
 		if = {
 			limit = { tyr_lap_foreign_subjugation_goal = yes }
 			multiply = { desc = "TYR_LAP_INFAMY_PENALTY" value = 6 }
+		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
 		}
 	}
 
@@ -1112,6 +1172,10 @@ REPLACE:make_tributary = {
 			limit = { tyr_lap_foreign_subjugation_goal = yes }
 			multiply = { desc = "TYR_LAP_INFAMY_PENALTY" value = 6 }
 		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
+		}
 	}
 
 	on_enforced = {
@@ -1214,6 +1278,10 @@ REPLACE:regime_change = {
 				}
 				multiply = define:NDiplomacy|WAR_GOAL_INFAMY_REBELLING_SUBJECT_MULT
 			}
+		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
 		}
 	}
 
@@ -1330,6 +1398,10 @@ REPLACE:return_state = {
 		if = {
 			limit = { tyr_lap_foreign_state_conquest_goal = yes }
 			multiply = { desc = "TYR_LAP_INFAMY_PENALTY" value = 6 }
+		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
 		}
 	}
 
@@ -1452,6 +1524,10 @@ REPLACE:take_treaty_port = {
 				multiply = define:NDiplomacy|WAR_GOAL_INFAMY_REBELLING_SUBJECT_MULT
 			}
 		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
+		}
 	}
 
 	on_enforced = {
@@ -1565,6 +1641,10 @@ REPLACE:transfer_subject = {
 				}
 				multiply = define:NDiplomacy|WAR_GOAL_INFAMY_REBELLING_SUBJECT_MULT
 			}
+		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
 		}
 	}
 
@@ -1796,6 +1876,10 @@ REPLACE:make_personal_union = {
 			limit = { tyr_lap_foreign_subjugation_goal = yes }
 			multiply = { desc = "TYR_LAP_INFAMY_PENALTY" value = 6 }
 		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
+		}
 	}
 
 	mirrored_wargoal = {
@@ -1804,6 +1888,10 @@ REPLACE:make_personal_union = {
 
 	ai = {
 		is_significant_demand = yes
+	}
+
+	on_enforced = {
+		tyr_spa_forced_union_cleanup = yes
 	}
 }
 
@@ -1889,6 +1977,10 @@ REPLACE:make_chartered_company = {
 		if = {
 			limit = { tyr_lap_foreign_subjugation_goal = yes }
 			multiply = { desc = "TYR_LAP_INFAMY_PENALTY" value = 6 }
+		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
 		}
 	}
 
@@ -1984,6 +2076,10 @@ REPLACE:make_crown_land = {
 			limit = { tyr_lap_foreign_subjugation_goal = yes }
 			multiply = { desc = "TYR_LAP_INFAMY_PENALTY" value = 6 }
 		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
+		}
 	}
 
 	mirrored_wargoal = {
@@ -2049,8 +2145,16 @@ REPLACE:release_as_subject = {
 			}
 		}
 		if = {
-			limit = { tyr_lap_regional_country = no scope:target_country ?= { OR = { tyr_lap_sovereignty_country = yes tyr_lap_releasable_territory_count > 0 } } }
+			limit = {
+				tyr_lap_regional_country = no
+				tyr_lap_reconquista_infamy_exempt = no
+				scope:target_country ?= { OR = { tyr_lap_sovereignty_country = yes tyr_lap_releasable_territory_count > 0 } }
+			}
 			multiply = { desc = "TYR_LAP_INFAMY_PENALTY" value = 6 }
+		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
 		}
 	}
 
@@ -2119,6 +2223,10 @@ REPLACE:join_power_bloc = {
 
 		scope:target_country = {
 			add = country_infamy_value
+		}
+		if = {
+			limit = { exists = scope:target_country scope:target_country = { tyr_ai_infamy_eligible = yes } }
+			multiply = { desc = "TYR_AI_INFAMY_FACTOR" value = tyr_ai_infamy_rate }
 		}
 	}
 

@@ -1741,7 +1741,7 @@ headlines_action = {
 				}
 				exists = c:FRA 
 				c:FRA = {
-					has_journal_entry = je_the_algerian_departements
+					has_variable = tyr_fra_g01_source
 				}
 				NOT = {
 					has_variable = headlines_french_algeria_seen
@@ -3292,12 +3292,22 @@ on_actions_trade_partners_market_update = {
 }
 
 tyr_ai_player_cleanup_start = {
- effect = { every_country = { limit = { OR = { is_player = yes is_ai = no } } tyr_remove_ai_only_bonuses = yes } }
+ effect = { every_country = { limit = { tyr_ai_bonus_eligible = no } tyr_remove_ai_only_bonuses = yes } }
 }
 
 tyr_ai_player_cleanup_country = {
- trigger = { OR = { is_player = yes is_ai = no } }
+ trigger = { tyr_ai_bonus_eligible = no }
  effect = { tyr_remove_ai_only_bonuses = yes }
+}
+
+tyr_ai_subject_cleanup = {
+	effect = {
+		if = { limit = { tyr_ai_bonus_eligible = no } tyr_remove_ai_only_bonuses = yes }
+		every_subject_or_below = {
+			limit = { tyr_ai_bonus_eligible = no }
+			tyr_remove_ai_only_bonuses = yes
+		}
+	}
 }
 
 tyr_ai_staff_isolated_port = {
@@ -3435,26 +3445,63 @@ tyr_bt_sync_balkan_war_mobilization = {
 }
 
 tyr_colonial_charter_recovery = {
-    trigger = {
-        tyr_colonial_administration_needs_charter = yes
-        NOT = { has_variable = tyr_colonial_charter_offer_pending }
-    }
-    effect = {
-        save_scope_as = tyr_regional_colony
-        set_variable = { name = tyr_colonial_charter_offer_pending months = 2 }
-        overlord ?= {
-            trigger_event = { id = tyr_regional_colonies.1 popup = yes }
-        }
-    }
+	trigger = {
+		is_subject = yes
+		OR = {
+			has_variable = tyr_cad_north
+			has_variable = tyr_cad_established
+			has_modifier = colonial_administration
+			tyr_cad_package = yes
+		}
+	}
+	effect = {
+		if = {
+			limit = { tyr_cad_package = yes }
+			tyr_africa_sync_colonial_policy_modifier = yes
+			# Check once after a policy change, including existing chartered saves.
+			# Subsequent law changes remain under the subject's control.
+			if = {
+				limit = {
+					NOT = { has_variable = tyr_cad_colonization_checked }
+					tyr_cad_allowed = yes
+					tyr_cad_matching = yes
+					tyr_cad_native = no
+				}
+				if = {
+					limit = {
+						OR = {
+							has_variable = tyr_africa_orientation_cooldown
+							has_law = law_type:law_frontier_colonization
+							NOR = {
+								has_law = law_type:law_no_colonial_affairs
+								has_law = law_type:law_internal_colonization
+								has_law = law_type:law_frontier_colonization
+								has_law = law_type:law_colonial_resettlement
+								has_law = law_type:law_colonial_exploitation
+							}
+						}
+					}
+					tyr_cad_apply_colonization = yes
+				}
+				set_variable = tyr_cad_colonization_checked
+			}
+		}
+		if = {
+			limit = { tyr_colonial_administration_needs_charter = yes }
+			save_scope_as = tyr_regional_colony
+			set_variable = { name = tyr_colonial_charter_offer_pending months = 2 }
+			overlord ?= { trigger_event = { id = tyr_regional_colonies.1 popup = yes } }
+		}
+	}
 }
 
 # ROOT is the acquiring country. Tech grants may fire this hook again for the
 # recipient, but only its own direct marked subjects are eligible for that pass.
 tyr_colonial_tech_distribute = {
     effect = {
-        every_subject_or_below = {
+        every_direct_subject = {
             limit = {
-                is_subject_of = root
+                is_direct_subject_of = root
                 has_variable = tyr_colonial_tech_dependent
             }
             tyr_colonial_tech_sync_from_root = yes
@@ -3467,6 +3514,7 @@ tyr_colonial_tech_end_dependency = {
         if = {
             limit = {
                 has_variable = tyr_colonial_tech_dependent
+                NOT = { has_variable = tyr_cad_established }
                 is_subject = no
             }
             remove_modifier = tyr_colonial_tech_dependency
@@ -3492,8 +3540,9 @@ tyr_concert_recognize_play = {
   save_scope_as = tyr_awg_grant_play
   scope:initiator = { tyr_awg_setup_leaders = yes }
   every_country = {
-   limit = { is_player = yes var:tyr_concert_coalition ?= scope:initiator NOT = { this = scope:initiator } NOT = { this = scope:target } }
-   tyr_awg_grant = yes
+   limit = { var:tyr_concert_coalition ?= scope:initiator NOT = { this = scope:initiator } NOT = { this = scope:target } }
+   if = { limit = { is_player = yes } tyr_awg_grant = yes }
+   else_if = { limit = { tyr_cai_actor = yes } trigger_event = { id = tyr_concert.34 days = 1 popup = no } }
   }
   scope:initiator = {
    set_variable = { name = tyr_concert_play value = scope:tyr_concert_new_play }
@@ -3551,7 +3600,39 @@ tyr_intervention_war_ended = {
 
 # Remember initial/sway goals before they can be enforced or removed.
 tyr_awg_capture_initial_goals = {
- effect = { save_scope_as = tyr_awg_grant_play every_country = { limit = { is_player = yes any_in_list = { variable = tyr_awg_eligible this = scope:tyr_awg_grant_play } } trigger_event = { id = tyr_concert.24 days = 1 popup = no } } }
+ effect = {
+  save_scope_as = tyr_awg_grant_play
+  if = {
+   limit = {
+    has_game_rule = tyr_concert_ai_enabled
+    OR = { initiator = { tyr_concert_ranked = yes } target = { tyr_concert_ranked = yes } }
+   }
+   initiator = { save_scope_as = tyr_cai_aggressor }
+   target = { save_scope_as = tyr_cai_defender }
+  }
+  every_country = {
+   if = {
+    limit = { is_player = yes any_in_list = { variable = tyr_awg_eligible this = scope:tyr_awg_grant_play } }
+    trigger_event = { id = tyr_concert.24 days = 1 popup = no }
+   }
+   else_if = {
+    limit = {
+     exists = scope:tyr_cai_aggressor
+     exists = scope:tyr_cai_defender
+    tyr_cai_actor = yes
+    OR = {
+     this = scope:tyr_cai_aggressor
+     this = scope:tyr_cai_defender
+     is_diplomatic_play_enemy_of = scope:tyr_cai_aggressor
+     is_diplomatic_play_enemy_of = scope:tyr_cai_defender
+     has_war_with = scope:tyr_cai_aggressor
+     has_war_with = scope:tyr_cai_defender
+    }
+    }
+    trigger_event = { id = tyr_concert.31 days = 1 popup = no }
+   }
+  }
+ }
 }
 
 tyr_awg_goal_enforced = {
@@ -3573,8 +3654,8 @@ tyr_awg_cleanup = {
   save_scope_as = tyr_awg_finished
   every_country = {
    limit = { is_player = yes }
-   remove_from_variable_list = { name = tyr_awg_eligible target = scope:tyr_awg_finished }
-   remove_from_variable_list = { name = tyr_awg_used target = scope:tyr_awg_finished }
+   remove_list_variable = { name = tyr_awg_eligible target = scope:tyr_awg_finished }
+   remove_list_variable = { name = tyr_awg_used target = scope:tyr_awg_finished }
    if = { limit = { var:tyr_awg_play ?= scope:tyr_awg_finished } remove_variable = tyr_awg_play remove_variable = tyr_awg_war remove_variable = awg_panel_open remove_variable = awg_selected_enemy remove_variable = awg_state_mode
   remove_variable = tyr_awg_subject_mode
   clear_variable_list = tyr_awg_subjects remove_variable = awg_confirm_pending remove_variable = awg_pending_type clear_variable_list = tyr_awg_states }
@@ -3602,6 +3683,14 @@ tyr_concert_startup_repair = {
 
 tyr_concert_refresh_formed_country_color = {
  effect = {
+  if = {
+   limit = { has_game_rule = tyr_concert_ai_enabled tyr_concert_european_capital = yes }
+   remove_global_variable = tyr_cai_wait
+   if = {
+    limit = { OR = { c:GER ?= this c:ITA ?= this } }
+    set_variable = { name = tyr_cai_new_power years = 5 }
+   }
+  }
   remove_variable = tyr_concert_country_color_cached
   tyr_concert_cache_country_color = yes
  }
@@ -3685,7 +3774,7 @@ tyr_gw_war_end_hook = {
 tyr_gw_startup_bridge = { effect = { tyr_gw_discover = yes tyr_gw_recover_dispatcher = yes } }
 
 tyr_lap_record_1836_territory = {
- trigger = { game_date <= 1836.1.1 NOT = { has_global_variable = tyr_lap_occupation_owner_baseline } }
+ trigger = { tyr_lap_enabled = yes  game_date <= 1836.1.1 NOT = { has_global_variable = tyr_lap_occupation_owner_baseline } }
  effect = {
   every_state = {
    limit = { tyr_lap_sovereignty_state = yes exists = owner }
@@ -3717,7 +3806,7 @@ tyr_lap_record_1836_territory = {
 }
 
 tyr_lap_occupation_owner_change = {
- trigger = {
+ trigger = { tyr_lap_enabled = yes
   has_global_variable = tyr_lap_occupation_owner_baseline
   OR = { tyr_lap_sovereignty_state = yes has_modifier = tyr_lap_occupation }
  }
@@ -3726,7 +3815,7 @@ tyr_lap_occupation_owner_change = {
 
 # Country scope. Persist the exclusion even if the formable later changes tag.
 tyr_lap_protect_american_formation = {
- trigger = { tyr_lap_independent_american_formation = yes }
+ trigger = { tyr_lap_enabled = yes  tyr_lap_independent_american_formation = yes }
  effect = {
   set_variable = tyr_lap_excluded_formation
   tyr_lap_clear_membership = yes
@@ -3892,10 +3981,7 @@ tyrone_sync_ai_budget_buff = {
 		if = {
 			limit = {
 				has_game_rule = buff_ai_enabled
-				is_ai = yes
-				NOT = {
-					any_overlord_or_above = { is_player = yes }
-				}
+				tyr_ai_bonus_eligible = yes
 			}
 			if = {
 				limit = { NOT = { has_modifier = ai_budget_buff } }
@@ -4045,7 +4131,7 @@ tyr_lag_on_market_created = { effect = { every_scope_country = { tyr_lag_refresh
 on_game_started_after_lobby = { on_actions = { tyr_lap_initialize_1836_balance } }
 
 tyr_lap_initialize_1836_balance = {
-	trigger = {
+	trigger = { tyr_lap_enabled = yes
 		game_date <= 1836.1.1
 		NOT = { has_global_variable = tyr_lap_1836_balance_initialized }
 	}
@@ -4062,7 +4148,7 @@ on_law_activated = { on_actions = { tyr_reconcile_foreign_law_activated tyr_lap_
 
 # Root is the activated law, including laws set directly by script.
 tyr_lap_bonus_ownership_changed = {
- trigger = { owner ?= { tyr_lap_bonus_selected_count > 0 } }
+ trigger = { tyr_lap_enabled = yes  owner ?= { tyr_lap_bonus_selected_count > 0 } }
  effect = { owner = { tyr_lap_bonus_refresh_slots = yes } }
 }
 
@@ -4155,10 +4241,7 @@ tyr_reconcile_foreign_law_activated = {
 INJECT:on_monthly_pulse_country = {
     effect = {
         tyr_colonial_ensure_navy_law = yes
-        if = {
-            limit = { has_variable = tyr_africa_created_colony NOT = { has_variable = tyr_africa_policy_modifier_initialized } }
-            tyr_africa_sync_colonial_policy_modifier = yes
-        }
+
         if = {
             limit = { has_variable = tyr_africa_created_colony NOT = { has_variable = tyr_africa_working_conditions_migrated } }
             tyr_africa_cleanup_legacy_working_conditions = yes
@@ -4179,7 +4262,7 @@ INJECT:on_state_owner_change = {
 
 
 tyr_lap_refresh_patron_protection = {
- trigger = {
+ trigger = { tyr_lap_enabled = yes
   tyr_lap_latin_american = yes
   any_scope_treaty = {
    any_scope_article = {
@@ -4220,7 +4303,7 @@ tyr_lap_refresh_patron_protection = {
 
 
 tyr_lap_strip_foreign_starting_demographics = {
- trigger = {
+ trigger = { tyr_lap_enabled = yes
   game_date < 1856.1.1
   OR = {
    has_modifier = tyr_lap_demographic_development_large
@@ -4250,7 +4333,7 @@ tyr_lap_strip_foreign_starting_demographics = {
 
 
 tyr_lap_e_call_defender = {
- trigger = { is_diplomatic_play_type = dp_tyr_lap_enforce_patronage }
+ trigger = { tyr_lap_enabled = yes  is_diplomatic_play_type = dp_tyr_lap_enforce_patronage }
  effect = {
   tyr_lap_e_record_launch = yes
   tyr_lap_e_notify_defender = yes
@@ -4258,7 +4341,7 @@ tyr_lap_e_call_defender = {
 }
 
 tyr_lap_e_monthly = {
- trigger = {
+ trigger = { tyr_lap_enabled = yes
   OR = { has_variable = tyr_lap_e_pending_patron has_variable = tyr_lap_e_usa_membership has_variable = tyr_lap_e_launch_attacker }
  }
  effect = {
@@ -4285,7 +4368,7 @@ tyr_lap_e_monthly = {
 
 
 tyr_lap_postwar_recovery_apply = {
- trigger = {
+ trigger = { tyr_lap_enabled = yes
   is_country_alive = yes
   tyr_lap_latin_american = yes
   exists = scope:war
@@ -4302,4 +4385,319 @@ tyr_lap_postwar_recovery_apply = {
   }
   add_modifier = { name = tyr_lap_regional_reconstruction years = 5 }
  }
+}
+
+
+tyr_cai_shock = {
+ trigger = { has_game_rule = tyr_concert_ai_enabled }
+ effect = { remove_global_variable = tyr_cai_wait }
+}
+
+
+# on_war_end exposes actor (initiator) and target. Do not invalidate the ledger
+# for unrelated wars. The claimant is rechecked against actual ownership below.
+tyr_cai_war_end = {
+ trigger = {
+  has_game_rule = tyr_concert_ai_enabled
+  exists = scope:actor
+  exists = scope:target
+  OR = { scope:actor = { tyr_concert_ranked = yes } scope:target = { tyr_concert_ranked = yes } }
+ }
+ effect = {
+  remove_global_variable = tyr_cai_wait
+  scope:actor = {
+   if = {
+    limit = { tyr_cai_actor = yes scope:target = { any_scope_state = { has_claim_by = scope:actor } } }
+    set_variable = { name = tyr_cai_claim_holder value = scope:target }
+   }
+  }
+  scope:target = {
+   if = {
+    limit = { tyr_cai_actor = yes scope:actor = { any_scope_state = { has_claim_by = scope:target } } }
+    set_variable = { name = tyr_cai_claim_holder value = scope:actor }
+   }
+  }
+ }
+}
+
+# Native abandonment notification identifies actor as backer and target as abandoned leader.
+tyr_cai_abandoned = {
+ trigger = {
+  has_game_rule = tyr_concert_ai_enabled
+  exists = scope:actor
+  exists = scope:target
+  scope:target = { tyr_cai_actor = yes tyr_cai_bound = { WHO = scope:actor } }
+ }
+ effect = {
+  scope:target = { set_variable = { name = tyr_cai_betrayer value = scope:actor years = 8 } }
+  remove_global_variable = tyr_cai_wait
+ }
+}
+
+# Discard temporary plans on demotion, subjugation or player takeover.
+# Keep the permanent award receipt and never undo a country's existing laws.
+tyr_alm_cleanup = {
+	trigger = {
+		has_variable = tyr_alm_profile
+		tyr_alm_eligible = no
+	}
+	effect = {
+		tyr_alm_clear_stall = yes
+		tyr_alm_clear_focus = yes
+		remove_variable = tyr_alm_profile
+		if = { limit = { has_variable = tyr_alm_profile_lock } remove_variable = tyr_alm_profile_lock }
+	}
+}
+
+tyr_metro_monthly = {
+	trigger = { OR = { has_variable = tyr_metro_site tyr_metro_eligible = yes } }
+	effect = { tyr_metro_review = yes }
+}
+
+tyr_metro_transfer = {
+	trigger = { has_modifier = tyr_metro_hub }
+	effect = { tyr_metro_clear_state = yes }
+}
+
+# AI-v-AI only. No country combat modifier or effects on concurrent wars.
+tyr_r3_north = {
+	trigger = {
+		OR = { c:PRU ?= this c:NGF ?= this }
+		is_ai = yes
+		is_player = no
+		is_subject = no
+		is_revolutionary = no
+		is_secessionist = no
+		NOT = { exists = c:GER }
+		NOT = { has_variable = tyr_ga_active }
+		c:AUS ?= { is_ai = yes is_player = no is_subject = no NOT = { has_variable = tyr_ga_active } }
+	}
+	effect = {
+		if = {
+			limit = {
+				has_war_with = c:AUS
+				any_scope_war = {
+					is_warleader = root
+					is_warleader = c:AUS
+					diplomatic_play ?= { is_diplomatic_play_type = dp_leadership_germany }
+					any_war_participant = { OR = { is_player = yes is_ai = no } }
+				}
+			}
+			set_variable = { name = tyr_r3_human_war years = 12 }
+		}
+		else_if = {
+			limit = { has_war_with = c:AUS NOT = { has_variable = tyr_r3_human_war } }
+			random_scope_war = {
+				limit = {
+					is_warleader = root
+					is_warleader = c:AUS
+					has_war_goal = unification_leadership
+					diplomatic_play ?= { is_diplomatic_play_type = dp_leadership_germany }
+					NOT = { any_war_participant = { OR = { is_player = yes is_ai = no } } }
+				}
+				if = {
+					limit = { NOT = { root = { has_variable = tyr_r3_brothers_seen } } }
+					root = {
+						set_variable = { name = tyr_r3_brothers_seen years = 12 }
+						set_variable = { name = tyr_r3_resolve months = 12 }
+					}
+				}
+				if = {
+					limit = { root = { has_variable = tyr_r3_resolve } }
+					if = {
+						limit = { has_war_support = { target = root value < 95 } }
+						add_war_war_support = { target = root value = 2 }
+					}
+					if = {
+						limit = { has_war_support = { target = c:AUS value > 5 } }
+						add_war_war_support = { target = c:AUS value = -3 }
+					}
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				c:NGF ?= this
+				is_at_war = no
+				is_diplomatic_play_committed_participant = no
+				has_technology_researched = pan-nationalism
+				country_rank >= rank_value:major_power
+				has_variable = tyr_r3_brothers_seen
+				NOT = { has_variable = tyr_r3_human_war }
+				NOT = { exists = c:RHN }
+				NOT = { exists = c:SGF }
+				c:AUS = { is_at_war = no }
+				OR = { has_variable = je_unification_fail has_variable = je_german_confederate_unifier }
+				NOT = {
+					any_country = {
+						OR = { country_has_primary_culture = cu:north_german country_has_primary_culture = cu:south_german }
+						OR = { is_player = yes overlord ?= { is_player = yes } }
+					}
+				}
+			}
+			# The original JE only checks Pan-Nationalism upon entry. Retry after a later unlock.
+			if = {
+				limit = {
+					has_variable = je_german_confederate_unifier
+					NOT = { has_variable = je_unification_fail }
+					c:AUS = { has_variable = je_unification_fail }
+					has_journal_entry = je_german_unification
+					is_unification_candidate = GER
+				}
+				change_tag = GER
+				add_primary_culture = cu:south_german
+			}
+			else_if = {
+				limit = {
+					has_variable = je_unification_fail
+					c:AUS = { has_variable = je_german_confederate_unifier }
+					NOT = { has_journal_entry = je_avenge_brothers_war }
+					NOT = { has_variable = tyr_r3_retry }
+					NOT = { any_country = { is_player = yes tyr_avenge_brothers_war_recovery_country = yes } }
+				}
+				add_journal_entry = { type = je_avenge_brothers_war }
+				set_variable = { name = tyr_r3_retry years = 5 }
+			}
+		}
+	}
+}
+
+
+
+tyr_growth_monthly = {
+	trigger = {
+		OR = {
+			has_modifier = tyr_growth_bonus_5
+			has_modifier = tyr_growth_bonus_10
+			has_modifier = tyr_growth_bonus_15
+			has_modifier = tyr_growth_bonus_20
+			tyr_growth_eligible = yes
+		}
+	}
+	effect = { tyr_growth_review = yes }
+}
+
+tyr_arrivals_yearly = {
+	trigger = { tyr_arrivals_eligible = yes }
+	effect = {
+		ordered_scope_state = {
+			limit = {
+				is_incorporated = yes
+				is_treaty_port = no
+				is_isolated_from_market = no
+				market_access >= 0.90
+				average_sol >= 10
+				state_population >= 50000
+				infrastructure_delta >= 0
+			}
+			order_by = tyr_arrivals_destination
+			max = 1
+			check_range_bounds = no
+			tyr_arrivals_create = yes
+		}
+	}
+}
+
+tyr_supply_monthly = {
+	trigger = {
+		is_ai = yes
+		is_player = no
+		is_revolutionary = no
+		is_secessionist = no
+		NOR = { is_country_type = decentralized has_variable = tyr_supply_wait has_modifier = in_default }
+	}
+	effect = {
+		if = {
+			limit = { NOT = { has_variable = tyr_supply_scheduled } }
+			set_variable = { name = tyr_supply_scheduled }
+			random_list = {
+				10 = { set_variable = { name = tyr_supply_wait days = 15 } }
+				10 = { set_variable = { name = tyr_supply_wait days = 45 } }
+				10 = { set_variable = { name = tyr_supply_wait days = 75 } }
+			}
+		}
+		else = {
+			set_variable = { name = tyr_supply_wait days = 75 }
+			tyr_supply_review = yes
+		}
+	}
+}
+
+tyr_trade_start = {
+	effect = { every_country = { limit = { tyr_ai_bonus_eligible = yes } tyr_trade_sync = yes } }
+}
+
+tyr_trade_monthly = {
+	trigger = { is_ai = yes is_player = no }
+	effect = {
+		if = { limit = { tyr_ai_bonus_eligible = yes } tyr_trade_sync = yes }
+		if = {
+			limit = { tyr_trade_manager = yes }
+			if = {
+				limit = { NOT = { has_variable = tyr_trade_scheduled } }
+				set_variable = { name = tyr_trade_scheduled }
+				if = { limit = { country_rank = rank_value:great_power } tyr_trade_review = yes }
+				else_if = {
+					limit = { tyr_trade_major = yes }
+					random_list = {
+						10 = { set_variable = { name = tyr_trade_wait days = 15 } }
+						10 = { set_variable = { name = tyr_trade_wait days = 45 } }
+						10 = { set_variable = { name = tyr_trade_wait days = 75 } }
+					}
+				}
+				else = {
+					random_list = {
+						10 = { set_variable = { name = tyr_trade_wait days = 15 } }
+						10 = { set_variable = { name = tyr_trade_wait days = 45 } }
+						10 = { set_variable = { name = tyr_trade_wait days = 75 } }
+						10 = { set_variable = { name = tyr_trade_wait days = 105 } }
+						10 = { set_variable = { name = tyr_trade_wait days = 135 } }
+						10 = { set_variable = { name = tyr_trade_wait days = 165 } }
+					}
+				}
+			}
+			else_if = {
+				limit = { OR = { country_rank = rank_value:great_power NOT = { has_variable = tyr_trade_wait } } }
+				tyr_trade_review = yes
+			}
+		}
+		else_if = {
+			limit = { has_variable = tyr_trade_active }
+			tyr_trade_reset = yes
+			remove_variable = tyr_trade_active
+		}
+	}
+}
+
+# ROOT gives up land. scope:target is the newly released country.
+tyr_india_split_release = {
+	trigger = {
+		scope:target ?= { OR = { country_definition = cd:RJT country_definition = cd:VDH country_definition = cd:DKN } }
+	}
+	effect = {
+		save_scope_as = tyr_india_giver
+		scope:target = { save_scope_as = tyr_india_taker }
+		tyr_india_split_release_effect = yes
+	}
+}
+
+# Older saves have neither model. On return from delegation, stop diverting
+# dividends immediately but leave the pool usable until the queue clears.
+tyr_planning_reconcile = {
+	trigger = {
+		has_law = law_type:law_command_economy
+		NOT = { has_modifier = tyr_centralized_planning }
+		NOT = { has_modifier = tyr_decentralized_planning }
+	}
+	effect = {
+		if = {
+			limit = { construction_queue_num_queued_private_levels = 0 }
+			remove_modifier = tyr_planning_allocation
+			add_modifier = tyr_centralized_planning
+		}
+		else_if = {
+			limit = { NOT = { has_modifier = tyr_planning_allocation } }
+			add_modifier = tyr_planning_allocation
+		}
+	}
 }

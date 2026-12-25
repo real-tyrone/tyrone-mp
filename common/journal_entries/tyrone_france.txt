@@ -472,7 +472,9 @@ je_king_spain = {
 		color = "gold_positive"
 		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = {
-        any_state = {
+        OR = {
+			tyr_spa_sister_kingdom = yes
+any_state = {
             filter = {
                 OR = {
                     state_region = s:STATE_NEW_CASTILE
@@ -499,11 +501,15 @@ je_king_spain = {
             }
             percent >= 0.80
         }
+		}
     }
 		effect = {
-		trigger_event ={
+		if = {
+limit = { NOT = { tyr_spa_sister_kingdom = yes } }
+trigger_event ={
 			id = empire_of_france.7
 		}
+}
 		set_variable = conquered_spain_NAPOLEON
 	}
 	}
@@ -866,5 +872,3205 @@ je_house_of_bourbon = {
 		trigger = {
 		country_rank < rank_value:great_power
 	}
+	}
+}
+
+je_tyr_fra_grande_france = {
+	modifiers_while_active = { tyr_fra_right_of_patronage }
+	activation_description = { always = yes }
+	should_be_pinned_by_default_involved = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	icon = "gfx/interface/icons/event_icons/tyr_fra_grande_france.dds"
+	group = je_group_france_expansion
+	transferable = no
+	widget = {
+		gui = "gui/journal_entry_widgets/tyrone_legacy_widgets.gui"
+		name = "tyr_fra_characters"
+		container = "custom_widget_container_je_icon"
+	}
+	map_tooltip = {
+		if = {
+			limit = { tyr_fra_african_state = yes }
+			if = { limit = { var:tyr_fra_district ?= 1 } custom_tooltip_no_bullet = tyr_fra_resource }
+			else_if = { limit = { var:tyr_fra_district ?= 2 } custom_tooltip_no_bullet = tyr_fra_military }
+			else_if = { limit = { var:tyr_fra_district ?= 3 } custom_tooltip_no_bullet = tyr_fra_agricultural }
+			else_if = { limit = { var:tyr_fra_district ?= 4 } custom_tooltip_no_bullet = tyr_fra_industrial }
+			else = { custom_tooltip_no_bullet = tyr_fra_unassigned }
+		}
+		else_if = { limit = { is_in_geographic_region = geographic_region_africa exists = owner } custom_tooltip_no_bullet = tyr_fra_other_owner }
+	}
+	widget = {
+		gui = "gui/journal_entry_widgets/tyrone_legacy_widgets.gui"
+		name = "tyr_fra_programme_list"
+		container = "custom_widget_container_3"
+	}
+	widget = {
+		gui = "gui/journal_entry_widgets/tyrone_legacy_widgets.gui"
+		name = "tyr_fra_fiat_panel"
+		container = "custom_widget_container_2"
+	}
+	widget = {
+		gui = "gui/journal_entry_widgets/tyr_fra_colonial_actions.gui"
+		name = "tyr_fra_actions"
+		container = "custom_widget_container_buttons"
+	}
+	scripted_button = tyr_fra_action_works
+	scripted_button = tyr_fra_action_loyalty
+	scripted_button = tyr_fra_action_farms
+	scripted_button = tyr_fra_action_mines
+	scripted_button = tyr_fra_action_army
+	scripted_button = tyr_fra_action_passage
+	scripted_button = tyr_fra_action_bloc
+	scripted_button = tyr_fra_action_faith
+	scripted_button = tyr_fra_action_concessions
+	scripted_button = tyr_fra_action_families
+	scripted_button = tyr_fra_action_depots
+	scripted_button = tyr_fra_action_culture
+	scripted_button = tyr_fra_action_crown
+	scripted_button = tyr_fra_action_survey
+	scripted_button = tyr_fra_action_reform
+	scripted_button = tyr_fra_action_schools
+	status_desc = tyr_fra_milestone_status
+
+	is_shown_when_inactive = {
+		c:FRA ?= this
+		NOT = { has_variable = tyr_fra_grande_france_active }
+	}
+
+	possible = {
+		custom_tooltip = {
+			text = tyr_fra_conquest_complete_tt
+			has_variable = tyr_fra_algeria_conquered
+		}
+		has_technology_researched = civilizing_mission
+	}
+
+	immediate = {
+		hidden_effect = {
+			set_variable = tyr_fra_grande_france_active
+			# During effect previews the marker above has not been written.
+			if = {
+				limit = { has_variable = tyr_fra_grande_france_active }
+				every_scope_state = {
+					limit = { tyr_fra_african_state = yes }
+					tyr_fra_sync_demography = yes
+				}
+				tyr_fra_reconcile = yes
+				tyr_fra_start_objectives = yes
+				ruler ?= { save_scope_as = tyr_fra_inaugural_leader }
+				trigger_event = { id = tyr_grande_france.4 popup = yes }
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		effect = {
+			tyr_fra_update_objectives = yes
+			tyr_fra_reconcile = yes
+		}
+	}
+
+	weight = 5000
+
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes var:tyr_fra_district ?= 1 }
+			value = "reconstruction_partial_yellow"
+		}
+		else_if = {
+			limit = { tyr_fra_african_state = yes var:tyr_fra_district ?= 2 }
+			value = "reconstruction_not_completed_red"
+		}
+		else_if = {
+			limit = { tyr_fra_african_state = yes var:tyr_fra_district ?= 3 }
+			value = "reconstruction_completed_green"
+		}
+		else_if = {
+			limit = { tyr_fra_african_state = yes var:tyr_fra_district ?= 4 }
+			value = "reconstruction_unionist_blue"
+		}
+		else_if = {
+			limit = { tyr_fra_african_state = yes NOT = { has_variable = tyr_fra_district } }
+			value = "grey"
+		}
+	}
+}
+
+# The vanilla held flag also covers failure. Remember successful results before point cleanup.
+REPLACE:je_grand_exhibition = {
+	icon = "gfx/interface/icons/event_icons/event_newspaper.dds"
+
+	group = je_group_crises
+
+	activation_description = {
+		always = yes
+	}
+
+	immediate = {
+		capital = {
+			save_scope_as = grand_exhibition_state
+			if = {
+				limit = {
+					any_scope_building = {
+						is_building_type = building_eiffel_tower #they held a huge exhibition there
+					}
+				}
+				random_scope_building = {
+					limit = {
+						is_building_type = building_eiffel_tower
+					}
+					save_scope_as = grand_exhibition_building
+				}
+			}
+			else = {
+				random_scope_building = {
+					limit = {
+						is_building_type = building_urban_center
+					}
+					save_scope_as = grand_exhibition_building
+				}
+			}
+		}
+		set_variable = {
+			name = grand_exhibition_points_var
+			value = 0
+		}
+		set_variable = {
+			name = grand_exhibition_points_change
+			value = 0
+		}
+	}
+
+	status_desc = {
+		first_valid = {
+			triggered_desc = {
+				desc = je_grand_exhibition_bad_points
+				trigger = {
+					root.var:grand_exhibition_points_var <= 20
+				}
+			}
+			triggered_desc = {
+				desc = je_grand_exhibition_medium_points
+				trigger = {
+					root.var:grand_exhibition_points_var > 20
+					root.var:grand_exhibition_points_var < 50
+				}
+			}
+			triggered_desc = {
+				desc = je_grand_exhibition_good_points
+				trigger = {
+					root.var:grand_exhibition_points_var >= 50
+					root.var:grand_exhibition_points_var < 100
+				}
+			}
+			triggered_desc = {
+				desc = je_grand_exhibition_great_points
+				trigger = {
+					root.var:grand_exhibition_points_var >= 100
+				}
+			}
+		}
+	}
+
+	on_weekly_pulse = {
+		effect = {
+			set_variable = {
+				name = grand_exhibition_points_var
+				value = grand_exhibition_points
+			}
+			change_variable = {
+				name = grand_exhibition_points_var
+				add = var:grand_exhibition_points_change
+			}
+		}
+	}
+
+	on_monthly_pulse = {
+		random_events = {
+			250 = 0
+			10 = exhibition_events.4
+			10 = exhibition_events.5
+			10 = exhibition_events.6
+			5 = exhibition_events.7
+			30 = exhibition_events.8
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			custom_tooltip = {
+				text = grand_exhibition_complete_tt
+				always = no
+			}
+		}
+		effect = {
+			je_grand_exhibition_cleanup = yes
+		}
+	}
+
+	current_value = {
+		value = root.var:grand_exhibition_points_var
+	}
+
+	goal_add_value = {
+		value = 100
+	}
+
+	progressbar = yes
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			scope:grand_exhibition_state = {
+				devastation >= 0.1
+				NOT = {
+					owner = root
+				}
+			}
+		}
+		effect = {
+			custom_tooltip = {
+				text = invalid_grand_exhibition_tt
+				remove_variable = grand_exhibition_decision_taken
+			}
+			je_grand_exhibition_cleanup = yes
+		}
+	}
+
+	timeout = 1825 # 5 years
+
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			if = {
+				limit = {
+					root.var:grand_exhibition_points_var >= 100
+				}
+				hidden_effect = { if = { limit = { this = c:FRA } set_variable = tyr_fra_exhibition_success } }
+				trigger_event = { id = exhibition_events.3 }
+			}
+			else_if = {
+				limit = {
+					root.var:grand_exhibition_points_var >= 50
+				}
+				hidden_effect = { if = { limit = { this = c:FRA } set_variable = tyr_fra_exhibition_success } }
+				trigger_event = { id = exhibition_events.2 }
+			}
+			else = {
+				trigger_event = { id = exhibition_events.1 }
+			}
+			je_grand_exhibition_cleanup = yes
+		}
+	}
+
+	weight = 20
+
+
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	transferable = no
+}
+
+je_tyr_fra_g01 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_settlement.dds"
+	group = je_group_france_expansion
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_g01_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_settler_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_settler_state = yes } custom_tooltip_no_bullet = tyr_fra_map_cohort_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child }
+			if = {
+				limit = { var:tyr_fra_g01_source ?= 2 }
+				scope:journal_entry = { set_variable = tyr_fra_favorite_child }
+			}
+		 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_g01_source }
+			tyr_fra_g01_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_g01_complete_tt
+			show_as_tooltip = {
+				s:STATE_ORAN = { every_scope_state = { limit = { tyr_fra_settler_state = yes } add_modifier = { name = tyr_fra_settler_families years = tyr_fra_objective_reward_years } } }
+				s:STATE_ALGIERS = { every_scope_state = { limit = { tyr_fra_settler_state = yes } add_modifier = { name = tyr_fra_settler_families years = tyr_fra_objective_reward_years } } }
+				s:STATE_CONSTANTINE = { every_scope_state = { limit = { tyr_fra_settler_state = yes } add_modifier = { name = tyr_fra_settler_families years = tyr_fra_objective_reward_years } } }
+			}
+			hidden_effect = { tyr_fra_g01_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_g01_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_g01_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_g01_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = g01 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_g01_source } } }
+	}
+}
+
+je_tyr_fra_g02 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_legion.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_g02_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes owner = c:FRA }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes owner = c:FRA } custom_tooltip_no_bullet = tyr_fra_map_military_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child }
+			if = {
+				limit = { var:tyr_fra_g02_source ?= 2 }
+				scope:journal_entry = { set_variable = tyr_fra_favorite_child }
+			}
+		 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_g02_source }
+			tyr_fra_g02_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_g02_complete_tt
+			hidden_effect = { tyr_fra_g02_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_g02_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_g02_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_g02_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = g02 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_g02_source } } }
+	}
+}
+
+je_tyr_fra_g03 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_frontier.dds"
+	group = je_group_france_expansion
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_g03_status
+	map_color = {
+		if = {
+			limit = { is_in_geographic_region = geographic_region_africa }
+			if = {
+				limit = { state_region = { tyr_fra_controlled_region = yes } }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner is_in_geographic_region = geographic_region_africa } custom_tooltip_no_bullet = tyr_fra_map_region_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child }
+			if = {
+				limit = { var:tyr_fra_g03_source ?= 2 }
+				scope:journal_entry = { set_variable = tyr_fra_favorite_child }
+			}
+		 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_g03_source }
+			tyr_fra_g03_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_g03_complete_tt
+			hidden_effect = { tyr_fra_g03_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_g03_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_g03_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_g03_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = g03 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_g03_source } } }
+	}
+}
+
+je_tyr_fra_g04 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_industry.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_g04_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes } custom_tooltip_no_bullet = tyr_fra_map_building_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child }
+			if = {
+				limit = { var:tyr_fra_g04_source ?= 2 }
+				scope:journal_entry = { set_variable = tyr_fra_favorite_child }
+			}
+		 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_g04_source }
+			tyr_fra_g04_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_g04_complete_tt
+			hidden_effect = { tyr_fra_g04_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_g04_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_g04_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_g04_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = g04 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_g04_source } } }
+	}
+}
+
+je_tyr_fra_g05 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_resources.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_g05_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_g05_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_g05_state = yes } custom_tooltip_no_bullet = tyr_fra_map_building_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child }
+			if = {
+				limit = { var:tyr_fra_g05_source ?= 2 }
+				scope:journal_entry = { set_variable = tyr_fra_favorite_child }
+			}
+		 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_g05_source }
+			tyr_fra_g05_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_g05_complete_tt
+			hidden_effect = { tyr_fra_g05_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_g05_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_g05_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_g05_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = g05 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_g05_source } } }
+	}
+}
+
+je_tyr_fra_g06 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_farming.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_g06_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_g06_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_g06_state = yes } custom_tooltip_no_bullet = tyr_fra_map_building_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child }
+			if = {
+				limit = { var:tyr_fra_g06_source ?= 2 }
+				scope:journal_entry = { set_variable = tyr_fra_favorite_child }
+			}
+		 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_g06_source }
+			tyr_fra_g06_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_g06_complete_tt
+			hidden_effect = { tyr_fra_g06_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_g06_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_g06_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_g06_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = g06 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_g06_source } } }
+	}
+}
+
+je_tyr_fra_g07 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_industry.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_g07_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_g07_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_g07_state = yes } custom_tooltip_no_bullet = tyr_fra_map_building_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child }
+			if = {
+				limit = { var:tyr_fra_g07_source ?= 2 }
+				scope:journal_entry = { set_variable = tyr_fra_favorite_child }
+			}
+		 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_g07_source }
+			tyr_fra_g07_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_g07_complete_tt
+			hidden_effect = { tyr_fra_g07_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_g07_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_g07_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_g07_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = g07 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_g07_source } } }
+	}
+}
+
+je_tyr_fra_g08 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_railway.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_g08_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_g08_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_g08_state = yes } custom_tooltip_no_bullet = tyr_fra_map_transport_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child }
+			if = {
+				limit = { var:tyr_fra_g08_source ?= 2 }
+				scope:journal_entry = { set_variable = tyr_fra_favorite_child }
+			}
+		 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_g08_source }
+			tyr_fra_g08_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_g08_complete_tt
+			hidden_effect = { tyr_fra_g08_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_g08_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_g08_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_g08_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = g08 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_g08_source } } }
+	}
+}
+
+je_tyr_fra_g09 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_settlement.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_g09_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_g09_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_g09_state = yes } custom_tooltip_no_bullet = tyr_fra_map_cohort_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child }
+			if = {
+				limit = { var:tyr_fra_g09_source ?= 2 }
+				scope:journal_entry = { set_variable = tyr_fra_favorite_child }
+			}
+		 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_g09_source }
+			tyr_fra_g09_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_g09_complete_tt
+			hidden_effect = { tyr_fra_g09_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_g09_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_g09_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_g09_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = g09 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_g09_source } } }
+	}
+}
+
+je_tyr_fra_g10 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_schools.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_g10_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_g10_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_g10_state = yes } custom_tooltip_no_bullet = tyr_fra_map_social_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child }
+			if = {
+				limit = { var:tyr_fra_g10_source ?= 2 }
+				scope:journal_entry = { set_variable = tyr_fra_favorite_child }
+			}
+		 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_g10_source }
+			tyr_fra_g10_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_g10_complete_tt
+			hidden_effect = { tyr_fra_g10_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_g10_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_g10_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_g10_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = g10 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_g10_source } } }
+	}
+}
+
+je_tyr_fra_g11 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_health.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_g11_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_g11_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_g11_state = yes } custom_tooltip_no_bullet = tyr_fra_map_social_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child }
+			if = {
+				limit = { var:tyr_fra_g11_source ?= 2 }
+				scope:journal_entry = { set_variable = tyr_fra_favorite_child }
+			}
+		 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_g11_source }
+			tyr_fra_g11_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_g11_complete_tt
+			hidden_effect = { tyr_fra_g11_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_g11_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_g11_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_g11_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = g11 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_g11_source } } }
+	}
+}
+
+je_tyr_fra_g12 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_administration.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_g12_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_g12_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_g12_state = yes } custom_tooltip_no_bullet = tyr_fra_map_office_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child }
+			if = {
+				limit = { var:tyr_fra_g12_source ?= 2 }
+				scope:journal_entry = { set_variable = tyr_fra_favorite_child }
+			}
+		 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_g12_source }
+			tyr_fra_g12_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_g12_complete_tt
+			hidden_effect = { tyr_fra_g12_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_g12_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_g12_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_g12_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = g12 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_g12_source } } }
+	}
+}
+
+je_tyr_fra_d01 = {
+	icon = "gfx/interface/icons/event_icons/tyr_na_iii_fra_d01.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_d01_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes tyr_fra_district_of_type = { TYPE = 1 } }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes tyr_fra_district_of_type = { TYPE = 1 } } custom_tooltip_no_bullet = tyr_fra_map_building_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_d01_source tyr_fra_orleanist = yes }
+			tyr_fra_d01_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_d01_complete_tt
+			hidden_effect = { tyr_fra_d01_success = yes }
+		}
+	}
+	timeout = 2920
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_d01_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = d01 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_d01_source } } }
+	}
+}
+
+je_tyr_fra_d02 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_maritime.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_d02_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes } custom_tooltip_no_bullet = tyr_fra_map_transport_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_d02_source tyr_fra_orleanist = yes }
+			tyr_fra_d02_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_d02_complete_tt
+			hidden_effect = { tyr_fra_d02_success = yes }
+		}
+	}
+	timeout = 2920
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_d02_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = d02 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_d02_source } } }
+	}
+}
+
+je_tyr_fra_d03 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_empire.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_d03_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes } custom_tooltip_no_bullet = tyr_fra_map_building_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_d03_source tyr_fra_orleanist = yes }
+			tyr_fra_d03_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_d03_complete_tt
+			hidden_effect = { tyr_fra_d03_success = yes }
+		}
+	}
+	timeout = 5475
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_d03_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = d03 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_d03_source } } }
+	}
+}
+
+je_tyr_fra_d04 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_legion.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_d04_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes owner = c:FRA }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes owner = c:FRA } custom_tooltip_no_bullet = tyr_fra_map_military_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_d04_source tyr_fra_bonapartist = yes }
+			tyr_fra_d04_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_d04_complete_tt
+			hidden_effect = { tyr_fra_d04_success = yes }
+		}
+	}
+	timeout = 2920
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_d04_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = d04 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_d04_source } } }
+	}
+}
+
+je_tyr_fra_d05 = {
+	icon = "gfx/interface/icons/event_icons/tyr_na_alg_tricolor_bonapartist.dds"
+	group = je_group_france_expansion
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_d05_status
+	map_color = {
+		if = {
+			limit = { OR = { state_region = s:STATE_ORAN state_region = s:STATE_ALGIERS state_region = s:STATE_CONSTANTINE } }
+			if = {
+				limit = { state_region = { tyr_fra_controlled_region = yes } }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner OR = { state_region = s:STATE_ORAN state_region = s:STATE_ALGIERS state_region = s:STATE_CONSTANTINE } } custom_tooltip_no_bullet = tyr_fra_map_social_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_d05_source tyr_fra_bonapartist = yes }
+			tyr_fra_d05_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_d05_complete_tt
+			show_as_tooltip = {
+				s:STATE_ORAN = { every_scope_state = { limit = { tyr_fra_northern_algeria = yes NOT = { has_modifier = tyr_fra_algerian_health } } add_modifier = { name = tyr_fra_algerian_health } } }
+				s:STATE_ALGIERS = { every_scope_state = { limit = { tyr_fra_northern_algeria = yes NOT = { has_modifier = tyr_fra_algerian_health } } add_modifier = { name = tyr_fra_algerian_health } } }
+				s:STATE_CONSTANTINE = { every_scope_state = { limit = { tyr_fra_northern_algeria = yes NOT = { has_modifier = tyr_fra_algerian_health } } add_modifier = { name = tyr_fra_algerian_health } } }
+				trigger_event = { id = tyr_grande_france.35 popup = yes }
+			}
+			hidden_effect = { tyr_fra_d05_success = yes }
+		}
+	}
+	timeout = 2920
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_d05_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = d05 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_d05_source } } }
+	}
+}
+
+je_tyr_fra_d06 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_empire.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_d06_status
+	map_color = {
+		if = {
+			limit = { is_in_geographic_region = geographic_region_africa }
+			if = {
+				limit = { state_region = { tyr_fra_controlled_region = yes } }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner is_in_geographic_region = geographic_region_africa } custom_tooltip_no_bullet = tyr_fra_map_region_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_d06_source tyr_fra_bonapartist = yes }
+			tyr_fra_d06_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_d06_complete_tt
+			hidden_effect = { tyr_fra_d06_success = yes }
+		}
+	}
+	timeout = 5475
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_d06_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = d06 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_d06_source } } }
+	}
+}
+
+je_tyr_fra_d07 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_missions.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_d07_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes } custom_tooltip_no_bullet = tyr_fra_map_cohort_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_d07_source tyr_fra_legitimist = yes }
+			tyr_fra_d07_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_d07_complete_tt
+			hidden_effect = { tyr_fra_d07_success = yes }
+		}
+	}
+	timeout = 2555
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_d07_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = d07 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_d07_source } } }
+	}
+}
+
+je_tyr_fra_d08 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_farming.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_d08_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes } custom_tooltip_no_bullet = tyr_fra_map_building_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_d08_source tyr_fra_legitimist = yes }
+			tyr_fra_d08_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_d08_complete_tt
+			hidden_effect = { tyr_fra_d08_success = yes }
+		}
+	}
+	timeout = 2920
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_d08_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = d08 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_d08_source } } }
+	}
+}
+
+je_tyr_fra_d09 = {
+	icon = "gfx/interface/icons/event_icons/tyr_na_iii_fra_d09.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_d09_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_mission_field = yes }
+			if = {
+				limit = { tyr_fra_mission_active = yes }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_mission_field = yes } custom_tooltip_no_bullet = tyr_fra_map_social_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_d09_source tyr_fra_legitimist = yes }
+			tyr_fra_d09_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_d09_complete_tt
+			hidden_effect = { tyr_fra_d09_success = yes }
+		}
+	}
+	timeout = 5475
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_d09_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = d09 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_d09_source } } }
+	}
+}
+
+je_tyr_fra_d10 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_schools.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_d10_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes }
+			if = {
+				limit = { has_building = building_university literacy_rate >= tyr_fra_d10_floor }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes } custom_tooltip_no_bullet = tyr_fra_map_social_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_d10_source tyr_fra_republican = yes }
+			tyr_fra_d10_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_d10_complete_tt
+			hidden_effect = { tyr_fra_d10_success = yes }
+		}
+	}
+	timeout = 2920
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_d10_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = d10 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_d10_source } } }
+	}
+}
+
+je_tyr_fra_d11 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_administration.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_d11_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_complete_state = yes }
+			if = {
+				limit = { has_variable = tyr_fra_district }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_complete_state = yes } custom_tooltip_no_bullet = tyr_fra_map_building_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_d11_source tyr_fra_republican = yes }
+			tyr_fra_d11_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_d11_complete_tt
+			hidden_effect = { tyr_fra_d11_success = yes }
+		}
+	}
+	timeout = 2920
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_d11_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = d11 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_d11_source } } }
+	}
+}
+
+je_tyr_fra_d12 = {
+	icon = "gfx/interface/icons/event_icons/tyr_na_ii_fra_d12.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_d12_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes } custom_tooltip_no_bullet = tyr_fra_map_cohort_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_d12_source tyr_fra_republican = yes }
+			tyr_fra_d12_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_d12_complete_tt
+			hidden_effect = { tyr_fra_d12_success = yes }
+		}
+	}
+	timeout = 5475
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_d12_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = d12 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_d12_source } } }
+	}
+}
+
+je_tyr_fra_h01 = {
+	scripted_button = tyr_fra_sudan_claims
+	icon = "gfx/interface/icons/event_icons/tyr_na_ii_fra_h01.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_h01_status
+	map_color = {
+		if = {
+			limit = { OR = { state_region = s:STATE_SENEGAL state_region = s:STATE_WESTERN_MALI state_region = s:STATE_EASTERN_MALI state_region = s:STATE_TIMBUKTU state_region = s:STATE_NIGER state_region = s:STATE_CHAD state_region = s:STATE_DARFUR state_region = s:STATE_KORDOFAN state_region = s:STATE_EQUATORIA } }
+			if = {
+				limit = { state_region = { tyr_fra_controlled_region = yes } }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner OR = { state_region = s:STATE_SENEGAL state_region = s:STATE_WESTERN_MALI state_region = s:STATE_EASTERN_MALI state_region = s:STATE_TIMBUKTU state_region = s:STATE_NIGER state_region = s:STATE_CHAD state_region = s:STATE_DARFUR state_region = s:STATE_KORDOFAN state_region = s:STATE_EQUATORIA } } custom_tooltip_no_bullet = tyr_fra_map_region_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_h01_source }
+			tyr_fra_h01_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_h01_complete_tt
+			hidden_effect = { tyr_fra_h01_success = yes }
+		}
+	}
+	timeout = 5475
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_h01_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = h01 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_h01_source } } }
+	}
+}
+
+je_tyr_fra_h02 = {
+	icon = "gfx/interface/icons/event_icons/tyr_na_iii_fra_h02.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_h02_status
+	map_color = {
+		if = {
+			limit = { OR = { state_region = s:STATE_ORAN state_region = s:STATE_ALGIERS state_region = s:STATE_CONSTANTINE state_region = s:STATE_SAHARA state_region = s:STATE_EAST_SAHARA } }
+			if = {
+				limit = { state_region = { tyr_fra_controlled_region = yes } }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner OR = { state_region = s:STATE_ORAN state_region = s:STATE_ALGIERS state_region = s:STATE_CONSTANTINE state_region = s:STATE_SAHARA state_region = s:STATE_EAST_SAHARA } } custom_tooltip_no_bullet = tyr_fra_map_military_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_h02_source }
+			tyr_fra_h02_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_h02_complete_tt
+			hidden_effect = { tyr_fra_h02_success = yes }
+		}
+	}
+	timeout = 2920
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_h02_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = h02 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_h02_source } } }
+	}
+}
+
+je_tyr_fra_h03 = {
+	icon = "gfx/interface/icons/event_icons/tyr_na_ii_fra_h03.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_h03_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes } custom_tooltip_no_bullet = tyr_fra_map_social_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_h03_source }
+			tyr_fra_h03_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_h03_complete_tt
+			hidden_effect = { tyr_fra_h03_success = yes }
+		}
+	}
+	timeout = 2920
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_h03_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = h03 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_h03_source } } }
+	}
+}
+
+je_tyr_fra_h04 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_maritime.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_h04_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes } custom_tooltip_no_bullet = tyr_fra_map_transport_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_h04_source }
+			tyr_fra_h04_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_h04_complete_tt
+			hidden_effect = { tyr_fra_h04_success = yes }
+		}
+	}
+	timeout = 5475
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_h04_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = h04 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_h04_source } } }
+	}
+}
+
+je_tyr_fra_l01 = {
+	icon = "gfx/interface/icons/event_icons/tyr_na_ii_fra_l01.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_l01_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes }
+			if = {
+				limit = { tyr_fra_settled = yes }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes } custom_tooltip_no_bullet = tyr_fra_map_cohort_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_l01_source has_law_or_variant = law_type:law_colonial_resettlement }
+			tyr_fra_l01_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_l01_complete_tt
+			hidden_effect = { tyr_fra_l01_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_l01_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_l01_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_l01_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = l01 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_l01_source } } }
+	}
+}
+
+je_tyr_fra_l02 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_farming.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_l02_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes tyr_fra_district_of_type = { TYPE = 3 } }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes tyr_fra_district_of_type = { TYPE = 3 } } custom_tooltip_no_bullet = tyr_fra_map_building_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_l02_source has_law_or_variant = law_type:law_colonial_resettlement }
+			tyr_fra_l02_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_l02_complete_tt
+			hidden_effect = { tyr_fra_l02_success = yes }
+		}
+	}
+	timeout = 2920
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_l02_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = l02 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_l02_source } } }
+	}
+}
+
+je_tyr_fra_l03 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_resources.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_l03_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes } custom_tooltip_no_bullet = tyr_fra_map_building_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_l03_source has_law_or_variant = law_type:law_colonial_exploitation }
+			tyr_fra_l03_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_l03_complete_tt
+			hidden_effect = { tyr_fra_l03_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_l03_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_l03_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_l03_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = l03 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_l03_source } } }
+	}
+}
+
+je_tyr_fra_l04 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_resources.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_l04_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes tyr_fra_district_of_type = { TYPE = 1 } }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes tyr_fra_district_of_type = { TYPE = 1 } } custom_tooltip_no_bullet = tyr_fra_map_building_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_l04_source has_law_or_variant = law_type:law_colonial_exploitation }
+			tyr_fra_l04_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_l04_complete_tt
+			hidden_effect = { tyr_fra_l04_success = yes }
+		}
+	}
+	timeout = 5475
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_l04_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = l04 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_l04_source } } }
+	}
+}
+
+je_tyr_fra_l05 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_frontier.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_l05_status
+	map_color = {
+		if = {
+			limit = { is_in_geographic_region = geographic_region_africa }
+			if = {
+				limit = { state_region = { tyr_fra_controlled_region = yes } }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner is_in_geographic_region = geographic_region_africa } custom_tooltip_no_bullet = tyr_fra_map_region_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_l05_source has_law_or_variant = law_type:law_frontier_colonization }
+			tyr_fra_l05_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_l05_complete_tt
+			hidden_effect = { tyr_fra_l05_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_l05_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_l05_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_l05_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = l05 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_l05_source } } }
+	}
+}
+
+je_tyr_fra_l06 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_legion.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_l06_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes owner = c:FRA tyr_fra_district_of_type = { TYPE = 2 } }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes owner = c:FRA tyr_fra_district_of_type = { TYPE = 2 } } custom_tooltip_no_bullet = tyr_fra_map_military_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_l06_source has_law_or_variant = law_type:law_frontier_colonization }
+			tyr_fra_l06_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_l06_complete_tt
+			hidden_effect = { tyr_fra_l06_success = yes }
+		}
+	}
+	timeout = 2920
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_l06_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = l06 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_l06_source } } }
+	}
+}
+
+je_tyr_fra_l07 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_republic.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_l07_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_direct_full = yes }
+			if = {
+				limit = { is_incorporated = yes }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_direct_full = yes } custom_tooltip_no_bullet = tyr_fra_map_office_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_l07_source has_law_or_variant = law_type:law_no_colonial_affairs }
+			tyr_fra_l07_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_l07_complete_tt
+			hidden_effect = { tyr_fra_l07_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_l07_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_l07_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_l07_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = l07 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_l07_source } } }
+	}
+}
+
+je_tyr_fra_l08 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_administration.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_l08_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_direct_full = yes }
+			if = {
+				limit = { is_incorporated = yes }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_direct_full = yes } custom_tooltip_no_bullet = tyr_fra_map_office_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_l08_source has_law_or_variant = law_type:law_no_colonial_affairs }
+			tyr_fra_l08_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_l08_complete_tt
+			hidden_effect = { tyr_fra_l08_success = yes }
+		}
+	}
+	timeout = 2920
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_l08_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = l08 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_l08_source } } }
+	}
+}
+
+je_tyr_fra_i01 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_industry.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_i01_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes tyr_fra_district_of_type = { TYPE = 4 } }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes tyr_fra_district_of_type = { TYPE = 4 } } custom_tooltip_no_bullet = tyr_fra_map_building_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child }
+			if = {
+				limit = { var:tyr_fra_i01_source ?= 2 }
+				scope:journal_entry = { set_variable = tyr_fra_favorite_child }
+			}
+		 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_i01_source }
+			tyr_fra_i01_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_i01_complete_tt
+			hidden_effect = { tyr_fra_i01_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_i01_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_i01_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_i01_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = i01 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_i01_source } } }
+	}
+}
+
+je_tyr_fra_i02 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_legion.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_i02_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes owner = c:FRA has_building = building_barrack }
+			if = {
+				limit = { any_scope_building = { is_building_type = building_barrack occupancy >= 0.95 } }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes owner = c:FRA has_building = building_barrack } custom_tooltip_no_bullet = tyr_fra_map_military_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child }
+			if = {
+				limit = { var:tyr_fra_i02_source ?= 2 }
+				scope:journal_entry = { set_variable = tyr_fra_favorite_child }
+			}
+		 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_i02_source }
+			tyr_fra_i02_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_i02_complete_tt
+			hidden_effect = { tyr_fra_i02_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_i02_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_i02_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_i02_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = i02 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_i02_source } } }
+	}
+}
+
+je_tyr_fra_i03 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_health.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_i03_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes } custom_tooltip_no_bullet = tyr_fra_map_social_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child }
+			if = {
+				limit = { var:tyr_fra_i03_source ?= 2 }
+				scope:journal_entry = { set_variable = tyr_fra_favorite_child }
+			}
+		 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_i03_source }
+			tyr_fra_i03_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_i03_complete_tt
+			hidden_effect = { tyr_fra_i03_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_i03_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_i03_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_i03_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = i03 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_i03_source } } }
+	}
+}
+
+je_tyr_fra_i04 = {
+	icon = "gfx/interface/icons/event_icons/tyr_fra_health.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_i04_status
+	map_color = {
+		if = {
+			limit = { tyr_fra_african_state = yes }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner tyr_fra_african_state = yes } custom_tooltip_no_bullet = tyr_fra_map_social_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child }
+			if = {
+				limit = { var:tyr_fra_i04_source ?= 2 }
+				scope:journal_entry = { set_variable = tyr_fra_favorite_child }
+			}
+		 }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_i04_source }
+			tyr_fra_i04_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_i04_complete_tt
+			hidden_effect = { tyr_fra_i04_success = yes }
+		}
+	}
+	timeout = {
+		value = 2555
+		if = { limit = { c:FRA = { var:tyr_fra_i04_stage ?= 2 } } value = 2920 }
+		if = { limit = { c:FRA = { var:tyr_fra_i04_stage ?= 3 } } value = 5475 }
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_i04_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = i04 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_i04_source } } }
+	}
+}
+
+je_tyr_fra_r01 = {
+	icon = "gfx/interface/icons/event_icons/tyr_na_ii_fra_r01.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_r01_status
+	map_color = {
+		if = {
+			limit = { OR = { state_region = s:STATE_ALGIERS state_region = s:STATE_SAHARA state_region = s:STATE_EAST_SAHARA state_region = s:STATE_NIGER } }
+			if = {
+				limit = { OR = {
+					AND = { OR = { state_region = s:STATE_ALGIERS } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } }
+					AND = { OR = { state_region = s:STATE_NIGER } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_minor TOWN = tyr_fra_rail_minor } }
+					AND = { OR = { state_region = s:STATE_SAHARA state_region = s:STATE_EAST_SAHARA } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } }
+				} }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner OR = { state_region = s:STATE_ALGIERS state_region = s:STATE_SAHARA state_region = s:STATE_EAST_SAHARA state_region = s:STATE_NIGER } } custom_tooltip_no_bullet = tyr_fra_map_rail_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_r01_source }
+			tyr_fra_r01_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_r01_complete_tt
+			hidden_effect = { tyr_fra_r01_success = yes }
+		}
+	}
+	timeout = { value = tyr_fra_rail_years multiply = 365 }
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_r01_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = r01 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_r01_source } } }
+	}
+}
+
+je_tyr_fra_r02 = {
+	icon = "gfx/interface/icons/event_icons/tyr_na_ii_fra_r02.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_r02_status
+	map_color = {
+		if = {
+			limit = { OR = { state_region = s:STATE_ALGIERS state_region = s:STATE_CONSTANTINE state_region = s:STATE_EAST_SAHARA state_region = s:STATE_TRIPOLI state_region = s:STATE_LIBYAN_DESERT state_region = s:STATE_LIBYA state_region = s:STATE_CHAD state_region = s:STATE_DARFUR state_region = s:STATE_KORDOFAN state_region = s:STATE_BLUE_NILE } }
+			if = {
+				limit = { OR = {
+					AND = { OR = { state_region = s:STATE_ALGIERS } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } }
+					AND = { OR = { state_region = s:STATE_BLUE_NILE } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_minor TOWN = tyr_fra_rail_minor } }
+					AND = { OR = { state_region = s:STATE_CONSTANTINE state_region = s:STATE_EAST_SAHARA state_region = s:STATE_TRIPOLI state_region = s:STATE_LIBYAN_DESERT state_region = s:STATE_LIBYA state_region = s:STATE_CHAD state_region = s:STATE_DARFUR state_region = s:STATE_KORDOFAN } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } }
+				} }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner OR = { state_region = s:STATE_ALGIERS state_region = s:STATE_CONSTANTINE state_region = s:STATE_EAST_SAHARA state_region = s:STATE_TRIPOLI state_region = s:STATE_LIBYAN_DESERT state_region = s:STATE_LIBYA state_region = s:STATE_CHAD state_region = s:STATE_DARFUR state_region = s:STATE_KORDOFAN state_region = s:STATE_BLUE_NILE } } custom_tooltip_no_bullet = tyr_fra_map_rail_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_r02_source }
+			tyr_fra_r02_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_r02_complete_tt
+			hidden_effect = { tyr_fra_r02_success = yes }
+		}
+	}
+	timeout = { value = tyr_fra_rail_years multiply = 365 }
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_r02_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = r02 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_r02_source } } }
+	}
+}
+
+je_tyr_fra_r03 = {
+	icon = "gfx/interface/icons/event_icons/tyr_na_ii_fra_r03.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_r03_status
+	map_color = {
+		if = {
+			limit = { OR = { state_region = s:STATE_SENEGAL state_region = s:STATE_WESTERN_MALI state_region = s:STATE_EASTERN_MALI state_region = s:STATE_TIMBUKTU state_region = s:STATE_NIGER } }
+			if = {
+				limit = { OR = {
+					AND = { OR = { state_region = s:STATE_SENEGAL } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } }
+					AND = { OR = { state_region = s:STATE_NIGER } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_minor TOWN = tyr_fra_rail_minor } }
+					AND = { OR = { state_region = s:STATE_WESTERN_MALI state_region = s:STATE_EASTERN_MALI state_region = s:STATE_TIMBUKTU } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } }
+				} }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner OR = { state_region = s:STATE_SENEGAL state_region = s:STATE_WESTERN_MALI state_region = s:STATE_EASTERN_MALI state_region = s:STATE_TIMBUKTU state_region = s:STATE_NIGER } } custom_tooltip_no_bullet = tyr_fra_map_rail_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_r03_source }
+			tyr_fra_r03_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_r03_complete_tt
+			hidden_effect = { tyr_fra_r03_success = yes }
+		}
+	}
+	timeout = { value = tyr_fra_rail_years multiply = 365 }
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_r03_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = r03 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_r03_source } } }
+	}
+}
+
+je_tyr_fra_r04 = {
+	icon = "gfx/interface/icons/event_icons/tyr_na_ii_fra_r04.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_r04_status
+	map_color = {
+		if = {
+			limit = { OR = { state_region = s:STATE_ALGIERS state_region = s:STATE_ORAN state_region = s:STATE_INNER_MOROCCO state_region = s:STATE_WEST_SAHARA state_region = s:STATE_MAURITANIA state_region = s:STATE_SENEGAL state_region = s:STATE_SAHARA state_region = s:STATE_INNER_MAURITANIA } }
+			if = {
+				limit = { OR = {
+					AND = { OR = { state_region = s:STATE_ALGIERS state_region = s:STATE_SENEGAL } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } }
+					AND = { OR = { state_region = s:STATE_ORAN state_region = s:STATE_INNER_MOROCCO state_region = s:STATE_WEST_SAHARA state_region = s:STATE_MAURITANIA state_region = s:STATE_SAHARA state_region = s:STATE_INNER_MAURITANIA } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } }
+				} }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner OR = { state_region = s:STATE_ALGIERS state_region = s:STATE_ORAN state_region = s:STATE_INNER_MOROCCO state_region = s:STATE_WEST_SAHARA state_region = s:STATE_MAURITANIA state_region = s:STATE_SENEGAL state_region = s:STATE_SAHARA state_region = s:STATE_INNER_MAURITANIA } } custom_tooltip_no_bullet = tyr_fra_map_rail_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_r04_source }
+			tyr_fra_r04_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_r04_complete_tt
+			hidden_effect = { tyr_fra_r04_success = yes }
+		}
+	}
+	timeout = { value = tyr_fra_rail_years multiply = 365 }
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_r04_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = r04 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_r04_source } } }
+	}
+}
+
+je_tyr_fra_r05 = {
+	icon = "gfx/interface/icons/event_icons/tyr_na_ii_fra_r05.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_r05_status
+	map_color = {
+		if = {
+			limit = { OR = { state_region = s:STATE_ALGIERS state_region = s:STATE_SAHARA state_region = s:STATE_EAST_SAHARA state_region = s:STATE_NIGER state_region = s:STATE_CHAD state_region = s:STATE_WADDAI state_region = s:STATE_NORTH_CAMEROON state_region = s:STATE_SOUTH_CAMEROON state_region = s:STATE_GABON } }
+			if = {
+				limit = { OR = {
+					AND = { OR = { state_region = s:STATE_ALGIERS } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } }
+					AND = { OR = { state_region = s:STATE_GABON } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_minor TOWN = tyr_fra_rail_minor } }
+					AND = { OR = { state_region = s:STATE_SAHARA state_region = s:STATE_EAST_SAHARA state_region = s:STATE_NIGER state_region = s:STATE_CHAD state_region = s:STATE_WADDAI state_region = s:STATE_NORTH_CAMEROON state_region = s:STATE_SOUTH_CAMEROON } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } }
+				} }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner OR = { state_region = s:STATE_ALGIERS state_region = s:STATE_SAHARA state_region = s:STATE_EAST_SAHARA state_region = s:STATE_NIGER state_region = s:STATE_CHAD state_region = s:STATE_WADDAI state_region = s:STATE_NORTH_CAMEROON state_region = s:STATE_SOUTH_CAMEROON state_region = s:STATE_GABON } } custom_tooltip_no_bullet = tyr_fra_map_rail_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_r05_source }
+			tyr_fra_r05_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_r05_complete_tt
+			hidden_effect = { tyr_fra_r05_success = yes }
+		}
+	}
+	timeout = { value = tyr_fra_rail_years multiply = 365 }
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_r05_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = r05 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_r05_source } } }
+	}
+}
+
+je_tyr_fra_r06 = {
+	icon = "gfx/interface/icons/event_icons/tyr_na_ii_fra_r06.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_r06_status
+	map_color = {
+		if = {
+			limit = { OR = { state_region = s:STATE_SENEGAL state_region = s:STATE_WESTERN_MALI state_region = s:STATE_EASTERN_MALI state_region = s:STATE_TIMBUKTU state_region = s:STATE_NIGER state_region = s:STATE_CHAD state_region = s:STATE_DARFUR state_region = s:STATE_KORDOFAN state_region = s:STATE_EQUATORIA state_region = s:STATE_BLUE_NILE } }
+			if = {
+				limit = { OR = {
+					AND = { OR = { state_region = s:STATE_SENEGAL } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } }
+					AND = { OR = { state_region = s:STATE_BLUE_NILE } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_minor TOWN = tyr_fra_rail_minor } }
+					AND = { OR = { state_region = s:STATE_WESTERN_MALI state_region = s:STATE_EASTERN_MALI state_region = s:STATE_TIMBUKTU state_region = s:STATE_NIGER state_region = s:STATE_CHAD state_region = s:STATE_DARFUR state_region = s:STATE_KORDOFAN state_region = s:STATE_EQUATORIA } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_fixed TOWN = tyr_fra_rail_none } }
+				} }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner OR = { state_region = s:STATE_SENEGAL state_region = s:STATE_WESTERN_MALI state_region = s:STATE_EASTERN_MALI state_region = s:STATE_TIMBUKTU state_region = s:STATE_NIGER state_region = s:STATE_CHAD state_region = s:STATE_DARFUR state_region = s:STATE_KORDOFAN state_region = s:STATE_EQUATORIA state_region = s:STATE_BLUE_NILE } } custom_tooltip_no_bullet = tyr_fra_map_rail_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_r06_source }
+			tyr_fra_r06_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_r06_complete_tt
+			hidden_effect = { tyr_fra_r06_success = yes }
+		}
+	}
+	timeout = { value = tyr_fra_rail_years multiply = 365 }
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_r06_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = r06 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_r06_source } } }
+	}
+}
+
+je_tyr_fra_r07 = {
+	icon = "gfx/interface/icons/event_icons/tyr_na_ii_fra_r07.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_r07_status
+	map_color = {
+		if = {
+			limit = { OR = { state_region = s:STATE_NIGERIA state_region = s:STATE_BORNU state_region = s:STATE_WADDAI state_region = s:STATE_CHAD state_region = s:STATE_DARFUR state_region = s:STATE_KORDOFAN state_region = s:STATE_BLUE_NILE state_region = s:STATE_DONGOLA state_region = s:STATE_UPPER_EGYPT state_region = s:STATE_MIDDLE_EGYPT state_region = s:STATE_LOWER_EGYPT } }
+			if = {
+				limit = { OR = {
+					AND = { OR = { state_region = s:STATE_NIGERIA state_region = s:STATE_LOWER_EGYPT } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } }
+					AND = { OR = { state_region = s:STATE_BORNU state_region = s:STATE_WADDAI state_region = s:STATE_CHAD state_region = s:STATE_DARFUR state_region = s:STATE_KORDOFAN state_region = s:STATE_BLUE_NILE state_region = s:STATE_DONGOLA state_region = s:STATE_UPPER_EGYPT state_region = s:STATE_MIDDLE_EGYPT } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } }
+				} }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner OR = { state_region = s:STATE_NIGERIA state_region = s:STATE_BORNU state_region = s:STATE_WADDAI state_region = s:STATE_CHAD state_region = s:STATE_DARFUR state_region = s:STATE_KORDOFAN state_region = s:STATE_BLUE_NILE state_region = s:STATE_DONGOLA state_region = s:STATE_UPPER_EGYPT state_region = s:STATE_MIDDLE_EGYPT state_region = s:STATE_LOWER_EGYPT } } custom_tooltip_no_bullet = tyr_fra_map_rail_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_r07_source }
+			tyr_fra_r07_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_r07_complete_tt
+			hidden_effect = { tyr_fra_r07_success = yes }
+		}
+	}
+	timeout = { value = tyr_fra_rail_years multiply = 365 }
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_r07_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = r07 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_r07_source } } }
+	}
+}
+
+je_tyr_fra_r08 = {
+	icon = "gfx/interface/icons/event_icons/tyr_na_ii_fra_r08.dds"
+	group = je_group_france_expansion
+	activation_description = { always = yes }
+	transferable = no
+	status_desc = tyr_fra_r08_status
+	map_color = {
+		if = {
+			limit = { OR = { state_region = s:STATE_KENYA state_region = s:STATE_RIFT_VALLEY state_region = s:STATE_UGANDA state_region = s:STATE_CONGO_ORIENTALE state_region = s:STATE_EQUATEUR state_region = s:STATE_CONGO state_region = s:STATE_GABON } }
+			if = {
+				limit = { OR = {
+					AND = { OR = { state_region = s:STATE_KENYA } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } }
+					AND = { OR = { state_region = s:STATE_GABON } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_minor TOWN = tyr_fra_rail_minor } }
+					AND = { OR = { state_region = s:STATE_RIFT_VALLEY state_region = s:STATE_UGANDA state_region = s:STATE_CONGO_ORIENTALE state_region = s:STATE_EQUATEUR state_region = s:STATE_CONGO } tyr_fra_rail_map_ready = { TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } }
+				} }
+				value = "reconstruction_completed_green"
+			}
+			else = { value = "reconstruction_not_completed_red" }
+		}
+	}
+	map_tooltip = {
+		if = { limit = { exists = owner OR = { state_region = s:STATE_KENYA state_region = s:STATE_RIFT_VALLEY state_region = s:STATE_UGANDA state_region = s:STATE_CONGO_ORIENTALE state_region = s:STATE_EQUATEUR state_region = s:STATE_CONGO state_region = s:STATE_GABON } } custom_tooltip_no_bullet = tyr_fra_map_rail_tt }
+	}
+	immediate = {
+		hidden_effect = { scope:journal_entry = { set_variable = tyr_fra_programme_child } }
+	}
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			hidden_trigger = { has_variable = tyr_fra_r08_source }
+			tyr_fra_r08_fulfilled = yes
+		}
+		effect = {
+			custom_tooltip = tyr_fra_r08_complete_tt
+			hidden_effect = { tyr_fra_r08_success = yes }
+		}
+	}
+	timeout = { value = tyr_fra_rail_years multiply = 365 }
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			custom_tooltip = tyr_fra_r08_loss_tt
+			hidden_effect = { tyr_fra_timeout_objective = { ID = r08 } }
+		}
+	}
+	outcome = {
+		flags = { hidden }
+		effect_header = tyr_fra_withdrawn_header
+		conclusion_desc = tyr_fra_withdrawn_desc
+		trigger = { hidden_trigger = { NOT = { has_variable = tyr_fra_r08_source } } }
+	}
+}
+
+
+
+REPLACE:je_the_paris_commune_display = {
+	icon = "gfx/interface/icons/event_icons/event_protest.dds"
+	group = je_group_historical_content
+	is_shown_when_inactive = { always = no }
+	possible = { always = no }
+}
+
+REPLACE:je_paris_commune = {
+	icon = "gfx/interface/icons/event_icons/tyr_pc_17.dds"
+	group = je_group_historical_content
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	scripted_progress_bar = tyr_pc_radicalism
+	scripted_progress_bar = tyr_pc_influence
+	status_desc = {
+		first_valid = {
+			triggered_desc = { trigger = { NOT = { has_variable = pc_live } } desc = tyr_pc_concluded }
+			triggered_desc = { trigger = { tyr_pc_low = yes } desc = tyr_pc_fading }
+			triggered_desc = { trigger = { tyr_pc_high = yes } desc = tyr_pc_revolutionary }
+			desc = tyr_pc_reformist
+		}
+	}
+	on_monthly_pulse = {
+		effect = {
+			if = { limit = { has_variable = pc_live NOT = { tyr_pc_alive = yes } } tyr_pc_check = yes }
+		}
+	}
+	outcome = {
+		header = tyr_pc_end_anarchists_header
+		effect_header = tyr_pc_end_anarchists_effects
+		color = "white_outcome"
+		conclusion_desc = tyr_pc_end_anarchists_desc
+		trigger = {
+			custom_tooltip = {
+				text = tyr_pc_end_anarchists_condition
+				has_variable = tyr_pc_verdict
+				var:tyr_pc_verdict ?= 3
+			}
+		}
+		effect = {
+			custom_tooltip = tyr_pc_end_anarchists_reward
+			hidden_effect = {
+				remove_variable = tyr_pc_verdict
+				if = { limit = { has_variable = pc_clean_pending } tyr_pc_purge = yes }
+			}
+		}
+	}
+	outcome = {
+		header = tyr_pc_end_internationalists_header
+		effect_header = tyr_pc_end_internationalists_effects
+		color = "green_outcome"
+		conclusion_desc = tyr_pc_end_internationalists_desc
+		trigger = {
+			custom_tooltip = {
+				text = tyr_pc_end_internationalists_condition
+				has_variable = tyr_pc_verdict
+				var:tyr_pc_verdict ?= 4
+			}
+		}
+		effect = {
+			custom_tooltip = tyr_pc_end_internationalists_reward
+			hidden_effect = {
+				remove_variable = tyr_pc_verdict
+				if = { limit = { has_variable = pc_clean_pending } tyr_pc_purge = yes }
+			}
+		}
+	}
+	outcome = {
+		header = tyr_pc_end_blanquists_header
+		effect_header = tyr_pc_end_blanquists_effects
+		color = "red_outcome"
+		conclusion_desc = tyr_pc_end_blanquists_desc
+		trigger = {
+			custom_tooltip = {
+				text = tyr_pc_end_blanquists_condition
+				has_variable = tyr_pc_verdict
+				var:tyr_pc_verdict ?= 5
+			}
+		}
+		effect = {
+			custom_tooltip = tyr_pc_end_blanquists_reward
+			hidden_effect = {
+				remove_variable = tyr_pc_verdict
+				if = { limit = { has_variable = pc_clean_pending } tyr_pc_purge = yes }
+			}
+		}
+	}
+	outcome = {
+		header = tyr_pc_end_reform_header
+		effect_header = tyr_pc_end_reform_effects
+		color = "pink_outcome"
+		conclusion_desc = tyr_pc_end_reform_desc
+		trigger = {
+			custom_tooltip = {
+				text = tyr_pc_end_reform_condition
+				has_variable = tyr_pc_verdict
+				var:tyr_pc_verdict ?= 2
+			}
+		}
+		effect = {
+			custom_tooltip = tyr_pc_end_reform_reward
+			hidden_effect = {
+				remove_variable = tyr_pc_verdict
+				if = { limit = { has_variable = pc_clean_pending } tyr_pc_purge = yes }
+			}
+		}
+	}
+	outcome = {
+		header = tyr_pc_end_dissolution_header
+		effect_header = tyr_pc_end_dissolution_effects
+		color = "gold_positive"
+		conclusion_desc = tyr_pc_end_dissolution_desc
+		trigger = {
+			custom_tooltip = {
+				text = tyr_pc_end_dissolution_condition
+				has_variable = tyr_pc_verdict
+				var:tyr_pc_verdict ?= 1
+			}
+		}
+		effect = {
+			custom_tooltip = tyr_pc_end_dissolution_reward
+			hidden_effect = {
+				remove_variable = tyr_pc_verdict
+				if = { limit = { has_variable = pc_clean_pending } tyr_pc_purge = yes }
+			}
+		}
+	}
+	outcome = {
+		header = tyr_pc_end_fall_header
+		effect_header = tyr_pc_end_fall_effects
+		color = "blue_negative"
+		conclusion_desc = tyr_pc_end_fall_desc
+		trigger = {
+			custom_tooltip = {
+				text = tyr_pc_end_fall_condition
+				has_variable = tyr_pc_verdict
+				var:tyr_pc_verdict ?= 6
+			}
+		}
+		effect = {
+			custom_tooltip = tyr_pc_end_fall_reward
+			hidden_effect = {
+				remove_variable = tyr_pc_verdict
+				if = { limit = { has_variable = pc_clean_pending } tyr_pc_purge = yes }
+			}
+		}
+	}
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = tyr_pc_void
+		trigger = { has_variable = pc_aborted }
+		effect = {
+			remove_variable = pc_aborted
+			if = { limit = { has_variable = pc_clean_pending } tyr_pc_purge = yes }
+		}
 	}
 }

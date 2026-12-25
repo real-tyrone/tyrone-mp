@@ -1,4 +1,9 @@
-﻿tyr_lap_hf_research_open = {
+﻿# Default on for campaigns created before the game rule existed.
+tyr_lap_enabled = {
+ NOT = { has_game_rule = tyr_lap_system_disabled }
+}
+
+tyr_lap_hf_research_open = {
  trigger_if = {
   limit = { has_technology_researched = identification_documents }
   NOT = { OR = {
@@ -196,7 +201,7 @@ tyr_lap_offer_can_send = {
   tyr_lap_ai_patron_can_fund = { MISSION = $MISSION$ }
   tyr_lap_ai_patron_values_mission = { MISSION = $MISSION$ }
  }
- trigger_else = { custom_tooltip = { text = tyr_lap_pm_offer_capacity_tt hidden_trigger = { tyr_lap_dev_active_count < tyr_lap_dev_capacity } } tyr_lap_policy_budget = { MISSION = $MISSION$ RECURRING = yes } }
+ trigger_else = { tyr_lap_policy_budget = { MISSION = $MISSION$ RECURRING = yes } }
 }
 
 # The offer's own current quote is ALREADY part of these totals. No double subtraction.
@@ -1396,6 +1401,7 @@ tyr_lap_e_rival_patron = {
 }
 
 tyr_lap_e_can_enforce = {
+ tyr_lap_enabled = yes
  custom_tooltip = {
   text = tyr_lap_e_attacker_eligible_tt
   hidden_trigger = { tyr_lap_e_patron_eligible = yes }
@@ -1493,6 +1499,16 @@ tyr_lap_e_american_entry_applies = {
 }
 
 tyr_lap_e_voluntary_entry_allowed = {
+ trigger_if = {
+  limit = {
+   $PATRON$ ?= { tyr_lap_usa_identity = yes }
+   tyr_lap_latin_american = yes
+  }
+  custom_tooltip = {
+   text = tyr_lap_e_usa_entry_policy_tt
+   hidden_trigger = { $PATRON$ = { tyr_lap_american_rivalry_policy = yes } }
+  }
+ }
  trigger_if = {
   limit = { tyr_lap_e_american_entry_applies = { PATRON = $PATRON$ } }
   custom_tooltip = {
@@ -1596,6 +1612,19 @@ tyr_lap_bonus_slot_open = {
 }
 
 # Bloc members are the only legal foreign recipients. Read the live record.
+tyr_lap_bonus_funded_record = {
+ power_bloc ?= {
+  power_bloc_leader = prev
+  any_power_bloc_member = {
+   has_modifier = tyr_lap_dev_$RECORD$
+   has_variable = tyr_lap_dev_cost_$RECORD$
+   var:tyr_lap_dev_sponsor_$RECORD$ ?= prev.power_bloc_leader
+   NOT = { var:tyr_lap_dev_sponsor_$RECORD$ ?= this }
+   tyr_lap_dev_recipient = yes
+  }
+ }
+}
+
 tyr_lap_bonus_selected = {
  OR = {
   var:tyr_lap_bonus_slot_1 ?= $ID$
@@ -1631,40 +1660,51 @@ tyr_lap_bonus_ai_can_buy = {
  net_fixed_income >= { value = tyr_lap_bonus_live_package_cost multiply = 2 }
 }
 
-# One copy of each bonus across all slots.
-tyr_lap_bonus_research_open = {
- NOR = {
-  tyr_lap_bonus_selected = { ID = 1 }
-  tyr_lap_bonus_selected = { ID = 2 }
-  tyr_lap_bonus_selected = { ID = 3 }
+# Funded eligibility and purchase availability are separate interfaces.
+tyr_lap_bonus_funded_technical_military = {
+ OR = {
+  tyr_lap_bonus_funded_record = { RECORD = technical_military }
+  tyr_lap_bonus_funded_record = { RECORD = military }
  }
 }
 
 tyr_lap_bonus_can_select_technical_military = {
- tyr_lap_bonus_research_open = yes
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 1 }
   has_modifier = tyr_lap_dev_reward_technical_military
  }
+ tyr_lap_bonus_funded_technical_military = yes
+}
+
+tyr_lap_bonus_funded_technical_production = {
+ tyr_lap_bonus_funded_record = { RECORD = technical_production }
 }
 
 tyr_lap_bonus_can_select_technical_production = {
- tyr_lap_bonus_research_open = yes
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 2 }
   has_modifier = tyr_lap_dev_reward_technical_production
  }
+ tyr_lap_bonus_funded_technical_production = yes
+}
+
+tyr_lap_bonus_funded_technical_society = {
+ tyr_lap_bonus_funded_record = { RECORD = technical_society }
 }
 
 tyr_lap_bonus_can_select_technical_society = {
- tyr_lap_bonus_research_open = yes
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 3 }
   has_modifier = tyr_lap_dev_reward_technical_society
  }
+ tyr_lap_bonus_funded_technical_society = yes
+}
+
+tyr_lap_bonus_funded_legal = {
+ tyr_lap_bonus_funded_record = { RECORD = legal }
 }
 
 tyr_lap_bonus_can_select_legal = {
@@ -1673,15 +1713,24 @@ tyr_lap_bonus_can_select_legal = {
   tyr_lap_bonus_selected = { ID = 4 }
   has_modifier = tyr_lap_dev_reward_legal
  }
+ tyr_lap_bonus_funded_legal = yes
+}
+
+tyr_lap_bonus_funded_immigration = {
+ tyr_lap_bonus_funded_record = { RECORD = immigration }
 }
 
 tyr_lap_bonus_can_select_immigration = {
- always = no
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 5 }
   has_modifier = tyr_lap_dev_reward_immigration
  }
+ tyr_lap_bonus_funded_immigration = yes
+}
+
+tyr_lap_bonus_funded_financial = {
+ tyr_lap_bonus_funded_record = { RECORD = financial }
 }
 
 tyr_lap_bonus_can_select_financial = {
@@ -1690,6 +1739,11 @@ tyr_lap_bonus_can_select_financial = {
   tyr_lap_bonus_selected = { ID = 6 }
   has_modifier = tyr_lap_dev_reward_financial
  }
+ tyr_lap_bonus_funded_financial = yes
+}
+
+tyr_lap_bonus_funded_construction = {
+ tyr_lap_bonus_funded_record = { RECORD = construction }
 }
 
 tyr_lap_bonus_can_select_construction = {
@@ -1698,6 +1752,11 @@ tyr_lap_bonus_can_select_construction = {
   tyr_lap_bonus_selected = { ID = 7 }
   has_modifier = tyr_lap_dev_reward_construction
  }
+ tyr_lap_bonus_funded_construction = yes
+}
+
+tyr_lap_bonus_funded_infrastructure = {
+ tyr_lap_bonus_funded_record = { RECORD = infrastructure }
 }
 
 tyr_lap_bonus_can_select_infrastructure = {
@@ -1706,6 +1765,11 @@ tyr_lap_bonus_can_select_infrastructure = {
   tyr_lap_bonus_selected = { ID = 8 }
   has_modifier = tyr_lap_dev_reward_infrastructure
  }
+ tyr_lap_bonus_funded_infrastructure = yes
+}
+
+tyr_lap_bonus_funded_agriculture = {
+ tyr_lap_bonus_funded_record = { RECORD = agriculture }
 }
 
 tyr_lap_bonus_can_select_agriculture = {
@@ -1714,6 +1778,11 @@ tyr_lap_bonus_can_select_agriculture = {
   tyr_lap_bonus_selected = { ID = 9 }
   has_modifier = tyr_lap_dev_reward_agriculture
  }
+ tyr_lap_bonus_funded_agriculture = yes
+}
+
+tyr_lap_bonus_funded_military_logistics = {
+ tyr_lap_bonus_funded_record = { RECORD = military_logistics }
 }
 
 tyr_lap_bonus_can_select_military_logistics = {
@@ -1722,15 +1791,24 @@ tyr_lap_bonus_can_select_military_logistics = {
   tyr_lap_bonus_selected = { ID = 10 }
   has_modifier = tyr_lap_dev_reward_military_logistics
  }
+ tyr_lap_bonus_funded_military_logistics = yes
+}
+
+tyr_lap_bonus_funded_military_advisory = {
+ tyr_lap_bonus_funded_record = { RECORD = military_advisory }
 }
 
 tyr_lap_bonus_can_select_military_advisory = {
- always = no
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 11 }
   has_modifier = tyr_lap_dev_reward_military_advisory
  }
+ tyr_lap_bonus_funded_military_advisory = yes
+}
+
+tyr_lap_bonus_funded_naval = {
+ tyr_lap_bonus_funded_record = { RECORD = naval }
 }
 
 tyr_lap_bonus_can_select_naval = {
@@ -1739,204 +1817,293 @@ tyr_lap_bonus_can_select_naval = {
   tyr_lap_bonus_selected = { ID = 12 }
   has_modifier = tyr_lap_dev_reward_naval
  }
+ tyr_lap_bonus_funded_naval = yes
+}
+
+tyr_lap_bonus_funded_british_resource = {
+ tyr_lap_bonus_funded_record = { RECORD = british_resource }
 }
 
 tyr_lap_bonus_can_select_british_resource = {
- var:tyr_lap_identity ?= flag:britain
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 13 }
   has_modifier = tyr_lap_dev_reward_british_resource
  }
+ tyr_lap_bonus_funded_british_resource = yes
+}
+
+tyr_lap_bonus_funded_british_maritime = {
+ tyr_lap_bonus_funded_record = { RECORD = british_maritime }
 }
 
 tyr_lap_bonus_can_select_british_maritime = {
- var:tyr_lap_identity ?= flag:britain
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 14 }
   has_modifier = tyr_lap_dev_reward_british_maritime
  }
+ tyr_lap_bonus_funded_british_maritime = yes
+}
+
+tyr_lap_bonus_funded_french_industrial = {
+ tyr_lap_bonus_funded_record = { RECORD = french_industrial }
 }
 
 tyr_lap_bonus_can_select_french_industrial = {
- var:tyr_lap_identity ?= flag:france
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 15 }
   has_modifier = tyr_lap_dev_reward_french_industrial
  }
+ tyr_lap_bonus_funded_french_industrial = yes
+}
+
+tyr_lap_bonus_funded_french_science = {
+ tyr_lap_bonus_funded_record = { RECORD = french_science }
 }
 
 tyr_lap_bonus_can_select_french_science = {
- var:tyr_lap_identity ?= flag:france
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 16 }
   has_modifier = tyr_lap_dev_reward_french_science
  }
+ tyr_lap_bonus_funded_french_science = yes
+}
+
+tyr_lap_bonus_funded_russian_agrarian = {
+ tyr_lap_bonus_funded_record = { RECORD = russian_agrarian }
 }
 
 tyr_lap_bonus_can_select_russian_agrarian = {
- var:tyr_lap_identity ?= flag:russia
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 17 }
   has_modifier = tyr_lap_dev_reward_russian_agrarian
  }
+ tyr_lap_bonus_funded_russian_agrarian = yes
+}
+
+tyr_lap_bonus_funded_russian_settlement = {
+ tyr_lap_bonus_funded_record = { RECORD = russian_settlement }
 }
 
 tyr_lap_bonus_can_select_russian_settlement = {
- var:tyr_lap_identity ?= flag:russia
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 18 }
   has_modifier = tyr_lap_dev_reward_russian_settlement
  }
+ tyr_lap_bonus_funded_russian_settlement = yes
+}
+
+tyr_lap_bonus_funded_austrian_education = {
+ tyr_lap_bonus_funded_record = { RECORD = austrian_education }
 }
 
 tyr_lap_bonus_can_select_austrian_education = {
- var:tyr_lap_identity ?= flag:austria
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 19 }
   has_modifier = tyr_lap_dev_reward_austrian_education
  }
+ tyr_lap_bonus_funded_austrian_education = yes
+}
+
+tyr_lap_bonus_funded_austrian_reform = {
+ tyr_lap_bonus_funded_record = { RECORD = austrian_reform }
 }
 
 tyr_lap_bonus_can_select_austrian_reform = {
- var:tyr_lap_identity ?= flag:austria
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 20 }
   has_modifier = tyr_lap_dev_reward_austrian_reform
  }
+ tyr_lap_bonus_funded_austrian_reform = yes
+}
+
+tyr_lap_bonus_funded_ottoman_plantations = {
+ tyr_lap_bonus_funded_record = { RECORD = ottoman_plantations }
 }
 
 tyr_lap_bonus_can_select_ottoman_plantations = {
- var:tyr_lap_identity ?= flag:ottomans
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 21 }
   has_modifier = tyr_lap_dev_reward_ottoman_plantations
  }
+ tyr_lap_bonus_funded_ottoman_plantations = yes
+}
+
+tyr_lap_bonus_funded_ottoman_exports = {
+ tyr_lap_bonus_funded_record = { RECORD = ottoman_exports }
 }
 
 tyr_lap_bonus_can_select_ottoman_exports = {
- var:tyr_lap_identity ?= flag:ottomans
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 22 }
   has_modifier = tyr_lap_dev_reward_ottoman_exports
  }
+ tyr_lap_bonus_funded_ottoman_exports = yes
+}
+
+tyr_lap_bonus_funded_spanish_resettlement = {
+ tyr_lap_bonus_funded_record = { RECORD = spanish_resettlement }
 }
 
 tyr_lap_bonus_can_select_spanish_resettlement = {
- var:tyr_lap_identity ?= flag:spain
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 23 }
   has_modifier = tyr_lap_dev_reward_spanish_resettlement
  }
+ tyr_lap_bonus_funded_spanish_resettlement = yes
+}
+
+tyr_lap_bonus_funded_spanish_institutions = {
+ tyr_lap_bonus_funded_record = { RECORD = spanish_institutions }
 }
 
 tyr_lap_bonus_can_select_spanish_institutions = {
- var:tyr_lap_identity ?= flag:spain
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 24 }
   has_modifier = tyr_lap_dev_reward_spanish_institutions
  }
+ tyr_lap_bonus_funded_spanish_institutions = yes
+}
+
+tyr_lap_bonus_funded_german_industrial = {
+ tyr_lap_bonus_funded_record = { RECORD = german_industrial }
 }
 
 tyr_lap_bonus_can_select_german_industrial = {
- var:tyr_lap_identity ?= flag:germany
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 25 }
   has_modifier = tyr_lap_dev_reward_german_industrial
  }
+ tyr_lap_bonus_funded_german_industrial = yes
+}
+
+tyr_lap_bonus_funded_german_military = {
+ tyr_lap_bonus_funded_record = { RECORD = german_military }
 }
 
 tyr_lap_bonus_can_select_german_military = {
- var:tyr_lap_identity ?= flag:germany
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 26 }
   has_modifier = tyr_lap_dev_reward_german_military
  }
+ tyr_lap_bonus_funded_german_military = yes
+}
+
+tyr_lap_bonus_funded_italian_settlement = {
+ tyr_lap_bonus_funded_record = { RECORD = italian_settlement }
 }
 
 tyr_lap_bonus_can_select_italian_settlement = {
- var:tyr_lap_identity ?= flag:italy
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 27 }
   has_modifier = tyr_lap_dev_reward_italian_settlement
  }
+ tyr_lap_bonus_funded_italian_settlement = yes
+}
+
+tyr_lap_bonus_funded_italian_consumer = {
+ tyr_lap_bonus_funded_record = { RECORD = italian_consumer }
 }
 
 tyr_lap_bonus_can_select_italian_consumer = {
- var:tyr_lap_identity ?= flag:italy
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 28 }
   has_modifier = tyr_lap_dev_reward_italian_consumer
  }
+ tyr_lap_bonus_funded_italian_consumer = yes
+}
+
+tyr_lap_bonus_funded_japanese_military = {
+ tyr_lap_bonus_funded_record = { RECORD = japanese_military }
 }
 
 tyr_lap_bonus_can_select_japanese_military = {
- var:tyr_lap_identity ?= flag:japan
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 29 }
   has_modifier = tyr_lap_dev_reward_japanese_military
  }
+ tyr_lap_bonus_funded_japanese_military = yes
+}
+
+tyr_lap_bonus_funded_japanese_naval = {
+ tyr_lap_bonus_funded_record = { RECORD = japanese_naval }
 }
 
 tyr_lap_bonus_can_select_japanese_naval = {
- var:tyr_lap_identity ?= flag:japan
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 30 }
   has_modifier = tyr_lap_dev_reward_japanese_naval
  }
+ tyr_lap_bonus_funded_japanese_naval = yes
+}
+
+tyr_lap_bonus_funded_american_commercial = {
+ tyr_lap_bonus_funded_record = { RECORD = american_commercial }
 }
 
 tyr_lap_bonus_can_select_american_commercial = {
- var:tyr_lap_identity ?= flag:usa
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 31 }
   has_modifier = tyr_lap_dev_reward_american_commercial
  }
+ tyr_lap_bonus_funded_american_commercial = yes
+}
+
+tyr_lap_bonus_funded_american_financial = {
+ tyr_lap_bonus_funded_record = { RECORD = american_financial }
 }
 
 tyr_lap_bonus_can_select_american_financial = {
- var:tyr_lap_identity ?= flag:usa
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 32 }
   has_modifier = tyr_lap_dev_reward_american_financial
  }
+ tyr_lap_bonus_funded_american_financial = yes
+}
+
+tyr_lap_bonus_funded_chinese_infrastructure = {
+ tyr_lap_bonus_funded_record = { RECORD = chinese_infrastructure }
 }
 
 tyr_lap_bonus_can_select_chinese_infrastructure = {
- var:tyr_lap_identity ?= flag:china
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 33 }
   has_modifier = tyr_lap_dev_reward_chinese_infrastructure
  }
+ tyr_lap_bonus_funded_chinese_infrastructure = yes
+}
+
+tyr_lap_bonus_funded_chinese_industry = {
+ tyr_lap_bonus_funded_record = { RECORD = chinese_industry }
 }
 
 tyr_lap_bonus_can_select_chinese_industry = {
- var:tyr_lap_identity ?= flag:china
  tyr_lap_bonus_next_slot > 0
  NOR = {
   tyr_lap_bonus_selected = { ID = 34 }
   has_modifier = tyr_lap_dev_reward_chinese_industry
  }
+ tyr_lap_bonus_funded_chinese_industry = yes
 }
 
 
@@ -2302,6 +2469,7 @@ tyr_lap_american_rivalry = {
 }
 
 tyr_lap_dollar_eligible = {
+ tyr_lap_enabled = yes
  custom_tooltip = {
   text = tyr_lap_dollar_usa_tt
   hidden_trigger = { tyr_lap_usa_identity = yes }
@@ -2388,6 +2556,7 @@ tyr_lap_regional_country = {
 
 # An empty or uninitialized ledger still has the baseline resistance.
 tyr_lap_british_resistance_applies = {
+ tyr_lap_enabled = yes
  NAND = {
   has_global_variable = tyr_lap_foreign_gdp
   has_global_variable = tyr_lap_overall_gdp
@@ -2469,6 +2638,7 @@ tyr_lap_policy_renewal_permitted = {
 
 # State scope. The ledger follows the five native strategic regions.
 tyr_lap_state_in_area = {
+ tyr_lap_enabled = yes
  OR = {
   region = sr:region_gran_colombia
   region = sr:region_andes
@@ -2530,6 +2700,7 @@ tyr_lap_south_american_interest = {
 }
 
 tyr_lap_visible = {
+ tyr_lap_enabled = yes
  OR = {
   tyr_lap_latin_american = yes
   tyr_lap_regional_colonial_subject = yes
@@ -2558,6 +2729,7 @@ tyr_lap_foreign_rank = {
 }
 
 tyr_lap_foreign_patron = {
+ tyr_lap_enabled = yes
  tyr_lap_latin_american = no
  tyr_lap_independent_bloc_leader = yes
  trigger_if = {
@@ -2579,6 +2751,7 @@ tyr_lap_foreign_patron = {
 
 # Country scope. Both formables are permanently barred from foreign benefits.
 tyr_lap_independent_american_formation = {
+ tyr_lap_enabled = yes
  OR = { country_definition = cd:UNSA country_definition = cd:ki_PAG }
 }
 
@@ -2652,8 +2825,7 @@ tyr_lap_influence_at_least_75 = {
 tyr_lap_foreign_hegemony = {
  has_variable = tyr_lap_active
  tyr_lap_foreign_patron = yes
- global_var:tyr_lap_overall_gdp > 0
- var:tyr_lap_overall_gdp >= global_var:tyr_lap_overall_gdp
+ tyr_lap_full_territorial_coverage = yes
 }
 
 tyr_lap_full_territorial_coverage = {
@@ -2670,6 +2842,7 @@ tyr_lap_full_territorial_coverage = {
 }
 
 tyr_lap_should_pin = {
+ tyr_lap_enabled = yes
  OR = {
   tyr_lap_latin_american = yes
   tyr_lap_regional_colonial_subject = yes
@@ -2679,6 +2852,7 @@ tyr_lap_should_pin = {
 
 # Country scope. Rank is checked separately for new agreements.
 tyr_lap_agreement_patron = {
+ tyr_lap_enabled = yes
  custom_tooltip = {
   text = tyr_lap_agreement_patron_tt
   has_variable = tyr_lap_active
@@ -2895,6 +3069,7 @@ tyr_lap_rival_formation_against = {
 }
 
 tyr_lap_american_entry_risk = {
+ tyr_lap_enabled = yes
  tyr_lap_e_american_entry_applies = { PATRON = $PATRON$ }
  tyr_lap_e_american_puppet_eligible = { PATRON = $PATRON$ }
  is_at_war = no
@@ -2903,6 +3078,7 @@ tyr_lap_american_entry_risk = {
 }
 
 tyr_lap_intro_eligible = {
+ tyr_lap_enabled = yes
  is_player = yes
  tyr_lap_latin_american = no
  tyr_lap_independent_bloc_leader = yes
@@ -2919,6 +3095,7 @@ tyr_lap_policy_has_total_cap = {
 }
 
 tyr_lap_sovereignty_state = {
+ tyr_lap_enabled = yes
  OR = {
   tyr_lap_state_in_area = yes
   tyr_lap_manifest_mexico_state = yes
@@ -2995,8 +3172,25 @@ tyr_lap_authorized_territory_for = {
  }
 }
 
+# War goal holder only. The broader Spanish content trigger also includes MED.
+tyr_lap_reconquista_infamy_exempt = {
+ OR = {
+  country_definition = cd:SPA
+  country_definition = cd:SPC
+  AND = {
+   country_definition = cd:IBE
+   OR = { was_formed_from = SPA was_formed_from = SPC }
+  }
+ }
+ OR = {
+  has_journal_entry = je_reconquista
+  has_variable = reconquista_achievement
+ }
+}
+
 tyr_lap_foreign_subjugation_goal = {
  tyr_lap_regional_country = no
+ tyr_lap_reconquista_infamy_exempt = no
  scope:target_country ?= { tyr_lap_sovereignty_country = yes }
 }
 
@@ -3020,6 +3214,7 @@ tyr_lap_mexico_cession_goal = {
 
 tyr_lap_foreign_state_conquest_goal = {
  tyr_lap_regional_country = no
+ tyr_lap_reconquista_infamy_exempt = no
  scope:target_state ?= {
   OR = {
    tyr_lap_state_in_area = yes
@@ -3059,6 +3254,7 @@ tyr_lap_foreign_transfer_goal = {
 }
 
 tyr_lap_starting_balance_eligible = {
+ tyr_lap_enabled = yes
  OR = {
   country_definition = cd:CUB
   country_definition = cd:PCO
@@ -3101,6 +3297,7 @@ tyr_lap_internal_conflict = {
 }
 
 tyr_lap_internal_play = {
+ tyr_lap_enabled = yes
  trigger_if = {
   limit = { has_variable = tyr_lap_initial_internal_play }
   var:tyr_lap_initial_internal_play = 1
@@ -3125,6 +3322,7 @@ tyr_lap_native_play_allows_join = {
   text = tyr_lap_foreign_intervention_blocked_tt
   hidden_trigger = {
    OR = {
+    tyr_lap_enabled = no
     tyr_lap_latin_american = yes
     # Joining against a regional Great Power is permitted on either side.
     scope:enemy_country ?= {

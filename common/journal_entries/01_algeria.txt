@@ -1,78 +1,57 @@
 ﻿je_conquest_of_algeria = {
-	activation_description = {
-		always = yes
-	}
-
-	icon = "gfx/interface/icons/event_icons/bicorne_hat.dds"
-
+	activation_description = { always = yes }
+	icon = "gfx/interface/icons/event_icons/tyr_na_alg_tricolor_conquest.dds"
 	group = je_group_france_expansion
-
-	is_shown_in_lobby = {
-		has_dlc_feature = voice_of_the_people_content #France DLC
-		c:FRA = THIS
-	}
-
-
-
-
-
-
-
-
-
-	on_monthly_pulse = {
-		random_events = {
-			90 = 0
-			10 = algeria_events.5 # Raid Event
+	transferable = no
+	map_color = {
+		if = {
+			limit = { tyr_na_north = yes exists = owner tyr_na_held = no }
+			value = "reconstruction_not_completed_red"
+		}
+		else_if = {
+			limit = { tyr_na_north = yes exists = owner }
+			value = "reconstruction_unionist_blue"
 		}
 	}
-
-	transferable = no
-
-	should_be_pinned_by_default_uninvolved_or_context = yes
-
+	map_tooltip = {
+		if = {
+			limit = { tyr_na_north = yes exists = owner }
+			if = { limit = { tyr_na_held = yes } custom_tooltip_no_bullet = tyr_alg_accepted_tt }
+			else = { custom_tooltip_no_bullet = tyr_alg_outstanding_tt }
+		}
+	}
 	weight = 5000
-
+	is_shown_in_lobby = { has_dlc_feature = voice_of_the_people_content this = c:FRA }
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	immediate = { if = { limit = { exists = c:CON c:CON = { is_subject = no } } set_variable = tyr_alg_independent_con } }
+	scripted_button = tyr_alg_claims_button
+	scripted_button = tyr_alg_tafna_button
+	on_monthly_pulse = {
+		random_events = { 90 = 0 10 = algeria_events.5 }
+		effect = {
+			if = {
+				limit = { NOT = { has_variable = tyr_alg_independent_con } exists = c:CON c:CON = { is_subject = no } }
+				set_variable = tyr_alg_independent_con
+			}
+			tyr_alg_siege = yes
+		}
+	}
 	outcome = {
 		header = je_standard_completion_header
 		effect_header = je_standard_on_completion_header
 		color = "gold_positive"
 		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = {
-		country_or_subject_owns_entire_state_region = STATE_ORAN
-		country_or_subject_owns_entire_state_region = STATE_ALGIERS
-		country_or_subject_owns_entire_state_region = STATE_CONSTANTINE
-		# trigger_if = {
-		#	limit = {
-		#		exists = c:TUG
-		#	}
-		#	c:TUG = {
-		#		OR = {
-		#			is_country_alive = no
-		#			is_subject_of = root
-		#		}
-		#	}
-		#}
-	}
+			tyr_alg_control = yes
+		}
 		effect = {
-		custom_tooltip = je_conquest_of_algeria_tt
-		trigger_event = algeria_events.1
-		show_as_tooltip = {
-			every_scope_state = {
-				limit = {
-					OR = {
-						state_region = s:STATE_ORAN
-						state_region = s:STATE_ALGIERS
-						state_region = s:STATE_CONSTANTINE
-					}
-				}
-				add_modifier = {
-					name = crushed_algerian_resistance
-					days = very_long_modifier_time
-				}
+			if = {
+				limit = { NOT = { has_variable = tyr_fra_algeria_conquered } }
+				tyr_alg_siege = yes
+				set_variable = tyr_fra_algeria_conquered
+				trigger_event = algeria_events.1
 			}
 		}
-	}
 	}
 
 	outcome = {
@@ -81,188 +60,12 @@
 		color = "blue_negative"
 		conclusion_desc = je_standard_failure_conclusion_desc
 		trigger = {
-		NOT = { has_state_in_state_region = STATE_ORAN }
-		NOT = { has_state_in_state_region = STATE_ALGIERS }
-		NOT = { has_state_in_state_region = STATE_CONSTANTINE }
-	}
-		effect = {
-		trigger_event = algeria_events.3
-	}
-	}
-}
-
-je_the_algerian_departements = {
-	activation_description = {
-		always = yes
-	}
-
-	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
-
-	group = je_group_france_expansion
-
-	immediate = {
-		random_scope_state = {
-			limit = {
-				state_region = s:STATE_ALGIERS
-			}
-			save_scope_as = je_algiers_state_scope
-		}
-		random_scope_state = {
-			limit = {
-				state_region = s:STATE_ORAN
-			}
-			save_scope_as = je_oran_state_scope
-		}
-		random_scope_state = {
-			limit = {
-				state_region = s:STATE_CONSTANTINE
-			}
-			save_scope_as = je_constantine_state_scope
-		}
-		cu:berber = {
-			save_scope_as = berber_culture_scope
-		}
-		cu:maghrebi = {
-			save_scope_as = maghrebi_culture_scope
-		}
-		cu:french = {
-			save_scope_as = french_culture_scope
-		}
-		every_scope_state = {
-			limit = {
-				OR = {
-					state_region = s:STATE_ORAN
-					state_region = s:STATE_ALGIERS
-					state_region = s:STATE_CONSTANTINE
-				}
-			}
-			add_modifier = {
-				name = crushed_algerian_resistance
-				days = very_long_modifier_time
-			}
-		}
-	}
-
-
-
-
-
-
-
-
-	on_monthly_pulse = {
-		random_events = {
-			90 = 0
-			10 = algeria_events.6
+			custom_tooltip = { text = tyr_alg_foothold_lost_tt tyr_alg_foothold = no }
 		}
 		effect = {
-			every_scope_state = { # In case the states are lost as a result of a secession or the like
-				limit = {
-					OR = {
-						state_region = s:STATE_ORAN
-						state_region = s:STATE_ALGIERS
-						state_region = s:STATE_CONSTANTINE
-					}
-					is_incorporated = no
-					NOT = {
-						has_modifier = crushed_algerian_resistance
-					}
-				}
-				add_modifier = {
-					name = crushed_algerian_resistance
-					days = very_long_modifier_time
-				}
-			}
+			set_variable = tyr_alg_lost
+			trigger_event = algeria_events.3
 		}
-	}
-
-	transferable = no
-
-		
-	should_be_pinned_by_default_uninvolved_or_context = yes
-
-	weight = 5000
-
-	outcome = {
-		header = je_standard_completion_header
-		effect_header = je_standard_on_completion_header
-		color = "gold_positive"
-		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = {
-		country_or_subject_owns_entire_state_region = STATE_EAST_SAHARA
-		country_or_subject_owns_entire_state_region = STATE_SAHARA
-		custom_tooltip = {
-			text = je_the_algerian_departements_tt_1
-			any_scope_state = {
-				state_region = s:STATE_ALGIERS
-				is_incorporated = yes
-				is_split_state = no
-			}
-			any_scope_state = {
-				state_region = s:STATE_ORAN
-				is_incorporated = yes
-				is_split_state = no
-			}
-			any_scope_state = {
-				state_region = s:STATE_CONSTANTINE
-				is_incorporated = yes
-				is_split_state = no
-			}
-		}
-		OR = {
-			custom_tooltip = {
-				text = je_the_algerian_departements_tyrone_tt
-				OR = {
-					OR = {
-						any_scope_state = {
-							state_region = s:STATE_ALGIERS
-							culture_percent_state = {
-								target = cu:french
-								value >= 0.1
-							}
-						}
-						any_scope_state = {
-							state_region = s:STATE_ORAN
-							culture_percent_state = {
-								target = cu:french
-								value >= 0.1
-							}
-						}
-						any_scope_state = {
-							state_region = s:STATE_CONSTANTINE
-							culture_percent_state = {
-								target = cu:french
-								value >= 0.1
-							}
-						}
-					}
-				}
-			}
-			AND = {
-				country_average_religious_acceptance = { target = rel:sunni value >= religious_acceptance_medium }
-				country_average_culture_pop_acceptance = { culture = cu:maghrebi value >= acceptance_status_3 }
-				country_average_culture_pop_acceptance = { culture = cu:berber value >= acceptance_status_3 }
-			}
-		}
-	}
-		effect = {
-		trigger_event = algeria_events.4
-	}
-	}
-
-	outcome = {
-		header = je_standard_failure_header
-		effect_header = je_standard_on_failure_header
-		color = "blue_negative"
-		conclusion_desc = je_standard_failure_conclusion_desc
-		trigger = {
-		NOT = { has_state_in_state_region = STATE_ORAN }
-		NOT = { has_state_in_state_region = STATE_ALGIERS }
-		NOT = { has_state_in_state_region = STATE_CONSTANTINE }
-	}
-		effect = {
-		trigger_event = algeria_events.3
-	}
 	}
 }
 
@@ -271,19 +74,12 @@ je_reconquest_of_algeria = {
 		always = yes
 	}
 
-	icon = "gfx/interface/icons/event_icons/waving_flag.dds"
+	icon = "gfx/interface/icons/event_icons/tyr_na_alg_resistance.dds"
 
 	group = je_group_historical_content
 
-
-
-
-
-
-
 	transferable = yes
 
-		
 	should_be_pinned_by_default_uninvolved_or_context = yes
 
 	weight = 5000
@@ -294,18 +90,19 @@ je_reconquest_of_algeria = {
 		color = "gold_positive"
 		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = {
-		custom_tooltip = {
-			text = je_reconquest_of_algeria_tt
-			exists = c:ALD
-			c:ALD ?= THIS
+			custom_tooltip = {
+				text = je_reconquest_of_algeria_tt
+				tyr_alg_successor = yes
+				exists = c:ALD
+				c:ALD ?= THIS
+			}
+			owns_entire_state_region = STATE_ORAN
+			owns_entire_state_region = STATE_ALGIERS
+			owns_entire_state_region = STATE_CONSTANTINE
 		}
-		owns_entire_state_region = STATE_ORAN
-		owns_entire_state_region = STATE_ALGIERS
-		owns_entire_state_region = STATE_CONSTANTINE
-	}
 		effect = {
-		trigger_event = algeria_events.8
-	}
+			trigger_event = algeria_events.8
+		}
 	}
 
 	outcome = {
@@ -314,71 +111,322 @@ je_reconquest_of_algeria = {
 		color = "blue_negative"
 		conclusion_desc = je_standard_failure_conclusion_desc
 		trigger = {
-		NOT = { has_state_in_state_region = STATE_ORAN }
-		NOT = { has_state_in_state_region = STATE_ALGIERS }
-		NOT = { has_state_in_state_region = STATE_CONSTANTINE }
-		trigger_if = {
-			limit = {
-				c:TUG ?= this
+			NOT = { has_state_in_state_region = STATE_ORAN }
+			NOT = { has_state_in_state_region = STATE_ALGIERS }
+			NOT = { has_state_in_state_region = STATE_CONSTANTINE }
+			trigger_if = {
+				limit = {
+					c:TUG ?= this
+				}
+				NOT = { has_state_in_state_region = STATE_EAST_SAHARA }
 			}
-			NOT = { has_state_in_state_region = STATE_EAST_SAHARA }
 		}
 	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = { tyr_alg_successor = no }
+	}
+}
+
+je_tyr_alg_development = {
+	activation_description = { always = yes }
+	icon = "gfx/interface/icons/event_icons/tyr_na_alg_tricolor_development.dds"
+	group = je_group_france_expansion
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	transferable = no
+	weight = 4900
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			custom_tooltip = { text = tyr_alg_dev1_done_tt has_variable = tyr_alg_dev1 }
+			custom_tooltip = { text = tyr_alg_dev2_done_tt has_variable = tyr_alg_dev2 }
+			custom_tooltip = { text = tyr_alg_dev3_done_tt has_variable = tyr_alg_dev3 }
+			custom_tooltip = { text = tyr_alg_dev4_done_tt has_variable = tyr_alg_dev4 }
+			custom_tooltip = { text = tyr_alg_dev5_done_tt has_variable = tyr_alg_dev5 }
+		}
+		effect = {
+			custom_tooltip = tyr_alg_jewel_tt
+			show_as_tooltip = { s:STATE_ALGIERS = { random_scope_state = { limit = { tyr_na_held = yes } add_modifier = { name = tyr_alg_jewel } } } }
+		}
+	}
+}
+
+je_tyr_alg_future = {
+	activation_description = { always = yes }
+	icon = "gfx/interface/icons/event_icons/tyr_na_alg_tricolor_future.dds"
+	group = je_group_france_expansion
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	transferable = no
+	weight = 4900
+	immediate = { trigger_event = tyr_algeria.14 }
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			custom_tooltip = { text = tyr_alg_route_chosen_tt tyr_alg_pending = no }
+		}
+	}
+}
+
+je_the_algerian_departements = {
+	activation_description = { always = yes }
+	icon = "gfx/interface/icons/event_icons/tyr_na_alg_departements.dds"
+	group = je_group_france_expansion
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	transferable = no
+	map_color = {
+		if = {
+			limit = { tyr_na_north = yes exists = owner tyr_na_held = no }
+			value = "reconstruction_not_completed_red"
+		}
+		else_if = {
+			limit = { tyr_na_north = yes exists = owner }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = {
+			limit = { tyr_na_north = yes exists = owner }
+			if = { limit = { tyr_na_held = yes } custom_tooltip_no_bullet = tyr_alg_land_tt }
+			else = { custom_tooltip_no_bullet = tyr_alg_missing_tt }
+		}
+	}
+	weight = 4900
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			# Preserve completion for saves that used the former button.
+			trigger_if = {
+				limit = { NOT = { has_variable = tyr_alg_departments } }
+				tyr_alg_can_departments = yes
+			}
+		}
+		effect = {
+			if = {
+				limit = { NOR = { has_variable = tyr_alg_departments has_variable = tyr_alg_victory } }
+				trigger_event = { id = algeria_events.4 popup = yes }
+			}
+		}
+		event_outcome_effect_desc = {
+			effect = {
+				custom_tooltip = tyr_alg_departments_preview_tt
+				custom_tooltip = tyr_alg_departments_loyalists_tt
+				custom_tooltip = tyr_alg_departments_regional_tt
+			}
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			has_variable = tyr_alg_indirect
+		}
+	}
+}
+
+je_tyr_alg_integration = {
+	activation_description = { always = yes }
+	icon = "gfx/interface/icons/event_icons/tyr_na_integration.dds"
+	group = je_group_france_expansion
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	transferable = no
+	map_color = {
+		if = {
+			limit = { tyr_na_north = yes exists = owner tyr_na_held = no }
+			value = "reconstruction_not_completed_red"
+		}
+		else_if = {
+			limit = { tyr_na_north = yes exists = owner }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = {
+			limit = { tyr_na_north = yes exists = owner }
+			if = { limit = { tyr_na_held = yes } custom_tooltip_no_bullet = tyr_alg_land_tt }
+			else = { custom_tooltip_no_bullet = tyr_alg_missing_tt }
+		}
+	}
+	weight = 4900
+	scripted_button = tyr_alg_int1_button
+	scripted_button = tyr_alg_int2_button
+	scripted_button = tyr_alg_int3_button
+	scripted_button = tyr_alg_int4_button
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			custom_tooltip = { text = tyr_alg_int4_achieved_tt has_variable = tyr_alg_int4 }
+		}
+	}
+
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			has_variable = tyr_alg_indirect
+		}
 	}
 }
 
 je_french_foreign_legion = {
-	activation_description = {
-		always = yes
-	}
-
-	icon = "gfx/interface/icons/event_icons/bicorne_hat.dds"
-
+	activation_description = { always = yes }
+	icon = "gfx/interface/icons/event_icons/tyr_na_legion.dds"
 	group = je_group_france_expansion
-
-
-
-
-
-
-
-	transferable = yes
-
-		
 	should_be_pinned_by_default_uninvolved_or_context = yes
-
-	weight = 5000
-
+	transferable = no
+	map_color = {
+		if = {
+			limit = { tyr_na_north = yes exists = owner tyr_na_held = no }
+			value = "reconstruction_not_completed_red"
+		}
+		else_if = {
+			limit = { tyr_na_north = yes exists = owner }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = {
+			limit = { tyr_na_north = yes exists = owner }
+			if = { limit = { tyr_na_held = yes } custom_tooltip_no_bullet = tyr_alg_land_tt }
+			else = { custom_tooltip_no_bullet = tyr_alg_missing_tt }
+		}
+	}
+	weight = 4900
+	scripted_button = tyr_alg_leg1_button
+	scripted_button = tyr_alg_leg2_button
 	outcome = {
 		header = je_standard_completion_header
 		effect_header = je_standard_on_completion_header
 		color = "gold_positive"
 		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = {
-		any_scope_state = {
-			region = sr:region_north_africa
-			any_scope_building = {
-				is_building_type = building_barrack
-				level >= 20
-				occupancy >= 0.5
+			tyr_alg_legion = yes
+			custom_tooltip = { text = tyr_alg_leg2_earned_tt has_variable = tyr_alg_leg2 }
+			custom_tooltip = {
+				text = tyr_alg_leg3_goal_tt
+				tyr_alg_total_barracks >= tyr_alg_leg3_goal
 			}
-			count >= 3
+			tyr_alg_staffed = yes
+			custom_tooltip = { text = tyr_alg_oran_barracks_leg3_min_tt s:STATE_ORAN = { tyr_alg_regional_barracks >= tyr_alg_leg3_min } }
+			custom_tooltip = { text = tyr_alg_algiers_barracks_leg3_min_tt s:STATE_ALGIERS = { tyr_alg_regional_barracks >= tyr_alg_leg3_min } }
+			custom_tooltip = { text = tyr_alg_constantine_barracks_leg3_min_tt s:STATE_CONSTANTINE = { tyr_alg_regional_barracks >= tyr_alg_leg3_min } }
 		}
-	}
 		effect = {
-		trigger_event = { id = algeria_events.9 }
-	}
+			set_variable = tyr_alg_leg3
+			add_modifier = { name = tyr_alg_leg3 }
+			if = {
+				limit = { has_journal_entry = je_divided_monarchists }
+				custom_tooltip = {
+					text = bonapartist_progress_increase_15_tt
+					je:je_divided_monarchists = { add_progress = { value = 15 name = divided_monarchists_bonapartist_progress_bar } }
+				}
+			}
+		}
 	}
 
 	outcome = {
-		header = je_standard_failure_header
-		effect_header = je_standard_on_failure_header
-		color = "blue_negative"
+		flags = { hidden invalid_outcome }
 		conclusion_desc = je_standard_failure_conclusion_desc
 		trigger = {
-		NOT = { has_state_in_state_region = STATE_ORAN }
-		NOT = { has_state_in_state_region = STATE_ALGIERS }
-		NOT = { has_state_in_state_region = STATE_CONSTANTINE }
+			has_variable = tyr_alg_indirect
+		}
 	}
+}
+
+je_tyr_alg_indirect = {
+	activation_description = { always = yes }
+	icon = "gfx/interface/icons/event_icons/tyr_na_alg_tricolor_indirect.dds"
+	group = je_group_france_expansion
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	transferable = no
+	weight = 4900
+	scripted_progress_bar = tyr_alg_investment_bar
+	scripted_progress_bar = tyr_alg_loyalty_bar
+	scripted_button = tyr_alg_gov3_button
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			# Saves that already claimed the old button can finish without a second award.
+			trigger_if = {
+				limit = { NOT = { has_variable = tyr_alg_gov5 } }
+				tyr_alg_can_gov5 = yes
+			}
+		}
+		effect = {
+			custom_tooltip = tyr_alg_gov5_rewards_tt
+			custom_tooltip = tyr_alg_gov5_preview_tt
+			if = {
+				limit = { s:STATE_ALGIERS = { any_scope_state = { tyr_na_held = yes } } }
+				show_as_tooltip = { s:STATE_ALGIERS = { random_scope_state = { limit = { tyr_na_held = yes } add_modifier = { name = tyr_alg_gov5 } } } }
+			}
+			else = { custom_tooltip = tyr_alg_gov5_regional_tt }
+			show_as_tooltip = { add_modifier = { name = tyr_alg_returns } var:tyr_alg_admin ?= { add_modifier = { name = tyr_alg_loyal } } }
+			hidden_effect = {
+				if = {
+					limit = { tyr_alg_can_gov5 = yes }
+					set_variable = tyr_alg_gov5
+					tyr_alg_credits = yes
+					tyr_alg_refresh = yes
+				}
+			}
+		}
+	}
+}
+
+je_tyr_alg_administration = {
+	activation_description = { always = yes }
+	icon = "gfx/interface/icons/event_icons/tyr_na_ii_alg_administration.dds"
+	group = je_group_france_expansion
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	transferable = no
+	map_color = {
+		if = {
+			limit = { tyr_na_algeria = yes exists = owner tyr_na_held = no }
+			value = "reconstruction_not_completed_red"
+		}
+		else_if = {
+			limit = { tyr_na_algeria = yes exists = owner }
+			value = "reconstruction_unionist_blue"
+		}
+	}
+	map_tooltip = {
+		if = {
+			limit = { tyr_na_algeria = yes exists = owner }
+			if = { limit = { tyr_na_held = yes } custom_tooltip_no_bullet = tyr_alg_land_tt }
+			else = { custom_tooltip_no_bullet = tyr_alg_missing_tt }
+		}
+	}
+	weight = 4900
+	scripted_button = tyr_alg_governor_button
+	scripted_button = tyr_alg_emir_button
+	scripted_button = tyr_alg_kingdom_button
+	scripted_button = tyr_alg_extend_button
+	scripted_button = tyr_alg_recognize_button
+	scripted_button = tyr_alg_consolidate_button
+	scripted_button = tyr_alg_migration_button
+	scripted_button = tyr_alg_education_button
+	outcome = {
+		flags = { hidden invalid_outcome }
+		conclusion_desc = je_standard_failure_conclusion_desc
+		trigger = {
+			always = no
+		}
 	}
 }

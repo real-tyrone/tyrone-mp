@@ -419,3 +419,59 @@ tyr_lag_has_regional_exemption = {
         }
     }
 }
+
+tyr_trade_manager = {
+	is_ai = yes
+	is_player = no
+	OR = { country_rank = rank_value:great_power tyr_trade_major = yes tyr_trade_minor = yes }
+	market.owner ?= this
+	NOR = {
+		is_country_type = decentralized
+		has_law_or_variant = law_type:law_isolationism
+		has_modifier = in_default
+	}
+}
+
+tyr_trade_major = {
+	OR = { country_rank = rank_value:major_power country_rank = rank_value:unrecognized_major_power }
+}
+
+tyr_trade_minor = {
+	OR = { country_rank = rank_value:minor_power country_rank = rank_value:unrecognized_regional_power }
+}
+
+tyr_trade_blocked = {
+	has_variable = tyr_trade_restricted
+	any_scope_treaty = {
+		any_scope_article = {
+			OR = { has_type = $KIND$ has_type = pc_enforced_$KIND$ }
+			source_country = root
+			input_goods = g:$GOOD$
+		}
+	}
+}
+
+# Country scope. Reserve a slot for essential imports.
+tyr_trade_can_pay = {
+	var:tyr_trade_used < var:tyr_trade_cap
+	NOT = { tyr_trade_blocked = { KIND = no_subventions GOOD = $GOOD$ } }
+}
+
+tyr_trade_short = {
+	market = { mg:$GOOD$ ?= { market_goods_has_goods_shortage = yes } }
+}
+
+tyr_trade_priority = {
+	OR = {
+		is_target_in_variable_list = { name = tyr_trade_input_goods target = g:$GOOD$ }
+		is_target_in_variable_list = { name = tyr_trade_focus_goods target = g:$GOOD$ }
+		AND = { is_at_war = yes is_target_in_variable_list = { name = tyr_trade_military_goods target = g:$GOOD$ } }
+	}
+}
+
+# Only the country and its chain of overlords matter, not its market or bloc.
+tyr_ai_bonus_eligible = {
+	is_ai = yes
+	is_player = no
+	NOT = { any_overlord_or_above = { is_player = yes } }
+}

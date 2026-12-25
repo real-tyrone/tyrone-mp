@@ -1,28 +1,25 @@
-namespace = colonial_administration_events
+﻿namespace = colonial_administration_events
 
 colonial_administration_events.1 = {
 	type = country_event
-	placement = scope:newly_formed_colonial_nation_capital_scope
+	placement = root
 
 	title = colonial_administration_events.1.t
 	desc = colonial_administration_events.1.d
 	flavor = colonial_administration_events.1.f
 
 	event_image = {
-		video = "votp_french_algeria"
+		video = "europenorthamerica_capitalists_meeting"
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
-	icon = "gfx/interface/icons/event_icons/event_map.dds"
+	icon = "gfx/interface/icons/event_icons/tyr_na_colonial_administration.dds"
 
 	duration = 3
-
-
-	trigger = {
-	}
-
+	trigger = { OR = { scope:newly_formed_colonial_administration_scope ?= { is_direct_subject_of = root NOT = { has_variable = tyr_cad_pending } tyr_cad_package = no NOT = { has_variable = tyr_cad_north } } scope:existing_british_colonial_subject ?= { is_direct_subject_of = root NOT = { has_variable = tyr_cad_pending } tyr_cad_package = no NOT = { has_variable = tyr_cad_north } } } }
 	immediate = {
+
 		if = {
 			limit = { exists = scope:newly_formed_colonial_administration_scope }
 			scope:newly_formed_colonial_administration_scope = {
@@ -43,22 +40,6 @@ colonial_administration_events.1 = {
 				}
 			}
 		}
-		else = {
-			random_subject_or_below = {
-				limit = {
-					has_variable = newly_formed_colonial_nation_var
-				}
-				save_scope_as = newly_formed_colonial_nation_scope
-				capital = {
-					save_scope_as = newly_formed_colonial_nation_capital_scope
-					region = {
-						save_scope_as = newly_formed_colonial_nation_region_scope
-					}
-				}
-			}
-		}
-		# The subject is fully initialized here, so inherited claims can be
-		# assigned reliably to the resolved colonial-administration scope.
 		if = {
 			limit = {
 				scope:newly_formed_colonial_nation_scope = { has_variable = senegal_subject_var }
@@ -134,461 +115,71 @@ colonial_administration_events.1 = {
 			}
 			save_scope_as = majority_religion
 		}
-	}
 
+		scope:newly_formed_colonial_nation_scope = {
+			save_scope_as = tyr_africa_policy_target
+			if = { limit = { NOT = { has_variable = tyr_cad_established } } tyr_na_register_tech = yes }
+			set_variable = { name = tyr_cad_first days = 60 }
+		}
+		tyr_cad_prepare = yes
+	}
+	cancellation_trigger = { NOT = { scope:tyr_africa_policy_target ?= { tyr_cad_relation = yes } } }
 	option = {
-		name = colonial_administration_events.1.a
+		name = tyr_cad_choose_charter
+		trigger = { scope:tyr_africa_policy_target ?= { tyr_cad_relation = yes tyr_cad_may_charter = yes } }
+		ai_chance = { base = 10 modifier = { add = 30 trigger = { has_law_or_variant = law_type:law_laissez_faire } } modifier = { add = 20 trigger = { scope:tyr_africa_policy_target = { OR = { has_variable = tyr_na_tun_government has_variable = tyr_na_mor_government c:TUN ?= this c:MOR ?= this } } } } }
+		scope:tyr_africa_policy_target ?= {
+			if = { limit = { is_player = yes } custom_tooltip = tyr_cad_approval_tt }
+			tyr_cad_preview_charter = yes
+		}
+		hidden_effect = { tyr_cad_request = { CHOICE = charter } }
+	}
+	option = {
+		name = tyr_cad_choose_extraction
+		trigger = { scope:tyr_africa_policy_target ?= { tyr_cad_relation = yes tyr_cad_may_extraction = yes } }
+		ai_chance = { base = 10 modifier = { add = 30 trigger = { has_law_or_variant = law_type:law_no_workers_rights } } modifier = { add = 20 trigger = { scope:tyr_africa_policy_target = { OR = { has_variable = tyr_na_tun_government has_variable = tyr_na_mor_government c:TUN ?= this c:MOR ?= this } } } } }
+		scope:tyr_africa_policy_target ?= {
+			if = { limit = { is_player = yes } custom_tooltip = tyr_cad_approval_tt }
+			tyr_cad_preview_extraction = yes
+		}
+		hidden_effect = { tyr_cad_request = { CHOICE = extraction } }
+	}
+	option = {
+		name = tyr_cad_choose_missions
+		trigger = { scope:tyr_africa_policy_target ?= { tyr_cad_relation = yes tyr_cad_may_missions = yes } }
+		ai_chance = { base = 10 modifier = { add = 30 trigger = { has_law_or_variant = law_type:law_state_religion } } }
+		scope:tyr_africa_policy_target ?= {
+			if = { limit = { is_player = yes } custom_tooltip = tyr_cad_approval_tt }
+			tyr_cad_preview_missions = yes
+		}
+		hidden_effect = { tyr_cad_request = { CHOICE = missions } }
+	}
+	option = {
+		name = tyr_cad_choose_settlement
+		trigger = { scope:tyr_africa_policy_target ?= { tyr_cad_relation = yes tyr_cad_may_settlement = yes } }
+		ai_chance = { base = 10 modifier = { add = 30 trigger = { has_law_or_variant = law_type:law_public_schools } } modifier = { add = 30 trigger = { c:FRA ?= this } } }
+		scope:tyr_africa_policy_target ?= {
+			if = { limit = { is_player = yes } custom_tooltip = tyr_cad_approval_tt }
+			tyr_cad_preview_settlement = yes
+		}
+		hidden_effect = { tyr_cad_request = { CHOICE = settlement } }
+	}
+	option = {
+		name = tyr_cad_choose_local
+		trigger = { scope:tyr_africa_policy_target ?= { tyr_cad_relation = yes tyr_cad_may_local = yes } }
+		ai_chance = { base = 10 modifier = { add = 40 trigger = { scope:tyr_africa_policy_target = { OR = { has_variable = tyr_alg_emir has_variable = tyr_alg_kingdom } } } } }
+		scope:tyr_africa_policy_target ?= {
+			if = { limit = { is_player = yes } custom_tooltip = tyr_cad_approval_tt }
+			tyr_cad_preview_local = yes
+		}
+		hidden_effect = { tyr_cad_request = { CHOICE = local } }
+	}
+	option = {
+		name = tyr_africa_policy.cancel
 		default_option = yes
-		if = {
-			limit = { exists = scope:existing_british_colonial_subject }
-			scope:newly_formed_colonial_nation_scope = {
-				change_subject_type = subject_type_chartered_company
-			}
-		}
-		else_if = {
-			limit = { scope:newly_formed_colonial_nation_scope = { OR = { has_variable = tyr_nile_colony has_variable = tyr_east_indies_colony has_variable = tyr_india_colony } is_subject = yes } }
-			scope:newly_formed_colonial_nation_scope = { change_subject_type = subject_type_chartered_company }
-		}
-		else = {
-			create_diplomatic_pact = {
-				country = scope:newly_formed_colonial_nation_scope
-				type = chartered_company
-			}
-		}
-		if = {
-			limit = { NOT = { exists = scope:existing_british_colonial_subject } scope:newly_formed_colonial_nation_scope = { NOT = { has_variable = tyr_east_indies_colony } } }
-			custom_tooltip = {
-				text = colonial_administration_events.1_tt_1
-				scope:newly_formed_colonial_nation_scope = {
-					activate_law = law_type:law_colonial_administration
-					activate_law = law_type:law_oligarchy
-					activate_law = law_type:law_subjecthood
-					active_law:lawgroup_citizenship ?= { # Subjecthood
-						add_amendment = {
-							type = amendment_racialized_subjecthood
-							sponsor = PREV.ig:ig_armed_forces
-						}
-					}
-					activate_law = law_type:law_extraction_economy
-					activate_law = law_type:law_colonial_exploitation
-					activate_law = law_type:law_no_schools
-					activate_law = law_type:law_no_health_system
-					activate_law = law_type:law_censorship
-					activate_law = law_type:law_no_workers_rights
-					activate_law = law_type:law_child_labor_allowed
-					activate_law = law_type:law_no_social_security
-					activate_law = law_type:law_migration_controls
-				}
-			}
-		}
-		scope:newly_formed_colonial_nation_scope = {
-			add_modifier = { name = resource_extraction_charter_modifier }
-			if = {
-				limit = { NOT = { has_variable = tyr_east_indies_colony } }
-				set_strategy = ai_strategy_colonial_extraction
-				ig:ig_industrialists ?= {
-					if = {
-						limit = {
-							has_ideology = ideology:ideology_laissez_faire
-						}
-						remove_ideology = ideology_laissez_faire
-						add_ideology = ideology_colonialist
-					}
-				}
-				if = {
-					limit = {
-						NOT = { has_game_rule = severe_malaria_downgraded }
-					}
-				add_technology_researched = malaria_prevention
-				}
-				if = {
-					limit = {
-						NOT = { c:SIL ?= this }
-						capital = {
-							region = sr:region_west_africa
-						}
-						top_overlord = {
-							any_subject_or_below = {
-								capital = {
-									state_region = s:STATE_SIERRA_LEONE
-								}
-							}
-						}
-					}
-					annex = c:SIL
-				}
-			}
-		}
-		every_interest_group = {
-			limit = {
-				OR = {
-					law_stance = {
-						law = law_type:law_laissez_faire
-						value > neutral
-					}
-					law_stance = {
-						law = law_type:law_free_trade
-						value > neutral
-					}
-					law_stance = {
-						law = law_type:law_interventionism
-						value > neutral
-					}
-				}
-				ig_counts_as_marginal = no
-			}
-			add_modifier = {
-				name = colonial_enterprise_modifier
-				days = normal_modifier_time
-			}
-		}
-
-        tyr_africa_setup_colony = yes
-        tyr_india_setup_colony = yes
-        scope:newly_formed_colonial_nation_scope = {
-            if = { limit = { NOT = { has_variable = tyr_east_indies_colony } } tyr_colonial_ensure_navy_law = yes }
-            if = {
-                limit = { tyr_colonial_policy_country = yes }
-                activate_law = law_type:law_tyr_africa_exploitation
-                hidden_effect = { tyr_africa_clear_colonial_policy_modifiers = yes }
-                hidden_effect = { add_modifier = { name = resource_extraction_charter_modifier } }
-
-            }
-        }
-        ai_chance = {
-            base = 10
-            modifier = { add = 30 trigger = { has_law_or_variant = law_type:law_laissez_faire } }
-        }
-        if = { limit = { scope:newly_formed_colonial_nation_scope = { tyr_africa_colonial_country = yes } } custom_tooltip = tyr_africa_creation_exploitation_tt }
+		ai_chance = { base = 0 }
+		scope:tyr_africa_policy_target ?= { if = { limit = { var:tyr_cad_pending ?= root } set_variable = tyr_cad_declined tyr_cad_abort = yes } }
 	}
-
-	option = {
-		name = colonial_administration_events.1.b
-		highlighted_option = yes
-		trigger = { OR = { scope:newly_formed_colonial_nation_scope = { has_variable = tyr_east_indies_colony } scope:newly_formed_colonial_nation_scope = { has_variable = tyr_india_colony } scope:newly_formed_colonial_nation_scope = { any_scope_state = { is_in_geographic_region = geographic_region_africa } }
-			OR = {
-				has_law_or_variant = law_type:law_state_religion
-				has_law_or_variant = law_type:law_freedom_of_conscience
-			}
-		 } }
-		if = {
-			limit = { NOT = { exists = scope:existing_british_colonial_subject } scope:newly_formed_colonial_nation_scope = { NOT = { has_variable = tyr_east_indies_colony } } }
-			custom_tooltip = {
-				text = colonial_administration_events.1_tt_2
-				scope:newly_formed_colonial_nation_scope = {
-					activate_law = law_type:law_colonial_administration
-					activate_law = law_type:law_oligarchy
-					activate_law = law_type:law_subjecthood
-					active_law:lawgroup_citizenship ?= { # Subjecthood
-						add_amendment = {
-							type = amendment_racialized_subjecthood
-							sponsor = PREV.ig:ig_armed_forces
-						}
-					}
-					activate_law = law_type:law_extraction_economy
-					activate_law = law_type:law_colonial_exploitation
-					activate_law = law_type:law_state_religion
-					activate_law = law_type:law_religious_schools
-					activate_law = law_type:law_charitable_health_system
-					activate_law = law_type:law_censorship
-					activate_law = law_type:law_no_workers_rights
-					activate_law = law_type:law_child_labor_allowed
-					activate_law = law_type:law_no_social_security
-					activate_law = law_type:law_migration_controls
-				}
-			}
-		}
-		scope:newly_formed_colonial_nation_scope = {
-			add_modifier = { name = religious_missions_colonial_modifier }
-			if = {
-				limit = { NOT = { has_variable = tyr_east_indies_colony } }
-				set_strategy = ai_strategy_colonial_extraction
-				ig:ig_industrialists ?= {
-					if = {
-						limit = {
-							has_ideology = ideology:ideology_laissez_faire
-						}
-						remove_ideology = ideology_laissez_faire
-						add_ideology = ideology_colonialist
-					}
-				}
-				if = {
-					limit = {
-						NOT = { c:SIL ?= this }
-						capital = {
-							region = sr:region_west_africa
-						}
-						top_overlord = {
-							any_subject_or_below = {
-								capital = {
-									state_region = s:STATE_SIERRA_LEONE
-								}
-							}
-						}
-					}
-					annex = c:SIL
-				}
-				if = {
-					limit = {
-						NOT = { has_game_rule = severe_malaria_downgraded }
-					}
-				add_technology_researched = malaria_prevention
-			}
-			}
-		}
-		every_interest_group = {
-			limit = {
-				OR = {
-					law_stance = {
-						law = law_type:law_state_religion
-						value > neutral
-					}
-					law_stance = {
-						law = law_type:law_religious_schools
-						value > neutral
-					}
-				}
-				ig_counts_as_marginal = no
-			}
-			add_modifier = {
-				name = civilizing_mission_modifier
-				days = normal_modifier_time
-			}
-		}
-
-        tyr_africa_setup_colony = yes
-        tyr_india_setup_colony = yes
-        scope:newly_formed_colonial_nation_scope = {
-            if = { limit = { NOT = { has_variable = tyr_east_indies_colony } } tyr_colonial_ensure_navy_law = yes }
-            if = {
-                limit = { tyr_colonial_policy_country = yes }
-                activate_law = law_type:law_tyr_africa_civilizing
-                hidden_effect = { tyr_africa_clear_colonial_policy_modifiers = yes }
-                hidden_effect = { add_modifier = { name = religious_missions_colonial_modifier } }
-
-            }
-        }
-        ai_chance = {
-            base = 10
-            modifier = { add = 30 trigger = { has_law_or_variant = law_type:law_state_religion } }
-        }
-        if = { limit = { scope:newly_formed_colonial_nation_scope = { tyr_africa_colonial_country = yes } } custom_tooltip = tyr_africa_creation_civilizing_tt }
-	}
-
-	option = {
-		name = colonial_administration_events.1.c
-		if = {
-			limit = { NOT = { exists = scope:existing_british_colonial_subject } scope:newly_formed_colonial_nation_scope = { NOT = { has_variable = tyr_east_indies_colony } } }
-			custom_tooltip = {
-				text = colonial_administration_events.1_tt_3
-				scope:newly_formed_colonial_nation_scope = {
-					activate_law = law_type:law_colonial_administration
-					activate_law = law_type:law_oligarchy
-					activate_law = law_type:law_subjecthood
-					active_law:lawgroup_citizenship ?= { # Subjecthood
-						add_amendment = {
-							type = amendment_racialized_subjecthood
-							sponsor = PREV.ig:ig_armed_forces
-						}
-					}
-					activate_law = law_type:law_agrarianism
-					activate_law = law_type:law_colonial_resettlement
-					activate_law = law_type:law_no_schools
-					activate_law = law_type:law_no_health_system
-					activate_law = law_type:law_censorship
-					activate_law = law_type:law_no_workers_rights
-					activate_law = law_type:law_child_labor_allowed
-					activate_law = law_type:law_no_social_security
-					activate_law = law_type:law_migration_controls
-				}
-			}
-		}
-		scope:newly_formed_colonial_nation_scope = {
-			add_modifier = { name = settlement_campaigns_modifier }
-			if = {
-				limit = { NOT = { has_variable = tyr_east_indies_colony } }
-				set_strategy = ai_strategy_colonial_extraction
-				if = {
-					limit = {
-						NOT = { c:SIL ?= this }
-						capital = {
-							region = sr:region_west_africa
-						}
-						top_overlord = {
-							any_subject_or_below = {
-								capital = {
-									state_region = s:STATE_SIERRA_LEONE
-								}
-							}
-						}
-					}
-					annex = c:SIL
-				}
-				if = {
-					limit = {
-						NOT = { has_game_rule = severe_malaria_downgraded }
-					}
-				add_technology_researched = malaria_prevention
-			}
-			}
-		}
-		every_interest_group = {
-			limit = {
-				law_stance = {
-					law = law_type:law_colonial_resettlement
-					value > neutral
-				}
-				ig_counts_as_marginal = no
-			}
-			add_modifier = {
-				name = settler_colonialism_modifier
-				days = normal_modifier_time
-			}
-		}
-
-        tyr_africa_setup_colony = yes
-        tyr_india_setup_colony = yes
-        scope:newly_formed_colonial_nation_scope = {
-            if = { limit = { NOT = { has_variable = tyr_east_indies_colony } } tyr_colonial_ensure_navy_law = yes }
-            if = {
-                limit = { tyr_colonial_policy_country = yes }
-                activate_law = law_type:law_tyr_africa_assimilation
-                hidden_effect = { tyr_africa_clear_colonial_policy_modifiers = yes }
-                hidden_effect = { add_modifier = { name = settlement_campaigns_modifier } }
-
-            }
-        }
-        ai_chance = {
-            base = 10
-            modifier = { add = 30 trigger = { has_law_or_variant = law_type:law_public_schools } }
-        }
-        if = { limit = { scope:newly_formed_colonial_nation_scope = { tyr_africa_colonial_country = yes } } custom_tooltip = tyr_africa_creation_assimilation_tt }
-	}
-
-	option = {
-		highlighted_option = yes
-		trigger = {
-			OR = {
-				has_law_or_variant = law_type:law_no_workers_rights
-				NOT = {
-					has_law_or_variant = law_type:law_slavery_banned
-				}
-				ruler = {
-					OR = {
-						has_trait = cruel
-						has_trait = bigoted
-					}
-				}
-			}
-		}
-		name = colonial_administration_events.1.e
-		if = {
-			limit = { NOT = { exists = scope:existing_british_colonial_subject } scope:newly_formed_colonial_nation_scope = { NOT = { has_variable = tyr_east_indies_colony } } }
-			custom_tooltip = {
-				text = colonial_administration_events.1_tt_4
-				scope:newly_formed_colonial_nation_scope = {
-					activate_law = law_type:law_colonial_administration
-					activate_law = law_type:law_autocracy
-					activate_law = law_type:law_subjecthood
-					active_law:lawgroup_citizenship ?= { # Subjecthood
-						add_amendment = {
-							type = amendment_racialized_subjecthood
-							sponsor = PREV.ig:ig_armed_forces
-						}
-					}
-					activate_law = law_type:law_extraction_economy
-					activate_law = law_type:law_colonial_exploitation
-					activate_law = law_type:law_no_schools
-					activate_law = law_type:law_no_health_system
-					activate_law = law_type:law_outlawed_dissent
-					activate_law = law_type:law_no_workers_rights
-					activate_law = law_type:law_child_labor_allowed
-					activate_law = law_type:law_no_social_security
-					activate_law = law_type:law_migration_controls
-					activate_law = law_type:law_slave_trade
-				}
-			}
-		}
-		scope:newly_formed_colonial_nation_scope = {
-			add_modifier = { name = resource_extraction_colony_modifier }
-			if = {
-				limit = { NOT = { has_variable = tyr_east_indies_colony } }
-				set_strategy = ai_strategy_colonial_extraction
-				if = {
-					limit = {
-						NOT = { c:SIL ?= this }
-						capital = {
-							region = sr:region_west_africa
-						}
-						top_overlord = {
-							any_subject_or_below = {
-								capital = {
-									state_region = s:STATE_SIERRA_LEONE
-								}
-							}
-						}
-					}
-					annex = c:SIL
-				}
-				if = {
-					limit = {
-						NOT = { has_game_rule = severe_malaria_downgraded }
-					}
-				add_technology_researched = malaria_prevention
-				}
-				ig:ig_industrialists ?= {
-					if = {
-						limit = {
-							has_ideology = ideology:ideology_laissez_faire
-						}
-						remove_ideology = ideology_laissez_faire
-						add_ideology = ideology_colonialist
-					}
-				}
-			}
-		}
-		every_interest_group = {
-			limit = {
-				OR = {
-					law_stance = {
-						law = law_type:law_no_workers_rights
-						value > neutral
-					}
-					law_stance = {
-						law = law_type:law_legacy_slavery
-						value > neutral
-					}
-					law_stance = {
-						law = law_type:law_professional_army
-						value > neutral
-					}
-				}
-				ig_counts_as_marginal = no
-			}
-			add_modifier = {
-				name = unbridled_profits_modifier
-				days = normal_modifier_time
-			}
-		}
-
-        tyr_africa_setup_colony = yes
-        tyr_india_setup_colony = yes
-        scope:newly_formed_colonial_nation_scope = {
-            if = { limit = { NOT = { has_variable = tyr_east_indies_colony } } tyr_colonial_ensure_navy_law = yes }
-            if = {
-                limit = { tyr_colonial_policy_country = yes }
-                activate_law = law_type:law_tyr_africa_exploitation
-                hidden_effect = { tyr_africa_clear_colonial_policy_modifiers = yes }
-                hidden_effect = { add_modifier = { name = resource_extraction_colony_modifier } }
-
-            }
-        }
-        ai_chance = {
-            base = 10
-            modifier = { add = 30 trigger = { has_law_or_variant = law_type:law_no_workers_rights } }
-        }
-        if = { limit = { scope:newly_formed_colonial_nation_scope = { tyr_africa_colonial_country = yes } } custom_tooltip = tyr_africa_creation_exploitation_tt }
-}
 }
 
 # Colonial Collapse event
@@ -601,19 +192,21 @@ colonial_administration_events.2 = {
 	flavor = colonial_administration_events.2.f
 
 	event_image = {
-		video = "asia_sepoy_mutiny"
+		video = "africa_public_protest"
 	}
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
-	icon = "gfx/interface/icons/event_icons/event_skull.dds"
+	icon = "gfx/interface/icons/event_icons/tyr_na_colonial_administration.dds"
 
 	duration = 3
+	cancellation_trigger = { OR = { is_subject = yes tyr_cad_special_exit = yes } }
 
 	cooldown = { days = long_modifier_time }
 
 	trigger = {
 		is_subject = no
+		tyr_cad_special_exit = no
 		NOT = {
 			has_variable = colonial_collapse_var
 		}
@@ -756,44 +349,73 @@ colonial_administration_events.2 = {
 namespace = tyr_africa_policy
 
 tyr_africa_policy.1 = {
-    duration = 3
-    type = country_event
-    placement = ROOT
-    title = tyr_africa_policy.1.t
-    desc = tyr_africa_policy.1.d
-    flavor = tyr_africa_policy.1.f
-    event_image = { video = "votp_french_algeria" }
-    icon = "gfx/interface/icons/event_icons/event_map.dds"
-    on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
-    trigger = { exists = scope:tyr_africa_policy_target }
-    option = {
-        name = tyr_africa_policy.1.a
-        trigger = { scope:tyr_africa_policy_target = { tyr_colonial_policy_country = yes is_subject_of = scope:tyr_africa_policy_actor NOT = { has_variable = tyr_africa_orientation_cooldown } } }
-        scope:tyr_africa_policy_target = {
-            activate_law = law_type:law_tyr_africa_exploitation
-            set_variable = { name = tyr_africa_orientation_cooldown days = 1825 }
-
-        }
-    }
-    option = {
-        name = tyr_africa_policy.1.b
-        trigger = { scope:tyr_africa_policy_target = { tyr_colonial_policy_country = yes is_subject_of = scope:tyr_africa_policy_actor NOT = { has_variable = tyr_africa_orientation_cooldown } } }
-        scope:tyr_africa_policy_target = {
-            activate_law = law_type:law_tyr_africa_assimilation
-            set_variable = { name = tyr_africa_orientation_cooldown days = 1825 }
-
-        }
-    }
-    option = {
-        name = tyr_africa_policy.1.c
-        trigger = { scope:tyr_africa_policy_target = { tyr_colonial_policy_country = yes is_subject_of = scope:tyr_africa_policy_actor NOT = { has_variable = tyr_africa_orientation_cooldown } } }
-        scope:tyr_africa_policy_target = {
-            activate_law = law_type:law_tyr_africa_civilizing
-            set_variable = { name = tyr_africa_orientation_cooldown days = 1825 }
-
-        }
-    }
-    option = { name = tyr_africa_policy.cancel default_option = yes }
+	duration = 3
+	type = country_event
+	placement = ROOT
+	title = tyr_africa_policy.1.t
+	desc = tyr_africa_policy.1.d
+	flavor = tyr_africa_policy.1.f
+	event_image = { video = "middleeast_engineer_blueprint" }
+	icon = "gfx/interface/icons/event_icons/tyr_na_colonial_administration.dds"
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	trigger = { scope:tyr_africa_policy_target ?= { tyr_cad_relation = yes } }
+	cancellation_trigger = { NOT = { scope:tyr_africa_policy_target ?= { tyr_cad_relation = yes } } }
+	option = {
+		name = tyr_cad_choose_charter
+		trigger = { scope:tyr_africa_policy_target ?= { tyr_cad_relation = yes tyr_cad_may_charter = yes } }
+		ai_chance = { base = 10 modifier = { add = 30 trigger = { has_law_or_variant = law_type:law_laissez_faire } } modifier = { add = 20 trigger = { scope:tyr_africa_policy_target = { OR = { has_variable = tyr_na_tun_government has_variable = tyr_na_mor_government c:TUN ?= this c:MOR ?= this } } } } }
+		scope:tyr_africa_policy_target ?= {
+			if = { limit = { is_player = yes } custom_tooltip = tyr_cad_approval_tt }
+			tyr_cad_preview_charter = yes
+		}
+		hidden_effect = { tyr_cad_request = { CHOICE = charter } }
+	}
+	option = {
+		name = tyr_cad_choose_extraction
+		trigger = { scope:tyr_africa_policy_target ?= { tyr_cad_relation = yes tyr_cad_may_extraction = yes } }
+		ai_chance = { base = 10 modifier = { add = 30 trigger = { has_law_or_variant = law_type:law_no_workers_rights } } modifier = { add = 20 trigger = { scope:tyr_africa_policy_target = { OR = { has_variable = tyr_na_tun_government has_variable = tyr_na_mor_government c:TUN ?= this c:MOR ?= this } } } } }
+		scope:tyr_africa_policy_target ?= {
+			if = { limit = { is_player = yes } custom_tooltip = tyr_cad_approval_tt }
+			tyr_cad_preview_extraction = yes
+		}
+		hidden_effect = { tyr_cad_request = { CHOICE = extraction } }
+	}
+	option = {
+		name = tyr_cad_choose_missions
+		trigger = { scope:tyr_africa_policy_target ?= { tyr_cad_relation = yes tyr_cad_may_missions = yes } }
+		ai_chance = { base = 10 modifier = { add = 30 trigger = { has_law_or_variant = law_type:law_state_religion } } }
+		scope:tyr_africa_policy_target ?= {
+			if = { limit = { is_player = yes } custom_tooltip = tyr_cad_approval_tt }
+			tyr_cad_preview_missions = yes
+		}
+		hidden_effect = { tyr_cad_request = { CHOICE = missions } }
+	}
+	option = {
+		name = tyr_cad_choose_settlement
+		trigger = { scope:tyr_africa_policy_target ?= { tyr_cad_relation = yes tyr_cad_may_settlement = yes } }
+		ai_chance = { base = 10 modifier = { add = 30 trigger = { has_law_or_variant = law_type:law_public_schools } } modifier = { add = 30 trigger = { c:FRA ?= this } } }
+		scope:tyr_africa_policy_target ?= {
+			if = { limit = { is_player = yes } custom_tooltip = tyr_cad_approval_tt }
+			tyr_cad_preview_settlement = yes
+		}
+		hidden_effect = { tyr_cad_request = { CHOICE = settlement } }
+	}
+	option = {
+		name = tyr_cad_choose_local
+		trigger = { scope:tyr_africa_policy_target ?= { tyr_cad_relation = yes tyr_cad_may_local = yes } }
+		ai_chance = { base = 10 modifier = { add = 40 trigger = { scope:tyr_africa_policy_target = { OR = { has_variable = tyr_alg_emir has_variable = tyr_alg_kingdom } } } } }
+		scope:tyr_africa_policy_target ?= {
+			if = { limit = { is_player = yes } custom_tooltip = tyr_cad_approval_tt }
+			tyr_cad_preview_local = yes
+		}
+		hidden_effect = { tyr_cad_request = { CHOICE = local } }
+	}
+	option = {
+		name = tyr_africa_policy.cancel
+		default_option = yes
+		ai_chance = { base = 0 }
+		scope:tyr_africa_policy_target ?= { if = { limit = { var:tyr_cad_pending ?= root } set_variable = tyr_cad_declined tyr_cad_abort = yes } }
+	}
 }
 
 tyr_africa_policy.2 = {

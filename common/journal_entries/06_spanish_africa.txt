@@ -1,56 +1,11 @@
 ﻿je_conquest_of_tetouan = {
-	activation_description = {
-		always = yes
-	}
- #al rif over border disputes
-	group = je_group_historical_content
-	icon = "gfx/interface/icons/event_icons/event_military.dds"
-
-		
-	should_be_pinned_by_default_uninvolved_or_context = yes
+	activation_description = { always = yes }
+	group = je_group_tyr_na_campaign
+	icon = "gfx/interface/icons/event_icons/tyr_na_spa_rif.dds"
 	weight = 5000
-
-	is_shown_when_inactive = {
-		has_technology_researched = colonization
-		OR = {
-			tyr_spanish_content_country = yes
-			c:IBE ?= this
-		}
-	}
-
-	modifiers_while_active = {
-		modifier_african_adventure
-	}
-
-	possible = {
-		has_technology_researched = nationalism
-		s:STATE_AL_RIF = {
-			AND = {
-				any_scope_state = {
-					OR = {
-						owner ?= ROOT
-						owner = {
-							is_subject_of = ROOT
-						}
-					}
-				}
-				any_scope_state = {
-					owner ?= {
-						relations:root <= relations_threshold:poor
-						NOT = { is_subject_of = ROOT }
-						OR = {
-							c:MOR ?= this
-							country_has_primary_culture = cu:maghrebi
-							country_has_primary_culture = cu:berber
-						}
-					}
-				}
-			}
-		}
-	}
-
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	modifiers_while_active = { modifier_african_adventure }
 	immediate = {
-		trigger_event = spanish_africa.1
 		s:STATE_AL_RIF = {
 			random_scope_state = {
 				limit = {
@@ -76,396 +31,168 @@
 		}
 	}
 
-
-
-
-
+	map_color = {
+		if = {
+			limit = { tyr_na_morocco = yes exists = owner tyr_na_held = yes }
+			value = "reconstruction_unionist_blue"
+		}
+		else_if = {
+			limit = { tyr_na_morocco = yes exists = owner owner = { tyr_na_spanish = yes } }
+			value = "reconstruction_partial_yellow"
+		}
+		else_if = {
+			limit = { tyr_na_morocco = yes exists = owner }
+			value = "reconstruction_not_completed_red"
+		}
+	}
+	map_tooltip = {
+		if = { limit = { tyr_na_morocco = yes exists = owner } custom_tooltip_no_bullet = tyr_na_territory_tt }
+	}
 	timeout = 3650
-
-
-
 	outcome = {
 		header = je_standard_completion_header
 		effect_header = je_standard_on_completion_header
 		color = "gold_positive"
 		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = {
-		country_or_subject_owns_entire_state_region  = STATE_AL_RIF
-	}
+			custom_tooltip = { text = tyr_na_finish_rif_tt OR = { has_variable = tyr_na_rif_done tyr_na_rif = yes } }
+		}
 		effect = {
-		random_scope_state = {
-			limit = {
-				state_region = s:STATE_AL_RIF
-			}
-			add_modifier = {
-				name = tyr_moroccan_incorporation_bonus
-				days = long_modifier_time
-			}
-		}
-		if = {
-			limit = {
-				has_technology_researched = civilizing_mission
-				NOT = {
-					has_law = law_type:law_no_colonial_affairs
-				}
-			}
 			if = {
-				limit = {
-					NOT = {
-						country_or_subject_owns_entire_state_region = STATE_WEST_SAHARA
+				limit = { tyr_na_rif = no NOT = { has_variable = tyr_na_rif_done } }
+				show_as_tooltip = {
+					trigger_event = { id = spanish_africa.2 popup = yes }
+					if = {
+						limit = { exists = scope:al_rif }
+						scope:al_rif = { tyr_na_incorporation_modifier = yes }
 					}
-				}
-				set_variable = {
-					name = spanish_africa_2_firing_from_je
-					days = 90
-				}
-				trigger_event = spanish_africa.2
-			}
-			else_if = {
-				limit = {
-					NOT = {
-					any_state_in_subsaharan_africa = {
-						custom_tooltip = {
-							text = owned_by_root_or_a_colonial_subject_tt
-							owner = {
-								OR = {
-									this = ROOT
-									AND = {
-										country_is_colonial_or_company = yes
-										is_subject_of = ROOT
-									}
-								}
-							}
-						}
-						count >= 3
-					}
-				}
-				}
-				set_variable = {
-					name = spanish_africa_3_firing_from_je
-					days = 90
-				}
-				trigger_event = spanish_africa.3
-			}
-			else_if = {
-				limit = {
-					OR = {
-						NOT = {
-							c:MOR ?= {
-								is_subject_of = ROOT
-							}
-						}
-						NOT = {
-							AND = {
-								country_or_subject_owns_entire_state_region  = STATE_AL_RIF
-								country_or_subject_owns_entire_state_region  = STATE_FEZ
-								country_or_subject_owns_entire_state_region  = STATE_INNER_MOROCCO
-								country_or_subject_owns_entire_state_region  = STATE_MARRAKECH
+					else = {
+						s:STATE_AL_RIF = {
+							every_scope_state = {
+								limit = { owner = { tyr_na_spanish = yes } }
+								tyr_na_incorporate = yes
 							}
 						}
 					}
 				}
-				set_variable = {
-					name = spanish_africa_4_firing_from_je
-					days = 90
-				}
-				trigger_event = spanish_africa.4
 			}
-			else = {
-				add_modifier = {
-					name = successful_retaliation_modifier
-					days = long_modifier_time
-				}
-				trigger_event = spanish_africa.9
-			}
+			tyr_na_rif_win = yes
 		}
-		else = {
-			custom_tooltip = further_events_upon_researching_civilising_mission_tt
+		event_outcome_effect_desc = {
+			header = spanish_africa.2.t
+			effect = { tyr_na_rif_reward = yes tyr_spa_af_open = yes tyr_na_rif_expedition = yes }
 		}
 	}
-	}
-
 	outcome = {
 		header = JOURNAL_ENTRY_TIMEOUT
 		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
 		flags = { timeout }
 		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
 		effect = {
-		trigger_event = spanish_africa.10
-		s:STATE_AL_RIF = {
-			remove_claim = root
+			remove_variable = tyr_na_rif_live
+			set_variable = tyr_na_rif_failed
+			if = { limit = { NOR = { has_global_variable = tyr_na_partition has_variable = west_sahara_claim_spain } } tyr_na_drop = { REGION = STATE_AL_RIF } }
+			trigger_event = spanish_africa.10
 		}
-	}
 	}
 }
 
 je_western_saharan_conquest = {
-	activation_description = {
-		always = yes
-	}
- #2nd in chain, western sahara after al-rif
-
-	group = je_group_historical_content
-	icon = "gfx/interface/icons/event_icons/event_military.dds"
-
-		
-	should_be_pinned_by_default_uninvolved_or_context = yes
+	activation_description = { always = yes }
+	group = je_group_tyr_na_campaign
+	icon = "gfx/interface/icons/event_icons/tyr_na_spa_west_sahara.dds"
 	weight = 10000
-
-	is_shown_when_inactive = {
-
-	}
-
-	possible = {
-
-	}
-
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	scripted_button = tyr_na_bojador_button
 	immediate = {
-		s:STATE_AL_RIF = {
-			save_scope_as = al_rif_scope
-		}
-		ig:ig_armed_forces = {
-			save_scope_as = armed_forces_scope
-		}
-		scope:journal_entry = {
-			add_modifier = {
-				name = modifier_african_adventure
-				multiplier = 2
-			}
-		}
+		s:STATE_AL_RIF = { save_scope_as = al_rif_scope }
+		ig:ig_armed_forces = { save_scope_as = armed_forces_scope }
+		scope:journal_entry = { add_modifier = { name = modifier_african_adventure multiplier = 2 } }
 	}
-
-
-
-
-
-	timeout = 3650
-
-
-
-	outcome = {
-		header = je_standard_completion_header
-		effect_header = je_standard_on_completion_header
-		color = "gold_positive"
-		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = {
-		country_or_subject_owns_entire_state_region = STATE_WEST_SAHARA
-	}
-		effect = {
+	map_color = {
 		if = {
-			limit = {
-				NOT = {
-					any_state_in_subsaharan_africa = {
-						custom_tooltip = {
-							text = owned_by_root_or_a_colonial_subject_tt
-							owner = {
-							OR = {
-									this = ROOT
-									AND = {
-										country_is_colonial_or_company = yes
-										is_subject_of = ROOT
-									}
-								}
-							}
-						}
-						count >= 3
-					}
-				}
-			}
-			set_variable = {
-				name = spanish_africa_3_firing_from_je
-				days = 90
-			}
-			trigger_event = spanish_africa.3
+			limit = { tyr_na_morocco = yes exists = owner tyr_na_held = yes }
+			value = "reconstruction_unionist_blue"
 		}
 		else_if = {
-			limit = {
-				OR = {
-					NOT = {
-						c:MOR ?= {
-							is_subject_of = ROOT
-						}
-					}
-					NOT = {
-						AND = {
-							country_or_subject_owns_entire_state_region  = STATE_AL_RIF
-							country_or_subject_owns_entire_state_region  = STATE_FEZ
-							country_or_subject_owns_entire_state_region  = STATE_INNER_MOROCCO
-							country_or_subject_owns_entire_state_region  = STATE_MARRAKECH
-						}
-					}
-				}
-			}
-			set_variable = {
-				name = spanish_africa_4_firing_from_je
-				days = 90
-			}
-			trigger_event = spanish_africa.4
+			limit = { tyr_na_morocco = yes exists = owner owner = { tyr_na_spanish = yes } }
+			value = "reconstruction_partial_yellow"
 		}
-		else = {
-			add_modifier = {
-				name = successful_saharan_ambitions_modifier
-				days = long_modifier_time
-			}
-			# Saharan Twilight reward applies only in Western Sahara.
-			trigger_event = spanish_africa.9
-		}
-		random_scope_state = {
-			limit = {
-				state_region = s:STATE_WEST_SAHARA
-			}
-			add_modifier = {
-				name = tyr_moroccan_incorporation_bonus
-				days = long_modifier_time
-			}
+		else_if = {
+			limit = { tyr_na_morocco = yes exists = owner }
+			value = "reconstruction_not_completed_red"
 		}
 	}
+	map_tooltip = {
+		if = { limit = { tyr_na_morocco = yes exists = owner } custom_tooltip_no_bullet = tyr_na_territory_tt }
 	}
-
-	outcome = {
-		header = JOURNAL_ENTRY_TIMEOUT
-		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
-		flags = { timeout }
-		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
-		effect = {
-		trigger_event = spanish_africa.10
-		s:STATE_WEST_SAHARA = {
-			remove_claim = root
-		}
-	}
-	}
-}
-
-je_guinean_conquest = {
-	activation_description = {
-		always = yes
-	}
- #3rd in chain, equatorial africa
-
-	group = je_group_historical_content
-	icon = "gfx/interface/icons/event_icons/event_military.dds"
-
-		
-	should_be_pinned_by_default_uninvolved_or_context = yes
-	weight = 10000
-
-	immediate = {
-		scope:journal_entry = {
-			add_modifier = {
-				name = modifier_african_adventure
-				multiplier = 3
-			}
-		}
-	}
-
-
-
-	on_weekly_pulse = {
-		effect = {
-			if = {
-				limit = {
-					NOT = {
-						has_variable = je_guinean_conquest_complete
-					}
-					any_state_in_subsaharan_africa = {
-						owner ?= {
-							OR = {
-								this = ROOT
-								AND = {
-									country_is_colonial_or_company = yes
-									is_subject_of = ROOT
-								}
-							}
-						}
-						count >= 3
-					}
-				}
-				set_variable = je_guinean_conquest_complete
-			}
-		}
-	}
-
-
-
 	timeout = 3650
-
-
-
 	outcome = {
 		header = je_standard_completion_header
 		effect_header = je_standard_on_completion_header
 		color = "gold_positive"
 		conclusion_desc = je_standard_completion_conclusion_desc
 		trigger = {
-		# In order to save on performance, we will use a very fake trigger.
-		custom_tooltip = {
-			text = je_guinean_conquest_complete_tt
-			has_variable = je_guinean_conquest_complete
+			custom_tooltip = { text = tyr_na_finish_sahara_tt OR = { has_variable = tyr_na_sahara_done tyr_na_sahara = yes } }
 		}
-	}
 		effect = {
-		if = {
-			limit = {
-				OR = {
-					NOT = {
-						c:MOR ?= {
-							is_subject_of = ROOT
-						}
-					}
-					NOT = {
-						AND = {
-							country_or_subject_owns_entire_state_region = STATE_AL_RIF
-							country_or_subject_owns_entire_state_region = STATE_FEZ
-							country_or_subject_owns_entire_state_region = STATE_INNER_MOROCCO
-							country_or_subject_owns_entire_state_region = STATE_MARRAKECH
-						}
+			show_as_tooltip = {
+				tyr_na_sahara_reward_effect = yes
+				if = {
+					limit = { tyr_na_morocco_unresolved = yes }
+					trigger_event = spanish_africa.4
+				}
+			}
+			if = {
+				limit = { tyr_na_sahara = yes }
+				s:STATE_WEST_SAHARA = {
+					every_scope_state = {
+						limit = { owner = { tyr_na_spanish = yes } }
+						tyr_na_incorporate = yes
 					}
 				}
 			}
-			set_variable = {
-				name = spanish_africa_4_firing_from_je
-				days = 90
+			else = { show_as_tooltip = { custom_tooltip = tyr_na_incorporation_tt } }
+			hidden_effect = {
+				tyr_na_sahara_win = yes
+				if = {
+					limit = { has_variable = tyr_na_sahara_done tyr_na_spain = yes }
+					set_variable = tyr_na_sahara_completed
+					tyr_na_sahara_followup = yes
+				}
 			}
-			trigger_event = spanish_africa.4
-		}
-		else = {
-			add_modifier = {
-				name = successful_equatorial_campaign_modifier
-				days = long_modifier_time
-			}
-			trigger_event = spanish_africa.9
 		}
 	}
-	}
-
 	outcome = {
 		header = JOURNAL_ENTRY_TIMEOUT
 		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
 		flags = { timeout }
 		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
 		effect = {
-		trigger_event = spanish_africa.10
-	}
+			remove_variable = tyr_na_sahara_live
+			set_variable = tyr_na_sahara_failed
+			if = { limit = { NOR = { has_global_variable = tyr_na_partition has_variable = west_sahara_claim_spain } } tyr_na_drop = { REGION = STATE_WEST_SAHARA } }
+			tyr_na_end_inner = yes
+			trigger_event = spanish_africa.10
+		}
 	}
 }
 
 je_moroccan_conquest = {
+
+	group = je_group_tyr_na_campaign
+
 	activation_description = {
 		always = yes
 	}
- #4th in chain, whole of morocco
 
-	group = je_group_historical_content
-	icon = "gfx/interface/icons/event_icons/event_military.dds"
+	icon = "gfx/interface/icons/event_icons/tyr_na_spa_morocco.dds"
 
-		
+
 	should_be_pinned_by_default_uninvolved_or_context = yes
 	weight = 10000
 
 	immediate = {
-		s:STATE_STRAIT_OF_GIBRALTAR = {
-			save_scope_as = gibraltar_scope
-		}
 		scope:journal_entry = {
 			add_modifier = {
 				name = modifier_african_adventure
@@ -474,41 +201,49 @@ je_moroccan_conquest = {
 		}
 	}
 
-
-
-
-
-	timeout = 3650
-
-
-
 	outcome = {
 		header = je_standard_completion_header
 		effect_header = je_standard_on_completion_header
 		color = "gold_positive"
 		conclusion_desc = je_standard_completion_conclusion_desc
-		trigger = {
-		OR = {
-			c:MOR ?= {
-				is_subject_of = ROOT
-			}
-			AND = {
-				country_or_subject_owns_entire_state_region = STATE_AL_RIF
-				country_or_subject_owns_entire_state_region = STATE_FEZ
-				country_or_subject_owns_entire_state_region = STATE_INNER_MOROCCO
-				country_or_subject_owns_entire_state_region = STATE_MARRAKECH
-			}
-		}
-	}
+		trigger = { tyr_na_morocco_victory = yes }
 		effect = {
-		trigger_event = spanish_africa.9
-		add_modifier = {
-			name = spanish_morocco_modifier
-			days = long_modifier_time
+			set_variable = tyr_na_morocco_done
+			remove_variable = tyr_na_morocco_live
+			if = {
+				limit = { tyr_na_morocco_victory = yes }
+				s:STATE_AL_RIF = {
+					every_scope_state = {
+						limit = { owner = { tyr_na_spanish = yes } tyr_na_es_sector = yes }
+						tyr_na_incorporate = yes
+					}
+				}
+				s:STATE_FEZ = {
+					every_scope_state = {
+						limit = { owner = { tyr_na_spanish = yes } tyr_na_es_sector = yes }
+						tyr_na_incorporate = yes
+					}
+				}
+				s:STATE_INNER_MOROCCO = {
+					every_scope_state = {
+						limit = { owner = { tyr_na_spanish = yes } tyr_na_es_sector = yes }
+						tyr_na_incorporate = yes
+					}
+				}
+				s:STATE_MARRAKECH = {
+					every_scope_state = {
+						limit = { owner = { tyr_na_spanish = yes } tyr_na_es_sector = yes }
+						tyr_na_incorporate = yes
+					}
+				}
+			}
+			else = { show_as_tooltip = { custom_tooltip = tyr_na_incorporation_tt } }
+			trigger_event = spanish_africa.9
+			add_modifier = {
+				name = spanish_morocco_modifier
+				days = normal_modifier_time
+			}
 		}
-		# Maghreb's Garden reward: accelerate incorporation in Moroccan states.
-		add_moroccan_incorporation_bonus = yes
-	}
 	}
 
 	outcome = {
@@ -517,19 +252,78 @@ je_moroccan_conquest = {
 		flags = { timeout }
 		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
 		effect = {
-		trigger_event = spanish_africa.10
-		s:STATE_AL_RIF = {
-			remove_claim = root
-		}
-		s:STATE_FEZ = {
-			remove_claim = root
-		}
-		s:STATE_INNER_MOROCCO = {
-			remove_claim = root
-		}
-		s:STATE_MARRAKECH = {
-			remove_claim = root
+			remove_variable = tyr_na_morocco_live
+			set_variable = tyr_na_morocco_failed
+			trigger_event = spanish_africa.10
+			s:STATE_AL_RIF = {
+				remove_claim = root
+			}
+			remove_variable = tyr_na_claim_STATE_AL_RIF
+			s:STATE_FEZ = {
+				remove_claim = root
+			}
+			remove_variable = tyr_na_claim_STATE_FEZ
+			s:STATE_INNER_MOROCCO = {
+				remove_claim = root
+			}
+			remove_variable = tyr_na_claim_STATE_INNER_MOROCCO
+			s:STATE_MARRAKECH = {
+				remove_claim = root
+			}
+			remove_variable = tyr_na_claim_STATE_MARRAKECH
 		}
 	}
+
+	timeout = 3650
+}
+
+je_guinean_conquest = {
+	activation_description = { always = yes }
+	group = je_group_tyr_na_campaign
+	icon = "gfx/interface/icons/event_icons/tyr_na_spa_guinea.dds"
+	should_be_pinned_by_default_uninvolved_or_context = yes
+	weight = 10000
+	immediate = {
+		scope:journal_entry = {
+			add_modifier = {
+				name = modifier_african_adventure
+				multiplier = 3
+			}
+		}
+	}
+	on_weekly_pulse = {
+		effect = {
+			if = {
+				limit = {
+					NOT = {
+						has_variable = je_guinean_conquest_complete
+					}
+					tyr_na_guinea = yes
+				}
+				set_variable = je_guinean_conquest_complete
+			}
+		}
+	}
+	timeout = 3650
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		trigger = {
+			custom_tooltip = { text = je_guinean_conquest_complete_tt has_variable = je_guinean_conquest_complete }
+		}
+		effect = {
+			add_modifier = { name = successful_equatorial_campaign_modifier days = long_modifier_time }
+		}
+	}
+	outcome = {
+		header = JOURNAL_ENTRY_TIMEOUT
+		effect_header = JOURNAL_ENTRY_ON_TIMEOUT
+		flags = { timeout }
+		conclusion_desc = JOURNAL_ENTRY_TIMEOUT_CONCLUSION_DESC
+		effect = {
+			trigger_event = spanish_africa.10
+		}
 	}
 }

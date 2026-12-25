@@ -1,0 +1,224 @@
+﻿# Country scope. Never compete with simplified AI, subjects or human controllers.
+tyr_metro_eligible = {
+	has_game_rule = tyr_metro_enabled
+	is_ai = yes
+	is_player = no
+	is_subject = no
+	is_revolutionary = no
+	is_secessionist = no
+	tyr_lag_is_simplified_ai = no
+	OR = {
+		country_rank = rank_value:great_power
+		country_rank = rank_value:major_power
+	}
+}
+
+# State scope. The country iterator only visits states it owns.
+tyr_metro_primary = {
+	OR = {
+		AND = { state_region = s:STATE_HOME_COUNTIES owner = { OR = { c:GBR ?= this } } }
+		AND = { state_region = s:STATE_WESTPHALIA owner = { OR = { c:PRU ?= this c:GER ?= this c:NGF ?= this c:SGF ?= this } } }
+		AND = { state_region = s:STATE_BOHEMIA owner = { OR = { c:AUS ?= this c:KUK ?= this } } }
+		AND = { state_region = s:STATE_MOSCOW owner = { OR = { c:RUS ?= this } } }
+		AND = { state_region = s:STATE_ILE_DE_FRANCE owner = { OR = { c:FRA ?= this } } }
+		AND = { state_region = s:STATE_NEW_YORK owner = { OR = { c:USA ?= this } } }
+		AND = { state_region = s:STATE_EASTERN_THRACE owner = { OR = { c:TUR ?= this } } }
+		AND = { state_region = s:STATE_LOMBARDY owner = { OR = { c:ITA ?= this } } }
+		AND = { state_region = s:STATE_KANTO owner = { OR = { c:JAP ?= this } } }
+		AND = { state_region = s:STATE_CATALONIA owner = { OR = { c:SPA ?= this } } }
+	}
+}
+
+tyr_metro_reserve = {
+	OR = {
+		AND = { state_region = s:STATE_RUHR owner = { OR = { c:PRU ?= this c:GER ?= this c:NGF ?= this c:SGF ?= this } } }
+		AND = { state_region = s:STATE_AUSTRIA owner = { OR = { c:AUS ?= this c:KUK ?= this } } }
+	}
+}
+
+# Building scope. Exclude automatic ownership buildings, farms and barracks.
+tyr_metro_factory = {
+	OR = {
+		is_building_type = building_tooling_workshop
+		is_building_type = building_paper_mill
+		is_building_type = building_motor_industry
+		is_building_type = building_arms_industry
+		is_building_type = building_food_industry
+		is_building_type = building_steel_mill
+		is_building_type = building_electrics_industry
+		is_building_type = building_munition_plant
+		is_building_type = building_textile_mill
+		is_building_type = building_chemical_plant
+		is_building_type = building_automotive_industry
+		is_building_type = building_artillery_foundry
+		is_building_type = building_furniture_manufactory
+		is_building_type = building_glassworks
+		is_building_type = building_explosives_factory
+		is_building_type = building_synthetics_plant
+	}
+}
+
+# Country scope. LF can use a funded private queue instead of crowding out public works.
+tyr_metro_private = {
+	has_law_or_variant = law_type:law_laissez_faire
+	investment_pool >= 750000
+	construction_queue_private_duration < 32
+	construction_queue_num_queued_private_levels < 240
+}
+
+tyr_metro_public = {
+	scaled_debt < 0.55
+	construction_queue_government_duration < 32
+	construction_queue_num_queued_government_levels < 200
+}
+
+# State scope. Start one level in a new industry without requiring unemployed pops.
+# Existing plants can anticipate migration. Private levels have less vacancy tolerance.
+tyr_metro_can_expand = {
+	can_construct_building = $TYPE$
+	NOT = {
+		any_scope_building = {
+			is_building_type = $TYPE$
+			OR = {
+				level >= 210
+				AND = {
+					level >= 80
+					state.owner = { country_rank = rank_value:major_power }
+				}
+				building_has_goods_shortage = yes
+				AND = { level > 0 occupancy < 0.85 }
+				AND = {
+					level > 0
+					occupancy < 0.96
+					state.owner = { has_law_or_variant = law_type:law_laissez_faire }
+				}
+				AND = {
+					is_under_construction = yes
+					OR = { level < 20 occupancy < 0.97 }
+				}
+			}
+		}
+	}
+}
+
+# Independent full-economy powers. Public services do not depend on the city rule.
+tyr_capacity_ai = {
+	is_ai = yes
+	is_player = no
+	is_subject = no
+	is_revolutionary = no
+	is_secessionist = no
+	tyr_lag_is_simplified_ai = no
+	OR = { country_rank = rank_value:major_power country_rank = rank_value:great_power }
+}
+
+tyr_capacity_open = {
+	is_construction_paused = no
+	NOT = { has_modifier = in_default }
+	construction_queue_government_duration < 40
+	construction_queue_num_queued_government_levels < 240
+}
+
+tyr_capacity_site = {
+	is_incorporated = yes
+	is_treaty_port = no
+	is_isolated_from_market = no
+	market_access >= 0.90
+	infrastructure_delta >= 3
+	can_construct_building = $TYPE$
+	NOT = {
+		any_scope_building = {
+			is_building_type = $TYPE$
+			OR = { is_under_construction = yes AND = { level > 0 occupancy < 0.75 } }
+		}
+	}
+}
+
+tyr_capacity_admin_needed = {
+	tyr_capacity_ai = yes
+	bureaucracy < 0
+	NOT = { has_variable = tyr_capacity_admin_wait }
+	has_technology_researched = tech_bureaucracy
+	tyr_capacity_open = yes
+	any_scope_state = { tyr_capacity_site = { TYPE = building_government_administration } }
+}
+
+tyr_capacity_pool_ready = {
+	tyr_capacity_ai = yes
+	investment_pool >= 2000000
+	NOR = {
+		has_law_or_variant = law_type:law_command_economy
+		has_law = law_type:law_india_laissez_faire
+		has_modifier = in_default
+	}
+}
+
+tyr_growth_eligible = {
+	tyr_ai_bonus_eligible = yes
+	is_revolutionary = no
+	is_secessionist = no
+	NOT = { is_country_type = decentralized }
+	tyr_lag_is_simplified_ai = no
+}
+
+tyr_arrivals_eligible = {
+	OR = {
+		AND = {
+			OR = { has_game_rule = tyr_arrivals_ai has_game_rule = tyr_arrivals_all }
+			tyr_growth_eligible = yes
+		}
+		AND = { has_game_rule = tyr_arrivals_all is_player = yes }
+	}
+	is_revolutionary = no
+	is_secessionist = no
+	total_population >= 100000
+	NOR = {
+		has_law_or_variant = law_type:law_closed_borders
+		has_law_or_variant = law_type:law_ethnostate
+	}
+}
+
+# Keep the private demand and government surplus routes independent.
+tyr_capacity_private_pressure = {
+	tyr_capacity_pool_ready = yes
+	OR = {
+		has_sufficient_construction_capacity_for_investment = no
+		construction_queue_private_duration >= 8
+	}
+}
+
+tyr_capacity_sector_needed = {
+	tyr_capacity_ai = yes
+	has_technology_researched = urbanization
+	is_construction_paused = no
+	scaled_debt < 0.45
+	NOR = { has_modifier = in_default has_modifier = tyr_capacity_relief }
+	OR = {
+		has_wasted_construction = no
+		construction_queue_government_duration >= 4
+		tyr_capacity_private_pressure = yes
+	}
+	OR = {
+		tyr_capacity_private_pressure = yes
+		AND = {
+			OR = { net_total_income >= 10000 tyr_capacity_pool_ready = yes }
+			country_has_building_type_levels = { target = bt:building_construction_sector value < tyr_capacity_sector_goal }
+			# Don't order a second target-based batch before the first one completes.
+			NOT = { any_scope_state = { any_scope_building = { is_building_type = building_construction_sector is_under_construction = yes } } }
+		}
+	}
+	OR = {
+		investment_pool >= 50000000
+		tyr_capacity_open = yes
+		AND = { net_total_income >= 10000 construction_queue_government_duration < 64 construction_queue_num_queued_government_levels < 320 }
+	}
+}
+
+tyr_capacity_has_allocation = {
+	OR = {
+		has_modifier = tyr_capacity_private_20
+		has_modifier = tyr_capacity_private_15
+		has_modifier = tyr_capacity_private_10
+		has_modifier = tyr_capacity_private
+	}
+}

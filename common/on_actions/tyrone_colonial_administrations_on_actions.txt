@@ -1,0 +1,55 @@
+﻿tyr_cad_transfer = {
+	trigger = {
+		is_subject = yes
+		OR = { has_variable = tyr_colonial_tech_dependent has_variable = tyr_cad_established tyr_cad_package = yes has_modifier = colonial_administration }
+	}
+	effect = {
+		save_scope_as = tyr_cad_moved
+		if = {
+			limit = { has_modifier = tyr_cad_unified_loyal }
+			every_scope_state = { limit = { tyr_na_morocco = yes } tyr_cad_unified_state = yes }
+		}
+		if = { limit = { has_variable = tyr_cad_vote NOT = { var:tyr_cad_vote ?= overlord } } remove_variable = tyr_cad_vote remove_variable = tyr_cad_agree remove_variable = tyr_cad_host_of remove_variable = tyr_cad_partial }
+		if = { limit = { has_variable = tyr_cad_north tyr_cad_company = yes } tyr_cad_primaries = yes }
+		if = { limit = { has_variable = tyr_cad_constitution } remove_variable = tyr_cad_constitution }
+		if = { limit = { has_variable = tyr_cad_pending NOT = { var:tyr_cad_pending ?= overlord } } tyr_cad_abort = yes }
+		if = { limit = { has_modifier = tyr_cad_identity } tyr_cad_identity_sync = yes }
+		overlord ?= { trigger_event = tyr_cad.4 }
+	}
+}
+
+tyr_cad_exit = {
+	trigger = {
+		is_subject = no
+		OR = { has_variable = tyr_cad_north has_variable = tyr_cad_established has_variable = tyr_cad_recognised tyr_cad_package = yes has_modifier = colonial_administration }
+	}
+	effect = {
+		if = { limit = { has_variable = tyr_alg_kingdom } set_variable = { name = tyr_cad_succession days = 3 } }
+		trigger_event = { id = tyr_cad.39 days = 1 }
+	}
+}
+
+# State creation and ownership changes include ordinary territorial expansion.
+tyr_cad_land_changed = {
+	trigger = {
+		exists = owner
+		OR = { has_modifier = tyr_cad_unified owner = { has_modifier = tyr_cad_unified_loyal } }
+	}
+	effect = { tyr_cad_unified_state = yes }
+}
+
+# Recheck missing regional bonuses after tag changes, completed colonies and
+# save upgrades. Only the existing unified subject is visited.
+on_monthly_pulse = { on_actions = { tyr_cad_unified_repair } }
+
+tyr_cad_unified_repair = {
+	trigger = { c:MGB ?= { is_subject = yes has_modifier = tyr_cad_unified_loyal } }
+	effect = {
+		c:MGB ?= {
+			every_scope_state = {
+				limit = { NOT = { has_modifier = tyr_cad_unified } }
+				tyr_cad_unified_state = yes
+			}
+		}
+	}
+}

@@ -36337,14 +36337,14 @@ chi_apply_national_law_variants = {
 	remove_variable = chi_applying_national_law_variants
 }
 
-# Country scope: Qing. The decision checks that Qing and the eligible Chinese subjects are at peace.
-tyr_china_unify_administration_effect = {
+# Chinese Administration game rule. Keep frontier governments and other dependencies.
+tyr_china_integrate_civilian_administrations = {
  save_scope_as = tyr_china_unifier
  set_variable = tyr_china_unified_applied
  set_variable = tyr_china_unification_consumed
  clear_variable_list = tyr_china_unified_regions
  every_direct_subject = {
-  limit = { tyr_china_unification_target = yes }
+  limit = { tyr_china_civilian_target = yes }
   every_scope_state = {
    state_region = { save_temporary_scope_as = tyr_china_unified_region }
    scope:tyr_china_unifier = {
@@ -36391,11 +36391,46 @@ tyr_china_unify_administration_effect = {
  }
  # Vanilla's crown-land integration pattern preserves human players before annexation.
  every_direct_subject = {
+  limit = { tyr_china_civilian_target = yes }
+  if = { limit = { chi_qing_administrative_subject = yes } chi_adm_cleanup = yes }
+  if = { limit = { is_player = yes } play_as = scope:tyr_china_unifier }
+  scope:tyr_china_unifier = { annex = prev }
+ }
+ tyr_china_finish_integration = yes
+}
+
+# Separate Consolidate Selected Areas decision. Includes subordinate vassals.
+tyr_china_unify_administration_effect = {
+ save_scope_as = tyr_china_unifier
+ set_variable = tyr_china_unified_applied
+ set_variable = tyr_china_unification_consumed
+ clear_variable_list = tyr_china_unified_regions
+ every_subject_or_below = {
+  limit = { tyr_china_unification_target = yes }
+  every_scope_state = {
+   state_region = { save_temporary_scope_as = tyr_china_unified_region }
+   scope:tyr_china_unifier = {
+    add_to_variable_list = { name = tyr_china_unified_regions target = scope:tyr_china_unified_region }
+   }
+  }
+ }
+ # Annex subordinate vassals before their overlords.
+ every_subject_or_below = {
+  limit = { tyr_china_unification_target = yes NOT = { is_direct_subject_of = c:CHI } }
+  if = { limit = { chi_qing_administrative_subject = yes } chi_adm_cleanup = yes }
+  if = { limit = { is_player = yes } play_as = scope:tyr_china_unifier }
+  scope:tyr_china_unifier = { annex = prev }
+ }
+ every_direct_subject = {
   limit = { tyr_china_unification_target = yes }
   if = { limit = { chi_qing_administrative_subject = yes } chi_adm_cleanup = yes }
   if = { limit = { is_player = yes } play_as = scope:tyr_china_unifier }
   scope:tyr_china_unifier = { annex = prev }
  }
+ tyr_china_finish_integration = yes
+}
+
+tyr_china_finish_integration = {
  # Region identities survive state merging during annexation.
  every_scope_state = {
   limit = {
@@ -36418,28 +36453,6 @@ tyr_china_unify_administration_effect = {
    }
   }
   activate_law = law_type:law_canton_system
- }
- # Eligible ordinary vassals pursue their own reforms instead of court directives.
- every_direct_subject = {
-  limit = { tyr_china_unified_chinese_subject = yes }
-  if = {
-   limit = { NOT = { has_variable = chi_adm_economic_direction_completed } }
-   chi_adm_add_starting_entry = { ENTRY = je_economic_direction }
-  }
-  if = {
-   limit = {
-    has_law_or_variant = law_type:law_no_schools
-    NOR = { has_variable = tyr_national_scholars_completed has_variable = chi_adm_provincial_scholars_completed }
-   }
-   chi_adm_add_starting_entry = { ENTRY = je_confront_confucian_scholars }
-  }
-  if = {
-   limit = {
-    NOT = { has_variable = chi_army_modernization_completed }
-    NOT = { var:chi_adm_reform_army_done ?= 4 }
-   }
-   chi_adm_add_starting_entry = { ENTRY = je_early_army_modernization }
-  }
  }
  # Retire court-side work and prevent its monthly handlers from advancing old disputes.
  chi_adm_memorials_cleanup = yes

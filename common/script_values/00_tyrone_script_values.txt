@@ -721,9 +721,9 @@ tyr_awg_transfer_infamy = {
 	}
 
 # Native war-goal severity is applied outside each goal's base infamy expression.
-tyr_awg_protectorate_cost = { value = tyr_awg_protectorate_infamy multiply = 0.5 }
+tyr_awg_protectorate_cost = { value = tyr_awg_protectorate_infamy multiply = 0.5 if = { limit = { exists = scope:target_country scope:target_country ?= { tyr_ai_infamy_eligible = yes } } multiply = tyr_ai_infamy_rate } }
 
-tyr_awg_transfer_cost = { value = tyr_awg_transfer_infamy multiply = 0.4 }
+tyr_awg_transfer_cost = { value = tyr_awg_transfer_infamy multiply = 0.4 if = { limit = { exists = scope:target_country scope:target_country ?= { tyr_ai_infamy_eligible = yes } } multiply = tyr_ai_infamy_rate } }
 
 # State scope. Total population shares, including dependents.
 tyr_dsi_non_primary = { value = 1 subtract = "primary_cultures_percent_state(owner)" min = 0 max = 1 }
@@ -2734,6 +2734,7 @@ pc_infamy_generation_factor = {
 	else_if = { limit = { has_game_rule = infamy_generation_low } multiply = define:NDiplomacy|INFAMY_GAME_RULE_LOW_MULT }
 	else_if = { limit = { has_game_rule = infamy_generation_high } multiply = define:NDiplomacy|INFAMY_GAME_RULE_HIGH_MULT }
 	else_if = { limit = { has_game_rule = infamy_generation_very_high } multiply = define:NDiplomacy|INFAMY_GAME_RULE_VERY_HIGH_MULT }
+	if = { limit = { exists = var:pc_conference_target var:pc_conference_target ?= { tyr_ai_infamy_eligible = yes } } multiply = tyr_ai_infamy_rate }
 	min = 0
 }
 
@@ -5398,6 +5399,80 @@ tyr_lap_contribution_proportion_overall = {
  }
 }
 
+tyr_lap_contribution_proportion_central_america = {
+ value = 0
+ if = {
+  limit = {
+   has_variable = tyr_lap_contribution_central_america_gdp
+   var:tyr_lap_contribution_credit ?= { has_variable = tyr_lap_central_america_gdp var:tyr_lap_central_america_gdp > 0 }
+  }
+  value = var:tyr_lap_contribution_central_america_gdp
+  divide = var:tyr_lap_contribution_credit.var:tyr_lap_central_america_gdp
+  multiply = 100
+  min = 0
+  max = 100
+ }
+}
+
+tyr_lap_contribution_proportion_gran_colombia = {
+ value = 0
+ if = {
+  limit = {
+   has_variable = tyr_lap_contribution_gran_colombia_gdp
+   var:tyr_lap_contribution_credit ?= { has_variable = tyr_lap_gran_colombia_gdp var:tyr_lap_gran_colombia_gdp > 0 }
+  }
+  value = var:tyr_lap_contribution_gran_colombia_gdp
+  divide = var:tyr_lap_contribution_credit.var:tyr_lap_gran_colombia_gdp
+  multiply = 100
+  min = 0
+  max = 100
+ }
+}
+
+tyr_lap_contribution_proportion_andes = {
+ value = 0
+ if = {
+  limit = {
+   has_variable = tyr_lap_contribution_andes_gdp
+   var:tyr_lap_contribution_credit ?= { has_variable = tyr_lap_andes_gdp var:tyr_lap_andes_gdp > 0 }
+  }
+  value = var:tyr_lap_contribution_andes_gdp
+  divide = var:tyr_lap_contribution_credit.var:tyr_lap_andes_gdp
+  multiply = 100
+  min = 0
+  max = 100
+ }
+}
+
+tyr_lap_contribution_proportion_brazil = {
+ value = 0
+ if = {
+  limit = {
+   has_variable = tyr_lap_contribution_brazil_gdp
+   var:tyr_lap_contribution_credit ?= { has_variable = tyr_lap_brazil_gdp var:tyr_lap_brazil_gdp > 0 }
+  }
+  value = var:tyr_lap_contribution_brazil_gdp
+  divide = var:tyr_lap_contribution_credit.var:tyr_lap_brazil_gdp
+  multiply = 100
+  min = 0
+  max = 100
+ }
+}
+
+tyr_lap_contribution_proportion_la_plata = {
+ value = 0
+ if = {
+  limit = {
+   has_variable = tyr_lap_contribution_la_plata_gdp
+   var:tyr_lap_contribution_credit ?= { has_variable = tyr_lap_la_plata_gdp var:tyr_lap_la_plata_gdp > 0 }
+  }
+  value = var:tyr_lap_contribution_la_plata_gdp
+  divide = var:tyr_lap_contribution_credit.var:tyr_lap_la_plata_gdp
+  multiply = 100
+  min = 0
+  max = 100
+ }
+}
 
 # Used by development notifications to identify the programme in their saved context.
 tyr_lap_dev_notice_index_technical_military = 1
@@ -5520,7 +5595,22 @@ tyr_lap_manage_reward_count = {
 }
 
 # LAP Batch B interfaces. Country scope. All costs are weekly.
+# The Interest Tier is independent of the number of usable patron bonuses.
+tyr_lap_bonus_slot_limit = {
+ value = 5
+ if = { limit = { OR = { tyr_lap_enabled = no has_game_rule = tyr_lap_european_bonuses_no } } value = 0 }
+ else_if = { limit = { has_game_rule = tyr_lap_european_slots_1 } value = 1 }
+ else_if = { limit = { has_game_rule = tyr_lap_european_slots_2 } value = 2 }
+ else_if = { limit = { has_game_rule = tyr_lap_european_slots_3 } value = 3 }
+ else_if = { limit = { has_game_rule = tyr_lap_european_slots_4 } value = 4 }
+}
+
 tyr_lap_bonus_capacity = {
+ value = tyr_lap_interest_tier
+ max = tyr_lap_bonus_slot_limit
+}
+
+tyr_lap_interest_tier = {
  value = 0
  if = { limit = { tyr_lap_foreign_hegemony = yes } add = 5 }
  else_if = { limit = { tyr_lap_influence_at_least_75 = { REGION = overall } } add = 4 }
@@ -5640,24 +5730,366 @@ tyr_lap_p6_member_limit = {
  }
 }
 
-# Country scope. Rank first, then prestige within each rank.
-tyr_lap_pm_rank = {
- value = country_rank
- multiply = 1000000
- add = prestige
+# Country = observer. Candidate is a different independent Concert member.
+tyr_cai_threat = {
+ value = 0
+ if = { limit = { var:tyr_cai_claim_holder ?= scope:tyr_cai_candidate } add = 50 }
+ if = { limit = { var:tyr_cai_defeat ?= scope:tyr_cai_candidate } add = 45 }
+ if = { limit = { var:tyr_cai_attacker ?= scope:tyr_cai_candidate } add = 40 }
+ if = { limit = { var:tyr_cai_betrayer ?= scope:tyr_cai_candidate } add = 60 }
+ if = { limit = {
+  scope:tyr_cai_candidate = { has_variable = tyr_cai_new_power }
+  OR = {
+   is_adjacent_to_country = scope:tyr_cai_candidate
+   AND = { c:GBR ?= this scope:tyr_cai_candidate = { naval_power_projection > scope:tyr_cai_actor.naval_power_projection } }
+  }
+ } add = 20 }
+ if = { limit = { var:tyr_cai_rescuer ?= scope:tyr_cai_candidate } subtract = 25 }
+ if = { limit = { has_diplomatic_pact = { who = scope:tyr_cai_candidate type = rivalry } } add = 60 }
+ if = { limit = { has_war_with = scope:tyr_cai_candidate } add = 60 }
+ if = { limit = { is_adjacent_to_country = scope:tyr_cai_candidate } add = 15 }
+ if = { limit = { scope:tyr_cai_candidate = { relations:prev <= relations_threshold:poor } } add = 25 }
+ if = { limit = { OR = {
+  has_attitude = { who = scope:tyr_cai_candidate attitude = antagonistic }
+  has_attitude = { who = scope:tyr_cai_candidate attitude = belligerent }
+ } } add = 25 }
+ if = { limit = { scope:tyr_cai_candidate = { infamy > 50 } } add = 20 }
+ if = { limit = { scope:tyr_cai_candidate = { has_variable = tyr_concert_share var:tyr_concert_share > 0.30 } } add = 25 }
+ if = { limit = { army_power_projection < scope:tyr_cai_candidate.army_power_projection } add = 15 }
+ if = { limit = { gdp < scope:tyr_cai_candidate.gdp } add = 10 }
+ if = { limit = { is_in_same_power_bloc = scope:tyr_cai_candidate } subtract = 50 }
+ if = { limit = { scope:tyr_cai_candidate = { relations:prev >= relations_threshold:amicable } } subtract = 25 }
+ if = { limit = { OR = { var:tyr_concert_alliance ?= scope:tyr_cai_candidate var:tyr_concert_defensive_pact ?= scope:tyr_cai_candidate } } subtract = 50 }
 }
 
-tyr_lap_pm_fill = {
+tyr_cai_affinity = {
  value = 0
- if = {
-  limit = { tyr_lap_policy_has_total_cap = yes tyr_lap_policy_total_limit > 0 }
-  value = tyr_lap_offer_budget_total
-  divide = tyr_lap_policy_total_limit
-  min = 0
-  max = 1
- }
- else_if = {
-  limit = { tyr_lap_policy_has_total_cap = yes tyr_lap_offer_budget_total > 0 }
-  value = 1
- }
+ if = { limit = { var:tyr_cai_claim_holder ?= scope:tyr_cai_candidate } subtract = 60 }
+ if = { limit = { var:tyr_cai_comrade ?= scope:tyr_cai_candidate } add = 25 }
+ if = { limit = { var:tyr_cai_rescuer ?= scope:tyr_cai_candidate } add = 60 }
+ if = { limit = { var:tyr_cai_attacker ?= scope:tyr_cai_candidate } subtract = 60 }
+ if = { limit = { exists = var:tyr_concert_alliance scope:tyr_cai_candidate = { var:tyr_concert_defensive_pact ?= scope:tyr_cai_actor.var:tyr_concert_alliance } } add = 25 }
+ if = { limit = { exists = var:tyr_concert_defensive_pact scope:tyr_cai_candidate = { var:tyr_concert_alliance ?= scope:tyr_cai_actor.var:tyr_concert_defensive_pact } } add = 25 }
+ if = { limit = { year >= 1860 tyr_cai_common_threat = { PARTNER = scope:tyr_cai_candidate } } add = 15 }
+ if = { limit = { tyr_cai_common_threat = { PARTNER = scope:tyr_cai_candidate } } add = 55 }
+ if = { limit = { tyr_cai_buffer = { PARTNER = scope:tyr_cai_candidate } } add = 25 }
+ if = { limit = { var:tyr_cai_emerging ?= scope:tyr_cai_candidate } subtract = 20 }
+ if = { limit = { is_in_same_power_bloc = scope:tyr_cai_candidate } add = 20 }
+ if = { limit = { has_interest_marker_in_region = scope:tyr_cai_candidate.capital.region } add = 5 }
+ if = { limit = { has_strategic_adjacency = scope:tyr_cai_candidate } add = 10 }
+ if = { limit = { ai_has_regional_objective_befriend_reason = { TARGET = scope:tyr_cai_candidate } } add = 25 }
+ if = { limit = { ai_is_regional_objective_protect_target = { TARGET = scope:tyr_cai_candidate } } add = 20 }
+ if = { limit = { scope:tyr_cai_candidate = { relations:prev >= relations_threshold:cordial } } add = 15 }
+ if = { limit = { scope:tyr_cai_candidate = { relations:prev >= relations_threshold:amicable } } add = 15 }
+ if = { limit = { army_power_projection <= scope:tyr_cai_candidate.army_power_projection } add = 15 }
+ if = { limit = { exists = var:tyr_cai_primary scope:tyr_cai_candidate = { var:tyr_concert_alliance ?= scope:tyr_cai_actor.var:tyr_cai_primary } } subtract = 80 }
+}
+
+# AI diplomatic action scope. The native treaty is checked separately by potential.
+tyr_cai_commitment = {
+ value = 0
+ if = { limit = { var:tyr_cai_rescuer ?= scope:target_country } add = 45 }
+ if = { limit = { var:tyr_cai_comrade ?= scope:target_country } add = 20 }
+ if = { limit = { year >= 1860 tyr_cai_common_threat = { PARTNER = scope:target_country } } add = 15 }
+ if = { limit = { has_strategic_adjacency = scope:target_country } add = 10 }
+ if = { limit = { ai_has_regional_objective_befriend_reason = { TARGET = scope:target_country } } add = 20 }
+ if = { limit = { var:tyr_cai_preferred ?= scope:target_country } add = 55 }
+ if = { limit = { var:tyr_cai_alternative ?= scope:target_country } add = 35 }
+ if = { limit = { tyr_cai_common_threat = { PARTNER = scope:target_country } } add = 45 }
+ if = { limit = { tyr_cai_buffer = { PARTNER = scope:target_country } } add = 20 }
+ if = { limit = { scope:target_country = { relations:root >= relations_threshold:cordial } } add = 15 }
+ if = { limit = { scope:target_country = { relations:root >= relations_threshold:amicable } } add = 20 }
+ if = { limit = { is_in_same_power_bloc = scope:target_country } add = 15 }
+ if = { limit = { var:tyr_cai_emerging ?= scope:target_country } subtract = 20 }
+}
+
+
+tyr_cai_gw_score_1 = {
+ value = 0
+ if = { limit = { exists = var:tyr_cai_claim_holder var:tyr_cai_claim_holder = { var:tyr_gw_side ?= 2 } } add = 120 }
+ if = { limit = { exists = var:tyr_cai_defeat var:tyr_cai_defeat = { var:tyr_gw_side ?= 2 } } add = 65 }
+ if = { limit = { exists = var:tyr_concert_alliance var:tyr_concert_alliance = { var:tyr_gw_side ?= 1 } } add = 250 }
+ if = { limit = { exists = var:tyr_concert_defensive_pact var:tyr_concert_defensive_pact = { var:tyr_gw_side ?= 1 } } add = 120 }
+ if = { limit = {
+  exists = global_var:tyr_gw_play
+  global_var:tyr_gw_play = { target = { var:tyr_gw_side ?= 1 } }
+  exists = var:tyr_concert_defensive_pact var:tyr_concert_defensive_pact = { var:tyr_gw_side ?= 1 }
+ } add = 60 }
+ if = { limit = { any_in_list = { variable = tyr_concert_guaranteed_countries var:tyr_gw_side ?= 1 } } add = 90 }
+ if = { limit = { exists = var:tyr_cai_primary var:tyr_cai_primary = { var:tyr_gw_side ?= 2 } } add = 150 }
+ if = { limit = { exists = var:tyr_cai_secondary var:tyr_cai_secondary = { var:tyr_gw_side ?= 2 } } add = 70 }
+ if = { limit = { exists = var:tyr_cai_betrayer var:tyr_cai_betrayer = { var:tyr_gw_side ?= 2 } } add = 80 }
+ if = { limit = { exists = var:tyr_cai_rescuer var:tyr_cai_rescuer = { var:tyr_gw_side ?= 1 } } add = 60 }
+ if = { limit = { exists = var:tyr_cai_comrade var:tyr_cai_comrade = { var:tyr_gw_side ?= 1 } } add = 40 }
+ if = { limit = { var:tyr_cai_preferred ?= global_var:tyr_gw_leader_1 } add = 55 }
+ if = { limit = { is_in_same_power_bloc = global_var:tyr_gw_leader_1 } add = 60 }
+ if = { limit = { has_diplomatic_pact = { who = global_var:tyr_gw_leader_2 type = rivalry } } add = 100 }
+ if = { limit = { any_scope_treaty = { binds = global_var:tyr_gw_leader_1 any_scope_article = { has_type = alliance } } } add = 125 }
+ else_if = { limit = { any_scope_treaty = { binds = global_var:tyr_gw_leader_1 any_scope_article = { has_type = defensive_pact } } } add = 80 }
+ else_if = { limit = { global_var:tyr_gw_leader_1.relations:root >= 20 } add = 30 }
+ if = { limit = { exists = var:tyr_cai_primary var:tyr_cai_primary = { var:tyr_gw_side ?= 1 } } subtract = 250 }
+ if = { limit = { exists = var:tyr_concert_alliance var:tyr_concert_alliance = { var:tyr_gw_side ?= 2 } } subtract = 300 }
+ if = { limit = { exists = var:tyr_concert_defensive_pact var:tyr_concert_defensive_pact = { var:tyr_gw_side ?= 2 } } subtract = 150 }
+ if = { limit = { exists = var:tyr_cai_betrayer var:tyr_cai_betrayer = { var:tyr_gw_side ?= 1 } } subtract = 150 }
+ if = { limit = { OR = { scaled_debt > 0.65 is_at_war = yes } } subtract = 65 }
+}
+
+
+tyr_cai_gw_score_2 = {
+ value = 0
+ if = { limit = { exists = var:tyr_cai_claim_holder var:tyr_cai_claim_holder = { var:tyr_gw_side ?= 1 } } add = 120 }
+ if = { limit = { exists = var:tyr_cai_defeat var:tyr_cai_defeat = { var:tyr_gw_side ?= 1 } } add = 65 }
+ if = { limit = { exists = var:tyr_concert_alliance var:tyr_concert_alliance = { var:tyr_gw_side ?= 2 } } add = 250 }
+ if = { limit = { exists = var:tyr_concert_defensive_pact var:tyr_concert_defensive_pact = { var:tyr_gw_side ?= 2 } } add = 120 }
+ if = { limit = {
+  exists = global_var:tyr_gw_play
+  global_var:tyr_gw_play = { target = { var:tyr_gw_side ?= 2 } }
+  exists = var:tyr_concert_defensive_pact var:tyr_concert_defensive_pact = { var:tyr_gw_side ?= 2 }
+ } add = 60 }
+ if = { limit = { any_in_list = { variable = tyr_concert_guaranteed_countries var:tyr_gw_side ?= 2 } } add = 90 }
+ if = { limit = { exists = var:tyr_cai_primary var:tyr_cai_primary = { var:tyr_gw_side ?= 1 } } add = 150 }
+ if = { limit = { exists = var:tyr_cai_secondary var:tyr_cai_secondary = { var:tyr_gw_side ?= 1 } } add = 70 }
+ if = { limit = { exists = var:tyr_cai_betrayer var:tyr_cai_betrayer = { var:tyr_gw_side ?= 1 } } add = 80 }
+ if = { limit = { exists = var:tyr_cai_rescuer var:tyr_cai_rescuer = { var:tyr_gw_side ?= 2 } } add = 60 }
+ if = { limit = { exists = var:tyr_cai_comrade var:tyr_cai_comrade = { var:tyr_gw_side ?= 2 } } add = 40 }
+ if = { limit = { var:tyr_cai_preferred ?= global_var:tyr_gw_leader_2 } add = 55 }
+ if = { limit = { is_in_same_power_bloc = global_var:tyr_gw_leader_2 } add = 60 }
+ if = { limit = { has_diplomatic_pact = { who = global_var:tyr_gw_leader_1 type = rivalry } } add = 100 }
+ if = { limit = { any_scope_treaty = { binds = global_var:tyr_gw_leader_2 any_scope_article = { has_type = alliance } } } add = 125 }
+ else_if = { limit = { any_scope_treaty = { binds = global_var:tyr_gw_leader_2 any_scope_article = { has_type = defensive_pact } } } add = 80 }
+ else_if = { limit = { global_var:tyr_gw_leader_2.relations:root >= 20 } add = 30 }
+ if = { limit = { exists = var:tyr_cai_primary var:tyr_cai_primary = { var:tyr_gw_side ?= 2 } } subtract = 250 }
+ if = { limit = { exists = var:tyr_concert_alliance var:tyr_concert_alliance = { var:tyr_gw_side ?= 1 } } subtract = 300 }
+ if = { limit = { exists = var:tyr_concert_defensive_pact var:tyr_concert_defensive_pact = { var:tyr_gw_side ?= 1 } } subtract = 150 }
+ if = { limit = { exists = var:tyr_cai_betrayer var:tyr_cai_betrayer = { var:tyr_gw_side ?= 2 } } subtract = 150 }
+ if = { limit = { OR = { scaled_debt > 0.65 is_at_war = yes } } subtract = 65 }
+}
+
+# Country scope. Retain 15% of reserve capacity, including when over the cap.
+tyr_ai_reinvestment_surplus = {
+	value = gold_reserves
+	subtract = {
+		value = gold_reserves_limit
+		multiply = 0.15
+	}
+	min = 0
+}
+
+# State scope. Home region, regional fallback, capital, then population.
+tyr_metro_site_score = {
+	value = state_population
+	max = 50000000
+	if = { limit = { tyr_metro_primary = yes } add = 300000000 }
+	else_if = { limit = { tyr_metro_reserve = yes } add = 200000000 }
+	else_if = { limit = { is_capital = yes } add = 100000000 }
+}
+
+tyr_metro_levels = {
+	value = 0
+	every_scope_building = {
+		limit = { tyr_metro_factory = yes }
+		add = this.level
+	}
+}
+
+# Intermediate ceilings prevent a bankrupt rush. The final goal stays active after 1875.
+tyr_metro_target = {
+	value = 240
+	if = { limit = { year >= 1845 } add = 410 }
+	if = { limit = { year >= 1855 } add = 650 }
+	if = { limit = { year >= 1865 } add = 700 }
+	if = { limit = { owner = { country_rank = rank_value:major_power } } multiply = 0.30 }
+}
+
+# One industrial batch per monthly review, up to 15 levels.
+tyr_metro_orders = {
+	value = 1
+	if = { limit = { year >= 1838 } add = 2 }
+	if = { limit = { year >= 1845 } add = 2 }
+	if = { limit = { year >= 1850 } add = 2 }
+	if = { limit = { year >= 1855 } add = 2 }
+	if = { limit = { year >= 1860 } add = 3 }
+	if = { limit = { year >= 1865 } add = 3 }
+	if = { limit = { owner = { country_rank = rank_value:major_power } } max = 3 }
+	if = { limit = { owner = { is_at_war = yes } } max = 2 }
+	if = { limit = { infrastructure_delta < 12 } max = 2 }
+	if = { limit = { has_modifier = tyr_metro_recruitment year >= 1855 } max = 8 }
+	else_if = { limit = { has_modifier = tyr_metro_recruitment } max = 5 }
+	if = {
+		limit = { owner = { has_variable = tyr_resource_building } }
+		multiply = 0.67
+		floor = yes
+		min = 1
+	}
+}
+
+tyr_capacity_admin_batch = {
+	value = 1
+	if = { limit = { bureaucracy <= -50 } add = 1 }
+	if = { limit = { bureaucracy <= -150 } add = 2 }
+	if = { limit = { bureaucracy <= -350 } add = 4 }
+	if = { limit = { bureaucracy <= -700 } add = 4 }
+}
+
+# Minimum planning target. Growth above target requires evidence of unmet demand.
+tyr_capacity_sector_goal = {
+	value = gdp
+	divide = 1000000
+	if = { limit = { year >= 1850 } multiply = 1.25 }
+	if = { limit = { year >= 1870 } multiply = 1.20 }
+	min = 10
+	if = {
+		limit = { net_total_income >= 10000 }
+		if = { limit = { country_rank = rank_value:great_power } min = 30 }
+		add = { value = net_total_income divide = 2000 max = 150 }
+	}
+	max = 1500
+	floor = yes
+}
+
+tyr_capacity_sector_batch = {
+	value = 1
+	if = { limit = { investment_pool >= 10000000 } add = 3 }
+	if = { limit = { investment_pool >= 25000000 } add = 4 }
+	if = { limit = { investment_pool >= 50000000 } add = 4 }
+	if = { limit = { investment_pool >= 100000000 } add = 8 }
+	if = { limit = { investment_pool >= 250000000 } add = 10 }
+	if = { limit = { investment_pool >= 500000000 } add = 10 }
+	if = { limit = { investment_pool >= 1000000000 } add = 20 }
+	if = { limit = { investment_pool_net_income < 0 } multiply = 0.5 }
+	# Monthly review instead of every second month. Preserve the private annual pace.
+	multiply = 0.5
+	if = { limit = { net_total_income >= 10000 } min = { value = net_total_income divide = 8000 min = 2 max = 20 } }
+	if = { limit = { is_at_war = yes } multiply = 0.5 }
+	if = { limit = { scaled_debt >= 0.20 } max = 4 }
+	# If private construction is already sufficient, fill only the gap to target.
+	if = {
+		limit = { tyr_capacity_private_pressure = no }
+		max = {
+			value = tyr_capacity_sector_goal
+			subtract = "country_has_building_type_levels(bt:building_construction_sector)"
+		}
+	}
+	floor = yes
+	min = 1
+}
+
+tyr_capacity_sector_score = {
+	value = state_population
+	max = 5000000
+	if = { limit = { has_modifier = tyr_metro_hub } add = 12000000 }
+	if = { limit = { has_building = building_iron_mine } add = 3000000 }
+	if = { limit = { has_building = building_coal_mine } add = 2000000 }
+	if = { limit = { has_building = building_logging_camp } add = 1000000 }
+	if = { limit = { has_building = building_steel_mill } add = 3000000 }
+	if = { limit = { market_access >= 0.99 } add = 1000000 }
+}
+
+# State scope. Reserve two infrastructure points per level.
+tyr_capacity_sector_room = {
+	value = modifier:state_building_construction_sector_max_level_add
+	b:building_construction_sector ?= { subtract = this.level }
+	max = { value = infrastructure_delta divide = 2 }
+	max = 15
+	min = 0
+	floor = yes
+}
+
+tyr_capacity_campus_batch = {
+	value = 100
+	if = {
+		limit = {
+			owner = { country_innovation < max_innovation }
+			any_scope_building = {
+				is_building_type = building_university
+				level >= 100
+				occupancy >= 0.90
+				building_has_goods_shortage = no
+			}
+		}
+		add = 100
+	}
+	every_scope_building = {
+		limit = { is_building_type = building_university }
+		subtract = this.level
+	}
+	min = 0
+	if = { limit = { year < 1845 } max = 2 }
+	else_if = { limit = { year < 1855 } max = 4 }
+	else = { max = 8 }
+}
+
+# Local living standards, population and open jobs. A qualifying metropolis takes priority.
+tyr_arrivals_destination = {
+	value = state_population
+	max = 50000000
+	add = { value = average_sol multiply = 300000 }
+	if = { limit = { has_modifier = tyr_metro_hub } add = 100000000 }
+	if = { limit = { is_capital = yes } add = 1000000 }
+}
+
+# Annual arrivals, capped at 3% of the state, 0.4% of the country and 200k people.
+tyr_arrivals_size = {
+	value = state_population
+	divide = 200
+	if = { limit = { average_sol >= 20 } multiply = 3 }
+	else_if = { limit = { average_sol >= 16 } multiply = 2 }
+	else_if = { limit = { average_sol >= 13 } multiply = 1.5 }
+	if = { limit = { owner = { has_law_or_variant = law_type:law_multicultural } } multiply = 2 }
+	else_if = { limit = { owner = { has_law_or_variant = law_type:law_cultural_exclusion } } multiply = 1.25 }
+	else = { multiply = 0.5 }
+	if = { limit = { owner = { has_law_or_variant = law_type:law_total_separation } } multiply = 1.25 }
+	if = { limit = { owner = { has_law_or_variant = law_type:law_no_migration_controls } } multiply = 1.25 }
+	else = { multiply = 0.5 }
+	if = { limit = { has_modifier = tyr_metro_recruitment } multiply = 1.25 }
+	if = { limit = { owner = { is_at_war = yes } } multiply = 0.5 }
+	max = { value = state_population multiply = 0.03 }
+	max = { value = owner.total_population divide = 250 }
+	max = 200000
+}
+
+tyr_supply_rail_gap = {
+	value = 0
+	if = { limit = { has_state_trait = state_trait_tyr_africa_t1 } add = 5 }
+	if = { limit = { has_state_trait = state_trait_tyr_africa_t2 } add = 10 }
+	if = { limit = { has_state_trait = state_trait_tyr_africa_t3 } add = 20 }
+
+	every_scope_building = {
+		limit = { is_building_type = building_railway }
+		subtract = this.level
+	}
+	min = 0
+}
+
+tyr_supply_urban_gap = {
+	value = 0
+	if = { limit = { has_state_trait = state_trait_tyr_africa_t1 } add = 5 }
+	if = { limit = { has_state_trait = state_trait_tyr_africa_t2 } add = 10 }
+	if = { limit = { has_state_trait = state_trait_tyr_africa_t3 } add = 20 }
+
+	every_scope_building = {
+		limit = { is_building_type = building_urban_center }
+		subtract = this.level
+	}
+	min = 0
+}
+
+tyr_supply_score = {
+	value = state_population
+	if = { limit = { is_in_geographic_region = geographic_region_africa } add = 2000000 }
+	if = { limit = { market_access >= 0.95 } add = 500000 }
+}
+
+# Country scope, as in Financial District investment_scores. The native
+# minimum contribution weight is 0.25. Favor a new bureau even before
+# it has receipts, without disabling other investors or changing their scores.
+tyr_planning_bureau_investment_score = {
+	value = 0
+	if = {
+		limit = {
+			has_modifier = tyr_decentralized_planning
+			has_law = law_type:law_command_economy
+		}
+		add = 8
+	}
 }

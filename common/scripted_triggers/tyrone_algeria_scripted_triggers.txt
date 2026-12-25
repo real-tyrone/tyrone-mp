@@ -1,0 +1,687 @@
+﻿# Country scope. Use this on an owner, never on a market or bloc leader.
+# Developing Africa includes subject chains. Registration requires a direct pact.
+tyr_na_eligible_type = {
+	OR = {
+		is_subject_type = subject_type_colony
+		is_subject_type = subject_type_chartered_company
+		is_subject_type = subject_type_protectorate
+		is_subject_type = subject_type_puppet
+		is_subject_type = subject_type_dominion
+		is_subject_type = subject_type_personal_union
+		is_subject_type = subject_type_vassal
+	}
+}
+
+tyr_na_subject = {
+	is_subject_of = c:FRA
+	tyr_na_eligible_type = yes
+}
+
+tyr_na_controller = {
+	OR = { this = c:FRA tyr_na_subject = yes }
+}
+
+tyr_na_peace = {
+	is_at_war = no
+	is_diplomatic_play_committed_participant = no
+}
+
+tyr_na_transferable = {
+	trigger_if = {
+		limit = { has_variable = tyr_alg_tafna_lock }
+		save_temporary_scope_as = tyr_alg_protected
+		custom_tooltip = {
+			text = tyr_alg_protected_tt
+			always = no
+		}
+	}
+}
+
+# State scope. Geography is independent of administration.
+tyr_na_north = {
+	OR = {
+		state_region = s:STATE_ORAN
+		state_region = s:STATE_ALGIERS
+		state_region = s:STATE_CONSTANTINE
+	}
+}
+
+tyr_na_held = {
+	owner = { tyr_na_controller = yes }
+}
+
+tyr_na_algeria = {
+	OR = { tyr_na_north = yes state_region = s:STATE_SAHARA state_region = s:STATE_EAST_SAHARA }
+}
+
+# Country scope. REGION is a STATE_* key. All portions must qualify.
+tyr_na_full = {
+	s:$REGION$ = {
+		any_scope_state = { tyr_na_held = yes }
+		NOT = { any_scope_state = { tyr_na_held = no } }
+	}
+}
+
+tyr_alg_control = {
+	custom_tooltip = { text = tyr_alg_take_oran_tt tyr_na_full = { REGION = STATE_ORAN } }
+	custom_tooltip = { text = tyr_alg_take_algiers_tt tyr_na_full = { REGION = STATE_ALGIERS } }
+	custom_tooltip = { text = tyr_alg_take_constantine_tt tyr_na_full = { REGION = STATE_CONSTANTINE } }
+}
+
+tyr_alg_direct = {
+	owns_entire_state_region = STATE_ORAN
+	owns_entire_state_region = STATE_ALGIERS
+	owns_entire_state_region = STATE_CONSTANTINE
+}
+
+tyr_alg_foothold = {
+	OR = {
+		s:STATE_ORAN = { any_scope_state = { tyr_na_held = yes } }
+		s:STATE_ALGIERS = { any_scope_state = { tyr_na_held = yes } }
+		s:STATE_CONSTANTINE = { any_scope_state = { tyr_na_held = yes } }
+	}
+}
+
+tyr_alg_won = {
+	this = c:FRA
+	has_variable = tyr_fra_algeria_conquered
+}
+
+tyr_alg_campaign = {
+	this = c:FRA
+	has_journal_entry = je_conquest_of_algeria
+	NOT = { has_variable = tyr_fra_algeria_conquered }
+}
+
+tyr_alg_route = {
+	tyr_alg_won = yes
+	OR = { has_variable = tyr_alg_settlement has_variable = tyr_alg_integration }
+}
+
+tyr_alg_citizenship = {
+	OR = { has_law_or_variant = law_type:law_cultural_exclusion has_law_or_variant = law_type:law_multicultural }
+}
+
+tyr_alg_laws = {
+	tyr_alg_citizenship = yes
+	has_law_or_variant = law_type:law_total_separation
+}
+
+tyr_alg_imperial = {
+	country_has_monarchy_law = yes
+	ruler ?= { var:dynasty_var ?= flag:house_bonaparte }
+}
+
+tyr_alg_government = {
+	is_direct_subject_of = c:FRA
+	tyr_na_subject = yes
+	c:FRA = { var:tyr_alg_admin ?= prev }
+	has_variable = tyr_alg_registered
+	OR = { c:ALD ?= this c:MAS ?= this c:MGB ?= this }
+	any_scope_state = { tyr_na_north = yes }
+}
+
+tyr_alg_colony = {
+	tyr_alg_government = yes
+	has_variable = tyr_alg_governor
+	tyr_cad_company = yes
+}
+
+tyr_alg_can_settle = {
+	tyr_alg_won = yes
+	OR = { has_variable = tyr_alg_settlement any_subject_or_below = { tyr_alg_colony = yes } }
+}
+
+tyr_alg_settler_land = {
+	OR = {
+		owner = { this = c:FRA has_variable = tyr_alg_settlement }
+		owner = { tyr_alg_colony = yes }
+	}
+}
+
+tyr_alg_client = {
+	tyr_alg_won = yes
+	has_variable = tyr_alg_indirect
+	exists = var:tyr_alg_admin
+	var:tyr_alg_admin = { tyr_alg_government = yes }
+}
+
+# Culture scope for counts and actual conversion. Sephardic heritage is Middle Eastern.
+tyr_alg_eligible_culture = {
+	NOT = { this = cu:pied_noir }
+	OR = {
+		has_discrimination_trait_group = heritage_group_european
+		AND = { this = cu:sephardic c:FRA = { has_variable = tyr_alg_decree } }
+	}
+}
+
+tyr_alg_convertible = {
+	culture = { tyr_alg_eligible_culture = yes }
+}
+
+tyr_alg_raid_neighbor = {
+	owner = {
+		is_subject = no
+		OR = { c:CON ?= this c:MAS ?= this c:AIT ?= this c:TUG ?= this }
+		"relations(c:FRA)" <= relations_threshold:neutral
+		tyr_na_transferable = yes
+	}
+}
+
+tyr_alg_exposed = {
+	tyr_na_held = yes
+	any_neighbouring_state = { tyr_alg_raid_neighbor = yes }
+}
+
+tyr_alg_raid = {
+	tyr_alg_campaign = yes
+	NOT = { has_variable = tyr_alg_raided }
+	OR = {
+		s:STATE_ORAN = { any_scope_state = { tyr_alg_exposed = yes } }
+		s:STATE_ALGIERS = { any_scope_state = { tyr_alg_exposed = yes } }
+		s:STATE_CONSTANTINE = { any_scope_state = { tyr_alg_exposed = yes } }
+	}
+}
+
+tyr_alg_negotiable = {
+	hidden_trigger = { tyr_alg_campaign = yes }
+	is_at_war = no
+	exists = c:MAS
+	NOT = { is_diplomatic_play_involved_with = c:MAS }
+	c:MAS = {
+		is_subject = no
+		is_at_war = no
+		exists = ruler
+		custom_tooltip = { text = tyr_alg_emir_sits_tt ruler = { is_character_alive = yes has_template = MAS_abdelkader_el_djezairi } }
+	}
+	hidden_trigger = { NOT = { has_variable = tyr_alg_tafna_resolved } }
+}
+
+tyr_alg_network = {
+	custom_tooltip = {
+		text = tyr_alg_ports_goal_tt
+		tyr_alg_total_ports >= tyr_alg_ports_goal
+	}
+	custom_tooltip = { text = tyr_alg_oran_ports_1_tt s:STATE_ORAN = { tyr_alg_regional_ports >= 1 } }
+	custom_tooltip = { text = tyr_alg_algiers_ports_1_tt s:STATE_ALGIERS = { tyr_alg_regional_ports >= 1 } }
+	custom_tooltip = { text = tyr_alg_constantine_ports_1_tt s:STATE_CONSTANTINE = { tyr_alg_regional_ports >= 1 } }
+	s:STATE_ORAN = { any_scope_state = { count = all tyr_na_held = yes market_access >= tyr_alg_access } }
+	s:STATE_ALGIERS = { any_scope_state = { count = all tyr_na_held = yes market_access >= tyr_alg_access } }
+	s:STATE_CONSTANTINE = { any_scope_state = { count = all tyr_na_held = yes market_access >= tyr_alg_access } }
+}
+
+tyr_alg_prosperity = {
+	s:STATE_ORAN = { any_scope_state = { count = all tyr_na_held = yes average_sol >= tyr_alg_sol_goal } }
+	s:STATE_ALGIERS = { any_scope_state = { count = all tyr_na_held = yes average_sol >= tyr_alg_sol_goal } }
+	s:STATE_CONSTANTINE = { any_scope_state = { count = all tyr_na_held = yes average_sol >= tyr_alg_sol_goal } }
+}
+
+tyr_alg_campus = {
+	custom_tooltip = { text = tyr_alg_oran_universities_1_tt s:STATE_ORAN = { tyr_alg_regional_universities >= 1 } }
+	custom_tooltip = { text = tyr_alg_algiers_universities_1_tt s:STATE_ALGIERS = { tyr_alg_regional_universities >= 1 } }
+	custom_tooltip = { text = tyr_alg_constantine_universities_1_tt s:STATE_CONSTANTINE = { tyr_alg_regional_universities >= 1 } }
+}
+
+tyr_alg_gov3_test = {
+	custom_tooltip = { text = tyr_alg_client_ready_tt tyr_alg_client = yes }
+	custom_tooltip = { text = tyr_alg_investment_ready_tt var:tyr_alg_admin = { gdp > 0 gdp_ownership_ratio = { target = c:FRA value >= tyr_alg_investment } } }
+}
+
+tyr_alg_gov5_test = {
+	custom_tooltip = { text = tyr_alg_client_ready_tt tyr_alg_client = yes }
+	custom_tooltip = { text = tyr_alg_gov3_earned_tt has_variable = tyr_alg_gov3 }
+	custom_tooltip = { text = tyr_alg_enough_dev_tt tyr_alg_developed >= tyr_alg_loyalty_milestones }
+	custom_tooltip = { text = tyr_alg_amicable_tt var:tyr_alg_admin = { "relations(c:FRA)" >= relations_threshold:amicable } }
+	custom_tooltip = { text = tyr_alg_liberty_tt var:tyr_alg_admin = { liberty_desire <= tyr_alg_liberty } }
+}
+
+tyr_alg_gov3_ready = {
+	tyr_alg_gov3_test = yes
+	custom_tooltip = {
+		text = tyr_alg_gov3_months_tt
+		tyr_alg_gov3_count >= tyr_alg_months
+	}
+}
+
+tyr_alg_gov5_ready = {
+	tyr_alg_gov5_test = yes
+	custom_tooltip = {
+		text = tyr_alg_gov5_months_tt
+		tyr_alg_gov5_count >= tyr_alg_months
+	}
+}
+
+tyr_alg_equal = {
+	tyr_alg_route = yes
+	has_variable = tyr_alg_integration
+	has_variable = tyr_alg_int4
+	tyr_alg_laws = yes
+}
+
+tyr_alg_royal = {
+	tyr_alg_government = yes
+	has_variable = tyr_alg_kingdom
+	is_subject_type = subject_type_personal_union
+	c:FRA = { tyr_alg_imperial = yes }
+}
+
+tyr_alg_sponsor = {
+	is_in_government = yes
+	exists = leader
+	leader = {
+		OR = {
+			culture = cu:sephardic
+			culture = cu:ashkenazi
+			religion = rel:jewish
+			has_ideology = ideology:ideology_republican_leader
+			has_ideology = ideology:ideology_reformer
+			has_ideology = ideology:ideology_radical
+			has_ideology = ideology:ideology_social_democrat
+			has_ideology = ideology:ideology_market_liberal
+			has_ideology = ideology:ideology_humanitarian
+			has_ideology = ideology:ideology_humanitarian_royalist
+		}
+		NOT = { has_trait = bigoted }
+	}
+}
+
+tyr_alg_cremieux = {
+	tyr_alg_route = yes
+	tyr_alg_direct = yes
+	tyr_alg_citizenship = yes
+	any_interest_group = { tyr_alg_sponsor = yes }
+	any_scope_state = { tyr_na_north = yes any_scope_pop = { culture = cu:sephardic religion = rel:jewish } }
+}
+
+tyr_alg_successor = {
+	is_subject = no
+	OR = { c:ALD ?= this c:MAS ?= this c:CON ?= this c:AIT ?= this c:TUG ?= this }
+	NOT = { has_variable = tyr_alg_sand }
+}
+
+tyr_alg_offer_live = {
+	tyr_alg_negotiable = yes
+	has_variable = tyr_alg_tafna_pending
+}
+
+tyr_alg_can_claims = {
+	hidden_trigger = { tyr_alg_campaign = yes NOT = { has_variable = tyr_alg_claims } }
+	has_interest_marker_in_region = sr:region_north_africa
+	trigger_if = {
+		limit = { has_variable = tyr_alg_tafna_pending }
+		custom_tooltip = { text = tyr_alg_no_talks_tt always = no }
+	}
+}
+
+tyr_alg_can_tafna = {
+	tyr_alg_negotiable = yes
+	trigger_if = {
+		limit = { has_variable = tyr_alg_tafna_pending }
+		custom_tooltip = { text = tyr_alg_no_talks_tt always = no }
+	}
+}
+
+tyr_alg_dev1_test = {
+	tyr_alg_network = yes
+}
+
+tyr_alg_dev2_test = {
+	custom_tooltip = {
+		text = tyr_alg_farms_goal_tt
+		tyr_alg_total_farms >= tyr_alg_farms_goal
+	}
+}
+
+tyr_alg_dev3_test = {
+	custom_tooltip = {
+		text = tyr_alg_industry_goal_tt
+		tyr_alg_total_industry >= tyr_alg_industry_goal
+	}
+}
+
+tyr_alg_dev4_test = {
+	custom_tooltip = {
+		text = tyr_alg_universities_goal_tt
+		tyr_alg_total_universities >= tyr_alg_universities_goal
+	}
+	tyr_alg_campus = yes
+}
+
+tyr_alg_dev5_test = {
+	tyr_alg_prosperity = yes
+}
+
+tyr_alg_pending = {
+	tyr_alg_won = yes
+	NOR = { has_variable = tyr_alg_integration has_variable = tyr_alg_settlement has_variable = tyr_alg_indirect }
+}
+
+tyr_alg_can_recognize = {
+	hidden_trigger = { tyr_alg_can_settle = yes NOT = { has_variable = tyr_alg_pied } }
+	has_technology_researched = nationalism
+	custom_tooltip = {
+		text = tyr_alg_formation_tt
+		tyr_alg_total_europeans >= tyr_alg_formation
+	}
+}
+
+tyr_alg_can_consolidate = {
+	hidden_trigger = { tyr_alg_can_settle = yes has_variable = tyr_alg_pied }
+	trigger_if = {
+		limit = { has_variable = tyr_alg_consolidate_lock }
+		custom_tooltip = { text = tyr_alg_consolidate_ready_tt always = no }
+	}
+	custom_tooltip = {
+		text = tyr_alg_consolidation_tt
+		tyr_alg_total_recruits >= tyr_alg_consolidation
+	}
+}
+
+tyr_alg_can_education = {
+	hidden_trigger = { has_variable = tyr_alg_settlement }
+	hidden_trigger = { tyr_alg_route = yes }
+	custom_tooltip = { text = tyr_alg_dev4_earned_tt has_variable = tyr_alg_dev4 }
+	trigger_if = {
+		limit = { has_variable = tyr_alg_schools_lock }
+		custom_tooltip = { text = tyr_alg_schools_ready_tt always = no }
+	}
+	any_scope_state = { tyr_na_north = yes any_scope_pop = { OR = { culture = cu:maghrebi culture = cu:berber culture = cu:tuareg } } }
+}
+
+tyr_alg_mediterranean = {
+	OR = { this = cu:spanish this = cu:catalan this = cu:north_italian this = cu:south_italian this = cu:maltese this = cu:greek this = cu:portuguese }
+}
+
+tyr_alg_invited_culture = {
+	tyr_alg_mediterranean = yes
+	has_homeland = prev
+	culture_can_have_mass_migration_to_country = scope:tyr_alg_destination.owner
+}
+
+tyr_alg_invitation_source = {
+	is_incorporated = yes
+	is_in_geographic_region = geographic_region_europe
+	any_scope_culture = { tyr_alg_invited_culture = yes }
+}
+
+tyr_alg_origin = {
+	NOT = { this = scope:tyr_alg_destination.owner }
+	NOT = { is_country_type = decentralized }
+	country_can_have_mass_migration_to = scope:tyr_alg_destination.owner
+	any_valid_mass_migration_culture = { $CULTURE$ = yes culture_can_have_mass_migration_to_country = scope:tyr_alg_destination.owner }
+}
+
+tyr_alg_legion_culture = {
+	has_discrimination_trait_group = heritage_group_european
+}
+
+tyr_alg_destination = {
+	state_is_eligible_as_mass_migration_target = yes
+	is_mass_migration_target = no
+}
+
+tyr_alg_draw = {
+	tyr_alg_can_settle = yes
+	custom_tooltip = { text = tyr_alg_pied_earned_tt has_variable = tyr_alg_pied }
+	NOT = { has_variable = tyr_alg_migration_lock }
+}
+
+tyr_alg_can_migration = {
+	hidden_trigger = { tyr_alg_can_settle = yes has_variable = tyr_alg_pied }
+	trigger_if = {
+		limit = { has_variable = tyr_alg_migration_lock }
+		custom_tooltip = { text = tyr_alg_migration_ready_tt always = no }
+	}
+	custom_tooltip = { text = tyr_alg_no_destination_tt NOT = { has_variable = tyr_alg_choosing } }
+	custom_tooltip = { text = tyr_alg_destination_available_tt OR = {
+		s:STATE_ORAN = { any_scope_state = { tyr_alg_settler_land = yes tyr_alg_destination = yes } }
+		s:STATE_ALGIERS = { any_scope_state = { tyr_alg_settler_land = yes tyr_alg_destination = yes } }
+		s:STATE_CONSTANTINE = { any_scope_state = { tyr_alg_settler_land = yes tyr_alg_destination = yes } }
+	} }
+}
+
+tyr_alg_departments_ready = {
+	hidden_trigger = { tyr_alg_route = yes }
+	hidden_trigger = { has_variable = tyr_alg_settlement }
+	custom_tooltip = { text = tyr_alg_pied_earned_tt has_variable = tyr_alg_pied }
+	custom_tooltip = { text = tyr_alg_dev1_earned_tt has_variable = tyr_alg_dev1 }
+	custom_tooltip = { text = tyr_alg_dev4_earned_tt has_variable = tyr_alg_dev4 }
+	tyr_alg_direct = yes
+	custom_tooltip = { text = tyr_alg_share_oran_tt s:STATE_ORAN = { any_scope_state = { count = all tyr_na_held = yes tyr_alg_share >= tyr_alg_share_goal } } }
+	custom_tooltip = { text = tyr_alg_share_algiers_tt s:STATE_ALGIERS = { any_scope_state = { count = all tyr_na_held = yes tyr_alg_share >= tyr_alg_share_goal } } }
+	custom_tooltip = { text = tyr_alg_share_constantine_tt s:STATE_CONSTANTINE = { any_scope_state = { count = all tyr_na_held = yes tyr_alg_share >= tyr_alg_share_goal } } }
+}
+
+tyr_alg_can_departments = {
+	hidden_trigger = { NOT = { has_variable = tyr_alg_departments } }
+	tyr_alg_departments_ready = yes
+}
+
+tyr_alg_can_int1 = {
+	hidden_trigger = { has_variable = tyr_alg_integration NOT = { has_variable = tyr_alg_int1 } }
+	hidden_trigger = { tyr_alg_route = yes }
+	custom_tooltip = {
+		text = tyr_alg_offices_goal_tt
+		tyr_alg_total_offices >= tyr_alg_offices_goal
+	}
+	tyr_alg_campus = yes
+}
+
+tyr_alg_can_int2 = {
+	hidden_trigger = { has_variable = tyr_alg_integration NOT = { has_variable = tyr_alg_int2 } }
+	hidden_trigger = { tyr_alg_route = yes }
+	custom_tooltip = { text = tyr_alg_int1_earned_tt has_variable = tyr_alg_int1 }
+	has_law_or_variant = law_type:law_total_separation
+}
+
+tyr_alg_can_int3 = {
+	hidden_trigger = { has_variable = tyr_alg_integration NOT = { has_variable = tyr_alg_int3 } }
+	hidden_trigger = { tyr_alg_route = yes }
+	custom_tooltip = { text = tyr_alg_int2_earned_tt has_variable = tyr_alg_int2 }
+	has_technology_researched = nationalism
+	tyr_alg_citizenship = yes
+	tyr_alg_direct = yes
+}
+
+tyr_alg_can_int4 = {
+	hidden_trigger = { has_variable = tyr_alg_integration NOT = { has_variable = tyr_alg_int4 } }
+	hidden_trigger = { tyr_alg_route = yes }
+	custom_tooltip = { text = tyr_alg_int3_earned_tt has_variable = tyr_alg_int3 }
+	tyr_alg_laws = yes
+	custom_tooltip = { text = tyr_alg_dev4_earned_tt has_variable = tyr_alg_dev4 }
+	custom_tooltip = { text = tyr_alg_dev5_earned_tt has_variable = tyr_alg_dev5 }
+	tyr_alg_direct = yes
+	custom_tooltip = { text = tyr_alg_order_oran_tt s:STATE_ORAN = { any_scope_state = { count = all tyr_na_held = yes turmoil < tyr_alg_turmoil } } }
+	custom_tooltip = { text = tyr_alg_order_algiers_tt s:STATE_ALGIERS = { any_scope_state = { count = all tyr_na_held = yes turmoil < tyr_alg_turmoil } } }
+	custom_tooltip = { text = tyr_alg_order_constantine_tt s:STATE_CONSTANTINE = { any_scope_state = { count = all tyr_na_held = yes turmoil < tyr_alg_turmoil } } }
+}
+
+tyr_alg_legion = {
+	custom_tooltip = { text = tyr_alg_direct_route_tt tyr_alg_route = yes }
+	tyr_alg_direct = yes
+}
+
+tyr_alg_staffed = {
+	custom_tooltip = { text = tyr_alg_staffing_tt NOT = { any_scope_state = { tyr_na_north = yes any_scope_building = { is_building_type = building_barrack level > 0 occupancy < tyr_alg_employment } } } }
+}
+
+tyr_alg_can_leg1 = {
+	hidden_trigger = { NOT = { has_variable = tyr_alg_leg1 } }
+	tyr_alg_legion = yes
+	custom_tooltip = {
+		text = tyr_alg_leg1_goal_tt
+		tyr_alg_total_barracks >= tyr_alg_leg1_goal
+	}
+	tyr_alg_staffed = yes
+}
+
+tyr_alg_can_leg2 = {
+	hidden_trigger = { NOT = { has_variable = tyr_alg_leg2 } }
+	tyr_alg_legion = yes
+	custom_tooltip = { text = tyr_alg_leg1_earned_tt has_variable = tyr_alg_leg1 }
+	custom_tooltip = {
+		text = tyr_alg_leg2_goal_tt
+		tyr_alg_total_barracks >= tyr_alg_leg2_goal
+	}
+	tyr_alg_staffed = yes
+	custom_tooltip = { text = tyr_alg_oran_barracks_leg2_min_tt s:STATE_ORAN = { tyr_alg_regional_barracks >= tyr_alg_leg2_min } }
+	custom_tooltip = { text = tyr_alg_algiers_barracks_leg2_min_tt s:STATE_ALGIERS = { tyr_alg_regional_barracks >= tyr_alg_leg2_min } }
+	custom_tooltip = { text = tyr_alg_constantine_barracks_leg2_min_tt s:STATE_CONSTANTINE = { tyr_alg_regional_barracks >= tyr_alg_leg2_min } }
+	any_scope_state = { tyr_na_north = yes tyr_alg_destination = yes }
+}
+
+tyr_alg_recipient = {
+	is_direct_subject_of = c:FRA
+	tyr_na_subject = yes
+	OR = {
+		c:ALD ?= this
+		AND = { c:MAS ?= this NOT = { exists = c:ALD } }
+		AND = { c:MGB ?= this has_variable = tyr_alg_registered }
+	}
+	any_scope_state = { tyr_na_north = yes }
+}
+
+tyr_alg_safe_land = {
+	tyr_na_algeria = yes
+	is_treaty_port = no
+	is_under_colonization = no
+	is_capital = no
+}
+
+tyr_alg_release = {
+	tyr_cad_recent = yes
+	NOT = { has_variable = tyr_cad_alg_wait }
+	tyr_alg_direct = yes
+	NOT = { exists = c:ALD }
+	any_scope_state = { count = 3 tyr_na_north = yes tyr_alg_safe_land = yes }
+}
+
+tyr_alg_existing = {
+	any_subject_or_below = { count = 1 tyr_alg_recipient = yes }
+	any_subject_or_below = { tyr_alg_recipient = yes tyr_na_peace = yes NOR = { has_variable = tyr_cad_pending has_variable = tyr_colonial_charter_offer_pending } }
+	NOT = { any_scope_state = { tyr_na_north = yes tyr_alg_safe_land = no } }
+}
+
+tyr_alg_cabinet = {
+	custom_tooltip = { text = tyr_alg_no_reorganization_tt NOR = { has_variable = tyr_cad_ballot has_variable = tyr_cad_selecting } }
+	hidden_trigger = { tyr_alg_won = yes has_variable = tyr_alg_indirect }
+	hidden_trigger = { tyr_alg_pending = no }
+	tyr_na_peace = yes
+	tyr_alg_control = yes
+	OR = { custom_tooltip = { text = tyr_alg_release_ready_tt tyr_alg_release = yes } custom_tooltip = { text = tyr_alg_existing_ready_tt tyr_alg_existing = yes } }
+}
+
+tyr_alg_handover_ready = {
+	trigger_if = {
+		limit = { any_scope_state = { tyr_alg_safe_land = yes } }
+		custom_tooltip = {
+			text = tyr_alg_no_guarantee_tt
+			NOT = { any_subject_or_below = { tyr_alg_recipient = yes has_variable = tyr_alg_tafna_lock } }
+		}
+	}
+}
+
+tyr_alg_may_found = {
+	tyr_alg_cabinet = yes
+	hidden_trigger = { NOT = { tyr_alg_client = yes } }
+	custom_tooltip = { text = tyr_alg_no_government_tt NOT = { any_subject_or_below = { tyr_alg_recipient = yes has_variable = tyr_alg_government_set } } }
+}
+
+tyr_alg_may_kingdom = {
+	tyr_alg_cabinet = yes
+	trigger_if = {
+		limit = { tyr_alg_client = yes }
+		custom_tooltip = { text = tyr_alg_client_ready_tt var:tyr_alg_admin = { tyr_alg_recipient = yes } }
+	}
+	custom_tooltip = { text = tyr_alg_bonaparte_tt tyr_alg_imperial = yes }
+	hidden_trigger = { NOT = { has_variable = tyr_alg_crown_used } }
+	tyr_alg_handover_ready = yes
+}
+
+tyr_alg_may_extend = {
+	custom_tooltip = { text = tyr_alg_no_reorganization_tt NOR = { has_variable = tyr_cad_ballot has_variable = tyr_cad_selecting } }
+	hidden_trigger = { tyr_alg_client = yes }
+	tyr_na_peace = yes
+	custom_tooltip = { text = tyr_alg_admin_free_tt var:tyr_alg_admin = { tyr_alg_recipient = yes tyr_na_peace = yes } }
+	custom_tooltip = { text = tyr_alg_land_free_tt any_scope_state = { tyr_alg_safe_land = yes } }
+}
+
+tyr_alg_offer_live_governor = {
+	var:tyr_alg_offer ?= flag:governor
+	exists = var:tyr_alg_requested
+	var:tyr_alg_requested = { tyr_alg_recipient = yes tyr_na_peace = yes }
+	this = c:FRA
+	tyr_alg_may_found = yes
+
+	NOT = { any_subject_or_below = { tyr_alg_recipient = yes has_variable = tyr_alg_tafna_lock } }
+}
+
+tyr_alg_can_governor = {
+	tyr_alg_may_found = yes
+	trigger_if = {
+		limit = { has_variable = tyr_alg_offer }
+		custom_tooltip = { text = tyr_cad_no_offer_tt always = no }
+	}
+	custom_tooltip = { text = tyr_alg_no_guarantee_tt NOT = { any_subject_or_below = { tyr_alg_recipient = yes has_variable = tyr_alg_tafna_lock } } }
+}
+
+tyr_alg_offer_live_emir = {
+	var:tyr_alg_offer ?= flag:emir
+	exists = var:tyr_alg_requested
+	var:tyr_alg_requested = { tyr_alg_recipient = yes tyr_na_peace = yes }
+	this = c:FRA
+	tyr_alg_may_found = yes
+}
+
+tyr_alg_can_emir = {
+	tyr_alg_may_found = yes
+	trigger_if = {
+		limit = { has_variable = tyr_alg_offer }
+		custom_tooltip = { text = tyr_cad_no_offer_tt always = no }
+	}
+}
+
+tyr_alg_offer_live_kingdom = {
+	var:tyr_alg_offer ?= flag:kingdom
+	exists = var:tyr_alg_requested
+	var:tyr_alg_requested = { tyr_alg_recipient = yes tyr_na_peace = yes }
+	this = c:FRA
+	tyr_alg_may_kingdom = yes
+}
+
+tyr_alg_can_kingdom = {
+	tyr_alg_may_kingdom = yes
+	trigger_if = {
+		limit = { has_variable = tyr_alg_offer }
+		custom_tooltip = { text = tyr_cad_no_offer_tt always = no }
+	}
+}
+
+tyr_alg_offer_live_extend = {
+	var:tyr_alg_offer ?= flag:extend
+	exists = var:tyr_alg_requested
+	var:tyr_alg_requested = { tyr_alg_recipient = yes tyr_na_peace = yes }
+	this = c:FRA
+	tyr_alg_may_extend = yes
+
+	var:tyr_alg_requested = var:tyr_alg_admin
+}
+
+tyr_alg_can_extend = {
+	hidden_trigger = { tyr_alg_won = yes tyr_alg_pending = no }
+	tyr_alg_may_extend = yes
+	trigger_if = {
+		limit = { has_variable = tyr_alg_offer }
+		custom_tooltip = { text = tyr_cad_no_offer_tt always = no }
+	}
+}
+
+tyr_alg_can_gov3 = {
+	hidden_trigger = { has_variable = tyr_alg_indirect NOT = { has_variable = tyr_alg_gov3 } }
+	tyr_alg_gov3_ready = yes
+}
+
+tyr_alg_can_gov5 = {
+	hidden_trigger = { has_variable = tyr_alg_indirect NOT = { has_variable = tyr_alg_gov5 } }
+	tyr_alg_gov5_ready = yes
+}

@@ -796,3 +796,352 @@ tyr_awg_transfer_allowed = {
  }
  trigger_else = { always = no }
 }
+
+# Concert AI. Membership and military weight are distinct from Concert bloc titles.
+tyr_cai_member = {
+ tyr_concert_ranked = yes
+ is_country_alive = yes
+ is_subject = no
+ tyr_concert_european_capital = yes
+}
+tyr_cai_actor = {
+ has_game_rule = tyr_concert_ai_enabled
+ is_ai = yes
+ is_player = no
+ tyr_cai_member = yes
+ country_rank >= rank_value:minor_power
+}
+tyr_cai_compatible = {
+ exists = $PARTNER$
+ $PARTNER$ = { tyr_cai_member = yes relations:prev > relations_threshold:poor }
+ NOR = {
+  has_war_with = $PARTNER$
+  has_diplomatic_pact = { who = $PARTNER$ type = rivalry }
+  var:tyr_cai_primary ?= $PARTNER$
+  var:tyr_cai_secondary ?= $PARTNER$
+  var:tyr_cai_betrayer ?= $PARTNER$
+  var:tyr_cai_cooling ?= $PARTNER$
+  tyr_cai_network_conflict = { WHO = $PARTNER$ }
+ }
+}
+tyr_cai_common_threat = {
+ exists = var:tyr_cai_primary
+ save_temporary_scope_as = tyr_cai_observer
+ $PARTNER$ ?= {
+  OR = {
+   AND = {
+    tyr_cai_actor = yes
+    OR = {
+     var:tyr_cai_primary ?= scope:tyr_cai_observer.var:tyr_cai_primary
+     var:tyr_cai_secondary ?= scope:tyr_cai_observer.var:tyr_cai_primary
+    }
+   }
+   has_diplomatic_pact = { who = scope:tyr_cai_observer.var:tyr_cai_primary type = rivalry }
+  }
+ }
+}
+tyr_cai_buffer = {
+ exists = var:tyr_cai_primary
+ save_temporary_scope_as = tyr_cai_observer
+ $PARTNER$ ?= { is_adjacent_to_country = scope:tyr_cai_observer.var:tyr_cai_primary }
+}
+tyr_cai_partner = {
+ tyr_cai_actor = yes
+ tyr_cai_compatible = { PARTNER = $PARTNER$ }
+ OR = {
+  var:tyr_cai_preferred ?= $PARTNER$
+  var:tyr_cai_alternative ?= $PARTNER$
+  tyr_cai_common_threat = { PARTNER = $PARTNER$ }
+ }
+}
+tyr_cai_conflict = {
+ tyr_cai_actor = yes
+ $PARTNER$ ?= { tyr_cai_member = yes }
+ NOT = { tyr_cai_compatible = { PARTNER = $PARTNER$ } }
+}
+tyr_cai_guarantor = {
+ tyr_cai_actor = yes
+ NOT = { has_modifier = tyr_concert_minor_power }
+ NOT = { has_variable = tyr_concert_coalition }
+ NOT = { any_scope_diplomatic_pact = { count >= 3 is_diplomatic_action_type = tyr_concert_guarantee first_country = root } }
+ OR = {
+  has_modifier = tyr_concert_leading_power
+  NOT = { any_scope_diplomatic_pact = { count >= 2 is_diplomatic_action_type = tyr_concert_guarantee first_country = root } }
+ }
+}
+tyr_cai_protect = {
+ tyr_cai_guarantor = yes
+ tyr_cai_compatible = { PARTNER = scope:target_country }
+ scope:target_country ?= {
+  tyr_concert_can_receive_guarantee = yes
+  country_rank < rank_value:great_power
+  # Avoid blanketing the German and Italian minors during unification.
+  NOR = {
+   AND = {
+    NOT = { exists = c:GER }
+    OR = { country_has_primary_culture = cu:north_german country_has_primary_culture = cu:south_german }
+    NOT = { root = { is_unification_candidate = GER } }
+   }
+   AND = {
+    NOT = { exists = c:ITA }
+    OR = { country_has_primary_culture = cu:north_italian country_has_primary_culture = cu:south_italian }
+    NOT = { root = { is_unification_candidate = ITA } }
+   }
+  }
+  NOT = { has_variable = tyr_concert_coalition }
+  NOT = { has_variable = tyr_concert_alliance }
+  NOT = { has_variable = tyr_concert_defensive_pact }
+  NOT = { any_scope_diplomatic_pact = { is_diplomatic_action_type = tyr_concert_guarantee second_country = prev } }
+ }
+ OR = {
+  ai_is_regional_objective_protect_target = { TARGET = scope:target_country }
+  AND = {
+   tyr_cai_buffer = { PARTNER = scope:target_country }
+   has_interest_marker_in_region = scope:target_country.capital.region
+   OR = {
+    has_strategic_adjacency = scope:target_country
+    is_in_same_power_bloc = scope:target_country
+    scope:target_country = { relations:root >= relations_threshold:amicable }
+   }
+  }
+ }
+}
+
+
+# Strategic network. Check direct commitments before indirect ties.
+tyr_cai_bound = {
+ OR = {
+  var:tyr_concert_alliance ?= $WHO$
+  var:tyr_concert_defensive_pact ?= $WHO$
+  any_in_list = { variable = tyr_concert_guaranteed_countries this = $WHO$ }
+ }
+}
+tyr_cai_network_conflict = {
+ OR = {
+  AND = {
+   exists = var:tyr_cai_primary
+   $WHO$ = { OR = {
+    var:tyr_concert_alliance ?= prev.var:tyr_cai_primary
+    var:tyr_concert_defensive_pact ?= prev.var:tyr_cai_primary
+   } }
+  }
+  AND = {
+   exists = var:tyr_concert_alliance
+   $WHO$ = { tyr_cai_actor = yes var:tyr_cai_primary ?= prev.var:tyr_concert_alliance }
+  }
+  AND = {
+   exists = var:tyr_concert_alliance
+   NOT = { var:tyr_concert_alliance ?= $WHO$ }
+   var:tyr_concert_alliance = {
+   OR = {
+    AND = { tyr_cai_actor = yes var:tyr_cai_primary ?= $WHO$ }
+    has_diplomatic_pact = { who = $WHO$ type = rivalry }
+   }
+   }
+  }
+ }
+}
+tyr_cai_contain = {
+ OR = {
+  var:tyr_cai_primary ?= $WHO$
+  var:tyr_cai_secondary ?= $WHO$
+  has_diplomatic_pact = { who = $WHO$ type = rivalry }
+ }
+ OR = {
+  is_adjacent_to_country = $WHO$
+  has_interest_marker_in_region = $WHO$.capital.region
+  $WHO$ = { has_variable = tyr_concert_share var:tyr_concert_share > 0.40 }
+ }
+}
+# Support scope is the native strategy's country/enemy_country pair.
+tyr_cai_play_actor = {
+ tyr_cai_actor = yes
+ exists = scope:country
+ exists = scope:enemy_country
+ NOR = {
+  this = scope:country
+  this = scope:enemy_country
+  scope:diplomatic_play_type = play_type:dp_tyr_concert_coalition
+  scope:diplomatic_play_type = play_type:dp_tyr_great_war
+  scope:diplomatic_play_type = play_type:dp_pc_postwar_conference
+  scope:diplomatic_play_type = play_type:dp_tyr_holy_brothers_war
+ }
+}
+# Some native checks use an absent flag on the defending side, others use false.
+tyr_cai_attacking_side = {
+ trigger_if = { limit = { exists = scope:is_initiator } scope:is_initiator = yes }
+ trigger_else = { always = no }
+}
+tyr_cai_defends = {
+ tyr_cai_attacking_side = no
+ OR = {
+  tyr_cai_bound = { WHO = scope:country }
+  scope:country = { is_subject_of = root }
+  any_scope_treaty = {
+   binds = scope:country
+   any_scope_article = { OR = { has_type = alliance has_type = defensive_pact } }
+  }
+ }
+}
+tyr_cai_regional_stake = {
+ OR = {
+  ai_is_regional_objective_protect_target = { TARGET = scope:country }
+  AND = {
+   tyr_cai_attacking_side = no
+   has_interest_marker_in_region = scope:country.capital.region
+   OR = {
+    AND = { c:GBR ?= this scope:country = { OR = { c:BEL ?= this c:NET ?= this } } }
+    AND = { c:GBR ?= this c:RUS ?= scope:enemy_country scope:country = { OR = { capital.region = sr:region_central_asia capital.region = sr:region_greater_persia } } }
+    AND = { c:RUS ?= this c:GBR ?= scope:enemy_country scope:country = { OR = { capital.region = sr:region_central_asia capital.region = sr:region_greater_persia } } }
+    AND = { OR = { c:AUS ?= this c:RUS ?= this c:TUR ?= this } scope:country = { capital.region = sr:region_balkans } }
+    AND = { OR = { c:FRA ?= this c:ITA ?= this } scope:country = { capital.region = sr:region_north_africa } }
+   }
+  }
+  AND = {
+   tyr_cai_attacking_side = no
+   is_adjacent_to_country = scope:country
+   OR = {
+    is_in_same_power_bloc = scope:country
+    var:tyr_cai_preferred ?= scope:country
+    var:tyr_cai_rescuer ?= scope:country
+   }
+  }
+  AND = {
+   scope:diplomatic_play_type = play_type:dp_conquer_state
+   tyr_cai_attacking_side = no
+   is_adjacent_to_country = scope:country
+   scope:enemy_country = { infamy > 50 }
+  }
+ }
+}
+tyr_cai_unification_play = {
+ OR = {
+  scope:diplomatic_play_type = play_type:dp_unify_germany
+  scope:diplomatic_play_type = play_type:dp_unify_italy
+  scope:diplomatic_play_type = play_type:dp_leadership_germany
+ }
+}
+
+
+# Coalition automation never changes the Concert player counts, prestige gates or exemptions.
+tyr_cai_ready = {
+ tyr_cai_actor = yes
+ is_at_war = no
+ army_size > 0
+ scaled_debt < 0.65
+ OR = { NOT = { has_global_variable = tyr_gw_phase } global_var:tyr_gw_phase ?= 6 }
+}
+tyr_cai_campaign = {
+ tyr_cai_ready = yes
+ NOT = { has_modifier = tyr_concert_minor_power }
+ exists = $ENEMY$
+ var:tyr_cai_primary ?= $ENEMY$
+ NOT = { tyr_cai_bound = { WHO = $ENEMY$ } }
+ NOT = { has_truce_with = $ENEMY$ }
+ NOT = { is_in_war_together = $ENEMY$ }
+ $ENEMY$ = {
+  tyr_cai_member = yes
+  OR = {
+   infamy > 60
+   AND = { has_variable = tyr_concert_share var:tyr_concert_share > 0.40 }
+   any_scope_state = { is_homeland_of_country_cultures = root }
+  }
+ }
+ OR = {
+  has_strategic_adjacency = $ENEMY$
+  can_reach_target_country_to_coerce = { TARGET_COUNTRY = $ENEMY$ }
+ }
+}
+tyr_cai_found = {
+ tyr_cai_campaign = { ENEMY = scope:target_country }
+ NOT = { has_variable = tyr_cai_found_cooldown }
+ tyr_concert_can_found = yes
+ # Require credible backing, not just a nominal slot.
+ exists = var:tyr_concert_alliance
+ var:tyr_concert_alliance = {
+  tyr_cai_member = yes
+  NOT = { has_variable = tyr_concert_coalition }
+  NOT = { has_truce_with = scope:target_country }
+  NOT = { tyr_cai_bound = { WHO = scope:target_country } }
+  is_at_war = no
+  OR = {
+   AND = { tyr_cai_actor = yes tyr_cai_contain = { WHO = scope:target_country } }
+   has_diplomatic_pact = { who = scope:target_country type = rivalry }
+  }
+ }
+ scope:target_country.army_power_projection <= {
+  value = army_power_projection
+  add = var:tyr_concert_alliance.army_power_projection
+  multiply = 1.2
+ }
+}
+tyr_cai_attack = {
+ tyr_cai_ready = yes
+ scope:target_country = { save_temporary_scope_as = tyr_coalition }
+ exists = scope:tyr_coalition.var:tyr_concert_target
+ tyr_concert_can_join_attack = yes
+ can_reach_target_country_to_coerce = { TARGET_COUNTRY = scope:tyr_coalition.var:tyr_concert_target }
+ NOT = { tyr_cai_bound = { WHO = scope:tyr_coalition.var:tyr_concert_target } }
+ NOT = { tyr_cai_contain = { WHO = scope:tyr_coalition } }
+ NOT = { has_truce_with = scope:tyr_coalition.var:tyr_concert_target }
+ tyr_cai_contain = { WHO = scope:tyr_coalition.var:tyr_concert_target }
+ OR = {
+  var:tyr_concert_alliance ?= scope:tyr_coalition
+  var:tyr_cai_preferred ?= scope:tyr_coalition
+  var:tyr_cai_primary ?= scope:tyr_coalition.var:tyr_concert_target
+ }
+}
+tyr_cai_defense = {
+ tyr_cai_actor = yes
+ scope:target_country = { save_temporary_scope_as = tyr_coalition }
+ exists = scope:tyr_coalition.var:tyr_concert_target
+ tyr_concert_can_join_defense = yes
+ NOT = { has_war_with = scope:tyr_coalition.var:tyr_concert_target }
+ NOT = { tyr_cai_bound = { WHO = scope:tyr_coalition } }
+ OR = {
+  tyr_concert_defense_relation = yes
+  AND = { tyr_cai_ready = yes tyr_cai_contain = { WHO = scope:tyr_coalition } }
+ }
+}
+tyr_cai_launch = {
+ exists = var:tyr_concert_target
+ var:tyr_concert_target = { save_temporary_scope_as = tyr_cai_opponent }
+ tyr_cai_campaign = { ENEMY = scope:tyr_cai_opponent }
+ tyr_concert_can_declare = yes
+ var:tyr_concert_ratio >= 0.90
+ exists = var:tyr_concert_alliance
+ var:tyr_concert_alliance = {
+  var:tyr_concert_coalition ?= root
+  var:tyr_concert_side ?= 1
+  is_at_war = no
+ }
+}
+
+
+tyr_cai_gw = {
+ tyr_cai_actor = yes
+ has_game_rule = tyr_gw_ai_on
+ country_rank >= rank_value:major_power
+}
+tyr_cai_gw_rival_leader = {
+ trigger_if = {
+  limit = { tyr_cai_gw = yes }
+  exists = global_var:tyr_gw_leader_1
+  NOT = { tyr_cai_bound = { WHO = global_var:tyr_gw_leader_1 } }
+  NOT = { is_in_same_power_bloc = global_var:tyr_gw_leader_1 }
+  NOT = { any_scope_treaty = {
+   binds = global_var:tyr_gw_leader_1
+   any_scope_article = { OR = { has_type = alliance has_type = defensive_pact } }
+  } }
+  OR = {
+   tyr_cai_contain = { WHO = global_var:tyr_gw_leader_1 }
+   global_var:tyr_gw_leader_1 = {
+    OR = {
+     AND = { tyr_cai_actor = yes var:tyr_cai_primary ?= root }
+     relations:root < relations_threshold:cordial
+    }
+   }
+  }
+ }
+ trigger_else = { always = yes }
+}
