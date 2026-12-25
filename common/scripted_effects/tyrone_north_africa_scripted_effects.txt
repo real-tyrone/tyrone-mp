@@ -30,25 +30,35 @@ tyr_na_end_inner = {
 	}
 }
 
+tyr_na_incorporation_modifier = {
+	add_modifier = { name = tyr_moroccan_incorporation_bonus years = 10 }
+}
+
 tyr_na_incorporate = {
 	if = {
 		limit = { is_incorporated = no NOT = { has_modifier = tyr_moroccan_incorporation_bonus } }
-		add_modifier = { name = tyr_moroccan_incorporation_bonus years = 10 }
+		tyr_na_incorporation_modifier = yes
 	}
 }
 
-tyr_na_morocco_win = {
+tyr_na_rif_reward = {
+	add_modifier = { name = successful_retaliation_modifier days = normal_modifier_time }
+}
+
+# Retribution can remain open while the territory changes hands.
+tyr_na_rif_expedition = {
 	if = {
-		limit = { tyr_na_sp_entry = yes has_variable = tyr_na_rif_done tyr_na_es_won = yes NOR = { has_variable = tyr_na_morocco_done has_variable = tyr_na_morocco_failed } }
-		set_variable = tyr_na_morocco_done
-		remove_variable = tyr_na_morocco_live
-		add_modifier = { name = spanish_morocco_modifier years = 10 }
-		s:STATE_AL_RIF = { every_scope_state = { limit = { owner = { tyr_na_spanish = yes } tyr_na_es_sector = yes } tyr_na_incorporate = yes } }
-		s:STATE_FEZ = { every_scope_state = { limit = { owner = { tyr_na_spanish = yes } tyr_na_es_sector = yes } tyr_na_incorporate = yes } }
-		s:STATE_MARRAKECH = { every_scope_state = { limit = { owner = { tyr_na_spanish = yes } tyr_na_es_sector = yes } tyr_na_incorporate = yes } }
-		s:STATE_INNER_MOROCCO = { every_scope_state = { limit = { owner = { tyr_na_spanish = yes } tyr_na_es_sector = yes } tyr_na_incorporate = yes } }
-		s:STATE_WEST_SAHARA = { every_scope_state = { limit = { owner = { tyr_na_spanish = yes } tyr_na_es_sector = yes } tyr_na_incorporate = yes } }
-		trigger_event = spanish_africa.9
+		limit = { tyr_na_sahara_available = yes }
+		set_variable = tyr_na_sahara_live
+		add_journal_entry = { type = je_western_saharan_conquest }
+		show_as_tooltip = {
+			add_modifier = { name = modifier_african_adventure multiplier = 2 days = long_modifier_time }
+		}
+		tyr_na_claim = { REGION = STATE_WEST_SAHARA }
+		if = {
+			limit = { NOT = { has_global_variable = tyr_na_partition } }
+			tyr_na_claim = { REGION = STATE_INNER_MOROCCO }
+		}
 	}
 }
 
@@ -56,19 +66,34 @@ tyr_na_rif_win = {
 	if = {
 		limit = { tyr_na_sp_entry = yes tyr_na_rif = yes NOR = { has_variable = tyr_na_rif_done has_variable = tyr_na_rif_failed } }
 		set_variable = tyr_na_rif_done
+		if = {
+			limit = { NOT = { has_variable = spanish_africa_2_fired } }
+			# Passive victories also receive Retribution, but the expedition stays optional.
+			if = { limit = { NOT = { has_variable = tyr_na_rif_live } } set_variable = tyr_spa_af_passive }
+			set_variable = tyr_na_news_2
+			trigger_event = { id = spanish_africa.2 popup = yes }
+		}
+		else = { tyr_na_rif_reward = yes }
 		remove_variable = tyr_na_rif_live
 		s:STATE_AL_RIF = { every_scope_state = { limit = { owner = { tyr_na_spanish = yes } } tyr_na_incorporate = yes } }
-		tyr_na_morocco_win = yes
+	}
+}
+
+tyr_na_sahara_reward_effect = {
+	if = {
+		limit = { NOR = { has_modifier = successful_saharan_ambitions_modifier has_variable = tyr_na_sahara_reward } }
+		add_modifier = { name = successful_saharan_ambitions_modifier days = normal_modifier_time }
+		set_variable = tyr_na_sahara_reward
 	}
 }
 
 tyr_na_sahara_win = {
 	if = {
 		limit = { tyr_na_sp_entry = yes tyr_na_sahara = yes NOR = { has_variable = tyr_na_sahara_done has_variable = tyr_na_sahara_failed } }
+		if = { limit = { NOT = { has_variable = tyr_na_sahara_live } } set_variable = tyr_na_sahara_passive }
 		set_variable = tyr_na_sahara_done
 		remove_variable = tyr_na_sahara_live
-		s:STATE_WEST_SAHARA = { every_scope_state = { limit = { owner = { tyr_na_spanish = yes } } tyr_na_incorporate = yes } }
-		if = { limit = { NOR = { has_modifier = successful_saharan_ambitions_modifier has_variable = tyr_na_sahara_reward } } add_modifier = { name = successful_saharan_ambitions_modifier days = long_modifier_time } set_variable = tyr_na_sahara_reward }
+		tyr_na_sahara_reward_effect = yes
 	}
 }
 
@@ -76,11 +101,10 @@ tyr_na_recognize = {
 	if = {
 		limit = { tyr_na_sp_entry = yes }
 		set_variable = tyr_na_campaign
-		if = { limit = { NOT = { has_variable = tyr_na_rif_done } tyr_na_rif = yes } tyr_na_rif_win = yes }
+		if = { limit = { NOR = { has_variable = tyr_na_rif_done has_variable = tyr_na_rif_live } tyr_na_rif = yes } tyr_na_rif_win = yes }
 		if = {
 			limit = { has_variable = tyr_na_rif_done }
-			if = { limit = { NOT = { has_variable = tyr_na_sahara_done } tyr_na_sahara = yes } tyr_na_sahara_win = yes }
-			if = { limit = { NOR = { has_variable = tyr_na_morocco_done has_variable = tyr_na_morocco_failed } } tyr_na_morocco_win = yes }
+			if = { limit = { NOR = { has_variable = tyr_na_sahara_done has_variable = tyr_na_sahara_failed has_variable = tyr_na_sahara_live } tyr_na_sahara = yes } tyr_na_sahara_win = yes }
 		}
 	}
 }
@@ -287,6 +311,7 @@ tyr_na_ratify = {
 }
 
 tyr_na_tun_settle = {
+	remove_variable = tyr_na_tun_annexed
 	set_variable = tyr_na_tun_settled
 	if = { limit = { c:TUN ?= { is_direct_subject_of = root tyr_na_eligible_type = yes } } c:TUN = { tyr_cad_admit_tun = yes } }
 	remove_variable = tyr_na_tun_summoned
@@ -438,7 +463,7 @@ tyr_na_tun_state = {
 
 tyr_na_tun_advance = {
 	if = {
-		limit = { NOT = { has_variable = tyr_na_tun_complete } tyr_na_tun_present = yes }
+		limit = { NOT = { has_variable = tyr_na_tun_complete } tyr_na_tun_project_active = yes }
 		if = { limit = { NOT = { has_variable = tyr_na_tun_ports } tyr_na_tun_ports >= tyr_na_tun_ports_goal } set_variable = tyr_na_tun_ports }
 		if = { limit = { NOT = { has_variable = tyr_na_tun_farms } tyr_na_tun_farms >= tyr_na_tun_farms_goal } set_variable = tyr_na_tun_farms }
 		if = { limit = { NOT = { has_variable = tyr_na_tun_sulfur } tyr_na_tun_sulfur >= tyr_na_tun_sulfur_goal } set_variable = tyr_na_tun_sulfur }
@@ -485,7 +510,7 @@ tyr_na_mor_state = {
 
 tyr_na_mor_advance = {
 	if = {
-		limit = { NOT = { has_variable = tyr_na_mor_complete } tyr_na_mor_present = yes }
+		limit = { NOT = { has_variable = tyr_na_mor_complete } tyr_na_mor_project_active = yes }
 		if = { limit = { NOT = { has_variable = tyr_na_mor_ports } tyr_na_mor_ports >= tyr_na_mor_ports_goal } set_variable = tyr_na_mor_ports }
 		if = { limit = { NOT = { has_variable = tyr_na_mor_farms } tyr_na_mor_farms >= tyr_na_mor_farms_goal } set_variable = tyr_na_mor_farms }
 		if = { limit = { NOT = { has_variable = tyr_na_mor_mines } tyr_na_mor_mines >= tyr_na_mor_mines_goal } set_variable = tyr_na_mor_mines }
@@ -532,16 +557,6 @@ tyr_na_review = {
 	if = { limit = { c:FRA ?= this } tyr_na_credits = yes }
 }
 
-tyr_na_rif_goal = {
-	if = {
-		limit = { is_ai = yes }
-		s:STATE_AL_RIF = {
-			random_scope_state = { limit = { owner = { tyr_na_opponent = yes } } owner = { save_scope_as = tyr_na_enemy } }
-		}
-		if = { limit = { exists = scope:tyr_na_enemy } set_secret_goal = { country = scope:tyr_na_enemy secret_goal = conquer } }
-	}
-}
-
 tyr_na_cancel = {
 	if = {
 		limit = { has_global_variable = tyr_na_offer tyr_na_stale_offer = yes }
@@ -569,5 +584,36 @@ tyr_na_preview_transfer = {
 	show_as_tooltip = {
 		c:FRA ?= { transfer_subject = c:TUN }
 		c:TUN ?= { if = { limit = { NOT = { is_subject_type = subject_type_protectorate } } change_subject_type = subject_type_protectorate } }
+	}
+}
+
+# Only replace legislation in the colonization group, including the mod's internal colonization law.
+tyr_na_bojador_adopt = {
+	if = {
+		limit = { has_variable = tyr_na_bojador_pending tyr_na_bojador_eligible = yes }
+		if = {
+			limit = {
+				currently_enacting_law.type ?= { is_same_law_group_as = law_type:law_no_colonial_affairs }
+			}
+			cancel_enactment = yes
+		}
+		activate_law = law_type:$LAW$
+		set_variable = tyr_na_bojador_used
+	}
+	remove_variable = tyr_na_bojador_pending
+}
+
+# Both the campaign button and the Saharan handoff use the same partition-aware claims.
+tyr_na_open_morocco = {
+	set_variable = tyr_na_news_4
+	trigger_event = { id = spanish_africa.4 popup = yes }
+}
+
+# Only the journal outcome advances the chain. Passive recognition also calls tyr_na_sahara_win.
+tyr_na_sahara_followup = {
+	if = {
+		limit = { tyr_na_morocco_unresolved = yes }
+		set_variable = spanish_africa_4_fired
+		tyr_na_open_morocco = yes
 	}
 }

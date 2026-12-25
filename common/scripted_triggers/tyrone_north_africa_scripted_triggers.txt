@@ -32,6 +32,16 @@ tyr_na_french_entry = {
 	}
 }
 
+# The standalone campaign follows either conclusion of the international situation.
+tyr_na_campaign_unlocked = {
+	hidden_trigger = { tyr_na_spain = yes }
+	custom_tooltip = {
+		text = tyr_na_question_complete_tt
+		tyr_na_open_question = no
+		NOT = { is_involved_in_journal_entry = je_tyr_na_moroccan_question }
+	}
+}
+
 tyr_na_rif_base = {
 	s:STATE_AL_RIF = { any_scope_state = { owner = { tyr_na_spanish = yes } } }
 }
@@ -40,7 +50,6 @@ tyr_na_sp_entry = {
 	hidden_trigger = { tyr_na_spain = yes }
 	trigger_if = {
 		limit = { NOT = { has_variable = tyr_na_campaign } }
-		has_technology_researched = colonization
 		has_technology_researched = nationalism
 		custom_tooltip = { text = tyr_na_rif_foothold_tt tyr_na_rif_base = yes }
 	}
@@ -266,6 +275,21 @@ tyr_na_es_full = {
 	custom_tooltip = { text = tyr_na_hold_inner_morocco_tt tyr_na_spanish_full = { REGION = STATE_INNER_MOROCCO } }
 }
 
+tyr_na_morocco_victory = {
+	OR = {
+		c:MOR ?= {
+			is_subject_of = ROOT
+		}
+		AND = {
+			country_or_subject_owns_entire_state_region = STATE_AL_RIF
+			country_or_subject_owns_entire_state_region = STATE_FEZ
+			country_or_subject_owns_entire_state_region = STATE_INNER_MOROCCO
+			country_or_subject_owns_entire_state_region = STATE_MARRAKECH
+		}
+		custom_tooltip = { text = tyr_na_accord_tt has_global_variable = tyr_na_partition }
+	}
+}
+
 tyr_na_es_won = {
 	OR = {
 		custom_tooltip = { text = tyr_na_mor_subject_win_tt tyr_na_es_subject = yes }
@@ -299,20 +323,38 @@ tyr_na_opponent = {
 }
 
 tyr_na_can_rif = {
-	custom_tooltip = { text = tyr_na_start_rif_tt tyr_na_spain = yes has_technology_researched = colonization NOR = { has_variable = spanish_africa_1_fired has_variable = tyr_na_rif_done } }
+	hidden_trigger = { tyr_na_spain = yes has_technology_researched = colonization NOR = { has_variable = spanish_africa_1_fired has_variable = tyr_na_rif_done } }
 	has_technology_researched = nationalism
-	custom_tooltip = { text = tyr_na_rif_foothold_tt tyr_na_rif_base = yes }
-	custom_tooltip = { text = tyr_na_rif_dispute_tt OR = { tyr_na_rif = yes s:STATE_AL_RIF = { any_scope_state = { owner = { tyr_na_opponent = yes } } } } }
+	trigger_if = {
+		limit = { tyr_na_rif = yes }
+		custom_tooltip = { text = tyr_na_finish_rif_tt tyr_na_rif_base = yes }
+	}
+	trigger_else = {
+		custom_tooltip = { text = tyr_na_rif_foothold_tt tyr_na_rif_base = yes }
+		custom_tooltip = { text = tyr_na_rif_dispute_tt s:STATE_AL_RIF = { any_scope_state = { owner = { tyr_na_opponent = yes } } } }
+	}
+}
+
+# Shared by the Rif victory event and its journal outcome preview.
+tyr_na_sahara_available = {
+	tyr_na_spain = yes
+	tyr_na_sahara = no
+	NOR = {
+		has_journal_entry = je_western_saharan_conquest
+		has_variable = tyr_na_sahara_live
+		has_variable = tyr_na_sahara_done
+		has_variable = tyr_na_sahara_failed
+	}
 }
 
 tyr_na_can_sahara = {
-	custom_tooltip = { text = tyr_na_start_sahara_tt tyr_na_spain = yes has_technology_researched = colonization has_variable = tyr_na_rif_done NOR = { has_variable = spanish_africa_2_fired has_variable = tyr_na_sahara_done } }
+	hidden_trigger = { tyr_na_spain = yes has_technology_researched = colonization has_variable = tyr_na_rif_done NOR = { has_variable = spanish_africa_2_fired has_variable = tyr_na_sahara_done } }
 	custom_tooltip = { text = tyr_na_finish_rif_tt tyr_na_rif = yes }
 	tyr_na_peace = yes
 }
 
 tyr_na_can_morocco = {
-	custom_tooltip = { text = tyr_na_start_morocco_tt tyr_na_spain = yes has_technology_researched = colonization has_variable = tyr_na_rif_done NOR = { has_variable = spanish_africa_4_fired has_variable = tyr_na_morocco_done } }
+	hidden_trigger = { tyr_na_spain = yes has_technology_researched = colonization has_variable = tyr_na_rif_done NOR = { has_variable = spanish_africa_4_fired has_variable = tyr_na_morocco_done } }
 	custom_tooltip = { text = tyr_na_finish_rif_tt tyr_na_rif = yes }
 	tyr_na_peace = yes
 }
@@ -332,13 +374,32 @@ tyr_na_guinea = {
 	}
 }
 
-tyr_na_guinea_ready = {
-	tyr_na_spain = yes
-	owns_entire_state_region = STATE_AL_RIF
-	owns_entire_state_region = STATE_WEST_SAHARA
+tyr_na_guinea_policy = {
 	has_technology_researched = civilizing_mission
-	tyr_na_peace = yes
-	NOR = { has_law = law_type:law_no_colonial_affairs has_variable = spanish_africa_3_fired has_journal_entry = je_guinean_conquest }
+	NOT = { has_law_or_variant = law_type:law_no_colonial_affairs }
+}
+
+tyr_na_can_guinea = {
+	tyr_na_spain = yes
+	has_journal_entry = je_tyr_na_campaign
+	tyr_na_offer_guinea = yes
+	tyr_na_guinea_policy = yes
+}
+
+# Preserve the former research/law handoff only for saves whose campaign
+# already closed. The active panel never launches an expedition on its own.
+tyr_na_guinea_ready = {
+	has_variable = tyr_na_sahara_done
+	NOT = { has_journal_entry = je_tyr_na_campaign }
+	OR = { has_variable = tyr_na_morocco_done has_variable = tyr_na_morocco_failed }
+	OR = {
+		has_variable = tyr_na_sahara_completed
+		AND = { has_variable = spanish_africa_2_fired NOT = { has_variable = tyr_na_sahara_passive } }
+	}
+	NOT = { has_variable = tyr_na_sahara_failed }
+	tyr_na_spain = yes
+	tyr_na_guinea_policy = yes
+	tyr_na_offer_guinea = yes
 }
 
 tyr_na_bardo_target = {
@@ -649,6 +710,7 @@ tyr_na_tun_present = {
 		tyr_na_tun_direct_control = yes
 	}
 	trigger_else = {
+		has_variable = tyr_na_tun_settled
 		tyr_na_tun_campaign_present = yes
 	}
 }
@@ -672,6 +734,7 @@ tyr_na_mor_owned = {
 	is_treaty_port = no
 	is_under_colonization = no
 	trigger_if = { limit = { owner = { tyr_na_spain = yes } } tyr_na_es_sector = yes }
+	trigger_if = { limit = { owner = c:FRA } tyr_na_fr_sector = yes }
 }
 
 tyr_na_mor_present = {
@@ -680,6 +743,7 @@ tyr_na_mor_present = {
 		tyr_na_mor_direct_control = yes
 	}
 	trigger_else = {
+		has_variable = tyr_na_mor_settled
 		tyr_na_mor_campaign_present = yes
 	}
 }
@@ -895,12 +959,19 @@ tyr_na_sahara_policy = {
 	} }
 }
 
+tyr_na_colonial_country = {
+	has_interest_marker_in_region = sr:region_north_africa
+	NOT = { is_country_type = decentralized }
+	NOT = { has_law_or_variant = law_type:law_no_colonial_affairs }
+}
+
 tyr_na_tun_direct_control = {
 	has_state_in_state_region = STATE_TUNISIA
 	any_scope_state = { state_region = s:STATE_TUNISIA tyr_na_tun_owned = yes }
 }
 
 tyr_na_tun_project_active = {
+	tyr_na_colonial_country = yes
 	OR = {
 		AND = { this = c:FRA has_variable = tyr_na_tun_settled tyr_na_tun_campaign_present = yes }
 		AND = { has_variable = tyr_na_tun_annexed tyr_na_tun_direct_control = yes }
@@ -915,8 +986,49 @@ tyr_na_mor_direct_control = {
 }
 
 tyr_na_mor_project_active = {
+	tyr_na_colonial_country = yes
 	OR = {
 		AND = { has_variable = tyr_na_mor_settled tyr_na_mor_campaign_present = yes }
 		AND = { has_variable = tyr_na_mor_annexed tyr_na_mor_direct_control = yes }
+	}
+}
+
+tyr_na_bojador_eligible = {
+	OR = { c:SPA ?= this c:IBE ?= this }
+	has_journal_entry = je_western_saharan_conquest
+	has_law = law_type:law_no_colonial_affairs
+	NOT = { has_variable = tyr_na_bojador_used }
+}
+
+tyr_na_bojador_ready = {
+	tyr_na_bojador_eligible = yes
+	NOT = { has_variable = tyr_na_bojador_pending }
+}
+
+tyr_na_offer_guinea = {
+	tyr_na_guinea = no
+	NOR = {
+		has_variable = spanish_africa_3_fired
+		has_variable = tyr_na_guinea_pending
+		has_journal_entry = je_guinean_conquest
+		has_variable = je_guinean_conquest_complete
+	}
+}
+
+tyr_na_morocco_unresolved = {
+	NOR = {
+		has_variable = spanish_africa_4_fired
+		has_variable = tyr_na_morocco_failed
+		has_variable = tyr_na_morocco_done
+		has_variable = tyr_na_morocco_live
+		has_journal_entry = je_moroccan_conquest
+	}
+}
+
+tyr_na_gabon_available = {
+	OR = {
+		p:x3BD4AD.state.owner ?= { c:FNG ?= this is_country_type = decentralized is_player = no }
+		p:x3DD6EF.state.owner ?= { c:FNG ?= this is_country_type = decentralized is_player = no }
+		p:x402090.state.owner ?= { c:FNG ?= this is_country_type = decentralized is_player = no }
 	}
 }

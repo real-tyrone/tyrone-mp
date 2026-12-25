@@ -4368,8 +4368,18 @@ tyr_spa_consent_union_finish = {
 					limit = { c:POR ?= this scope:tyr_braganza_unifier ?= scope:iberia_root_country }
 					tyr_spa_record_brazil = yes
 				}
+				if = {
+					limit = { c:SPA ?= this has_variable = tyr_spa_af_opened scope:iberia_root_country = { NOT = { has_variable = tyr_spa_af_opened } } }
+					tyr_spa_af_inherit = yes
+				}
+				# A non-Spanish unifier inherits Spain's spent colonial policy opportunity.
+				if = {
+					limit = { c:SPA ?= this has_variable = tyr_na_bojador_used }
+					scope:iberia_root_country = { set_variable = tyr_na_bojador_used }
+				}
 				scope:iberia_root_country = {
 					annex = prev
+					if = { limit = { has_variable = tyr_spa_af_opened } tyr_spa_af_refresh = yes }
 				}
 			}
 		}
@@ -10012,5 +10022,168 @@ tyr_spa_record_second_crown = {
 	else_if = {
 		limit = { has_variable = tyr_spa_second_crown NOT = { tyr_spa_same_iberian_monarch = yes } }
 		remove_variable = tyr_spa_second_crown
+	}
+}
+
+# The normal Spanish tag change retains country data. Only the other Iberian
+# unifier needs a handoff before annexation. The two expiry dates live on the region.
+tyr_spa_af_inherit = {
+	save_scope_as = tyr_spa_af_predecessor
+	scope:iberia_root_country = {
+		set_variable = tyr_spa_af_opened
+		if = { limit = { scope:tyr_spa_af_predecessor = { has_variable = tyr_spa_af_regulares } } set_variable = tyr_spa_af_regulares }
+		if = { limit = { scope:tyr_spa_af_predecessor = { has_variable = tyr_spa_af_legion } } set_variable = tyr_spa_af_legion }
+		if = { limit = { scope:tyr_spa_af_predecessor = { has_variable = tyr_spa_af_orillas } } set_variable = tyr_spa_af_orillas }
+		else_if = {
+			limit = { scope:tyr_spa_af_predecessor = { has_variable = tyr_spa_af_orillas_pending } }
+			set_variable = tyr_spa_af_orillas_pending
+			trigger_event = { id = tyr_spa_africa.1 popup = yes }
+		}
+		else_if = {
+			limit = { scope:tyr_spa_af_predecessor = { has_journal_entry = je_tyr_spa_las_dos_orillas } }
+			add_journal_entry = { type = je_tyr_spa_las_dos_orillas }
+		}
+		if = {
+			limit = { scope:tyr_spa_af_predecessor = { has_variable = tyr_spa_af_army } }
+			set_variable = tyr_spa_af_army
+			if = { limit = { NOT = { has_modifier = tyr_spa_af_army } } add_modifier = { name = tyr_spa_af_army } }
+		}
+		else_if = {
+			limit = { scope:tyr_spa_af_predecessor = { has_variable = tyr_spa_af_army_pending } }
+			set_variable = tyr_spa_af_army_pending
+			trigger_event = { id = tyr_spa_africa.2 popup = yes }
+		}
+		else_if = {
+			limit = { scope:tyr_spa_af_predecessor = { has_journal_entry = je_tyr_spa_ejercito_de_africa } }
+			add_journal_entry = { type = je_tyr_spa_ejercito_de_africa }
+		}
+	}
+}
+
+tyr_spa_af_open = {
+	if = {
+		limit = { tyr_na_spain = yes NOT = { has_variable = tyr_spa_af_opened } }
+		set_variable = tyr_spa_af_opened
+		if = {
+			limit = { NOR = { has_journal_entry = je_tyr_spa_las_dos_orillas has_variable = tyr_spa_af_orillas } }
+			add_journal_entry = { type = je_tyr_spa_las_dos_orillas }
+		}
+		if = {
+			limit = { NOR = { has_journal_entry = je_tyr_spa_ejercito_de_africa has_variable = tyr_spa_af_army } }
+			add_journal_entry = { type = je_tyr_spa_ejercito_de_africa }
+		}
+	}
+}
+
+# Only called on individual Moroccan states. Milestones belong to the original country.
+tyr_spa_af_sync = {
+	if = {
+		limit = { owner = { has_variable = $BONUS$ } $CONDITION$ = yes }
+		if = { limit = { NOT = { has_modifier = $BONUS$ } } add_modifier = { name = $BONUS$ } }
+	}
+	else_if = { limit = { has_modifier = $BONUS$ } remove_modifier = $BONUS$ }
+}
+
+tyr_spa_af_reconcile = {
+	tyr_spa_af_sync = { BONUS = tyr_spa_af_orillas CONDITION = is_incorporated }
+	tyr_spa_af_sync = { BONUS = tyr_spa_af_regulares CONDITION = always }
+	tyr_spa_af_sync = { BONUS = tyr_spa_af_legion CONDITION = always }
+	# Never restart an expiring programme or repeat its acceptance changes.
+	if = {
+		limit = { has_modifier = tyr_spa_af_settlement owner = { NOT = { has_variable = tyr_spa_af_opened } } }
+		remove_modifier = tyr_spa_af_settlement
+	}
+	if = {
+		limit = { has_modifier = tyr_spa_af_schools owner = { NOT = { has_variable = tyr_spa_af_opened } } }
+		remove_modifier = tyr_spa_af_schools
+	}
+}
+
+tyr_spa_af_refresh = {
+	every_scope_state = { limit = { tyr_na_morocco = yes } tyr_spa_af_reconcile = yes }
+}
+
+# Domestic settlement needs a specific origin state. Use the Bleeding Kansas transfer
+# ceiling on one existing POP, not a country-wide international mass migration.
+tyr_spa_af_move = {
+	if = {
+		limit = { any_scope_state = { state_region = s:STATE_AL_RIF tyr_spa_af_target = yes } }
+		random_scope_state = {
+			limit = { state_region = s:STATE_AL_RIF tyr_spa_af_target = yes }
+			save_scope_as = tyr_spa_af_destination
+		}
+	}
+	else = {
+		random_scope_state = { limit = { tyr_spa_af_target = yes } save_scope_as = tyr_spa_af_destination }
+	}
+	if = {
+		limit = { exists = scope:tyr_spa_af_destination }
+		random_scope_state = {
+			limit = { tyr_spa_af_origin = yes }
+			ordered_scope_pop = {
+				limit = { tyr_spa_af_migrant = yes }
+				order_by = total_size
+				position = 0
+				check_range_bounds = no
+				save_temporary_scope_as = tyr_spa_af_source
+				move_partial_pop = {
+					state = scope:tyr_spa_af_destination
+					population = {
+						value = scope:tyr_spa_af_destination.state_population
+						multiply = tyr_spa_af_fraction
+						min = 1
+						max = tyr_spa_af_limit
+						max = scope:tyr_spa_af_source.total_size
+					}
+				}
+			}
+		}
+	}
+}
+
+tyr_spa_af_settlement_effect = {
+	every_scope_state = {
+		limit = { tyr_na_morocco = yes NOT = { has_modifier = tyr_spa_af_settlement } }
+		add_modifier = { name = tyr_spa_af_settlement years = tyr_spa_af_years }
+	}
+}
+
+tyr_spa_af_schools_effect = {
+	every_scope_state = {
+		limit = { tyr_na_morocco = yes NOT = { has_modifier = tyr_spa_af_schools } }
+		if = {
+			limit = { has_cultural_community = cu:maghrebi }
+			add_acceptance = { target = cu:maghrebi value = tyr_spa_af_acceptance }
+		}
+		if = {
+			limit = { has_cultural_community = cu:berber }
+			add_acceptance = { target = cu:berber value = tyr_spa_af_acceptance }
+		}
+		add_modifier = { name = tyr_spa_af_schools years = tyr_spa_af_years }
+	}
+}
+
+tyr_spa_af_preview = {
+	custom_tooltip = tyr_spa_af_regional_tt
+	if = {
+		limit = { any_scope_state = { tyr_na_morocco = yes } }
+		show_as_tooltip = {
+			every_scope_state = { limit = { tyr_na_morocco = yes } add_modifier = { name = $BONUS$ } }
+		}
+	}
+	else = { custom_tooltip = $FALLBACK$ }
+}
+
+tyr_spa_af_shores_preview = {
+	custom_tooltip = tyr_spa_af_incorporation_tt
+	if = {
+		limit = { NOT = { any_scope_state = { tyr_na_morocco = yes is_incorporated = yes } } }
+		custom_tooltip = tyr_spa_af_orillas_fallback_tt
+	}
+	show_as_tooltip = {
+		every_scope_state = {
+			limit = { tyr_na_morocco = yes is_incorporated = yes }
+			add_modifier = { name = tyr_spa_af_orillas }
+		}
 	}
 }

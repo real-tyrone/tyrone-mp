@@ -3455,7 +3455,37 @@ tyr_colonial_charter_recovery = {
 		}
 	}
 	effect = {
-		if = { limit = { tyr_cad_package = yes } tyr_africa_sync_colonial_policy_modifier = yes }
+		if = {
+			limit = { tyr_cad_package = yes }
+			tyr_africa_sync_colonial_policy_modifier = yes
+			# Check once after a policy change, including existing chartered saves.
+			# Subsequent law changes remain under the subject's control.
+			if = {
+				limit = {
+					NOT = { has_variable = tyr_cad_colonization_checked }
+					tyr_cad_allowed = yes
+					tyr_cad_matching = yes
+					tyr_cad_native = no
+				}
+				if = {
+					limit = {
+						OR = {
+							has_variable = tyr_africa_orientation_cooldown
+							has_law = law_type:law_frontier_colonization
+							NOR = {
+								has_law = law_type:law_no_colonial_affairs
+								has_law = law_type:law_internal_colonization
+								has_law = law_type:law_frontier_colonization
+								has_law = law_type:law_colonial_resettlement
+								has_law = law_type:law_colonial_exploitation
+							}
+						}
+					}
+					tyr_cad_apply_colonization = yes
+				}
+				set_variable = tyr_cad_colonization_checked
+			}
+		}
 		if = {
 			limit = { tyr_colonial_administration_needs_charter = yes }
 			save_scope_as = tyr_regional_colony

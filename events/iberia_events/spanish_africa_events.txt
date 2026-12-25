@@ -1,33 +1,144 @@
 ﻿namespace = spanish_africa
 
-spanish_africa.1 = {
+spanish_africa.1 = { # Initiation for Al Rif
 	type = country_event
-	placement = root
+	placement = scope:al_rif_state_scope
+
 	duration = 3
-	dlc = dlc016
+
 	title = spanish_africa.1.t
 	desc = spanish_africa.1.d
 	flavor = spanish_africa.1.f
-	event_image = { video = "africa_desert_expedition" }
-	icon = "gfx/interface/icons/event_icons/tyr_na_tetouan.dds"
-	trigger = { tyr_na_spain = yes has_variable = tyr_na_news_1 }
-	immediate = { remove_variable = tyr_na_news_1 }
-	option = { name = spanish_africa.1.a default_option = yes }
+
+	event_image = {
+		video = "ep1_cossacks"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/tyr_na_spa_rif.dds"
+
+	trigger = {
+		has_variable = tyr_na_news_1
+		tyr_na_spain = yes
+	}
+
+	immediate = {
+		remove_variable = tyr_na_news_1
+		s:STATE_AL_RIF = {
+			save_scope_as = al_rif_scope
+			random_scope_state = {
+				limit = {
+					owner ?= {
+						OR = {
+							c:MOR ?= this
+							country_has_primary_culture = cu:maghrebi
+							country_has_primary_culture = cu:berber
+						}
+					}
+				}
+				save_scope_as = al_rif_state_scope
+				owner = {
+					save_scope_as = rif_enemy_scope
+				}
+			}
+		}
+		ig:ig_armed_forces = {
+			save_scope_as = armed_forces_scope
+		}
+		set_variable = spanish_africa_1_fired
+	}
+
+	fire_only_once = yes
+
+	cancellation_trigger = {
+
+	}
+
+	option = {
+		name = spanish_africa.1.a
+		default_option = yes
+		set_variable = tyr_na_rif_live
+		add_journal_entry = {
+			type = je_conquest_of_tetouan
+		}
+		show_as_tooltip = {
+			add_modifier = {
+				name = modifier_african_adventure
+				days = long_modifier_time
+			}
+		}
+		if = {
+			limit = {
+				NOT = {
+					has_claim = s:STATE_AL_RIF
+				}
+			}
+			s:STATE_AL_RIF = {
+				add_claim = root
+			}
+		}
+		if = {
+			limit = {
+				is_player = no
+				exists = scope:rif_enemy_scope
+			}
+			set_secret_goal = {
+				country = scope:rif_enemy_scope
+				secret_goal = conquer
+			}
+		}
+		custom_tooltip = spanish_africa.1.a_tt
+	}
 }
 
-spanish_africa.2 = {
+spanish_africa.2 = { # Al Rif conquered, now Western Sahara
 	type = country_event
 	placement = root
+
 	duration = 3
-	dlc = dlc016
+
 	title = spanish_africa.2.t
 	desc = spanish_africa.2.d
 	flavor = spanish_africa.2.f
-	event_image = { video = "unspecific_steam_ship" }
-	icon = "gfx/interface/icons/event_icons/tyr_na_sahara.dds"
+
+	event_image = {
+		video = "votp_french_algeria"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/tyr_na_spa_rif.dds"
+
+	# The campaign owns the Rif completion, including subject control.
 	trigger = { tyr_na_spain = yes has_variable = tyr_na_news_2 }
-	immediate = { remove_variable = tyr_na_news_2 }
-	option = { name = spanish_africa.2.a default_option = yes }
+
+	immediate = {
+		remove_variable = tyr_na_news_2
+		# Reserve the expedition before the campaign button can start it.
+		if = { limit = { NOT = { has_variable = tyr_spa_af_passive } } set_variable = spanish_africa_2_fired }
+		s:STATE_AL_RIF = { save_scope_as = al_rif_scope }
+		s:STATE_WEST_SAHARA = { save_scope_as = west_sahara_scope }
+		ig:ig_armed_forces = { save_scope_as = armed_forces_scope }
+	}
+
+	fire_only_once = yes
+
+	option = {
+		name = spanish_africa.2.a
+		default_option = yes
+		tyr_na_rif_reward = yes
+		tyr_spa_af_open = yes
+		if = {
+			limit = { NOT = { has_variable = tyr_spa_af_passive } }
+			if = {
+				limit = { tyr_na_sahara_available = yes }
+				custom_tooltip = spanish_africa.2.a_tt
+			}
+			tyr_na_rif_expedition = yes
+		}
+		else = { remove_variable = tyr_spa_af_passive }
+	}
 }
 
 spanish_africa.3 = { # Western Sahara conquered, now Guinea
@@ -48,18 +159,20 @@ spanish_africa.3 = { # Western Sahara conquered, now Guinea
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
-	icon = "gfx/interface/icons/event_icons/tyr_na_guinea.dds"
+	icon = "gfx/interface/icons/event_icons/tyr_na_spa_guinea.dds"
 
-	trigger = { tyr_na_guinea_ready = yes tyr_na_guinea = no }
+	trigger = {
+		OR = {
+			AND = { has_variable = tyr_na_news_3 tyr_na_can_guinea = yes }
+			tyr_na_guinea_ready = yes
+		}
+	}
 
 	immediate = {
+		if = { limit = { has_variable = tyr_na_news_3 } remove_variable = tyr_na_news_3 }
 		save_scope_as = tyr_spanish_content_scope
-		s:STATE_WEST_SAHARA = {
-			random_scope_state = {
-				limit = { owner = root }
-				save_scope_as = west_sahara_scope
-			}
-		}
+		set_variable = spanish_africa_3_fired
+		s:STATE_WEST_SAHARA = { save_scope_as = west_sahara_scope }
 		ig:ig_armed_forces = {
 			save_scope_as = armed_forces_scope
 		}
@@ -71,62 +184,194 @@ spanish_africa.3 = { # Western Sahara conquered, now Guinea
 		}
 	}
 
-	cancellation_trigger = { OR = { tyr_na_guinea_ready = no tyr_na_guinea = yes } }
-
-	cooldown = { days = never_fire_again_modifier_time }
+	cancellation_trigger = { OR = { tyr_na_spain = no tyr_na_guinea = yes has_journal_entry = je_guinean_conquest } }
+	fire_only_once = yes
 
 	option = {
 		name = spanish_africa.3.a
 		default_option = yes
 		if = {
-			limit = { tyr_na_guinea_ready = yes tyr_na_guinea = no }
-			add_journal_entry = {
-				type = je_guinean_conquest
+			limit = { tyr_na_spain = yes tyr_na_guinea = no NOT = { has_journal_entry = je_guinean_conquest } }
+			add_journal_entry = { type = je_guinean_conquest }
+			if = {
+				limit = { tyr_na_gabon_available = yes }
+				custom_tooltip = tyr_na_gabon_transfer_tt
+				hidden_effect = { tyr_na_gabon = yes }
 			}
-			tyr_na_gabon = yes
 			show_as_tooltip = {
-				add_modifier = {
-					name = modifier_african_adventure
-					multiplier = 3
-					days = long_modifier_time
-				}
+				add_modifier = { name = modifier_african_adventure multiplier = 3 days = long_modifier_time }
 			}
-			if = { limit = { NOR = { has_modifier = successful_saharan_ambitions_modifier has_variable = tyr_na_sahara_done } } add_modifier = {
-					name = successful_saharan_ambitions_modifier
-					days = normal_modifier_time
-				} }
 			custom_tooltip = spanish_africa.3.a_tt
-			set_variable = tyr_na_sahara_reward
-			set_variable = spanish_africa_3_fired
-		}
-	}
-
-	option = {
-		name = spanish_africa.3.b
-		if = {
-			limit = { tyr_na_guinea_ready = yes tyr_na_guinea = no }
-			add_modifier = {
-				name = abandoned_equatorial_campaign_modifier
-				days = normal_modifier_time
-			}
-			set_variable = spanish_africa_3_fired
 		}
 	}
 }
 
 spanish_africa.4 = {
 	type = country_event
-	placement = root
-	duration = 3
 	dlc = dlc016
+	placement = root
+
+	duration = 3
+
 	title = spanish_africa.4.t
-	desc = spanish_africa.4.d
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { owns_entire_state_region = STATE_WEST_SAHARA }
+				desc = spanish_africa.4.d
+			}
+			desc = spanish_africa.4.d_rif
+		}
+	}
 	flavor = spanish_africa.4.f
-	event_image = { video = "africa_diplomats_negotiating" }
-	icon = "gfx/interface/icons/event_icons/tyr_na_moroccan_conquest.dds"
+
+	event_image = {
+		video = "africa_construction_colony"
+	}
+
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	icon = "gfx/interface/icons/event_icons/tyr_na_spa_morocco.dds"
+
 	trigger = { tyr_na_spain = yes has_variable = tyr_na_news_4 }
-	immediate = { remove_variable = tyr_na_news_4 }
-	option = { name = spanish_africa.4.a default_option = yes }
+
+	immediate = {
+		remove_variable = tyr_na_news_4
+		s:STATE_WEST_SAHARA = { save_scope_as = west_sahara_scope }
+		s:STATE_AL_RIF = {
+			save_scope_as = al_rif_scope
+		}
+		s:STATE_FEZ = {
+			save_scope_as = fez_scope
+		}
+		s:STATE_INNER_MOROCCO = {
+			save_scope_as = inner_morocco_scope
+		}
+		s:STATE_MARRAKECH = {
+			save_scope_as = marrakech_scope
+		}
+		c:MOR ?= {
+			save_scope_as = morocco_scope
+		}
+		ig:ig_armed_forces = {
+			save_scope_as = armed_forces_scope
+		}
+	}
+
+	cancellation_trigger = {
+		OR = {
+			tyr_na_spain = no
+			has_journal_entry = je_moroccan_conquest
+			has_variable = tyr_na_morocco_done
+			has_variable = tyr_na_morocco_failed
+		}
+	}
+
+	fire_only_once = yes
+
+	option = {
+		name = spanish_africa.4.a
+		default_option = yes
+		set_variable = tyr_na_morocco_live
+		add_journal_entry = {
+			type = je_moroccan_conquest
+		}
+		show_as_tooltip = {
+			add_modifier = {
+				name = modifier_african_adventure
+				multiplier = 4
+				days = long_modifier_time
+			}
+		}
+		custom_tooltip = spanish_africa.4.a_tt
+		if = {
+			limit = {
+				NOR = {
+					has_global_variable = tyr_na_partition
+					country_or_subject_owns_entire_state_region = STATE_AL_RIF
+					has_claim = s:STATE_AL_RIF
+				}
+			}
+			tyr_na_claim = { REGION = STATE_AL_RIF }
+		}
+		if = {
+			limit = {
+				NOR = {
+					has_global_variable = tyr_na_partition
+					country_or_subject_owns_entire_state_region = STATE_FEZ
+					has_claim = s:STATE_FEZ
+				}
+			}
+			tyr_na_claim = { REGION = STATE_FEZ }
+		}
+		if = {
+			limit = {
+				NOR = {
+					has_global_variable = tyr_na_partition
+					country_or_subject_owns_entire_state_region = STATE_INNER_MOROCCO
+					has_claim = s:STATE_INNER_MOROCCO
+				}
+			}
+			tyr_na_claim = { REGION = STATE_INNER_MOROCCO }
+		}
+		if = {
+			limit = {
+				NOR = {
+					has_global_variable = tyr_na_partition
+					country_or_subject_owns_entire_state_region = STATE_MARRAKECH
+					has_claim = s:STATE_MARRAKECH
+				}
+			}
+			tyr_na_claim = { REGION = STATE_MARRAKECH }
+		}
+		set_variable = spanish_africa_4_fired
+	}
+
+	option = {
+		name = spanish_africa.4.b
+		set_variable = tyr_na_morocco_failed
+		add_modifier = {
+			name = rejected_conquest_demand_modifier
+			days = normal_modifier_time
+		}
+		if = {
+			limit = {
+				has_claim = s:STATE_AL_RIF
+			}
+			s:STATE_AL_RIF = {
+				remove_claim = root
+			}
+			remove_variable = tyr_na_claim_STATE_AL_RIF
+		}
+		if = {
+			limit = {
+				has_claim = s:STATE_FEZ
+			}
+			s:STATE_FEZ = {
+				remove_claim = root
+			}
+			remove_variable = tyr_na_claim_STATE_FEZ
+		}
+		if = {
+			limit = {
+				has_claim = s:STATE_INNER_MOROCCO
+			}
+			s:STATE_INNER_MOROCCO = {
+				remove_claim = root
+			}
+			remove_variable = tyr_na_claim_STATE_INNER_MOROCCO
+		}
+		if = {
+			limit = {
+				has_claim = s:STATE_MARRAKECH
+			}
+			s:STATE_MARRAKECH = {
+				remove_claim = root
+			}
+			remove_variable = tyr_na_claim_STATE_MARRAKECH
+		}
+		set_variable = spanish_africa_4_fired
+	}
 }
 
 spanish_africa.5 = { # Gibraltar owned completely, "The Pillars of Hercules"
@@ -147,7 +392,7 @@ spanish_africa.5 = { # Gibraltar owned completely, "The Pillars of Hercules"
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
-	icon = "gfx/interface/icons/event_icons/tyr_na_spanish_campaign.dds"
+	icon = "gfx/interface/icons/event_icons/tyr_na_spanish_campaign_map.dds"
 
 	trigger = {
 		OR = {
@@ -448,7 +693,7 @@ spanish_africa.9 = { # Final Event: Return to Glory
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
-	icon = "gfx/interface/icons/event_icons/tyr_na_spanish_campaign.dds"
+	icon = "gfx/interface/icons/event_icons/tyr_na_spa_morocco.dds"
 
 	immediate = {
 		save_scope_as = tyr_spanish_content_scope
@@ -532,7 +777,7 @@ spanish_africa.10 = { # Timeout (fail) Event: Outraged Soldiers
 
 	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
 
-	icon = "gfx/interface/icons/event_icons/tyr_na_spanish_campaign.dds"
+	icon = "gfx/interface/icons/event_icons/tyr_na_spanish_campaign_map.dds"
 
 	immediate = {
 		ig:ig_armed_forces = {
@@ -580,5 +825,37 @@ spanish_africa.10 = { # Timeout (fail) Event: Outraged Soldiers
 			value = 0.10
 			pop_type = officers
 		}
+	}
+}
+
+spanish_africa.11 = {
+	type = country_event
+	placement = root
+	duration = 3
+	title = spanish_africa.11.t
+	desc = spanish_africa.11.d
+	flavor = spanish_africa.11.f
+	event_image = { video = "africa_desert_expedition" }
+	icon = "gfx/interface/icons/event_icons/tyr_na_spa_west_sahara.dds"
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+
+	trigger = { tyr_na_bojador_eligible = yes has_variable = tyr_na_bojador_pending }
+	cancellation_trigger = { tyr_na_bojador_eligible = no }
+
+	option = {
+		name = spanish_africa.11.a
+		ai_chance = { base = 80 }
+		tyr_na_bojador_adopt = { LAW = law_colonial_exploitation }
+	}
+	option = {
+		name = spanish_africa.11.b
+		ai_chance = { base = 20 }
+		tyr_na_bojador_adopt = { LAW = law_colonial_resettlement }
+	}
+	option = {
+		name = spanish_africa.11.c
+		default_option = yes
+		ai_chance = { base = 0 }
+		remove_variable = tyr_na_bojador_pending
 	}
 }

@@ -159,6 +159,31 @@ tyr_alg_consolidate = {
 	add_loyalists_in_state = { culture = cu:pied_noir value = 0.05 }
 }
 
+# State scope. Keep existing migration candidates first. An invitation can
+# also recruit in a Mediterranean homeland, as in vanilla sa_migration.1.
+tyr_alg_invite = {
+	tyr_alg_migrate = { CULTURE = tyr_alg_mediterranean }
+	if = {
+		limit = { NOT = { exists = scope:tyr_alg_migrant } tyr_alg_destination = yes }
+		random_country = {
+			limit = {
+				NOT = { this = scope:tyr_alg_destination.owner }
+				NOT = { is_country_type = decentralized }
+				any_scope_state = { tyr_alg_invitation_source = yes }
+			}
+			save_scope_as = tyr_alg_origin
+			random_scope_state = {
+				limit = { tyr_alg_invitation_source = yes }
+				random_scope_culture = {
+					limit = { tyr_alg_invited_culture = yes }
+					save_scope_as = tyr_alg_migrant
+				}
+			}
+		}
+		tyr_alg_start_migration = yes
+	}
+}
+
 tyr_alg_migrate = {
 	save_scope_as = tyr_alg_destination
 	random_country = {
@@ -169,6 +194,10 @@ tyr_alg_migrate = {
 			save_scope_as = tyr_alg_migrant
 		}
 	}
+	tyr_alg_start_migration = yes
+}
+
+tyr_alg_start_migration = {
 	if = {
 		limit = { exists = scope:tyr_alg_origin exists = scope:tyr_alg_migrant tyr_alg_destination = yes }
 		create_mass_migration = { origin = scope:tyr_alg_origin culture = scope:tyr_alg_migrant }

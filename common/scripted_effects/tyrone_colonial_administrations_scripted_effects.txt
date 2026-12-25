@@ -19,6 +19,22 @@ tyr_cad_clear = {
 	remove_variable = tyr_africa_orientation_cooldown
 }
 
+# Apply the colonization law after the charter and its orientation are in place.
+# A native government keeps its own colonization law.
+tyr_cad_apply_colonization = {
+	if = {
+		limit = { tyr_cad_native = no tyr_cad_package = yes NOT = { has_modifier = tyr_cad_local } }
+		if = {
+			limit = { has_modifier = settlement_campaigns_modifier }
+			if = { limit = { NOT = { has_law = law_type:law_colonial_resettlement } } activate_law = law_type:law_colonial_resettlement }
+		}
+		else_if = {
+			limit = { NOT = { has_law = law_type:law_colonial_exploitation } }
+			activate_law = law_type:law_colonial_exploitation
+		}
+	}
+}
+
 tyr_cad_set = {
 	set_variable = tyr_cad_applying
 	tyr_africa_clear_colonial_policy_modifiers = yes
@@ -46,11 +62,9 @@ tyr_cad_reorganize = {
 		if = {
 			limit = { var:tyr_cad_proposal ?= flag:settlement }
 			if = { limit = { NOT = { has_law = law_type:law_agrarianism } } activate_law = law_type:law_agrarianism }
-			if = { limit = { NOT = { has_law = law_type:law_colonial_resettlement } } activate_law = law_type:law_colonial_resettlement }
 		}
 		else = {
 			if = { limit = { NOT = { has_law = law_type:law_extraction_economy } } activate_law = law_type:law_extraction_economy }
-			if = { limit = { NOT = { has_law = law_type:law_colonial_exploitation } } activate_law = law_type:law_colonial_exploitation }
 		}
 	}
 }
@@ -440,6 +454,8 @@ tyr_cad_commit = {
 			if = { limit = { var:tyr_cad_proposal ?= flag:missions } tyr_cad_set = { CHOICE = missions MODIFIER = religious_missions_colonial_modifier LAW = civilizing } }
 			if = { limit = { var:tyr_cad_proposal ?= flag:settlement } tyr_cad_set = { CHOICE = settlement MODIFIER = settlement_campaigns_modifier LAW = assimilation } }
 			if = { limit = { var:tyr_cad_proposal ?= flag:local } tyr_cad_set = { CHOICE = local MODIFIER = tyr_cad_local LAW = local } }
+			tyr_cad_apply_colonization = yes
+			remove_variable = tyr_cad_colonization_checked
 			set_variable = tyr_cad_chartered
 			set_variable = { name = tyr_africa_orientation_cooldown years = 1 }
 			remove_variable = tyr_cad_declined
@@ -487,9 +503,70 @@ tyr_cad_identity_sync = {
 	}
 }
 
+# THIS is the administration. A released tag may already have generated a
+# ruler before its colonial laws and primary cultures were installed.
+tyr_cad_appoint_governor = {
+	if = {
+		limit = {
+			tyr_cad_company = yes
+			tyr_cad_native = no
+			has_law = law_type:law_colonial_administration
+			exists = overlord
+		}
+		overlord = {
+			save_scope_as = tyr_cad_appointing_power
+			random_primary_culture = {
+				limit = {
+					has_discrimination_trait_group = heritage_group_european
+					NOT = { this = cu:tyr_francafrique }
+				}
+				save_scope_as = tyr_cad_governor_culture
+			}
+		}
+		# Preserve the existing non-European Moroccan and Tunisian founding paths.
+		if = {
+			limit = {
+				NOT = { exists = scope:tyr_cad_governor_culture }
+				OR = { has_variable = tyr_cad_dynamic_mor var:tyr_cad_separate_colony ?= flag:tun c:TUN ?= this }
+			}
+			overlord = {
+				random_primary_culture = {
+					limit = { NOT = { this = cu:tyr_francafrique } }
+					save_scope_as = tyr_cad_governor_culture
+				}
+			}
+		}
+		if = {
+			limit = { exists = scope:tyr_cad_governor_culture }
+			create_character = {
+				culture = scope:tyr_cad_governor_culture
+				on_created = {
+					change_character_religion = scope:tyr_cad_appointing_power.religion
+					set_character_as_ruler = yes
+				}
+			}
+			clear_saved_scope = tyr_cad_governor_culture
+		}
+		clear_saved_scope = tyr_cad_appointing_power
+	}
+}
+
 tyr_cad_sync = {
 	if = {
 		limit = { is_direct_subject_of = root NOT = { var:tyr_cad_source ?= root } }
+		# Only first registration of a new administration, never a transfer.
+		# North African colonies appoint after their framework is installed.
+		if = {
+			limit = {
+				NOR = { has_variable = tyr_cad_source has_variable = tyr_cad_north }
+				OR = {
+					has_variable = newly_formed_colonial_nation_var
+					has_variable = tyr_gcol_ki_ICH_colony
+					has_journal_entry = je_tyr_gcol_colonial_charter
+				}
+			}
+			tyr_cad_appoint_governor = yes
+		}
 		var:tyr_cad_source ?= { trigger_event = tyr_cad.41 }
 		set_variable = { name = tyr_cad_source value = root }
 		if = { limit = { has_variable = tyr_colonial_tech_dependent } tyr_colonial_tech_sync_from_root = yes }
@@ -610,6 +687,7 @@ tyr_cad_framework = {
 	}
 	if = { limit = { NOT = { has_modifier = colonial_administration } } add_modifier = { name = colonial_administration } }
 	tyr_cad_primaries = yes
+	tyr_cad_appoint_governor = yes
 	tyr_na_register_tech = yes
 	tyr_cad_transition = yes
 	if = {
@@ -650,27 +728,6 @@ tyr_cad_start = {
 				limit = { is_subject_type = subject_type_colony }
 				if = { limit = { has_variable = tyr_cad_alg } set_variable = tyr_alg_governor }
 				tyr_cad_framework = yes
-				# The country tag generates a local ruler before the colonial laws and
-				# primary cultures are installed. Appoint only the founding governor.
-				if = {
-					limit = { OR = { has_variable = tyr_cad_dynamic_mor var:tyr_cad_separate_colony ?= flag:tun c:TUN ?= this } }
-					root = {
-						random_primary_culture = {
-							limit = { NOT = { this = cu:tyr_francafrique } }
-							save_scope_as = tyr_cad_governor_culture
-						}
-					}
-					if = {
-						limit = { exists = scope:tyr_cad_governor_culture }
-						create_character = {
-							culture = scope:tyr_cad_governor_culture
-							on_created = {
-								change_character_religion = root.religion
-								set_character_as_ruler = yes
-							}
-						}
-					}
-				}
 			}
 			else_if = { limit = { is_subject_type = subject_type_personal_union } tyr_alg_install_kingdom = yes }
 			else_if = {
@@ -1278,7 +1335,7 @@ tyr_cad_emancipate = {
 # Display the proposed policy on the subject before the request is sent.
 tyr_cad_preview_economy = {
 	if = { limit = { NOT = { has_law = law_type:law_$ECONOMY$ } } activate_law = law_type:law_$ECONOMY$ }
-	if = { limit = { NOT = { has_law = law_type:law_$POLICY$ } } activate_law = law_type:law_$POLICY$ }
+	if = { limit = { NOT = { has_law = law_type:law_$POLICY$ } } custom_tooltip = tyr_cad_enact_$POLICY$_tt }
 }
 
 tyr_cad_preview_charter = {
@@ -1290,7 +1347,7 @@ tyr_cad_preview_charter = {
 		}
 		tyr_africa_clear_colonial_policy_modifiers = yes
 		add_modifier = { name = resource_extraction_charter_modifier }
-		if = { limit = { NOT = { has_law = law_type:law_tyr_africa_exploitation } } activate_law = law_type:law_tyr_africa_exploitation }
+		if = { limit = { NOT = { has_law = law_type:law_tyr_africa_exploitation } } custom_tooltip = tyr_cad_enact_tyr_africa_exploitation_tt }
 	}
 	custom_tooltip = tyr_cad_revision_tt
 }
@@ -1304,7 +1361,7 @@ tyr_cad_preview_extraction = {
 		}
 		tyr_africa_clear_colonial_policy_modifiers = yes
 		add_modifier = { name = resource_extraction_colony_modifier }
-		if = { limit = { NOT = { has_law = law_type:law_tyr_africa_exploitation } } activate_law = law_type:law_tyr_africa_exploitation }
+		if = { limit = { NOT = { has_law = law_type:law_tyr_africa_exploitation } } custom_tooltip = tyr_cad_enact_tyr_africa_exploitation_tt }
 	}
 	custom_tooltip = tyr_cad_revision_tt
 }
@@ -1318,7 +1375,7 @@ tyr_cad_preview_missions = {
 		}
 		tyr_africa_clear_colonial_policy_modifiers = yes
 		add_modifier = { name = religious_missions_colonial_modifier }
-		if = { limit = { NOT = { has_law = law_type:law_tyr_africa_civilizing } } activate_law = law_type:law_tyr_africa_civilizing }
+		if = { limit = { NOT = { has_law = law_type:law_tyr_africa_civilizing } } custom_tooltip = tyr_cad_enact_tyr_africa_civilizing_tt }
 	}
 	custom_tooltip = tyr_cad_revision_tt
 }
@@ -1332,7 +1389,7 @@ tyr_cad_preview_settlement = {
 		}
 		tyr_africa_clear_colonial_policy_modifiers = yes
 		add_modifier = { name = settlement_campaigns_modifier }
-		if = { limit = { NOT = { has_law = law_type:law_tyr_africa_assimilation } } activate_law = law_type:law_tyr_africa_assimilation }
+		if = { limit = { NOT = { has_law = law_type:law_tyr_africa_assimilation } } custom_tooltip = tyr_cad_enact_tyr_africa_assimilation_tt }
 	}
 	custom_tooltip = tyr_cad_revision_tt
 }
@@ -1341,7 +1398,7 @@ tyr_cad_preview_local = {
 	show_as_tooltip = {
 		tyr_africa_clear_colonial_policy_modifiers = yes
 		add_modifier = { name = tyr_cad_local }
-		if = { limit = { NOT = { has_law = law_type:law_tyr_africa_local } } activate_law = law_type:law_tyr_africa_local }
+		if = { limit = { NOT = { has_law = law_type:law_tyr_africa_local } } custom_tooltip = tyr_cad_enact_tyr_africa_local_tt }
 	}
 	custom_tooltip = tyr_cad_revision_tt
 }

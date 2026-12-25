@@ -36337,7 +36337,69 @@ chi_apply_national_law_variants = {
 	remove_variable = chi_applying_national_law_variants
 }
 
-# Country scope: Qing. The decision checks that Qing and the eligible Chinese subjects are at peace.
+# Chinese Administration game rule. Keep frontier governments and other dependencies.
+tyr_china_integrate_civilian_administrations = {
+ save_scope_as = tyr_china_unifier
+ set_variable = tyr_china_unified_applied
+ set_variable = tyr_china_unification_consumed
+ clear_variable_list = tyr_china_unified_regions
+ every_direct_subject = {
+  limit = { tyr_china_civilian_target = yes }
+  every_scope_state = {
+   state_region = { save_temporary_scope_as = tyr_china_unified_region }
+   scope:tyr_china_unifier = {
+    add_to_variable_list = { name = tyr_china_unified_regions target = scope:tyr_china_unified_region }
+   }
+  }
+ }
+ # Transfer Mongolia's native vassals before changing its subject type.
+ c:MGL ?= {
+  if = {
+   limit = { tyr_china_unification_retained_frontier = yes is_direct_subject_of = c:CHI }
+   chi_adm_bind_imperial_court = yes
+   chi_adm_mongolia_transfer_native_vassals = yes
+  }
+ }
+ # Keep the five frontiers on the map, but retire their special pacts.
+ every_direct_subject = {
+  limit = { tyr_china_unification_retained_frontier = yes }
+  save_temporary_scope_as = tyr_china_retained_frontier
+  chi_adm_bind_imperial_court = yes
+  chi_adm_cleanup = yes
+  chi_adm_memorials_cleanup = yes
+  chi_adm_negotiated_integration_clear = yes
+  chi_adm_imperial_law_clear = yes
+  if = {
+   limit = { has_journal_entry = chi_adm_provincial_scholars }
+   chi_adm_provincial_scholars_cleanup = yes
+  }
+  remove_modifier = chi_adm_reform_work
+  if = {
+   limit = { is_subject_type = subject_type_qing_frontier_administration }
+   scope:tyr_china_unifier = { remove_diplomatic_pact = { country = scope:tyr_china_retained_frontier type = qing_frontier_administration } }
+  }
+  else_if = {
+   limit = { is_subject_type = subject_type_qing_civil_administration }
+   scope:tyr_china_unifier = { remove_diplomatic_pact = { country = scope:tyr_china_retained_frontier type = qing_civil_administration } }
+  }
+  else_if = {
+   limit = { is_subject_type = subject_type_qing_viceroyalty_administration }
+   scope:tyr_china_unifier = { remove_diplomatic_pact = { country = scope:tyr_china_retained_frontier type = qing_viceroyalty_administration } }
+  }
+  scope:tyr_china_unifier = { create_diplomatic_pact = { country = scope:tyr_china_retained_frontier type = vassal } }
+  chi_adm_bind_imperial_court = yes
+ }
+ # Vanilla's crown-land integration pattern preserves human players before annexation.
+ every_direct_subject = {
+  limit = { tyr_china_civilian_target = yes }
+  if = { limit = { chi_qing_administrative_subject = yes } chi_adm_cleanup = yes }
+  if = { limit = { is_player = yes } play_as = scope:tyr_china_unifier }
+  scope:tyr_china_unifier = { annex = prev }
+ }
+ tyr_china_finish_integration = yes
+}
+
+# Separate Consolidate Selected Areas decision. Includes subordinate vassals.
 tyr_china_unify_administration_effect = {
  save_scope_as = tyr_china_unifier
  set_variable = tyr_china_unified_applied
@@ -36365,6 +36427,10 @@ tyr_china_unify_administration_effect = {
   if = { limit = { is_player = yes } play_as = scope:tyr_china_unifier }
   scope:tyr_china_unifier = { annex = prev }
  }
+ tyr_china_finish_integration = yes
+}
+
+tyr_china_finish_integration = {
  # Region identities survive state merging during annexation.
  every_scope_state = {
   limit = {
