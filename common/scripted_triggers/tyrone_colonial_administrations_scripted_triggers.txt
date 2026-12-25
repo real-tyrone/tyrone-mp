@@ -1,15 +1,14 @@
-# Country scope. Limit recovery to mod-created administrations missing all charter options.
+﻿# Country scope. Limit recovery to mod-created administrations missing all charter options.
 tyr_colonial_administration_needs_charter = {
-    is_country_type = colonial
-    is_subject = yes
-    has_variable = tyr_colonial_tech_dependent
-    has_modifier = colonial_administration
-    NOR = {
-        has_modifier = resource_extraction_charter_modifier
-        has_modifier = religious_missions_colonial_modifier
-        has_modifier = settlement_campaigns_modifier
-        has_modifier = resource_extraction_colony_modifier
-    }
+	is_subject = yes
+	OR = {
+		has_variable = tyr_cad_north
+		has_variable = tyr_cad_established
+		AND = { is_country_type = colonial has_variable = tyr_colonial_tech_dependent has_modifier = colonial_administration }
+	}
+	tyr_cad_package = no
+	tyr_cad_ready = yes
+	NOT = { has_variable = tyr_cad_declined }
 }
 
 # Country scope. Existing administration flags allow use in older saves.
@@ -554,4 +553,698 @@ tyr_supply_connected = {
 	infrastructure_delta >= 0
 	NOT = { any_scope_building = { is_building_type = $TYPE$ level > 0 occupancy < 0.65 } }
 	tyr_supply_site = { TYPE = $TYPE$ }
+}
+
+tyr_cad_package = {
+	OR = {
+		has_modifier = resource_extraction_charter_modifier
+		has_modifier = resource_extraction_colony_modifier
+		has_modifier = religious_missions_colonial_modifier
+		has_modifier = settlement_campaigns_modifier
+		has_modifier = tyr_cad_local
+	}
+}
+
+tyr_cad_native = {
+	OR = { has_variable = tyr_cad_indigenous has_variable = tyr_alg_emir has_variable = tyr_alg_kingdom }
+}
+
+tyr_cad_company = {
+	OR = { is_subject_type = subject_type_colony is_subject_type = subject_type_chartered_company }
+}
+
+tyr_cad_allowed = {
+	is_subject = yes
+	OR = {
+		has_variable = tyr_cad_north
+		tyr_cad_package = yes
+		tyr_colonial_policy_country = yes
+		has_variable = tyr_cad_established
+		AND = { is_country_type = colonial has_modifier = colonial_administration }
+	}
+	trigger_if = {
+		limit = { has_variable = tyr_cad_north }
+		overlord ?= { has_technology_researched = civilizing_mission }
+	}
+}
+
+tyr_cad_extraction = {
+	custom_tooltip = { text = tyr_cad_politics_tt overlord ?= {
+			OR = {
+				has_law_or_variant = law_type:law_no_workers_rights
+				NOT = { has_law_or_variant = law_type:law_slavery_banned }
+				ruler ?= { OR = { has_trait = cruel has_trait = bigoted } }
+			}
+		} }
+}
+
+tyr_cad_relation = {
+	is_direct_subject_of = scope:tyr_cad_origin
+	tyr_cad_allowed = yes
+	NOT = { has_variable = tyr_cad_vote }
+	tyr_na_peace = yes
+	scope:tyr_cad_origin ?= { tyr_na_peace = yes NOT = { var:tyr_alg_requested ?= prev } }
+	var:tyr_cad_pending ?= scope:tyr_cad_origin
+}
+
+tyr_cad_ready = {
+	tyr_cad_allowed = yes
+	tyr_na_peace = yes
+	overlord ?= { tyr_na_peace = yes NOT = { var:tyr_alg_requested ?= prev } }
+	NOR = { has_variable = tyr_cad_pending has_variable = tyr_colonial_charter_offer_pending has_variable = tyr_cad_vote }
+	trigger_if = {
+		limit = { has_variable = tyr_africa_orientation_cooldown }
+		save_temporary_scope_as = tyr_cad_locked
+		custom_tooltip = { text = tyr_cad_cooldown_tt always = no }
+	}
+}
+
+tyr_cad_incompatible = {
+	OR = {
+		AND = { tyr_cad_native = yes OR = { has_modifier = religious_missions_colonial_modifier has_modifier = settlement_campaigns_modifier } }
+		AND = { tyr_cad_native = no has_modifier = tyr_cad_local }
+	}
+}
+
+tyr_cad_matching = {
+	OR = {
+		AND = { var:tyr_cad_policy ?= flag:charter has_modifier = resource_extraction_charter_modifier has_law = law_type:law_tyr_africa_exploitation NOR = { has_modifier = resource_extraction_colony_modifier has_modifier = religious_missions_colonial_modifier has_modifier = settlement_campaigns_modifier has_modifier = tyr_cad_local } }
+		AND = { var:tyr_cad_policy ?= flag:extraction has_modifier = resource_extraction_colony_modifier has_law = law_type:law_tyr_africa_exploitation NOR = { has_modifier = resource_extraction_charter_modifier has_modifier = religious_missions_colonial_modifier has_modifier = settlement_campaigns_modifier has_modifier = tyr_cad_local } }
+		AND = { var:tyr_cad_policy ?= flag:missions has_modifier = religious_missions_colonial_modifier has_law = law_type:law_tyr_africa_civilizing NOR = { has_modifier = resource_extraction_charter_modifier has_modifier = resource_extraction_colony_modifier has_modifier = settlement_campaigns_modifier has_modifier = tyr_cad_local } }
+		AND = { var:tyr_cad_policy ?= flag:settlement has_modifier = settlement_campaigns_modifier has_law = law_type:law_tyr_africa_assimilation NOR = { has_modifier = resource_extraction_charter_modifier has_modifier = resource_extraction_colony_modifier has_modifier = religious_missions_colonial_modifier has_modifier = tyr_cad_local } }
+		AND = { var:tyr_cad_policy ?= flag:local has_modifier = tyr_cad_local has_law = law_type:law_tyr_africa_local NOR = { has_modifier = resource_extraction_charter_modifier has_modifier = resource_extraction_colony_modifier has_modifier = religious_missions_colonial_modifier has_modifier = settlement_campaigns_modifier } }
+	}
+}
+
+tyr_cad_selection = {
+	tyr_cad_relation = yes
+	NOT = { has_variable = tyr_africa_orientation_cooldown }
+	OR = {
+		AND = { var:tyr_cad_proposal ?= flag:charter tyr_cad_may_charter = yes }
+		AND = { var:tyr_cad_proposal ?= flag:extraction tyr_cad_may_extraction = yes }
+		AND = { var:tyr_cad_proposal ?= flag:missions tyr_cad_may_missions = yes }
+		AND = { var:tyr_cad_proposal ?= flag:settlement tyr_cad_may_settlement = yes }
+		AND = { var:tyr_cad_proposal ?= flag:local tyr_cad_may_local = yes }
+	}
+}
+
+tyr_cad_may_charter = {
+	NOT = { has_modifier = resource_extraction_charter_modifier }
+}
+
+tyr_cad_may_extraction = {
+	NOT = { has_modifier = resource_extraction_colony_modifier } tyr_cad_extraction = yes
+}
+
+tyr_cad_may_missions = {
+	NOT = { has_modifier = religious_missions_colonial_modifier } tyr_cad_native = no
+}
+
+tyr_cad_may_settlement = {
+	NOT = { has_modifier = settlement_campaigns_modifier } tyr_cad_native = no
+}
+
+tyr_cad_may_local = {
+	NOT = { has_modifier = tyr_cad_local } tyr_cad_native = yes
+}
+
+tyr_cad_ssa = {
+	is_direct_subject_of = c:FRA
+	tyr_cad_company = yes
+	NOT = { has_variable = tyr_cad_north }
+	capital ?= { is_in_geographic_region = geographic_region_subsaharan_africa NOT = { region = sr:region_north_africa } }
+	OR = { tyr_colonial_charter_administration = yes has_modifier = colonial_administration tyr_cad_package = yes has_variable = tyr_cad_established }
+}
+
+tyr_cad_legacy = {
+	country_is_islamic = no
+	NOT = { is_country_type = unrecognized }
+	is_subject = no
+	OR = {
+		hidden_trigger = { AND = { tyr_monroe_usa = yes has_modifier = tyr_us_globalism } }
+		hidden_trigger = { AND = { c:JAP ?= this country_rank = rank_value:great_power is_country_type = recognized } }
+		any_scope_state = { is_in_geographic_region = geographic_region_subsaharan_africa }
+		any_scope_state = { region = sr:region_arabia }
+		any_scope_state = { region = sr:region_indonesia }
+		any_scope_state = { is_in_geographic_region = geographic_region_india }
+		any_subject_or_below = { any_scope_state = { is_in_geographic_region = geographic_region_india } }
+		any_subject_or_below = { any_scope_state = { region = sr:region_indonesia } }
+		any_subject_or_below = { any_scope_state = { region = sr:region_arabia } }
+		any_subject_or_below = { any_scope_state = { region = sr:region_nile_basin } }
+		custom_tooltip = { text = tyr_cad_indochina_access_tt has_variable = tyr_indochina_colony_unlocked }
+	}
+	OR = {
+		has_technology_researched = civilizing_mission
+		hidden_trigger = { AND = { c:JAP ?= this country_rank = rank_value:great_power is_country_type = recognized } }
+	}
+}
+
+tyr_cad_foothold = {
+	OR = {
+		any_scope_state = { region = sr:region_north_africa }
+		any_subject_or_below = { tyr_na_eligible_type = yes any_scope_state = { region = sr:region_north_africa } }
+	}
+}
+
+tyr_cad_patron = {
+	country_is_islamic = no
+	is_country_type = recognized
+	is_subject = no
+	can_have_subjects = yes
+}
+
+# Button entry only. An open event must still be able to validate its own choices.
+tyr_cad_can_open_choice = {
+	NOT = { has_variable = tyr_cad_selecting }
+	# Ignore obsolete untyped locks and decisions whose cancellation conditions hold.
+	trigger_if = {
+		limit = { var:tyr_cad_choice_open ?= flag:cad_alg }
+		NOT = { tyr_cad_can_found_alg = yes }
+	}
+	trigger_if = {
+		limit = { var:tyr_cad_choice_open ?= flag:cad_mor }
+		NOT = { tyr_cad_can_found_mor = yes }
+	}
+	trigger_if = {
+		limit = { var:tyr_cad_choice_open ?= flag:cad_tun }
+		NOT = { tyr_cad_can_found_tun = yes }
+	}
+	trigger_if = {
+		limit = { var:tyr_cad_choice_open ?= flag:cad_lib }
+		NOT = { tyr_cad_can_found_lib = yes }
+	}
+	trigger_if = {
+		limit = { var:tyr_cad_choice_open ?= flag:cad_union }
+		OR = { tyr_cad_business = no tyr_cad_union_ok = no }
+	}
+}
+
+tyr_cad_business = {
+	hidden_trigger = { tyr_cad_patron = yes }
+	tyr_na_peace = yes
+	tyr_na_transferable = yes
+	trigger_if = {
+		limit = { has_variable = tyr_cad_ballot }
+		custom_tooltip = { text = tyr_cad_no_ballot_tt always = no }
+	}
+	trigger_if = {
+		limit = { has_variable = tyr_alg_offer }
+		custom_tooltip = { text = tyr_cad_no_offer_tt always = no }
+	}
+	trigger_if = {
+		limit = { has_variable = tyr_alg_tafna_pending }
+		custom_tooltip = { text = tyr_alg_no_talks_tt always = no }
+	}
+}
+
+tyr_cad_border = {
+	trigger_if = {
+		limit = { has_global_variable = tyr_na_partition tyr_na_morocco = yes }
+		trigger_if = { limit = { tyr_na_held = yes } tyr_na_fr_sector = yes }
+		trigger_else_if = { limit = { owner = { tyr_na_spanish = yes } } tyr_na_es_sector = yes }
+	}
+}
+
+tyr_cad_safe = {
+	region = sr:region_north_africa
+	is_treaty_port = no
+	is_under_colonization = no
+	tyr_cad_border = yes
+}
+
+tyr_cad_transferable = {
+	tyr_cad_safe = yes
+	owner = root
+	is_capital = no
+	trigger_if = { limit = { root = { is_ai = yes } } is_incorporated = no }
+}
+
+tyr_cad_recent = {
+	custom_tooltip = { text = tyr_cad_recent_tt NOT = { any_subject_or_below = { has_variable = newly_formed_colonial_nation_var } } }
+}
+
+tyr_cad_recipient = {
+	is_direct_subject_of = root
+	tyr_na_eligible_type = yes
+	tyr_na_peace = yes
+	tyr_na_transferable = yes
+	NOT = { has_variable = tyr_cad_vote }
+	any_scope_state = { region = sr:region_north_africa }
+	OR = {
+		has_variable = tyr_cad_north
+		has_variable = tyr_alg_registered
+		has_variable = tyr_na_patron
+		AND = { tyr_cad_company = yes capital ?= { region = sr:region_north_africa } }
+	}
+}
+
+tyr_cad_royal = {
+	c:FRA ?= this
+	tyr_alg_imperial = yes
+	NOT = { has_variable = tyr_alg_crown_used }
+}
+
+tyr_cad_alg_area = {
+	tyr_na_algeria = yes
+}
+
+tyr_cad_alg_seed = {
+	tyr_cad_transferable = yes
+	OR = {
+		AND = { state_region = s:STATE_ALGIERS root = { owns_entire_state_region = STATE_ALGIERS } }
+	}
+}
+
+tyr_cad_can_found_alg = {
+	hidden_trigger = { any_scope_state = { tyr_cad_alg_area = yes } }
+	tyr_cad_business = yes
+	tyr_cad_recent = yes
+	custom_tooltip = { text = tyr_cad_free_alg_tt NOT = { any_direct_subject = { OR = { has_variable = tyr_cad_alg AND = { has_variable = tyr_cad_north any_scope_state = { tyr_cad_alg_area = yes } } } } } }
+	custom_tooltip = { text = tyr_cad_alg_seed_tt any_scope_state = { tyr_cad_alg_seed = yes } }
+	trigger_if = {
+		limit = { has_variable = tyr_cad_alg_wait }
+		custom_tooltip = { text = tyr_cad_alg_wait_tt always = no }
+	}
+	custom_tooltip = { text = tyr_cad_no_mas_tt NOT = { c:MAS ?= { is_direct_subject_of = root } } }
+}
+
+tyr_cad_mor_area = {
+	tyr_na_morocco = yes
+}
+
+tyr_cad_mor_seed = {
+	tyr_cad_transferable = yes
+	OR = {
+		AND = { state_region = s:STATE_FEZ root = { owns_entire_state_region = STATE_FEZ } }
+		AND = { state_region = s:STATE_MARRAKECH root = { owns_entire_state_region = STATE_MARRAKECH } }
+		AND = { state_region = s:STATE_AL_RIF root = { owns_entire_state_region = STATE_AL_RIF } }
+		AND = { state_region = s:STATE_INNER_MOROCCO root = { owns_entire_state_region = STATE_INNER_MOROCCO } }
+	}
+}
+
+tyr_cad_can_found_mor = {
+	hidden_trigger = { any_scope_state = { tyr_cad_mor_area = yes } }
+	tyr_cad_business = yes
+	tyr_cad_recent = yes
+	custom_tooltip = { text = tyr_cad_free_mor_tt NOT = { any_direct_subject = { OR = { has_variable = tyr_cad_mor AND = { has_variable = tyr_cad_north any_scope_state = { tyr_cad_mor_area = yes } } } } } }
+	custom_tooltip = { text = tyr_cad_mor_seed_tt any_scope_state = { tyr_cad_mor_seed = yes } }
+	trigger_if = {
+		limit = { has_variable = tyr_cad_mor_wait }
+		custom_tooltip = { text = tyr_cad_mor_wait_tt always = no }
+	}
+}
+
+tyr_cad_tun_area = {
+	OR = { state_region = s:STATE_TUNISIA }
+}
+
+tyr_cad_tun_seed = {
+	tyr_cad_transferable = yes
+	OR = {
+		AND = { state_region = s:STATE_TUNISIA root = { owns_entire_state_region = STATE_TUNISIA } }
+	}
+}
+
+tyr_cad_can_found_tun = {
+	hidden_trigger = { any_scope_state = { tyr_cad_tun_area = yes } }
+	tyr_cad_business = yes
+	tyr_cad_recent = yes
+	custom_tooltip = { text = tyr_cad_free_tun_tt NOT = { any_direct_subject = { OR = { has_variable = tyr_cad_tun AND = { has_variable = tyr_cad_north any_scope_state = { tyr_cad_tun_area = yes } } } } } }
+	custom_tooltip = { text = tyr_cad_tun_seed_tt any_scope_state = { tyr_cad_tun_seed = yes } }
+	trigger_if = {
+		limit = { has_variable = tyr_cad_tun_wait }
+		custom_tooltip = { text = tyr_cad_tun_wait_tt always = no }
+	}
+}
+
+tyr_cad_lib_area = {
+	OR = { state_region = s:STATE_TRIPOLI state_region = s:STATE_LIBYA state_region = s:STATE_LIBYAN_DESERT }
+}
+
+tyr_cad_lib_seed = {
+	tyr_cad_transferable = yes
+	OR = {
+		AND = { state_region = s:STATE_TRIPOLI root = { owns_entire_state_region = STATE_TRIPOLI } }
+		AND = { state_region = s:STATE_LIBYA root = { owns_entire_state_region = STATE_LIBYA } }
+	}
+}
+
+tyr_cad_can_found_lib = {
+	hidden_trigger = { any_scope_state = { tyr_cad_lib_area = yes } }
+	tyr_cad_business = yes
+	tyr_cad_recent = yes
+	custom_tooltip = { text = tyr_cad_free_lib_tt NOT = { any_direct_subject = { OR = { has_variable = tyr_cad_lib AND = { has_variable = tyr_cad_north any_scope_state = { tyr_cad_lib_area = yes } } } } } }
+	custom_tooltip = { text = tyr_cad_lib_seed_tt any_scope_state = { tyr_cad_lib_seed = yes } }
+	trigger_if = {
+		limit = { has_variable = tyr_cad_lib_wait }
+		custom_tooltip = { text = tyr_cad_lib_wait_tt always = no }
+	}
+}
+
+# State scope. A united administration retains each region admitted to the union.
+tyr_cad_expansion_land = {
+	tyr_cad_transferable = yes
+	trigger_if = {
+		limit = {
+			$RECIPIENT$ = {
+				OR = { has_variable = tyr_cad_alg has_variable = tyr_cad_mor has_variable = tyr_cad_tun has_variable = tyr_cad_lib }
+			}
+		}
+		OR = {
+			AND = { tyr_cad_alg_area = yes $RECIPIENT$ = { has_variable = tyr_cad_alg } }
+			AND = { tyr_cad_mor_area = yes $RECIPIENT$ = { has_variable = tyr_cad_mor } }
+			AND = { tyr_cad_tun_area = yes $RECIPIENT$ = { has_variable = tyr_cad_tun } }
+			AND = { tyr_cad_lib_area = yes $RECIPIENT$ = { has_variable = tyr_cad_lib } }
+		}
+	}
+	# Older subjects may predate registration. Prefer their identity over their capital.
+	trigger_else_if = {
+		limit = { $RECIPIENT$ = { OR = { c:MOR ?= this has_variable = tyr_cad_dynamic_mor has_variable = tyr_na_mor_government } } }
+		tyr_cad_mor_area = yes
+	}
+	trigger_else_if = {
+		limit = { $RECIPIENT$ = { OR = { c:TUN ?= this has_variable = tyr_na_tun_government var:tyr_cad_separate_colony ?= flag:tun } } }
+		tyr_cad_tun_area = yes
+	}
+	trigger_else_if = {
+		limit = { $RECIPIENT$ = { OR = { c:TRI ?= this var:tyr_cad_separate_colony ?= flag:lib } } }
+		tyr_cad_lib_area = yes
+	}
+	trigger_else_if = {
+		limit = { $RECIPIENT$ = { OR = { c:ALD ?= this c:MAS ?= this c:CON ?= this c:AIT ?= this has_variable = tyr_alg_registered var:tyr_cad_separate_colony ?= flag:alg } } }
+		tyr_cad_alg_area = yes
+	}
+	trigger_else = {
+		OR = {
+			AND = { tyr_cad_alg_area = yes $RECIPIENT$ = { capital ?= { tyr_cad_alg_area = yes } } }
+			AND = { tyr_cad_mor_area = yes $RECIPIENT$ = { capital ?= { tyr_cad_mor_area = yes } } }
+			AND = { tyr_cad_tun_area = yes $RECIPIENT$ = { capital ?= { tyr_cad_tun_area = yes } } }
+			AND = { tyr_cad_lib_area = yes $RECIPIENT$ = { capital ?= { tyr_cad_lib_area = yes } } }
+		}
+	}
+}
+
+# Subject scope. Check the patron's districts before offering this recipient.
+tyr_cad_expandable = {
+	tyr_cad_recipient = yes
+	save_temporary_scope_as = tyr_cad_candidate
+	root = {
+		any_scope_state = { tyr_cad_expansion_land = { RECIPIENT = scope:tyr_cad_candidate } }
+	}
+}
+
+tyr_cad_available = {
+	tyr_cad_expandable = yes
+	NOT = { var:tyr_cad_seen ?= root }
+}
+
+tyr_cad_can_expand = {
+	hidden_trigger = { any_direct_subject = { OR = { has_variable = tyr_cad_north AND = { tyr_cad_company = yes capital ?= { region = sr:region_north_africa } } } } }
+	tyr_cad_business = yes
+	custom_tooltip = { text = tyr_cad_recipient_ready_tt any_direct_subject = { tyr_cad_recipient = yes } }
+	custom_tooltip = { text = tyr_cad_land_ready_tt any_direct_subject = { tyr_cad_expandable = yes } }
+}
+
+tyr_cad_partner = {
+	is_direct_subject_of = root
+	tyr_na_eligible_type = yes
+	OR = {
+		has_variable = tyr_cad_north
+		has_variable = tyr_alg_registered
+		c:ALD ?= this
+		c:MAS ?= this
+		c:CON ?= this
+		c:AIT ?= this
+		c:TUN ?= this
+		c:MOR ?= this
+		AND = { tyr_cad_company = yes capital ?= { region = sr:region_north_africa } }
+	}
+}
+
+tyr_cad_host = {
+	tyr_cad_partner = yes
+	OR = {
+		AND = { c:MGB ?= this has_variable = tyr_cad_alg }
+		AND = {
+			NOT = { exists = c:MGB }
+			any_scope_state = { tyr_na_north = yes }
+			OR = { has_variable = tyr_cad_alg c:ALD ?= this c:MAS ?= this capital ?= { tyr_na_north = yes } }
+		}
+	}
+}
+
+tyr_cad_control = {
+	s:$REGION$ = {
+		any_scope_state = { always = yes }
+		NOT = { any_scope_state = {
+				NOR = {
+					tyr_cad_transferable = yes
+					AND = { tyr_cad_safe = yes owner = { tyr_cad_partner = yes } }
+				}
+			} }
+	}
+}
+
+tyr_cad_core = {
+	tyr_cad_control = { REGION = STATE_ORAN }
+	tyr_cad_control = { REGION = STATE_ALGIERS }
+	tyr_cad_control = { REGION = STATE_CONSTANTINE }
+	trigger_if = { limit = { c:FRA ?= this } tyr_alg_control = yes }
+	OR = { any_direct_subject = { tyr_cad_host = yes } any_scope_state = { state_region = s:STATE_ALGIERS tyr_cad_transferable = yes } }
+}
+
+# A mixed subject survives, so its capital must stay with it.
+tyr_cad_mixed_holdings = {
+	any_scope_state = { OR = { tyr_cad_safe = no tyr_cad_district = no } }
+}
+
+tyr_cad_union_land = {
+	tyr_cad_safe = yes
+	tyr_cad_district = yes
+	trigger_if = {
+		limit = { is_capital = yes }
+		owner = { tyr_cad_mixed_holdings = no }
+	}
+}
+
+# Regional flags record past accessions. Further holdings outside MGB can still join.
+tyr_cad_join_tun = {
+	OR = {
+		any_scope_state = { tyr_cad_tun_area = yes tyr_cad_transferable = yes }
+		any_direct_subject = {
+			NOT = { c:MGB ?= this }
+			tyr_cad_partner = yes
+			any_scope_state = { tyr_cad_tun_area = yes tyr_cad_union_land = yes }
+		}
+	}
+}
+
+tyr_cad_join_mor = {
+	OR = {
+		any_scope_state = { tyr_cad_mor_area = yes tyr_cad_transferable = yes }
+		any_direct_subject = {
+			NOT = { c:MGB ?= this }
+			tyr_cad_partner = yes
+			any_scope_state = { tyr_cad_mor_area = yes tyr_cad_union_land = yes }
+		}
+	}
+}
+
+# Called only on sponsor or partner land. Do not rescan every holding for each state.
+tyr_cad_district = {
+	OR = {
+		tyr_na_algeria = yes
+		tyr_cad_tun_area = yes
+		tyr_cad_mor_area = yes
+	}
+}
+
+tyr_cad_member = {
+	tyr_cad_partner = yes
+	OR = { tyr_cad_host = yes any_scope_state = { tyr_cad_union_land = yes } }
+}
+
+tyr_cad_retained = {
+	tyr_cad_host = yes
+	OR = {
+		root = { NOT = { has_variable = tyr_cad_ballot } }
+		var:tyr_cad_host_of ?= root
+	}
+}
+
+tyr_cad_signable = {
+	tyr_na_peace = yes
+	liberty_desire < 50
+	NOR = { has_variable = tyr_cad_pending has_variable = tyr_colonial_charter_offer_pending }
+	trigger_if = {
+		limit = { tyr_cad_retained = no }
+		tyr_na_transferable = yes
+		NOT = { any_direct_subject = { always = yes } }
+		any_scope_state = { tyr_cad_union_land = yes }
+	}
+}
+
+tyr_cad_union_ok = {
+	hidden_trigger = { tyr_cad_patron = yes }
+	tyr_na_peace = yes
+	tyr_na_transferable = yes
+	trigger_if = {
+		limit = { has_variable = tyr_alg_offer }
+		custom_tooltip = { text = tyr_cad_no_offer_tt always = no }
+	}
+	trigger_if = {
+		limit = { has_variable = tyr_cad_selecting }
+		custom_tooltip = { text = tyr_cad_no_selection_tt always = no }
+	}
+	trigger_if = {
+		limit = { has_variable = tyr_alg_tafna_pending }
+		custom_tooltip = { text = tyr_alg_no_talks_tt always = no }
+	}
+	has_technology_researched = nationalism
+	custom_tooltip = { text = tyr_cad_full_tt tyr_cad_core = yes }
+	custom_tooltip = { text = tyr_cad_add_tt OR = { tyr_cad_join_tun = yes tyr_cad_join_mor = yes } }
+	trigger_if = {
+		limit = { any_direct_subject = { count > 1 tyr_cad_host = yes has_variable = tyr_alg_tafna_lock } }
+		custom_tooltip = { text = tyr_cad_multiple_protected_tt always = no }
+	}
+	trigger_if = {
+		limit = { any_direct_subject = { tyr_cad_member = yes tyr_cad_signable = no } }
+		trigger_if = {
+			limit = { any_direct_subject = { tyr_cad_member = yes tyr_na_peace = no } }
+			custom_tooltip = { text = tyr_cad_vote_peace_tt always = no }
+		}
+		trigger_if = {
+			limit = { any_direct_subject = { tyr_cad_member = yes NOT = { liberty_desire < 50 } } }
+			custom_tooltip = { text = tyr_cad_vote_loyal_tt always = no }
+		}
+		trigger_if = {
+			limit = { any_direct_subject = { tyr_cad_member = yes OR = { has_variable = tyr_cad_pending has_variable = tyr_colonial_charter_offer_pending } } }
+			custom_tooltip = { text = tyr_cad_vote_pending_tt always = no }
+		}
+		trigger_if = {
+			limit = { any_direct_subject = { tyr_cad_member = yes tyr_cad_retained = no tyr_na_transferable = no } }
+			custom_tooltip = { text = tyr_cad_vote_protected_tt always = no }
+		}
+		trigger_if = {
+			limit = { any_direct_subject = { tyr_cad_member = yes tyr_cad_retained = no any_direct_subject = { always = yes } } }
+			custom_tooltip = { text = tyr_cad_vote_subjects_tt always = no }
+		}
+		trigger_if = {
+			limit = { any_direct_subject = { tyr_cad_member = yes tyr_cad_retained = no NOT = { any_scope_state = { tyr_cad_union_land = yes } } } }
+			custom_tooltip = { text = tyr_cad_vote_land_tt always = no }
+		}
+		hidden_trigger = { always = no }
+	}
+	trigger_else = { custom_tooltip = { text = tyr_cad_vote_tt always = yes } }
+	trigger_if = { limit = { NOT = { any_direct_subject = { tyr_cad_host = yes } } } tyr_cad_recent = yes }
+	trigger_if = { limit = { exists = c:MGB } custom_tooltip = { text = tyr_cad_host_ready_tt c:MGB = { tyr_cad_host = yes } } }
+}
+
+tyr_cad_indirect_tun = {
+	any_direct_subject = { tyr_cad_member = yes NOT = { c:MGB ?= this } any_scope_state = { tyr_cad_tun_area = yes } }
+}
+
+tyr_cad_indirect_mor = {
+	any_direct_subject = { tyr_cad_member = yes NOT = { c:MGB ?= this } any_scope_state = { tyr_cad_mor_area = yes } }
+}
+
+tyr_cad_new_shape = {
+	save_temporary_scope_value_as = { name = tyr_cad_score value = tyr_cad_shape }
+	OR = {
+		AND = { scope:tyr_cad_score = 1 NOT = { has_variable = tyr_cad_considered_1 } }
+		AND = { scope:tyr_cad_score = 10 NOT = { has_variable = tyr_cad_considered_10 } }
+		AND = { scope:tyr_cad_score = 11 NOT = { has_variable = tyr_cad_considered_11 } }
+		AND = { scope:tyr_cad_score = 2 NOT = { has_variable = tyr_cad_considered_2 } }
+		AND = { scope:tyr_cad_score = 20 NOT = { has_variable = tyr_cad_considered_20 } }
+		AND = { scope:tyr_cad_score = 12 NOT = { has_variable = tyr_cad_considered_12 } }
+		AND = { scope:tyr_cad_score = 21 NOT = { has_variable = tyr_cad_considered_21 } }
+		AND = { scope:tyr_cad_score = 22 NOT = { has_variable = tyr_cad_considered_22 } }
+		AND = { scope:tyr_cad_score = 101 NOT = { has_variable = tyr_cad_considered_101 } }
+		AND = { scope:tyr_cad_score = 110 NOT = { has_variable = tyr_cad_considered_110 } }
+		AND = { scope:tyr_cad_score = 111 NOT = { has_variable = tyr_cad_considered_111 } }
+		AND = { scope:tyr_cad_score = 102 NOT = { has_variable = tyr_cad_considered_102 } }
+		AND = { scope:tyr_cad_score = 120 NOT = { has_variable = tyr_cad_considered_120 } }
+		AND = { scope:tyr_cad_score = 112 NOT = { has_variable = tyr_cad_considered_112 } }
+		AND = { scope:tyr_cad_score = 121 NOT = { has_variable = tyr_cad_considered_121 } }
+		AND = { scope:tyr_cad_score = 122 NOT = { has_variable = tyr_cad_considered_122 } }
+		AND = { scope:tyr_cad_score = 201 NOT = { has_variable = tyr_cad_considered_201 } }
+		AND = { scope:tyr_cad_score = 210 NOT = { has_variable = tyr_cad_considered_210 } }
+		AND = { scope:tyr_cad_score = 211 NOT = { has_variable = tyr_cad_considered_211 } }
+		AND = { scope:tyr_cad_score = 202 NOT = { has_variable = tyr_cad_considered_202 } }
+		AND = { scope:tyr_cad_score = 220 NOT = { has_variable = tyr_cad_considered_220 } }
+		AND = { scope:tyr_cad_score = 212 NOT = { has_variable = tyr_cad_considered_212 } }
+		AND = { scope:tyr_cad_score = 221 NOT = { has_variable = tyr_cad_considered_221 } }
+		AND = { scope:tyr_cad_score = 222 NOT = { has_variable = tyr_cad_considered_222 } }
+	}
+}
+
+tyr_cad_can_unify = {
+	hidden_trigger = { NOT = { exists = c:MGB } }
+	trigger_if = {
+		limit = { has_variable = tyr_cad_ballot }
+		custom_tooltip = { text = tyr_cad_no_ballot_tt always = no }
+	}
+	tyr_cad_union_ok = yes
+}
+
+tyr_cad_can_accession = {
+	hidden_trigger = { c:MGB ?= { is_direct_subject_of = root has_variable = tyr_cad_alg } }
+	trigger_if = {
+		limit = { has_variable = tyr_cad_ballot }
+		custom_tooltip = { text = tyr_cad_no_ballot_tt always = no }
+	}
+	tyr_cad_union_ok = yes
+}
+
+tyr_cad_valid = {
+	has_variable = tyr_cad_ballot
+	var:tyr_cad_ballot = tyr_cad_shape
+	# Recheck the specific areas offered, including split states and partition borders.
+	trigger_if = { limit = { has_variable = tyr_cad_take_mor } tyr_cad_join_mor = yes }
+	trigger_if = { limit = { has_variable = tyr_cad_take_tun } tyr_cad_join_tun = yes }
+	tyr_cad_union_ok = yes
+	trigger_if = { limit = { var:tyr_cad_mode ?= flag:royal } tyr_cad_royal = yes }
+	trigger_if = { limit = { var:tyr_cad_mode ?= flag:retain } any_direct_subject = { var:tyr_cad_host_of ?= root tyr_cad_host = yes } }
+	trigger_if = {
+		limit = { var:tyr_cad_count > 0 }
+		any_direct_subject = { count = var:tyr_cad_count var:tyr_cad_vote ?= root tyr_cad_member = yes }
+	}
+	NOT = { any_direct_subject = { tyr_cad_member = yes NOT = { var:tyr_cad_vote ?= root } } }
+	# Never switch between annexation and a partial transfer after a vote.
+	NOT = {
+		any_direct_subject = {
+			var:tyr_cad_vote ?= root
+			NOT = { var:tyr_cad_host_of ?= root }
+			OR = {
+				any_direct_subject = { always = yes }
+				AND = { has_variable = tyr_cad_partial tyr_cad_mixed_holdings = no }
+				AND = { NOT = { has_variable = tyr_cad_partial } tyr_cad_mixed_holdings = yes }
+			}
+		}
+	}
+}
+
+tyr_cad_respond = {
+	scope:tyr_cad_sponsor ?= { has_variable = tyr_cad_ballot }
+	is_direct_subject_of = scope:tyr_cad_sponsor
+	var:tyr_cad_vote ?= scope:tyr_cad_sponsor
+	NOT = { has_variable = tyr_cad_agree }
+}
+
+tyr_cad_special_exit = {
+	OR = { has_variable = tyr_cad_north has_variable = tyr_cad_recognised has_variable = tyr_cad_settled }
+}
+
+tyr_cad_dual = {
+	"culture_percent_country(cu:pied_noir)" >= 0.25
+}
+
+tyr_cad_settlers = {
+	"culture_percent_country(cu:pied_noir)" >= 0.50
+}
+
+tyr_cad_constitution = {
+	is_subject = no
+	has_variable = tyr_cad_constitution
+	country_has_primary_culture = cu:pied_noir
 }

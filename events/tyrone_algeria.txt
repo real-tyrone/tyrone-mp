@@ -1,0 +1,503 @@
+﻿namespace = tyr_algeria
+
+tyr_algeria.10 = {
+	type = country_event
+	title = tyr_algeria.10.t
+	desc = tyr_algeria.10.d
+	flavor = tyr_algeria.10.f
+	duration = 3
+	dlc = dlc004
+	event_image = { video = "africa_city_center" }
+	icon = "gfx/interface/icons/event_icons/tyr_na_conquest.dds"
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	option = {
+		name = tyr_algeria.10.a
+		default_option = yes
+		if = {
+			limit = { tyr_na_full = { REGION = STATE_CONSTANTINE } }
+			s:STATE_CONSTANTINE = {
+				every_scope_state = {
+					limit = { tyr_na_held = yes }
+					add_loyalists_in_state = { culture = cu:maghrebi value = 0.10 }
+					add_loyalists_in_state = { culture = cu:berber value = 0.10 }
+					add_modifier = { name = tyr_alg_notables years = 10 }
+				}
+			}
+		}
+	}
+
+	option = {
+		name = tyr_algeria.10.b
+		if = {
+			limit = { tyr_na_full = { REGION = STATE_CONSTANTINE } }
+			add_treasury = 250000
+			s:STATE_CONSTANTINE = {
+				every_scope_state = {
+					limit = { tyr_na_held = yes }
+					add_radicals_in_state = { culture = cu:maghrebi value = 0.10 }
+					add_radicals_in_state = { culture = cu:berber value = 0.10 }
+				}
+			}
+		}
+	}
+}
+
+tyr_algeria.11 = {
+	type = country_event
+	title = tyr_algeria.11.t
+	desc = tyr_algeria.11.d
+	flavor = tyr_algeria.11.f
+	duration = 3
+	dlc = dlc004
+	event_image = { video = "unspecific_signed_contract" }
+	icon = "gfx/interface/icons/event_icons/tyr_na_dependency.dds"
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	option = {
+		name = tyr_algeria.11.a
+		default_option = yes
+		ai_chance = { base = 60 }
+		if = {
+			limit = { tyr_alg_offer_live = yes }
+			c:MAS = { trigger_event = tyr_algeria.12 }
+			custom_tooltip = tyr_alg_tafna_consent_tt
+			tyr_alg_preview_tafna = yes
+		}
+		else = { remove_variable = tyr_alg_tafna_pending }
+	}
+
+	option = {
+		name = tyr_algeria.11.b
+		ai_chance = { base = 40 }
+		set_variable = tyr_alg_tafna_resolved
+		remove_variable = tyr_alg_tafna_pending
+	}
+}
+
+tyr_algeria.12 = {
+	type = country_event
+	title = tyr_algeria.12.t
+	desc = tyr_algeria.12.d
+	flavor = tyr_algeria.12.f
+	duration = 3
+	dlc = dlc004
+	event_image = { video = "africa_diplomats_negotiating" }
+	icon = "gfx/interface/icons/event_icons/tyr_na_resistance.dds"
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	trigger = {
+		this = c:MAS
+		c:FRA = { tyr_alg_offer_live = yes }
+	}
+
+	option = {
+		name = tyr_algeria.12.a
+		ai_chance = { base = 1 }
+		if = {
+			limit = { c:MAS ?= this }
+			c:FRA ?= {
+				if = {
+					limit = { tyr_alg_offer_live = yes }
+					tyr_alg_preview_tafna = yes
+				}
+			}
+			hidden_effect = {
+				save_scope_as = tyr_alg_tafna_signatory
+				c:FRA ?= { trigger_event = tyr_algeria.13 }
+			}
+		}
+	}
+
+	option = {
+		name = tyr_algeria.12.b
+		default_option = yes
+		ai_chance = { base = 1
+			modifier = { trigger = { "potential_diplomatic_play_power_ratio(c:FRA)" <= 0.5 } add = -1 } }
+		c:FRA ?= { if = { limit = { tyr_alg_offer_live = yes prev = c:MAS } set_variable = tyr_alg_tafna_resolved } remove_variable = tyr_alg_tafna_pending }
+	}
+}
+
+tyr_algeria.13 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = { tyr_alg_offer_live = yes scope:tyr_alg_tafna_signatory ?= { country_definition = cd:MAS } }
+			create_diplomatic_pact = { country = c:MAS type = protectorate }
+			if = {
+				limit = { c:MAS = { is_direct_subject_of = c:FRA is_subject_type = subject_type_protectorate } }
+				set_variable = tyr_alg_tafna_resolved
+				c:MAS = {
+					set_variable = { name = tyr_alg_tafna_lock years = 10 }
+					tyr_alg_tafna_benefits = yes
+					tyr_na_register = yes
+					tyr_cad_mark_emir = yes
+					tyr_cad_primaries = yes
+				}
+			}
+		}
+		remove_variable = tyr_alg_tafna_pending
+	}
+}
+
+tyr_algeria.14 = {
+	type = country_event
+	title = tyr_algeria.14.t
+	desc = tyr_algeria.14.d
+	flavor = tyr_algeria.14.f
+	duration = 3
+	dlc = dlc004
+	event_image = { video = "europenorthamerica_capitalists_meeting" }
+	icon = "gfx/interface/icons/event_icons/tyr_na_algerian_future.dds"
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	trigger = {
+		tyr_alg_pending = yes
+	}
+
+	option = {
+		name = tyr_algeria.14.a
+		default_option = yes
+		ai_chance = { base = 60
+			modifier = { trigger = { OR = { has_law_or_variant = law_type:law_ethnostate has_law_or_variant = law_type:law_national_supremacy } } add = 60 } }
+		if = {
+			limit = { tyr_alg_pending = yes }
+			show_as_tooltip = {
+				add_modifier = { name = tyr_alg_permission }
+				every_scope_state = { limit = { tyr_na_north = yes } add_modifier = { name = tyr_alg_settlers } }
+			}
+			set_variable = tyr_alg_settlement
+			add_journal_entry = { type = je_the_algerian_departements }
+			hidden_effect = { tyr_alg_refresh = yes }
+		}
+	}
+
+	option = {
+		name = tyr_algeria.14.b
+		ai_chance = { base = 15
+			modifier = { trigger = { OR = { has_law_or_variant = law_type:law_multicultural has_law_or_variant = law_type:law_total_separation } } add = 15 } }
+		if = {
+			limit = { tyr_alg_pending = yes }
+			set_variable = tyr_alg_integration
+			add_journal_entry = { type = je_tyr_alg_integration }
+			hidden_effect = { tyr_alg_refresh = yes }
+		}
+	}
+
+	option = {
+		name = tyr_algeria.14.c
+		ai_chance = { base = 25
+			modifier = { trigger = { OR = { tyr_alg_imperial = yes has_variable = bonapartist_restoration_var in_default = yes any_subject_or_below = { tyr_na_subject = yes any_scope_state = { tyr_na_north = yes } } } } add = 25 } }
+		if = {
+			limit = { tyr_alg_pending = yes }
+			set_variable = tyr_alg_indirect
+			add_journal_entry = { type = je_tyr_alg_indirect }
+			hidden_effect = { tyr_alg_refresh = yes }
+		}
+	}
+}
+
+tyr_algeria.15 = {
+	type = country_event
+	title = tyr_algeria.15.t
+	desc = tyr_algeria.15.d
+	flavor = tyr_algeria.15.f
+	duration = 3
+	dlc = dlc004
+	event_image = { video = "unspecific_steam_ship" }
+	icon = "gfx/interface/icons/event_icons/tyr_na_departments.dds"
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	option = {
+		name = tyr_algeria.15.a
+		default_option = yes
+		ai_chance = { base = 0 }
+		remove_variable = tyr_alg_choosing
+	}
+
+	option = {
+		name = tyr_algeria.15.b
+		trigger = { tyr_alg_draw = yes has_variable = tyr_alg_choosing s:STATE_ORAN = { any_scope_state = { tyr_alg_settler_land = yes tyr_alg_destination = yes } } }
+		ai_chance = { base = 1 }
+		if = {
+			limit = { tyr_alg_draw = yes has_variable = tyr_alg_choosing s:STATE_ORAN = { any_scope_state = { tyr_alg_settler_land = yes tyr_alg_destination = yes } } }
+			s:STATE_ORAN = { random_scope_state = { limit = { tyr_alg_settler_land = yes tyr_alg_destination = yes } tyr_alg_migrate = { CULTURE = tyr_alg_mediterranean } } }
+			if = {
+				limit = { exists = scope:tyr_alg_arrival }
+				set_variable = { name = tyr_alg_migration_lock years = tyr_alg_migration_years }
+			}
+			else = { trigger_event = tyr_algeria.16 }
+		}
+		remove_variable = tyr_alg_choosing
+	}
+
+	option = {
+		name = tyr_algeria.15.c
+		trigger = { tyr_alg_draw = yes has_variable = tyr_alg_choosing s:STATE_ALGIERS = { any_scope_state = { tyr_alg_settler_land = yes tyr_alg_destination = yes } } }
+		ai_chance = { base = 1 }
+		if = {
+			limit = { tyr_alg_draw = yes has_variable = tyr_alg_choosing s:STATE_ALGIERS = { any_scope_state = { tyr_alg_settler_land = yes tyr_alg_destination = yes } } }
+			s:STATE_ALGIERS = { random_scope_state = { limit = { tyr_alg_settler_land = yes tyr_alg_destination = yes } tyr_alg_migrate = { CULTURE = tyr_alg_mediterranean } } }
+			if = {
+				limit = { exists = scope:tyr_alg_arrival }
+				set_variable = { name = tyr_alg_migration_lock years = tyr_alg_migration_years }
+			}
+			else = { trigger_event = tyr_algeria.16 }
+		}
+		remove_variable = tyr_alg_choosing
+	}
+
+	option = {
+		name = tyr_algeria.15.e
+		trigger = { tyr_alg_draw = yes has_variable = tyr_alg_choosing s:STATE_CONSTANTINE = { any_scope_state = { tyr_alg_settler_land = yes tyr_alg_destination = yes } } }
+		ai_chance = { base = 1 }
+		if = {
+			limit = { tyr_alg_draw = yes has_variable = tyr_alg_choosing s:STATE_CONSTANTINE = { any_scope_state = { tyr_alg_settler_land = yes tyr_alg_destination = yes } } }
+			s:STATE_CONSTANTINE = { random_scope_state = { limit = { tyr_alg_settler_land = yes tyr_alg_destination = yes } tyr_alg_migrate = { CULTURE = tyr_alg_mediterranean } } }
+			if = {
+				limit = { exists = scope:tyr_alg_arrival }
+				set_variable = { name = tyr_alg_migration_lock years = tyr_alg_migration_years }
+			}
+			else = { trigger_event = tyr_algeria.16 }
+		}
+		remove_variable = tyr_alg_choosing
+	}
+}
+
+tyr_algeria.16 = {
+	type = country_event
+	title = tyr_algeria.16.t
+	desc = tyr_algeria.16.d
+	flavor = tyr_algeria.16.f
+	duration = 3
+	dlc = dlc004
+	event_image = { video = "middleeast_engineer_blueprint" }
+	icon = "gfx/interface/icons/event_icons/tyr_na_departments.dds"
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	option = {
+		name = tyr_algeria.16.a
+		default_option = yes
+	}
+}
+
+tyr_algeria.20 = {
+	type = country_event
+	title = tyr_algeria.20.t
+	desc = tyr_algeria.20.d
+	flavor = tyr_algeria.20.f
+	duration = 3
+	dlc = dlc004
+	event_image = { video = "ep1_transfer_of_authority" }
+	icon = "gfx/interface/icons/event_icons/tyr_na_algerian_offices.dds"
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	trigger = {
+		c:FRA = { tyr_alg_offer_live_governor = yes var:tyr_alg_requested = prev }
+	}
+	cancellation_trigger = {
+		NOT = { c:FRA ?= { tyr_alg_offer_live_governor = yes var:tyr_alg_requested ?= prev } }
+	}
+
+	option = {
+		name = tyr_algeria.20.a
+		ai_chance = { base = 100 }
+		if = {
+			limit = { c:FRA ?= { tyr_alg_offer_live_governor = yes var:tyr_alg_requested = prev } }
+			save_scope_as = tyr_alg_consent
+			show_as_tooltip = {
+				if = { limit = { NOT = { is_subject_type = subject_type_colony } } change_subject_type = subject_type_colony }
+			}
+			show_as_tooltip = {
+				if = { limit = { NOT = { has_modifier = colonial_administration } } add_modifier = { name = colonial_administration } }
+				if = { limit = { NOT = { has_law = law_type:law_frontier_colonization } } activate_law = law_type:law_frontier_colonization }
+			}
+			custom_tooltip = tyr_alg_governor_regional_tt
+			show_as_tooltip = { c:FRA = { every_scope_state = { limit = { tyr_alg_safe_land = yes } set_state_owner = root } } }
+			hidden_effect = { c:FRA = { trigger_event = tyr_algeria.30 } }
+		}
+	}
+
+	option = {
+		name = tyr_algeria.20.b
+		default_option = yes
+		ai_chance = { base = 0 }
+		c:FRA ?= { if = { limit = { var:tyr_alg_requested ?= prev } tyr_alg_clear_governor = yes } }
+	}
+}
+
+tyr_algeria.30 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = { tyr_alg_offer_live_governor = yes var:tyr_alg_requested ?= scope:tyr_alg_consent }
+			var:tyr_alg_requested = { save_scope_as = tyr_alg_recipient }
+			tyr_alg_do_governor = yes
+		}
+		tyr_alg_clear_governor = yes
+	}
+}
+
+tyr_algeria.21 = {
+	type = country_event
+	title = tyr_algeria.21.t
+	desc = tyr_algeria.21.d
+	flavor = tyr_algeria.21.f
+	duration = 3
+	dlc = dlc004
+	event_image = { video = "africa_diplomats_negotiating" }
+	icon = "gfx/interface/icons/event_icons/tyr_na_dependency.dds"
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	trigger = {
+		c:FRA = { tyr_alg_offer_live_emir = yes var:tyr_alg_requested = prev }
+	}
+	cancellation_trigger = {
+		NOT = { c:FRA ?= { tyr_alg_offer_live_emir = yes var:tyr_alg_requested ?= prev } }
+	}
+
+	option = {
+		name = tyr_algeria.21.a
+		ai_chance = { base = 100 }
+		if = {
+			limit = { c:FRA ?= { tyr_alg_offer_live_emir = yes var:tyr_alg_requested = prev } }
+			save_scope_as = tyr_alg_consent
+			show_as_tooltip = { add_liberty_desire = -15 }
+			custom_tooltip = tyr_alg_emir_regional_tt
+			show_as_tooltip = { c:FRA = { every_scope_state = { limit = { tyr_alg_safe_land = yes } set_state_owner = root } } }
+			hidden_effect = { c:FRA = { trigger_event = tyr_algeria.31 } }
+		}
+	}
+
+	option = {
+		name = tyr_algeria.21.b
+		default_option = yes
+		ai_chance = { base = 0 }
+		c:FRA ?= { if = { limit = { var:tyr_alg_requested ?= prev } tyr_alg_clear_emir = yes } }
+	}
+}
+
+tyr_algeria.31 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = { tyr_alg_offer_live_emir = yes var:tyr_alg_requested ?= scope:tyr_alg_consent }
+			var:tyr_alg_requested = { save_scope_as = tyr_alg_recipient }
+			tyr_alg_do_emir = yes
+		}
+		tyr_alg_clear_emir = yes
+	}
+}
+
+tyr_algeria.22 = {
+	type = country_event
+	title = tyr_algeria.22.t
+	desc = tyr_algeria.22.d
+	flavor = tyr_algeria.22.f
+	duration = 3
+	dlc = dlc004
+	event_image = { video = "ep1_persian_court" }
+	icon = "gfx/interface/icons/event_icons/tyr_na_dependency.dds"
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	trigger = {
+		c:FRA = { tyr_alg_offer_live_kingdom = yes var:tyr_alg_requested = prev }
+	}
+	cancellation_trigger = {
+		NOT = { c:FRA ?= { tyr_alg_offer_live_kingdom = yes var:tyr_alg_requested ?= prev } }
+	}
+
+	option = {
+		name = tyr_algeria.22.a
+		ai_chance = { base = 100 }
+		if = {
+			limit = { c:FRA ?= { tyr_alg_offer_live_kingdom = yes var:tyr_alg_requested = prev } }
+			save_scope_as = tyr_alg_consent
+			show_as_tooltip = {
+				if = { limit = { NOT = { is_subject_type = subject_type_personal_union } } change_subject_type = subject_type_personal_union }
+			}
+			custom_tooltip = tyr_alg_kingdom_regional_tt
+			show_as_tooltip = { c:FRA = { every_scope_state = { limit = { tyr_alg_safe_land = yes } set_state_owner = root } } }
+			hidden_effect = { c:FRA = { trigger_event = tyr_algeria.32 } }
+		}
+	}
+
+	option = {
+		name = tyr_algeria.22.b
+		default_option = yes
+		ai_chance = { base = 0 }
+		c:FRA ?= { if = { limit = { var:tyr_alg_requested ?= prev } tyr_alg_clear_kingdom = yes } }
+	}
+}
+
+tyr_algeria.32 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = { tyr_alg_offer_live_kingdom = yes var:tyr_alg_requested ?= scope:tyr_alg_consent }
+			var:tyr_alg_requested = { save_scope_as = tyr_alg_recipient }
+			tyr_alg_do_kingdom = yes
+		}
+		tyr_alg_clear_kingdom = yes
+	}
+}
+
+tyr_algeria.23 = {
+	type = country_event
+	title = tyr_algeria.23.t
+	desc = tyr_algeria.23.d
+	flavor = tyr_algeria.23.f
+	duration = 3
+	dlc = dlc004
+	event_image = { video = "unspecific_signed_contract" }
+	icon = "gfx/interface/icons/event_icons/tyr_na_algerian_offices.dds"
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	trigger = {
+		c:FRA = { tyr_alg_offer_live_extend = yes var:tyr_alg_requested = prev }
+	}
+	cancellation_trigger = {
+		NOT = { c:FRA ?= { tyr_alg_offer_live_extend = yes var:tyr_alg_requested ?= prev } }
+	}
+
+	option = {
+		name = tyr_algeria.23.a
+		ai_chance = { base = 100 }
+		if = {
+			limit = { c:FRA ?= { tyr_alg_offer_live_extend = yes var:tyr_alg_requested = prev } }
+			save_scope_as = tyr_alg_consent
+			show_as_tooltip = { c:FRA = { every_scope_state = { limit = { tyr_alg_safe_land = yes } set_state_owner = root } } }
+			hidden_effect = { c:FRA = { trigger_event = tyr_algeria.33 } }
+		}
+	}
+
+	option = {
+		name = tyr_algeria.23.b
+		default_option = yes
+		ai_chance = { base = 0 }
+		c:FRA ?= { if = { limit = { var:tyr_alg_requested ?= prev } tyr_alg_clear_extend = yes } }
+	}
+}
+
+tyr_algeria.33 = {
+	type = country_event
+	hidden = yes
+	immediate = {
+		if = {
+			limit = { tyr_alg_offer_live_extend = yes var:tyr_alg_requested ?= scope:tyr_alg_consent }
+			var:tyr_alg_requested = { save_scope_as = tyr_alg_recipient }
+			tyr_alg_do_extend = yes
+		}
+		tyr_alg_clear_extend = yes
+	}
+}
+
+# A normal release can also end direct rule. Leave the choice of charter to the countries concerned.
+tyr_algeria.40 = {
+	type = country_event
+	hidden = yes
+	trigger = {
+		tyr_alg_route = yes
+		exists = scope:tyr_alg_new_subject
+		scope:tyr_alg_new_subject = { tyr_alg_recipient = yes }
+	}
+	immediate = {
+		if = { limit = { scope:tyr_alg_new_subject = { has_variable = tyr_cad_north } } scope:tyr_alg_new_subject = { tyr_alg_bind = yes } }
+		tyr_alg_switch = yes
+		tyr_alg_refresh = yes
+	}
+}

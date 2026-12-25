@@ -1,0 +1,1374 @@
+﻿tyr_cad_abort = {
+	remove_variable = tyr_cad_pending
+	remove_variable = tyr_cad_proposal
+	remove_variable = tyr_cad_first
+	remove_variable = tyr_colonial_charter_offer_pending
+}
+
+tyr_cad_clear = {
+	tyr_cad_abort = yes
+	set_variable = tyr_cad_applying
+	if = { limit = { has_law = law_type:law_tyr_africa_exploitation } deactivate_law = law_type:law_tyr_africa_exploitation }
+	if = { limit = { has_law = law_type:law_tyr_africa_assimilation } deactivate_law = law_type:law_tyr_africa_assimilation }
+	if = { limit = { has_law = law_type:law_tyr_africa_civilizing } deactivate_law = law_type:law_tyr_africa_civilizing }
+	if = { limit = { has_law = law_type:law_tyr_africa_local } deactivate_law = law_type:law_tyr_africa_local }
+	tyr_africa_clear_colonial_policy_modifiers = yes
+	remove_variable = tyr_cad_applying
+	remove_variable = tyr_africa_policy_modifier_initialized
+	remove_variable = tyr_cad_policy
+	remove_variable = tyr_africa_orientation_cooldown
+}
+
+tyr_cad_set = {
+	set_variable = tyr_cad_applying
+	tyr_africa_clear_colonial_policy_modifiers = yes
+	set_variable = { name = tyr_cad_policy value = flag:$CHOICE$ }
+	add_modifier = { name = $MODIFIER$ }
+	if = {
+		limit = { NOT = { has_law = law_type:law_tyr_africa_$LAW$ } }
+		activate_law = law_type:law_tyr_africa_$LAW$
+	}
+	set_variable = tyr_africa_policy_modifier_initialized
+	remove_variable = tyr_cad_applying
+}
+
+tyr_cad_reorganize = {
+	if = {
+		limit = { tyr_cad_native = no }
+		if = {
+			limit = { var:tyr_cad_proposal ?= flag:charter NOT = { is_subject_type = subject_type_chartered_company } }
+			change_subject_type = subject_type_chartered_company
+		}
+		else_if = {
+			limit = { NOT = { var:tyr_cad_proposal ?= flag:charter } is_subject_type = subject_type_chartered_company }
+			change_subject_type = subject_type_colony
+		}
+		if = {
+			limit = { var:tyr_cad_proposal ?= flag:settlement }
+			if = { limit = { NOT = { has_law = law_type:law_agrarianism } } activate_law = law_type:law_agrarianism }
+			if = { limit = { NOT = { has_law = law_type:law_colonial_resettlement } } activate_law = law_type:law_colonial_resettlement }
+		}
+		else = {
+			if = { limit = { NOT = { has_law = law_type:law_extraction_economy } } activate_law = law_type:law_extraction_economy }
+			if = { limit = { NOT = { has_law = law_type:law_colonial_exploitation } } activate_law = law_type:law_colonial_exploitation }
+		}
+	}
+}
+
+tyr_cad_first_charter = {
+	if = {
+		limit = { NOT = { exists = scope:existing_british_colonial_subject } scope:newly_formed_colonial_nation_scope = { NOT = { has_variable = tyr_east_indies_colony } } }
+		custom_tooltip = {
+			text = colonial_administration_events.1_tt_1
+			scope:newly_formed_colonial_nation_scope = {
+				activate_law = law_type:law_colonial_administration
+				activate_law = law_type:law_oligarchy
+				activate_law = law_type:law_subjecthood
+				active_law:lawgroup_citizenship ?= { # Subjecthood
+					add_amendment = {
+						type = amendment_racialized_subjecthood
+						sponsor = PREV.ig:ig_armed_forces
+					}
+				}
+				activate_law = law_type:law_extraction_economy
+				activate_law = law_type:law_colonial_exploitation
+				activate_law = law_type:law_no_schools
+				activate_law = law_type:law_no_health_system
+				activate_law = law_type:law_censorship
+				activate_law = law_type:law_no_workers_rights
+				activate_law = law_type:law_child_labor_allowed
+				activate_law = law_type:law_no_social_security
+				activate_law = law_type:law_migration_controls
+			}
+		}
+	}
+	scope:newly_formed_colonial_nation_scope = {
+
+		if = {
+			limit = { NOT = { has_variable = tyr_east_indies_colony } }
+			set_strategy = ai_strategy_colonial_extraction
+			ig:ig_industrialists ?= {
+				if = {
+					limit = {
+						has_ideology = ideology:ideology_laissez_faire
+					}
+					remove_ideology = ideology_laissez_faire
+					add_ideology = ideology_colonialist
+				}
+			}
+			if = {
+				limit = {
+					NOT = { has_game_rule = severe_malaria_downgraded }
+				}
+				if = { limit = { NOT = { has_technology_researched = malaria_prevention } } add_technology_researched = malaria_prevention }
+			}
+			if = {
+				limit = {
+					NOT = { c:SIL ?= this }
+					capital = {
+						region = sr:region_west_africa
+					}
+					top_overlord = {
+						any_subject_or_below = {
+							capital = {
+								state_region = s:STATE_SIERRA_LEONE
+							}
+						}
+					}
+				}
+				if = { limit = { c:SIL ?= { is_player = no is_direct_subject_of = root tyr_na_peace = yes } } annex = c:SIL }
+			}
+		}
+	}
+	every_interest_group = {
+		limit = {
+			OR = {
+				law_stance = {
+					law = law_type:law_laissez_faire
+					value > neutral
+				}
+				law_stance = {
+					law = law_type:law_free_trade
+					value > neutral
+				}
+				law_stance = {
+					law = law_type:law_interventionism
+					value > neutral
+				}
+			}
+			ig_counts_as_marginal = no
+		}
+		add_modifier = {
+			name = colonial_enterprise_modifier
+			days = normal_modifier_time
+		}
+	}
+
+	tyr_africa_setup_colony = yes
+	tyr_india_setup_colony = yes
+	scope:newly_formed_colonial_nation_scope = {
+		if = { limit = { NOT = { has_variable = tyr_east_indies_colony } } tyr_colonial_ensure_navy_law = yes }
+	}
+}
+
+tyr_cad_first_missions = {
+	if = {
+		limit = { NOT = { exists = scope:existing_british_colonial_subject } scope:newly_formed_colonial_nation_scope = { NOT = { has_variable = tyr_east_indies_colony } } }
+		custom_tooltip = {
+			text = colonial_administration_events.1_tt_2
+			scope:newly_formed_colonial_nation_scope = {
+				activate_law = law_type:law_colonial_administration
+				activate_law = law_type:law_oligarchy
+				activate_law = law_type:law_subjecthood
+				active_law:lawgroup_citizenship ?= { # Subjecthood
+					add_amendment = {
+						type = amendment_racialized_subjecthood
+						sponsor = PREV.ig:ig_armed_forces
+					}
+				}
+				activate_law = law_type:law_extraction_economy
+				activate_law = law_type:law_colonial_exploitation
+				activate_law = law_type:law_state_religion
+				activate_law = law_type:law_religious_schools
+				activate_law = law_type:law_charitable_health_system
+				activate_law = law_type:law_censorship
+				activate_law = law_type:law_no_workers_rights
+				activate_law = law_type:law_child_labor_allowed
+				activate_law = law_type:law_no_social_security
+				activate_law = law_type:law_migration_controls
+			}
+		}
+	}
+	scope:newly_formed_colonial_nation_scope = {
+
+		if = {
+			limit = { NOT = { has_variable = tyr_east_indies_colony } }
+			set_strategy = ai_strategy_colonial_extraction
+			ig:ig_industrialists ?= {
+				if = {
+					limit = {
+						has_ideology = ideology:ideology_laissez_faire
+					}
+					remove_ideology = ideology_laissez_faire
+					add_ideology = ideology_colonialist
+				}
+			}
+			if = {
+				limit = {
+					NOT = { c:SIL ?= this }
+					capital = {
+						region = sr:region_west_africa
+					}
+					top_overlord = {
+						any_subject_or_below = {
+							capital = {
+								state_region = s:STATE_SIERRA_LEONE
+							}
+						}
+					}
+				}
+				if = { limit = { c:SIL ?= { is_player = no is_direct_subject_of = root tyr_na_peace = yes } } annex = c:SIL }
+			}
+			if = {
+				limit = {
+					NOT = { has_game_rule = severe_malaria_downgraded }
+				}
+				if = { limit = { NOT = { has_technology_researched = malaria_prevention } } add_technology_researched = malaria_prevention }
+			}
+		}
+	}
+	every_interest_group = {
+		limit = {
+			OR = {
+				law_stance = {
+					law = law_type:law_state_religion
+					value > neutral
+				}
+				law_stance = {
+					law = law_type:law_religious_schools
+					value > neutral
+				}
+			}
+			ig_counts_as_marginal = no
+		}
+		add_modifier = {
+			name = civilizing_mission_modifier
+			days = normal_modifier_time
+		}
+	}
+
+	tyr_africa_setup_colony = yes
+	tyr_india_setup_colony = yes
+	scope:newly_formed_colonial_nation_scope = {
+		if = { limit = { NOT = { has_variable = tyr_east_indies_colony } } tyr_colonial_ensure_navy_law = yes }
+	}
+}
+
+tyr_cad_first_settlement = {
+	if = {
+		limit = { NOT = { exists = scope:existing_british_colonial_subject } scope:newly_formed_colonial_nation_scope = { NOT = { has_variable = tyr_east_indies_colony } } }
+		custom_tooltip = {
+			text = colonial_administration_events.1_tt_3
+			scope:newly_formed_colonial_nation_scope = {
+				activate_law = law_type:law_colonial_administration
+				activate_law = law_type:law_oligarchy
+				activate_law = law_type:law_subjecthood
+				active_law:lawgroup_citizenship ?= { # Subjecthood
+					add_amendment = {
+						type = amendment_racialized_subjecthood
+						sponsor = PREV.ig:ig_armed_forces
+					}
+				}
+				activate_law = law_type:law_agrarianism
+				activate_law = law_type:law_colonial_resettlement
+				activate_law = law_type:law_no_schools
+				activate_law = law_type:law_no_health_system
+				activate_law = law_type:law_censorship
+				activate_law = law_type:law_no_workers_rights
+				activate_law = law_type:law_child_labor_allowed
+				activate_law = law_type:law_no_social_security
+				activate_law = law_type:law_migration_controls
+			}
+		}
+	}
+	scope:newly_formed_colonial_nation_scope = {
+
+		if = {
+			limit = { NOT = { has_variable = tyr_east_indies_colony } }
+			set_strategy = ai_strategy_colonial_extraction
+			if = {
+				limit = {
+					NOT = { c:SIL ?= this }
+					capital = {
+						region = sr:region_west_africa
+					}
+					top_overlord = {
+						any_subject_or_below = {
+							capital = {
+								state_region = s:STATE_SIERRA_LEONE
+							}
+						}
+					}
+				}
+				if = { limit = { c:SIL ?= { is_player = no is_direct_subject_of = root tyr_na_peace = yes } } annex = c:SIL }
+			}
+			if = {
+				limit = {
+					NOT = { has_game_rule = severe_malaria_downgraded }
+				}
+				if = { limit = { NOT = { has_technology_researched = malaria_prevention } } add_technology_researched = malaria_prevention }
+			}
+		}
+	}
+	every_interest_group = {
+		limit = {
+			law_stance = {
+				law = law_type:law_colonial_resettlement
+				value > neutral
+			}
+			ig_counts_as_marginal = no
+		}
+		add_modifier = {
+			name = settler_colonialism_modifier
+			days = normal_modifier_time
+		}
+	}
+
+	tyr_africa_setup_colony = yes
+	tyr_india_setup_colony = yes
+	scope:newly_formed_colonial_nation_scope = {
+		if = { limit = { NOT = { has_variable = tyr_east_indies_colony } } tyr_colonial_ensure_navy_law = yes }
+	}
+}
+
+tyr_cad_first_extraction = {
+	if = {
+		limit = { NOT = { exists = scope:existing_british_colonial_subject } scope:newly_formed_colonial_nation_scope = { NOT = { has_variable = tyr_east_indies_colony } } }
+		custom_tooltip = {
+			text = colonial_administration_events.1_tt_4
+			scope:newly_formed_colonial_nation_scope = {
+				activate_law = law_type:law_colonial_administration
+				activate_law = law_type:law_autocracy
+				activate_law = law_type:law_subjecthood
+				active_law:lawgroup_citizenship ?= { # Subjecthood
+					add_amendment = {
+						type = amendment_racialized_subjecthood
+						sponsor = PREV.ig:ig_armed_forces
+					}
+				}
+				activate_law = law_type:law_extraction_economy
+				activate_law = law_type:law_colonial_exploitation
+				activate_law = law_type:law_no_schools
+				activate_law = law_type:law_no_health_system
+				activate_law = law_type:law_outlawed_dissent
+				activate_law = law_type:law_no_workers_rights
+				activate_law = law_type:law_child_labor_allowed
+				activate_law = law_type:law_no_social_security
+				activate_law = law_type:law_migration_controls
+				activate_law = law_type:law_slave_trade
+			}
+		}
+	}
+	scope:newly_formed_colonial_nation_scope = {
+
+		if = {
+			limit = { NOT = { has_variable = tyr_east_indies_colony } }
+			set_strategy = ai_strategy_colonial_extraction
+			if = {
+				limit = {
+					NOT = { c:SIL ?= this }
+					capital = {
+						region = sr:region_west_africa
+					}
+					top_overlord = {
+						any_subject_or_below = {
+							capital = {
+								state_region = s:STATE_SIERRA_LEONE
+							}
+						}
+					}
+				}
+				if = { limit = { c:SIL ?= { is_player = no is_direct_subject_of = root tyr_na_peace = yes } } annex = c:SIL }
+			}
+			if = {
+				limit = {
+					NOT = { has_game_rule = severe_malaria_downgraded }
+				}
+				if = { limit = { NOT = { has_technology_researched = malaria_prevention } } add_technology_researched = malaria_prevention }
+			}
+			ig:ig_industrialists ?= {
+				if = {
+					limit = {
+						has_ideology = ideology:ideology_laissez_faire
+					}
+					remove_ideology = ideology_laissez_faire
+					add_ideology = ideology_colonialist
+				}
+			}
+		}
+	}
+	every_interest_group = {
+		limit = {
+			OR = {
+				law_stance = {
+					law = law_type:law_no_workers_rights
+					value > neutral
+				}
+				law_stance = {
+					law = law_type:law_legacy_slavery
+					value > neutral
+				}
+				law_stance = {
+					law = law_type:law_professional_army
+					value > neutral
+				}
+			}
+			ig_counts_as_marginal = no
+		}
+		add_modifier = {
+			name = unbridled_profits_modifier
+			days = normal_modifier_time
+		}
+	}
+
+	tyr_africa_setup_colony = yes
+	tyr_india_setup_colony = yes
+	scope:newly_formed_colonial_nation_scope = {
+		if = { limit = { NOT = { has_variable = tyr_east_indies_colony } } tyr_colonial_ensure_navy_law = yes }
+	}
+}
+
+tyr_cad_commit = {
+	if = {
+		limit = { this = scope:tyr_cad_origin scope:tyr_africa_policy_target ?= { tyr_cad_selection = yes } }
+		scope:tyr_africa_policy_target = { save_scope_as = newly_formed_colonial_nation_scope }
+		if = {
+			limit = { scope:tyr_africa_policy_target = { has_variable = tyr_cad_first NOT = { has_variable = tyr_cad_chartered } tyr_cad_native = no } }
+			if = { limit = { scope:tyr_africa_policy_target = { var:tyr_cad_proposal ?= flag:charter } } tyr_cad_first_charter = yes }
+			if = { limit = { scope:tyr_africa_policy_target = { var:tyr_cad_proposal ?= flag:extraction } } tyr_cad_first_extraction = yes }
+			if = { limit = { scope:tyr_africa_policy_target = { var:tyr_cad_proposal ?= flag:missions } } tyr_cad_first_missions = yes }
+			if = { limit = { scope:tyr_africa_policy_target = { var:tyr_cad_proposal ?= flag:settlement } } tyr_cad_first_settlement = yes }
+		}
+		else_if = {
+			limit = { scope:tyr_africa_policy_target = { has_variable = tyr_cad_north tyr_cad_native = no NOT = { has_variable = tyr_cad_chartered } } }
+			tyr_africa_setup_colony = yes
+		}
+		scope:tyr_africa_policy_target = {
+			tyr_cad_reorganize = yes
+			if = { limit = { var:tyr_cad_proposal ?= flag:charter } tyr_cad_set = { CHOICE = charter MODIFIER = resource_extraction_charter_modifier LAW = exploitation } }
+			if = { limit = { var:tyr_cad_proposal ?= flag:extraction } tyr_cad_set = { CHOICE = extraction MODIFIER = resource_extraction_colony_modifier LAW = exploitation } }
+			if = { limit = { var:tyr_cad_proposal ?= flag:missions } tyr_cad_set = { CHOICE = missions MODIFIER = religious_missions_colonial_modifier LAW = civilizing } }
+			if = { limit = { var:tyr_cad_proposal ?= flag:settlement } tyr_cad_set = { CHOICE = settlement MODIFIER = settlement_campaigns_modifier LAW = assimilation } }
+			if = { limit = { var:tyr_cad_proposal ?= flag:local } tyr_cad_set = { CHOICE = local MODIFIER = tyr_cad_local LAW = local } }
+			set_variable = tyr_cad_chartered
+			set_variable = { name = tyr_africa_orientation_cooldown years = 1 }
+			remove_variable = tyr_cad_declined
+			tyr_cad_abort = yes
+		}
+	}
+}
+
+tyr_cad_request = {
+	if = {
+		limit = { scope:tyr_africa_policy_target ?= { tyr_cad_relation = yes tyr_cad_may_$CHOICE$ = yes } }
+		scope:tyr_africa_policy_target = { set_variable = { name = tyr_cad_proposal value = flag:$CHOICE$ days = 60 } }
+		if = {
+			limit = { scope:tyr_africa_policy_target = { is_player = yes } }
+			scope:tyr_africa_policy_target = { trigger_event = tyr_cad.1 }
+		}
+		else = { tyr_cad_commit = yes }
+	}
+}
+
+tyr_cad_prepare = {
+	save_scope_as = tyr_cad_origin
+	scope:tyr_africa_policy_target = {
+		set_variable = { name = tyr_cad_pending value = root days = 60 }
+		remove_variable = tyr_colonial_charter_offer_pending
+	}
+}
+
+tyr_cad_identity_sync = {
+	if = {
+		limit = { c:FRA ?= { has_variable = tyr_fra_identity_active } tyr_cad_ssa = yes }
+		if = { limit = { NOT = { country_has_primary_culture = cu:tyr_francafrique } } add_primary_culture = cu:tyr_francafrique }
+		every_primary_culture = { limit = { NOR = { this = cu:tyr_francafrique } } prev = { remove_primary_culture = prev } }
+		set_variable = tyr_cad_recognised
+		if = { limit = { NOT = { has_modifier = tyr_cad_identity } } add_modifier = { name = tyr_cad_identity } }
+	}
+	else_if = {
+		limit = { has_modifier = tyr_cad_identity is_subject = yes }
+		remove_modifier = tyr_cad_identity
+		remove_variable = tyr_cad_recognised
+		if = {
+			limit = { tyr_cad_company = yes NOT = { is_direct_subject_of = c:FRA } }
+			tyr_cad_primaries = yes
+		}
+	}
+}
+
+tyr_cad_sync = {
+	if = {
+		limit = { is_direct_subject_of = root NOT = { var:tyr_cad_source ?= root } }
+		var:tyr_cad_source ?= { trigger_event = tyr_cad.41 }
+		set_variable = { name = tyr_cad_source value = root }
+		if = { limit = { has_variable = tyr_colonial_tech_dependent } tyr_colonial_tech_sync_from_root = yes }
+	}
+	if = { limit = { is_direct_subject_of = root c:FRA ?= root } tyr_cad_identity_sync = yes }
+}
+
+tyr_cad_transition = {
+	tyr_cad_abort = yes
+	remove_variable = tyr_cad_declined
+	if = { limit = { tyr_cad_incompatible = yes } tyr_cad_clear = yes }
+	else_if = { limit = { tyr_cad_package = yes } tyr_africa_sync_colonial_policy_modifier = yes }
+}
+
+tyr_cad_mark_emir = {
+	set_variable = tyr_cad_north
+	set_variable = tyr_cad_alg
+	set_variable = tyr_cad_indigenous
+	if = { limit = { has_law = law_type:law_tyr_africa_caste } tyr_cad_services = yes }
+	remove_variable = tyr_africa_created_colony
+	tyr_na_register_tech = yes
+	tyr_cad_transition = yes
+}
+
+# Use the existing pact in the event preview. The indigenous marker is only
+# written on execution and cannot select the preview branch reliably.
+tyr_cad_admit_local_identity = {
+	if = {
+		limit = { tyr_cad_company = no }
+		set_variable = tyr_cad_indigenous
+		tyr_cad_native_primaries = yes
+	}
+	else = { tyr_cad_primaries = yes }
+}
+
+tyr_cad_admit_tun = {
+	set_variable = tyr_cad_north
+	set_variable = tyr_cad_tun
+	tyr_cad_admit_local_identity = yes
+	tyr_na_register_tech = yes
+	tyr_cad_transition = yes
+}
+
+tyr_cad_admit_mor = {
+	set_variable = tyr_cad_north
+	set_variable = tyr_cad_mor
+	tyr_cad_admit_local_identity = yes
+	tyr_na_register_tech = yes
+	tyr_cad_transition = yes
+}
+
+tyr_cad_native_primaries = {
+	if = { limit = { NOT = { country_has_primary_culture = cu:maghrebi } } add_primary_culture = cu:maghrebi }
+	if = { limit = { NOT = { country_has_primary_culture = cu:berber } } add_primary_culture = cu:berber }
+	if = { limit = { c:MGB ?= this } if = { limit = { NOT = { country_has_primary_culture = cu:bidan } } add_primary_culture = cu:bidan } if = { limit = { NOT = { country_has_primary_culture = cu:tuareg } } add_primary_culture = cu:tuareg } }
+	if = { limit = { has_variable = tyr_alg_kingdom } if = { limit = { NOT = { country_has_primary_culture = cu:french } } add_primary_culture = cu:french } }
+	every_primary_culture = {
+		limit = {
+			NOR = {
+				this = cu:maghrebi
+				this = cu:berber
+				AND = { c:MGB ?= prev OR = { this = cu:bidan this = cu:tuareg } }
+				AND = { prev = { has_variable = tyr_alg_kingdom } this = cu:french }
+			}
+		}
+		prev = { remove_primary_culture = prev }
+	}
+	if = { limit = { NOT = { country_has_state_religion = rel:sunni } } set_state_religion = rel:sunni }
+}
+
+tyr_cad_primaries = {
+	if = {
+		limit = { tyr_cad_native = yes }
+		tyr_cad_native_primaries = yes
+	}
+	else_if = {
+		limit = { has_variable = tyr_cad_alg is_direct_subject_of = c:FRA c:FRA = { has_variable = tyr_alg_pied } }
+		tyr_alg_pied_primary = yes
+		set_state_religion = overlord.religion
+	}
+	else = {
+		save_scope_as = tyr_cad_colony
+		set_state_religion = overlord.religion
+		overlord = {
+			every_primary_culture = {
+				limit = { NOT = { this = cu:tyr_francafrique } }
+				save_scope_as = tyr_cad_primary
+				scope:tyr_cad_colony = { if = { limit = { NOT = { country_has_primary_culture = scope:tyr_cad_primary } } add_primary_culture = scope:tyr_cad_primary } }
+			}
+		}
+		every_primary_culture = {
+			limit = { OR = { this = cu:tyr_francafrique NOT = { is_primary_culture_of = scope:tyr_cad_colony.overlord } } }
+			prev = { remove_primary_culture = prev }
+		}
+	}
+}
+
+tyr_cad_framework = {
+	set_variable = tyr_cad_north
+	remove_variable = tyr_cad_indigenous
+	remove_variable = tyr_alg_emir
+	remove_variable = tyr_alg_kingdom
+	set_country_type = colonial
+	if = { limit = { NOT = { has_law = law_type:law_colonial_administration } } activate_law = law_type:law_colonial_administration }
+	if = { limit = { NOT = { has_law = law_type:law_oligarchy } } activate_law = law_type:law_oligarchy }
+	if = { limit = { NOT = { has_law = law_type:law_subjecthood } } activate_law = law_type:law_subjecthood }
+	if = { limit = { NOT = { has_law = law_type:law_agrarianism } } activate_law = law_type:law_agrarianism }
+	if = { limit = { NOT = { has_law = law_type:law_frontier_colonization } } activate_law = law_type:law_frontier_colonization }
+	if = { limit = { NOT = { has_law = law_type:law_no_schools } } activate_law = law_type:law_no_schools }
+	if = { limit = { NOT = { has_law = law_type:law_no_health_system } } activate_law = law_type:law_no_health_system }
+	if = { limit = { NOT = { has_law = law_type:law_censorship } } activate_law = law_type:law_censorship }
+	if = { limit = { NOT = { has_law = law_type:law_no_workers_rights } } activate_law = law_type:law_no_workers_rights }
+	if = { limit = { NOT = { has_law = law_type:law_child_labor_allowed } } activate_law = law_type:law_child_labor_allowed }
+	if = { limit = { NOT = { has_law = law_type:law_no_social_security } } activate_law = law_type:law_no_social_security }
+	if = { limit = { NOT = { has_law = law_type:law_migration_controls } } activate_law = law_type:law_migration_controls }
+	active_law:lawgroup_citizenship ?= {
+		if = { limit = { NOT = { has_amendment = amendment_type:amendment_racialized_subjecthood } } add_amendment = { type = amendment_racialized_subjecthood sponsor = prev.ig:ig_armed_forces } }
+	}
+	if = { limit = { NOT = { has_modifier = colonial_administration } } add_modifier = { name = colonial_administration } }
+	tyr_cad_primaries = yes
+	tyr_na_register_tech = yes
+	tyr_cad_transition = yes
+	if = {
+		limit = { tyr_cad_package = yes }
+		if = {
+			limit = { has_modifier = resource_extraction_charter_modifier }
+			change_subject_type = subject_type_chartered_company
+		}
+		if = { limit = { has_modifier = settlement_campaigns_modifier } activate_law = law_type:law_colonial_resettlement }
+		else = { activate_law = law_type:law_extraction_economy activate_law = law_type:law_colonial_exploitation }
+	}
+}
+
+tyr_cad_start = {
+	scope:tyr_cad_pick = {
+		set_variable = { name = newly_formed_colonial_nation_var months = 3 }
+		set_variable = tyr_cad_north
+		set_variable = tyr_cad_$AREA$
+		if = {
+			limit = { root = { var:tyr_cad_mode ?= flag:colony } }
+			set_country_type = colonial
+			root = { create_diplomatic_pact = { country = scope:tyr_cad_pick type = colony } }
+		}
+		else_if = {
+			limit = { root = { var:tyr_cad_mode ?= flag:royal } }
+			if = { limit = { country_has_monarchy_law = no } activate_law = law_type:law_monarchy }
+			root = { create_diplomatic_pact = { country = scope:tyr_cad_pick type = personal_union } }
+		}
+		else = {
+			set_country_type = unrecognized
+			root = { create_diplomatic_pact = { country = scope:tyr_cad_pick type = protectorate } }
+		}
+	}
+	if = {
+		limit = { scope:tyr_cad_pick = { is_direct_subject_of = root } }
+		scope:tyr_cad_pick = {
+			if = {
+				limit = { is_subject_type = subject_type_colony }
+				if = { limit = { has_variable = tyr_cad_alg } set_variable = tyr_alg_governor }
+				tyr_cad_framework = yes
+				# The country tag generates a local ruler before the colonial laws and
+				# primary cultures are installed. Appoint only the founding governor.
+				if = {
+					limit = { OR = { has_variable = tyr_cad_dynamic_mor var:tyr_cad_separate_colony ?= flag:tun c:TUN ?= this } }
+					root = {
+						random_primary_culture = {
+							limit = { NOT = { this = cu:tyr_francafrique } }
+							save_scope_as = tyr_cad_governor_culture
+						}
+					}
+					if = {
+						limit = { exists = scope:tyr_cad_governor_culture }
+						create_character = {
+							culture = scope:tyr_cad_governor_culture
+							on_created = {
+								change_character_religion = root.religion
+								set_character_as_ruler = yes
+							}
+						}
+					}
+				}
+			}
+			else_if = { limit = { is_subject_type = subject_type_personal_union } tyr_alg_install_kingdom = yes }
+			else_if = {
+				limit = { has_variable = tyr_cad_alg }
+				tyr_alg_install_emir = yes
+			}
+			else = {
+				set_variable = tyr_cad_indigenous
+				tyr_cad_primaries = yes
+				tyr_na_register_tech = yes
+			}
+		}
+	}
+	remove_variable = tyr_cad_mode
+}
+
+tyr_cad_follow = {
+	if = {
+		limit = { scope:tyr_cad_pick ?= { is_direct_subject_of = root } }
+		scope:tyr_cad_pick = {
+			if = {
+				limit = { NOT = { has_variable = tyr_cad_north } tyr_cad_company = yes }
+				set_variable = tyr_cad_north
+				tyr_cad_primaries = yes
+				tyr_na_register_tech = yes
+			}
+		}
+		if = {
+			limit = { c:FRA ?= this scope:tyr_cad_pick = { has_variable = tyr_cad_alg } }
+			scope:tyr_cad_pick = { tyr_na_register = yes tyr_alg_bind = yes }
+			if = { limit = { tyr_alg_won = yes } tyr_alg_refresh = yes }
+		}
+		if = { limit = { tyr_na_participant = yes } tyr_na_fates = yes tyr_na_review = yes }
+	}
+}
+
+# An existing national tag belongs to its current country. Only the colony
+# option may found a separate administration in the patron's own holdings.
+tyr_cad_found_separate_colony = {
+	if = {
+		limit = { tyr_cad_can_found_$AREA$ = yes exists = c:$TAG$ }
+		random_scope_state = { limit = { tyr_cad_$AREA$_seed = yes } save_scope_as = tyr_cad_seed }
+		create_dynamic_country = {
+			origin = root
+			country_type = recognized
+			tier = $TIER$
+			culture = cu:maghrebi
+			capital = scope:tyr_cad_seed
+			on_created = {
+				set_variable = { name = tyr_cad_separate_colony value = flag:$AREA$ }
+				set_country_type = colonial
+			}
+		}
+		if = {
+			limit = { scope:tyr_cad_seed.owner ?= { var:tyr_cad_separate_colony ?= flag:$AREA$ NOT = { this = root } } }
+			scope:tyr_cad_seed.owner = { save_scope_as = tyr_cad_pick }
+			set_variable = { name = tyr_cad_mode value = flag:colony }
+			tyr_cad_start = { AREA = $AREA$ }
+			if = {
+				limit = { scope:tyr_cad_pick = { is_direct_subject_of = root } }
+				every_scope_state = {
+					limit = { tyr_cad_transferable = yes tyr_cad_$AREA$_area = yes }
+					set_state_owner = scope:tyr_cad_pick
+				}
+				set_variable = { name = tyr_cad_$AREA$_wait days = 90 }
+				tyr_cad_follow = yes
+			}
+		}
+	}
+}
+
+tyr_cad_found_alg = {
+	if = {
+		limit = { exists = c:ALD tyr_cad_can_found_alg = yes }
+		set_variable = { name = tyr_cad_mode value = flag:$MODE$ }
+		if = {
+			limit = { var:tyr_cad_mode ?= flag:colony }
+			tyr_cad_found_separate_colony = { AREA = alg TAG = ALD TIER = kingdom }
+		}
+		remove_variable = tyr_cad_mode
+	}
+	else_if = {
+		limit = { tyr_cad_can_found_alg = yes NOT = { exists = c:ALD } }
+		random_scope_state = { limit = { tyr_cad_alg_seed = yes } save_scope_as = tyr_cad_seed }
+		create_country = { tag = ALD state = scope:tyr_cad_seed on_created = { save_scope_as = tyr_cad_pick } }
+		if = {
+			limit = { scope:tyr_cad_seed.owner ?= { country_definition = cd:ALD } }
+			c:ALD = { save_scope_as = tyr_cad_pick }
+			set_variable = { name = tyr_cad_mode value = flag:$MODE$ }
+			tyr_cad_start = { AREA = alg }
+			if = {
+				limit = { scope:tyr_cad_pick = { is_direct_subject_of = root } }
+				every_scope_state = { limit = { tyr_cad_transferable = yes tyr_cad_alg_area = yes } set_state_owner = scope:tyr_cad_pick }
+				set_variable = { name = tyr_cad_alg_wait days = 90 }
+				tyr_cad_follow = yes
+			}
+		}
+	}
+}
+
+tyr_cad_install_mor = {
+	set_variable = { name = tyr_cad_mode value = flag:$MODE$ }
+	tyr_cad_start = { AREA = mor }
+	if = {
+		limit = { scope:tyr_cad_pick = { is_direct_subject_of = root } }
+		every_scope_state = { limit = { tyr_cad_transferable = yes tyr_cad_mor_area = yes } set_state_owner = scope:tyr_cad_pick }
+		if = { limit = { c:MOR ?= scope:tyr_cad_pick } tyr_na_give_inner_to_mor = yes }
+		set_variable = { name = tyr_cad_mor_wait days = 90 }
+		tyr_cad_follow = yes
+	}
+}
+
+tyr_cad_found_mor_colony = {
+	if = {
+		limit = { tyr_cad_can_found_mor = yes }
+		random_scope_state = { limit = { tyr_cad_mor_seed = yes } save_scope_as = tyr_cad_seed }
+		create_dynamic_country = {
+			origin = root
+			country_type = recognized
+			tier = kingdom
+			culture = cu:maghrebi
+			culture = cu:berber
+			capital = scope:tyr_cad_seed
+			on_created = {
+				set_variable = tyr_cad_dynamic_mor
+				set_country_type = colonial
+			}
+		}
+		if = {
+			limit = { scope:tyr_cad_seed.owner ?= { has_variable = tyr_cad_dynamic_mor NOT = { this = root } } }
+			scope:tyr_cad_seed.owner = { save_scope_as = tyr_cad_pick }
+			tyr_cad_install_mor = { MODE = colony }
+		}
+	}
+}
+
+tyr_cad_restore_mor = {
+	if = {
+		limit = { tyr_cad_can_found_mor = yes NOT = { exists = c:MOR } }
+		random_scope_state = { limit = { tyr_cad_mor_seed = yes } save_scope_as = tyr_cad_seed }
+		create_country = { tag = MOR state = scope:tyr_cad_seed on_created = { save_scope_as = tyr_cad_pick } }
+		if = {
+			limit = { scope:tyr_cad_seed.owner ?= { country_definition = cd:MOR } }
+			c:MOR = { save_scope_as = tyr_cad_pick }
+			tyr_cad_install_mor = { MODE = native }
+		}
+	}
+}
+
+tyr_cad_found_tun = {
+	if = {
+		limit = { exists = c:TUN tyr_cad_can_found_tun = yes }
+		set_variable = { name = tyr_cad_mode value = flag:$MODE$ }
+		if = {
+			limit = { var:tyr_cad_mode ?= flag:colony }
+			tyr_cad_found_separate_colony = { AREA = tun TAG = TUN TIER = kingdom }
+		}
+		remove_variable = tyr_cad_mode
+	}
+	else_if = {
+		limit = { tyr_cad_can_found_tun = yes NOT = { exists = c:TUN } }
+		random_scope_state = { limit = { tyr_cad_tun_seed = yes } save_scope_as = tyr_cad_seed }
+		create_country = { tag = TUN state = scope:tyr_cad_seed on_created = { save_scope_as = tyr_cad_pick } }
+		if = {
+			limit = { scope:tyr_cad_seed.owner ?= { country_definition = cd:TUN } }
+			c:TUN = { save_scope_as = tyr_cad_pick }
+			set_variable = { name = tyr_cad_mode value = flag:$MODE$ }
+			tyr_cad_start = { AREA = tun }
+			if = {
+				limit = { scope:tyr_cad_pick = { is_direct_subject_of = root } }
+				every_scope_state = { limit = { tyr_cad_transferable = yes tyr_cad_tun_area = yes } set_state_owner = scope:tyr_cad_pick }
+				set_variable = { name = tyr_cad_tun_wait days = 90 }
+				tyr_cad_follow = yes
+			}
+		}
+	}
+}
+
+tyr_cad_found_lib = {
+	if = {
+		limit = { exists = c:TRI tyr_cad_can_found_lib = yes }
+		set_variable = { name = tyr_cad_mode value = flag:$MODE$ }
+		if = {
+			limit = { var:tyr_cad_mode ?= flag:colony }
+			tyr_cad_found_separate_colony = { AREA = lib TAG = TRI TIER = principality }
+		}
+		remove_variable = tyr_cad_mode
+	}
+	else_if = {
+		limit = { tyr_cad_can_found_lib = yes NOT = { exists = c:TRI } }
+		random_scope_state = { limit = { tyr_cad_lib_seed = yes } save_scope_as = tyr_cad_seed }
+		create_country = { tag = TRI state = scope:tyr_cad_seed on_created = { save_scope_as = tyr_cad_pick } }
+		if = {
+			limit = { scope:tyr_cad_seed.owner ?= { country_definition = cd:TRI } }
+			c:TRI = { save_scope_as = tyr_cad_pick }
+			set_variable = { name = tyr_cad_mode value = flag:$MODE$ }
+			tyr_cad_start = { AREA = lib }
+			if = {
+				limit = { scope:tyr_cad_pick = { is_direct_subject_of = root } }
+				every_scope_state = { limit = { tyr_cad_transferable = yes tyr_cad_lib_area = yes } set_state_owner = scope:tyr_cad_pick }
+				set_variable = { name = tyr_cad_lib_wait days = 90 }
+				tyr_cad_follow = yes
+			}
+		}
+	}
+}
+
+tyr_cad_next = {
+	if = {
+		limit = { tyr_cad_can_expand = yes any_direct_subject = { tyr_cad_available = yes } }
+		ordered_direct_subject = { limit = { tyr_cad_available = yes } order_by = gdp position = 0 save_scope_as = tyr_cad_pick set_variable = { name = tyr_cad_seen value = root days = 30 } }
+		trigger_event = tyr_cad.14
+	}
+}
+
+tyr_cad_reset_selection = {
+	every_direct_subject = { limit = { var:tyr_cad_seen ?= root } remove_variable = tyr_cad_seen }
+	remove_variable = tyr_cad_selecting
+}
+
+tyr_cad_roll = {
+	save_temporary_scope_value_as = { name = tyr_cad_score value = tyr_cad_shape }
+	if = {
+		limit = { scope:tyr_cad_score = 1 NOT = { has_variable = tyr_cad_considered_1 } }
+		set_variable = tyr_cad_considered_1
+		random_list = { 90 = { trigger_event = tyr_cad.20 } 10 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 10 NOT = { has_variable = tyr_cad_considered_10 } }
+		set_variable = tyr_cad_considered_10
+		random_list = { 90 = { trigger_event = tyr_cad.20 } 10 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 11 NOT = { has_variable = tyr_cad_considered_11 } }
+		set_variable = tyr_cad_considered_11
+		random_list = { 95 = { trigger_event = tyr_cad.20 } 5 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 2 NOT = { has_variable = tyr_cad_considered_2 } }
+		set_variable = tyr_cad_considered_2
+		random_list = { 65 = { trigger_event = tyr_cad.20 } 35 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 20 NOT = { has_variable = tyr_cad_considered_20 } }
+		set_variable = tyr_cad_considered_20
+		random_list = { 65 = { trigger_event = tyr_cad.20 } 35 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 12 NOT = { has_variable = tyr_cad_considered_12 } }
+		set_variable = tyr_cad_considered_12
+		random_list = { 75 = { trigger_event = tyr_cad.20 } 25 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 21 NOT = { has_variable = tyr_cad_considered_21 } }
+		set_variable = tyr_cad_considered_21
+		random_list = { 75 = { trigger_event = tyr_cad.20 } 25 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 22 NOT = { has_variable = tyr_cad_considered_22 } }
+		set_variable = tyr_cad_considered_22
+		random_list = { 35 = { trigger_event = tyr_cad.20 } 65 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 101 NOT = { has_variable = tyr_cad_considered_101 } }
+		set_variable = tyr_cad_considered_101
+		random_list = { 90 = { trigger_event = tyr_cad.20 } 10 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 110 NOT = { has_variable = tyr_cad_considered_110 } }
+		set_variable = tyr_cad_considered_110
+		random_list = { 90 = { trigger_event = tyr_cad.20 } 10 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 111 NOT = { has_variable = tyr_cad_considered_111 } }
+		set_variable = tyr_cad_considered_111
+		random_list = { 95 = { trigger_event = tyr_cad.20 } 5 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 102 NOT = { has_variable = tyr_cad_considered_102 } }
+		set_variable = tyr_cad_considered_102
+		random_list = { 65 = { trigger_event = tyr_cad.20 } 35 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 120 NOT = { has_variable = tyr_cad_considered_120 } }
+		set_variable = tyr_cad_considered_120
+		random_list = { 65 = { trigger_event = tyr_cad.20 } 35 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 112 NOT = { has_variable = tyr_cad_considered_112 } }
+		set_variable = tyr_cad_considered_112
+		random_list = { 75 = { trigger_event = tyr_cad.20 } 25 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 121 NOT = { has_variable = tyr_cad_considered_121 } }
+		set_variable = tyr_cad_considered_121
+		random_list = { 75 = { trigger_event = tyr_cad.20 } 25 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 122 NOT = { has_variable = tyr_cad_considered_122 } }
+		set_variable = tyr_cad_considered_122
+		random_list = { 35 = { trigger_event = tyr_cad.20 } 65 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 201 NOT = { has_variable = tyr_cad_considered_201 } }
+		set_variable = tyr_cad_considered_201
+		random_list = { 90 = { trigger_event = tyr_cad.20 } 10 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 210 NOT = { has_variable = tyr_cad_considered_210 } }
+		set_variable = tyr_cad_considered_210
+		random_list = { 90 = { trigger_event = tyr_cad.20 } 10 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 211 NOT = { has_variable = tyr_cad_considered_211 } }
+		set_variable = tyr_cad_considered_211
+		random_list = { 95 = { trigger_event = tyr_cad.20 } 5 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 202 NOT = { has_variable = tyr_cad_considered_202 } }
+		set_variable = tyr_cad_considered_202
+		random_list = { 65 = { trigger_event = tyr_cad.20 } 35 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 220 NOT = { has_variable = tyr_cad_considered_220 } }
+		set_variable = tyr_cad_considered_220
+		random_list = { 65 = { trigger_event = tyr_cad.20 } 35 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 212 NOT = { has_variable = tyr_cad_considered_212 } }
+		set_variable = tyr_cad_considered_212
+		random_list = { 75 = { trigger_event = tyr_cad.20 } 25 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 221 NOT = { has_variable = tyr_cad_considered_221 } }
+		set_variable = tyr_cad_considered_221
+		random_list = { 75 = { trigger_event = tyr_cad.20 } 25 = { } }
+	}
+	else_if = {
+		limit = { scope:tyr_cad_score = 222 NOT = { has_variable = tyr_cad_considered_222 } }
+		set_variable = tyr_cad_considered_222
+		random_list = { 35 = { trigger_event = tyr_cad.20 } 65 = { } }
+	}
+}
+
+tyr_cad_close = {
+	every_direct_subject = {
+		limit = { var:tyr_cad_vote ?= root }
+		remove_variable = tyr_cad_vote
+		remove_variable = tyr_cad_agree
+		remove_variable = tyr_cad_host_of
+		remove_variable = tyr_cad_partial
+	}
+	remove_variable = tyr_cad_ballot
+	remove_variable = tyr_cad_mode
+	remove_variable = tyr_cad_take_mor
+	remove_variable = tyr_cad_take_tun
+	remove_variable = tyr_cad_count
+}
+
+tyr_cad_absorb = {
+	save_scope_as = tyr_cad_donor
+	# Preserve actual Moroccan subjection through the merger, including a split interior.
+	if = {
+		limit = { c:MOR ?= this c:FRA ?= root root = { tyr_na_fr_subject = yes } }
+		scope:tyr_cad_pick = { set_variable = tyr_na_mor_merged }
+	}
+	scope:tyr_cad_pick = {
+		tyr_cad_teach = { SOURCE = scope:tyr_cad_donor }
+		annex = scope:tyr_cad_donor
+	}
+}
+
+tyr_cad_finish = {
+	scope:tyr_cad_pick = {
+		remove_variable = tyr_cad_dynamic_mor
+		remove_variable = tyr_cad_separate_colony
+		set_variable = tyr_cad_alg
+		set_variable = tyr_cad_north
+		if = { limit = { root = { has_variable = tyr_cad_take_mor } } set_variable = tyr_cad_mor }
+		if = { limit = { root = { has_variable = tyr_cad_take_tun } } set_variable = tyr_cad_tun }
+		set_capital = STATE_ALGIERS
+		if = { limit = { tyr_cad_company = yes } set_variable = tyr_alg_governor }
+		if = { limit = { tyr_cad_company = no tyr_cad_native = no } set_variable = tyr_cad_indigenous }
+		tyr_cad_primaries = yes
+		tyr_na_register_tech = yes
+		if = {
+			limit = { NOT = { has_modifier = tyr_cad_unified_loyal } }
+			add_modifier = { name = tyr_cad_unified_loyal }
+		}
+		every_scope_state = { tyr_cad_unified_state = yes }
+	}
+	tyr_cad_follow = yes
+}
+
+tyr_cad_merge = {
+	if = {
+		limit = { var:tyr_cad_mode ?= flag:retain }
+		random_direct_subject = { limit = { var:tyr_cad_host_of ?= root } save_scope_as = tyr_cad_pick
+			if = { limit = { NOT = { exists = c:MGB } } change_tag = MGB }
+		}
+	}
+	else = {
+		random_scope_state = { limit = { state_region = s:STATE_ALGIERS tyr_cad_transferable = yes } save_scope_as = tyr_cad_seed }
+		create_country = { tag = MGB state = scope:tyr_cad_seed on_created = { save_scope_as = tyr_cad_pick } }
+		if = {
+			limit = { scope:tyr_cad_seed.owner ?= { country_definition = cd:MGB } }
+			c:MGB = { save_scope_as = tyr_cad_pick }
+			tyr_cad_start = { AREA = alg }
+		}
+	}
+	if = {
+		limit = { c:MGB ?= { this = scope:tyr_cad_pick is_direct_subject_of = root } }
+		every_direct_subject = {
+			limit = { var:tyr_cad_vote ?= root NOT = { this = scope:tyr_cad_pick } }
+			if = {
+				limit = { has_variable = tyr_cad_partial }
+				every_scope_state = {
+					limit = { is_capital = no tyr_cad_safe = yes tyr_cad_district = yes }
+					set_state_owner = scope:tyr_cad_pick
+				}
+			}
+			else_if = { limit = { NOT = { any_scope_state = { OR = { tyr_cad_safe = no tyr_cad_district = no } } } } tyr_cad_absorb = yes }
+		}
+		every_scope_state = { limit = { tyr_cad_transferable = yes OR = { tyr_na_algeria = yes AND = { tyr_cad_tun_area = yes root = { has_variable = tyr_cad_take_tun } } AND = { tyr_cad_mor_area = yes root = { has_variable = tyr_cad_take_mor } } } } set_state_owner = scope:tyr_cad_pick }
+		tyr_cad_finish = yes
+	}
+}
+
+tyr_cad_decide = {
+	if = {
+		limit = { tyr_cad_valid = no }
+		tyr_cad_close = yes
+	}
+	else_if = {
+		limit = { any_direct_subject = { var:tyr_cad_vote ?= root is_player = yes NOT = { has_variable = tyr_cad_agree } } }
+		save_scope_as = tyr_cad_sponsor
+		random_direct_subject = {
+			limit = { var:tyr_cad_vote ?= root is_player = yes NOT = { has_variable = tyr_cad_agree } }
+			trigger_event = tyr_cad.21
+		}
+	}
+	else = { tyr_cad_merge = yes tyr_cad_close = yes }
+}
+
+tyr_cad_propose = {
+	if = {
+		limit = { tyr_cad_business = yes tyr_cad_union_ok = yes }
+		set_variable = { name = tyr_cad_ballot value = tyr_cad_shape days = 90 }
+		set_variable = { name = tyr_cad_mode value = flag:$MODE$ days = 90 }
+		set_variable = { name = tyr_cad_count value = 0 days = 90 }
+		if = { limit = { tyr_cad_join_mor = yes } set_variable = { name = tyr_cad_take_mor days = 90 } }
+		if = { limit = { tyr_cad_join_tun = yes } set_variable = { name = tyr_cad_take_tun days = 90 } }
+		if = {
+			limit = { any_direct_subject = { tyr_cad_host = yes } }
+			ordered_direct_subject = {
+				# Retain the protected emirate even when another host has higher GDP.
+				limit = {
+					tyr_cad_host = yes
+					OR = {
+						has_variable = tyr_alg_tafna_lock
+						root = { NOT = { any_direct_subject = { tyr_cad_host = yes has_variable = tyr_alg_tafna_lock } } }
+					}
+				}
+				order_by = { value = gdp if = { limit = { has_variable = tyr_cad_alg } add = 1000000000 } }
+				position = 0
+				set_variable = { name = tyr_cad_host_of value = root days = 90 }
+			}
+		}
+		every_direct_subject = {
+			limit = { tyr_cad_member = yes }
+			remove_variable = tyr_cad_agree
+			remove_variable = tyr_cad_partial
+			if = {
+				limit = { NOT = { var:tyr_cad_host_of ?= root } any_scope_state = { OR = { tyr_cad_safe = no tyr_cad_district = no } } }
+				set_variable = { name = tyr_cad_partial days = 90 }
+			}
+			set_variable = { name = tyr_cad_vote value = root days = 90 }
+			root = { change_variable = { name = tyr_cad_count add = 1 } }
+		}
+		tyr_cad_decide = yes
+	}
+}
+
+tyr_cad_accept = {
+	if = {
+		limit = { tyr_cad_respond = yes tyr_na_peace = yes liberty_desire < 50 }
+		set_variable = { name = tyr_cad_agree days = 90 }
+		scope:tyr_cad_sponsor = { trigger_event = tyr_cad.22 }
+	}
+}
+
+tyr_cad_services = {
+	active_law:lawgroup_citizenship ?= {
+		every_scope_amendment = { limit = { amendment_type:amendment_racialized_subjecthood = this.type } remove_amendment = yes }
+	}
+	if = { limit = { has_law = law_type:law_tyr_africa_caste } activate_law = law_type:law_subjecthood }
+	if = { limit = { has_law = law_type:law_tyr_africa_religious_schools } activate_law = law_type:law_religious_schools }
+	if = { limit = { has_law = law_type:law_tyr_africa_private_schools } activate_law = law_type:law_private_schools }
+	if = { limit = { has_law = law_type:law_tyr_africa_public_schools } activate_law = law_type:law_public_schools }
+	if = { limit = { has_law = law_type:law_tyr_africa_charitable_health_system } activate_law = law_type:law_charitable_health_system }
+	if = { limit = { has_law = law_type:law_tyr_africa_private_health_insurance } activate_law = law_type:law_private_health_insurance }
+	if = { limit = { has_law = law_type:law_tyr_africa_public_health_insurance } activate_law = law_type:law_public_health_insurance }
+}
+
+tyr_cad_homelands = {
+	every_scope_state = {
+		every_scope_culture = {
+			limit = {
+				has_homeland = prev
+				has_discrimination_trait_group = heritage_group_african
+				NOT = { is_primary_culture_of = root }
+				NOT = { this = cu:tyr_francafrique }
+			}
+			root = { add_primary_culture = prev }
+		}
+	}
+	if = {
+		limit = { any_primary_culture = { NOT = { this = cu:tyr_francafrique } has_discrimination_trait_group = heritage_group_african } }
+		every_primary_culture = {
+			limit = {
+				NOT = { this = cu:tyr_francafrique }
+				NOT = { has_discrimination_trait_group = heritage_group_african }
+			}
+			root = { remove_primary_culture = prev }
+		}
+		if = {
+			limit = { country_has_primary_culture = cu:tyr_francafrique "culture_percent_country(cu:tyr_francafrique)" < 0.25 }
+			remove_primary_culture = cu:tyr_francafrique
+		}
+	}
+}
+
+tyr_cad_restore = {
+	remove_variable = tyr_alg_kingdom
+	set_variable = tyr_cad_indigenous
+	tyr_cad_primaries = yes
+	remove_variable = tyr_cad_indigenous
+}
+
+tyr_cad_national = {
+	if = {
+		limit = { is_country_type = colonial }
+		set_country_type = unrecognized
+	}
+	if = { limit = { has_law = law_type:law_colonial_administration } activate_law = law_type:law_presidential_republic }
+	if = { limit = { has_variable = tyr_cad_succession } if = { limit = { NOT = { has_law = law_type:law_monarchy } } activate_law = law_type:law_monarchy } tyr_alg_compact = yes
+		if = {
+			limit = { OR = { NOT = { exists = ruler } AND = { exists = ruler c:FRA ?= { ruler ?= root.ruler } } } }
+			create_character = { culture = maghrebi religion = rel:sunni ruler = yes }
+		}
+	 }
+	if = { limit = { has_variable = tyr_cad_recognised } tyr_cad_homelands = yes }
+	else_if = {
+		limit = { has_variable = tyr_cad_alg country_has_primary_culture = cu:pied_noir NOT = { has_variable = tyr_cad_settled } }
+		set_variable = tyr_cad_constitution
+		trigger_event = tyr_cad.40
+	}
+	else_if = { limit = { has_variable = tyr_cad_north } tyr_cad_restore = yes }
+	set_variable = tyr_cad_settled
+	country_remove_colonial_variables = yes
+}
+
+tyr_cad_emancipate = {
+	if = { limit = { OR = { has_variable = tyr_alg_registered tyr_alg_successor = yes } } tyr_alg_detach = yes }
+	if = { limit = { has_modifier = tyr_fra_language_schools } remove_modifier = tyr_fra_language_schools }
+	tyr_cad_clear = yes
+	remove_variable = tyr_colonial_charter_offer_pending
+	tyr_cad_services = yes
+	if = { limit = { has_modifier = colonial_administration } remove_modifier = colonial_administration }
+	if = { limit = { has_modifier = tyr_cad_identity } remove_modifier = tyr_cad_identity }
+	if = { limit = { has_modifier = tyr_alg_loyal } remove_modifier = tyr_alg_loyal }
+	# Independence preserves improvements on retained land, but ends the subject benefit.
+	if = { limit = { has_modifier = tyr_cad_unified_loyal } remove_modifier = tyr_cad_unified_loyal }
+	if = { limit = { has_modifier = tyr_colonial_tech_dependency } remove_modifier = tyr_colonial_tech_dependency }
+	every_scope_state = {
+		if = { limit = { has_variable = tyr_fra_district } tyr_fra_reset_district = yes }
+		if = { limit = { has_variable = tyr_fra_scale } tyr_fra_cleanup_state = yes }
+	}
+	if = { limit = { tyr_cad_special_exit = yes } tyr_cad_national = yes }
+	var:tyr_cad_source ?= { trigger_event = tyr_cad.41 }
+	remove_variable = tyr_cad_source
+	remove_variable = tyr_africa_created_colony
+	remove_variable = tyr_cad_succession
+	remove_variable = tyr_cad_established
+	remove_variable = tyr_colonial_tech_dependent
+	remove_variable = tyr_cad_north
+	remove_variable = tyr_cad_indigenous
+	remove_variable = tyr_cad_recognised
+	remove_variable = tyr_cad_declined
+	remove_variable = tyr_cad_vote
+	remove_variable = tyr_cad_agree
+	remove_variable = tyr_cad_host_of
+	remove_variable = tyr_cad_partial
+	remove_variable = tyr_cad_alg
+	remove_variable = tyr_cad_mor
+	remove_variable = tyr_na_mor_merged
+	remove_variable = tyr_cad_tun
+	remove_variable = tyr_cad_lib
+	remove_variable = tyr_alg_emir
+	remove_variable = tyr_alg_kingdom
+	remove_variable = tyr_alg_governor
+	remove_variable = newly_formed_colonial_nation_var
+}
+
+# Display the proposed policy on the subject before the request is sent.
+tyr_cad_preview_economy = {
+	if = { limit = { NOT = { has_law = law_type:law_$ECONOMY$ } } activate_law = law_type:law_$ECONOMY$ }
+	if = { limit = { NOT = { has_law = law_type:law_$POLICY$ } } activate_law = law_type:law_$POLICY$ }
+}
+
+tyr_cad_preview_charter = {
+	show_as_tooltip = {
+		if = {
+			limit = { tyr_cad_native = no }
+			if = { limit = { NOT = { is_subject_type = subject_type_chartered_company } } change_subject_type = subject_type_chartered_company }
+			tyr_cad_preview_economy = { ECONOMY = extraction_economy POLICY = colonial_exploitation }
+		}
+		tyr_africa_clear_colonial_policy_modifiers = yes
+		add_modifier = { name = resource_extraction_charter_modifier }
+		if = { limit = { NOT = { has_law = law_type:law_tyr_africa_exploitation } } activate_law = law_type:law_tyr_africa_exploitation }
+	}
+	custom_tooltip = tyr_cad_revision_tt
+}
+
+tyr_cad_preview_extraction = {
+	show_as_tooltip = {
+		if = {
+			limit = { tyr_cad_native = no }
+			if = { limit = { is_subject_type = subject_type_chartered_company } change_subject_type = subject_type_colony }
+			tyr_cad_preview_economy = { ECONOMY = extraction_economy POLICY = colonial_exploitation }
+		}
+		tyr_africa_clear_colonial_policy_modifiers = yes
+		add_modifier = { name = resource_extraction_colony_modifier }
+		if = { limit = { NOT = { has_law = law_type:law_tyr_africa_exploitation } } activate_law = law_type:law_tyr_africa_exploitation }
+	}
+	custom_tooltip = tyr_cad_revision_tt
+}
+
+tyr_cad_preview_missions = {
+	show_as_tooltip = {
+		if = {
+			limit = { tyr_cad_native = no }
+			if = { limit = { is_subject_type = subject_type_chartered_company } change_subject_type = subject_type_colony }
+			tyr_cad_preview_economy = { ECONOMY = extraction_economy POLICY = colonial_exploitation }
+		}
+		tyr_africa_clear_colonial_policy_modifiers = yes
+		add_modifier = { name = religious_missions_colonial_modifier }
+		if = { limit = { NOT = { has_law = law_type:law_tyr_africa_civilizing } } activate_law = law_type:law_tyr_africa_civilizing }
+	}
+	custom_tooltip = tyr_cad_revision_tt
+}
+
+tyr_cad_preview_settlement = {
+	show_as_tooltip = {
+		if = {
+			limit = { tyr_cad_native = no }
+			if = { limit = { is_subject_type = subject_type_chartered_company } change_subject_type = subject_type_colony }
+			tyr_cad_preview_economy = { ECONOMY = agrarianism POLICY = colonial_resettlement }
+		}
+		tyr_africa_clear_colonial_policy_modifiers = yes
+		add_modifier = { name = settlement_campaigns_modifier }
+		if = { limit = { NOT = { has_law = law_type:law_tyr_africa_assimilation } } activate_law = law_type:law_tyr_africa_assimilation }
+	}
+	custom_tooltip = tyr_cad_revision_tt
+}
+
+tyr_cad_preview_local = {
+	show_as_tooltip = {
+		tyr_africa_clear_colonial_policy_modifiers = yes
+		add_modifier = { name = tyr_cad_local }
+		if = { limit = { NOT = { has_law = law_type:law_tyr_africa_local } } activate_law = law_type:law_tyr_africa_local }
+	}
+	custom_tooltip = tyr_cad_revision_tt
+}
+
+# State scope. Only the colonial union grants benefits on newly acquired land.
+tyr_cad_unified_state = {
+	if = {
+		limit = {
+			owner = { has_modifier = tyr_cad_unified_loyal }
+			tyr_cad_safe = yes
+			OR = {
+				tyr_na_algeria = yes
+				AND = { tyr_cad_mor_area = yes owner = { has_variable = tyr_cad_mor } }
+				AND = { tyr_cad_tun_area = yes owner = { has_variable = tyr_cad_tun } }
+			}
+		}
+		if = { limit = { NOT = { has_modifier = tyr_cad_unified } } add_modifier = { name = tyr_cad_unified } }
+	}
+	else_if = {
+		limit = { has_modifier = tyr_cad_unified }
+		remove_modifier = tyr_cad_unified
+	}
+}
+
+# The recipient can be a country that does not exist yet. Link both native breakdowns.
+tyr_cad_preview_union = {
+	if = { limit = { exists = c:MGB } custom_tooltip = tyr_cad_accession_terms_tt }
+	else = { custom_tooltip = tyr_cad_union_terms_tt }
+	custom_tooltip = tyr_cad_absorption_tt
+}

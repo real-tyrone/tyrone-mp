@@ -3445,26 +3445,33 @@ tyr_bt_sync_balkan_war_mobilization = {
 }
 
 tyr_colonial_charter_recovery = {
-    trigger = {
-        tyr_colonial_administration_needs_charter = yes
-        NOT = { has_variable = tyr_colonial_charter_offer_pending }
-    }
-    effect = {
-        save_scope_as = tyr_regional_colony
-        set_variable = { name = tyr_colonial_charter_offer_pending months = 2 }
-        overlord ?= {
-            trigger_event = { id = tyr_regional_colonies.1 popup = yes }
-        }
-    }
+	trigger = {
+		is_subject = yes
+		OR = {
+			has_variable = tyr_cad_north
+			has_variable = tyr_cad_established
+			has_modifier = colonial_administration
+			tyr_cad_package = yes
+		}
+	}
+	effect = {
+		if = { limit = { tyr_cad_package = yes } tyr_africa_sync_colonial_policy_modifier = yes }
+		if = {
+			limit = { tyr_colonial_administration_needs_charter = yes }
+			save_scope_as = tyr_regional_colony
+			set_variable = { name = tyr_colonial_charter_offer_pending months = 2 }
+			overlord ?= { trigger_event = { id = tyr_regional_colonies.1 popup = yes } }
+		}
+	}
 }
 
 # ROOT is the acquiring country. Tech grants may fire this hook again for the
 # recipient, but only its own direct marked subjects are eligible for that pass.
 tyr_colonial_tech_distribute = {
     effect = {
-        every_subject_or_below = {
+        every_direct_subject = {
             limit = {
-                is_subject_of = root
+                is_direct_subject_of = root
                 has_variable = tyr_colonial_tech_dependent
             }
             tyr_colonial_tech_sync_from_root = yes
@@ -3477,6 +3484,7 @@ tyr_colonial_tech_end_dependency = {
         if = {
             limit = {
                 has_variable = tyr_colonial_tech_dependent
+                NOT = { has_variable = tyr_cad_established }
                 is_subject = no
             }
             remove_modifier = tyr_colonial_tech_dependency
@@ -4203,10 +4211,7 @@ tyr_reconcile_foreign_law_activated = {
 INJECT:on_monthly_pulse_country = {
     effect = {
         tyr_colonial_ensure_navy_law = yes
-        if = {
-            limit = { has_variable = tyr_africa_created_colony NOT = { has_variable = tyr_africa_policy_modifier_initialized } }
-            tyr_africa_sync_colonial_policy_modifier = yes
-        }
+
         if = {
             limit = { has_variable = tyr_africa_created_colony NOT = { has_variable = tyr_africa_working_conditions_migrated } }
             tyr_africa_cleanup_legacy_working_conditions = yes
@@ -4643,5 +4648,26 @@ tyr_india_split_release = {
 		save_scope_as = tyr_india_giver
 		scope:target = { save_scope_as = tyr_india_taker }
 		tyr_india_split_release_effect = yes
+	}
+}
+
+# Older saves have neither model. On return from delegation, stop diverting
+# dividends immediately but leave the pool usable until the queue clears.
+tyr_planning_reconcile = {
+	trigger = {
+		has_law = law_type:law_command_economy
+		NOT = { has_modifier = tyr_centralized_planning }
+		NOT = { has_modifier = tyr_decentralized_planning }
+	}
+	effect = {
+		if = {
+			limit = { construction_queue_num_queued_private_levels = 0 }
+			remove_modifier = tyr_planning_allocation
+			add_modifier = tyr_centralized_planning
+		}
+		else_if = {
+			limit = { NOT = { has_modifier = tyr_planning_allocation } }
+			add_modifier = tyr_planning_allocation
+		}
 	}
 }

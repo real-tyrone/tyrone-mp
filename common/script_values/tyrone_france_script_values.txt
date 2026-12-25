@@ -47,22 +47,24 @@ tyr_fra_district_charge = {
 	value = var:tyr_fra_district_count
 	if = { limit = { has_variable = tyr_fra_reform_issued } divide = 2 }
 }
-tyr_fra_district_term = 5
+tyr_fra_district_term = 1
 
 tyr_fra_complete_regions = {
 	value = 0
-	every_scope_state = {
-		limit = { tyr_fra_complete_state = yes }
-		add = 1
-	}
+	every_state_region_in_africa = { limit = { tyr_fra_controlled_region = yes } add = 1 }
 }
 
-tyr_fra_district_total = {
+tyr_fra_local_district_total = {
 	value = 0
 	every_scope_state = {
 		limit = { has_variable = tyr_fra_district tyr_fra_complete_state = yes }
 		add = 1
 	}
+}
+
+tyr_fra_district_total = {
+	value = tyr_fra_local_district_total
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_district_total }
 }
 
 tyr_fra_conversion_share = 0.20
@@ -74,7 +76,10 @@ tyr_fra_identity_regions = 50
 tyr_fra_identity_fiat = 80
 
 # Geographic ceiling from the six strategic regions in geographic_region_africa.
-tyr_fra_region_ceiling = 93
+tyr_fra_region_ceiling = {
+	value = 93
+	if = { limit = { has_global_variable = tyr_na_partition } subtract = 2 }
+}
 tyr_fra_minor_gain = 4
 tyr_fra_minor_loss = -1
 tyr_fra_major_gain = 10
@@ -86,13 +91,11 @@ tyr_fra_state_extraction = {
 	value = "state_has_building_group_levels(bg_mining)"
 	add = "state_has_building_group_levels(bg_logging)"
 	add = "state_has_building_group_levels(bg_rubber)"
+	add = "state_has_building_group_levels(bg_oil_extraction)"
 }
 
 tyr_fra_state_agriculture = {
-	value = "state_has_building_group_levels(bg_agriculture)"
-	subtract = "state_has_building_group_levels(bg_subsistence_agriculture)"
-	add = "state_has_building_group_levels(bg_plantations)"
-	min = 0
+	value = tyr_alg_farms
 }
 
 tyr_fra_state_manufacturing = {
@@ -101,12 +104,14 @@ tyr_fra_state_manufacturing = {
 
 tyr_fra_state_french_people = {
 	value = "culture_percent_state(cu:french)"
+	add = "culture_percent_state(cu:pied_noir)"
 	multiply = state_population
 	round = yes
 }
 
 tyr_fra_state_extraction_ceiling = {
 	value = 0
+	add = "num_potential_resources(bt:building_oil_rig)"
 	add = "num_potential_resources(bt:building_coal_mine)"
 	add = "num_potential_resources(bt:building_iron_mine)"
 	add = "num_potential_resources(bt:building_sulfur_mine)"
@@ -146,19 +151,29 @@ tyr_fra_state_urban_center = {
 	value = 0
 	add = "state_has_building_type_levels(bt:building_urban_center)"
 }
-tyr_fra_africa_population = {
+tyr_fra_local_africa_population = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = state_population
 	}
 }
-tyr_fra_africa_french = {
+
+tyr_fra_africa_population = {
+	value = tyr_fra_local_africa_population
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_population }
+}
+tyr_fra_local_africa_french = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = tyr_fra_state_french_people
 	}
+}
+
+tyr_fra_africa_french = {
+	value = tyr_fra_local_africa_french
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_french }
 }
 tyr_fra_africa_barracks = {
 	value = 0
@@ -174,61 +189,101 @@ tyr_fra_africa_barrack_limit = {
 		add = modifier:state_building_barrack_max_level_add
 	}
 }
-tyr_fra_africa_mines = {
+tyr_fra_local_africa_mines = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = tyr_fra_state_extraction
 	}
 }
-tyr_fra_africa_mine_cap = {
+
+tyr_fra_africa_mines = {
+	value = tyr_fra_local_africa_mines
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_mines }
+}
+tyr_fra_local_africa_mine_cap = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = tyr_fra_state_extraction_ceiling
 	}
 }
-tyr_fra_africa_farms = {
+
+tyr_fra_africa_mine_cap = {
+	value = tyr_fra_local_africa_mine_cap
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_mine_cap }
+}
+tyr_fra_local_africa_farms = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = tyr_fra_state_agriculture
 	}
 }
-tyr_fra_africa_arable = {
+
+tyr_fra_africa_farms = {
+	value = tyr_fra_local_africa_farms
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_farms }
+}
+tyr_fra_local_africa_arable = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = free_arable_land
 	}
 }
-tyr_fra_africa_factories = {
+
+tyr_fra_africa_arable = {
+	value = tyr_fra_local_africa_arable
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_arable }
+}
+tyr_fra_local_africa_factories = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = tyr_fra_state_manufacturing
 	}
 }
-tyr_fra_africa_rails = {
+
+tyr_fra_africa_factories = {
+	value = tyr_fra_local_africa_factories
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_factories }
+}
+tyr_fra_local_africa_rails = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = tyr_fra_state_railway
 	}
 }
-tyr_fra_africa_ports = {
+
+tyr_fra_africa_rails = {
+	value = tyr_fra_local_africa_rails
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_rails }
+}
+tyr_fra_local_africa_ports = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = tyr_fra_state_port
 	}
 }
-tyr_fra_africa_universities = {
+
+tyr_fra_africa_ports = {
+	value = tyr_fra_local_africa_ports
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_ports }
+}
+tyr_fra_local_africa_universities = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = tyr_fra_state_university
 	}
+}
+
+tyr_fra_africa_universities = {
+	value = tyr_fra_local_africa_universities
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_universities }
 }
 tyr_fra_africa_offices = {
 	value = 0
@@ -237,132 +292,217 @@ tyr_fra_africa_offices = {
 		add = tyr_fra_state_government_administration
 	}
 }
-tyr_fra_algeria_french = {
+tyr_fra_local_algeria_french = {
 	value = 0
 	every_scope_state = {
-		limit = { tyr_fra_northern_algeria = yes }
+		limit = { tyr_fra_settler_state = yes }
 		add = tyr_fra_state_french_people
 	}
+}
+
+tyr_fra_algeria_french = {
+	value = tyr_fra_local_algeria_french
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_algeria_french }
 }
 tyr_fra_national_projection = {
 	value = army_power_projection
 	add = naval_power_projection
 }
-tyr_fra_africa_literacy = {
+tyr_fra_local_africa_literacy = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = { value = literacy_rate multiply = state_population }
 	}
+}
+
+tyr_fra_africa_literacy = {
+	value = tyr_fra_local_africa_literacy
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_literacy }
 	divide = { value = tyr_fra_africa_population min = 1 }
 }
-tyr_fra_africa_living = {
+tyr_fra_local_africa_living = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = { value = average_sol multiply = state_population }
 	}
+}
+
+tyr_fra_africa_living = {
+	value = tyr_fra_local_africa_living
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_living }
 	divide = { value = tyr_fra_africa_population min = 1 }
 }
 
-tyr_fra_g05_mines = {
+tyr_fra_local_g05_mines = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_g05_state = yes }
 		add = tyr_fra_state_extraction
 	}
 }
-tyr_fra_g05_mine_cap = {
+
+tyr_fra_g05_mines = {
+	value = tyr_fra_local_g05_mines
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_g05_mines }
+}
+tyr_fra_local_g05_mine_cap = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_g05_state = yes }
 		add = tyr_fra_state_extraction_ceiling
 	}
 }
-tyr_fra_g06_farms = {
+
+tyr_fra_g05_mine_cap = {
+	value = tyr_fra_local_g05_mine_cap
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_g05_mine_cap }
+}
+tyr_fra_local_g06_farms = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_g06_state = yes }
 		add = tyr_fra_state_agriculture
 	}
 }
-tyr_fra_g06_arable = {
+
+tyr_fra_g06_farms = {
+	value = tyr_fra_local_g06_farms
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_g06_farms }
+}
+tyr_fra_local_g06_arable = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_g06_state = yes }
 		add = free_arable_land
 	}
 }
-tyr_fra_g07_factories = {
+
+tyr_fra_g06_arable = {
+	value = tyr_fra_local_g06_arable
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_g06_arable }
+}
+tyr_fra_local_g07_factories = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_g07_state = yes }
 		add = tyr_fra_state_manufacturing
 	}
 }
-tyr_fra_g07_population = {
+
+tyr_fra_g07_factories = {
+	value = tyr_fra_local_g07_factories
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_g07_factories }
+}
+tyr_fra_local_g07_population = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_g07_state = yes }
 		add = state_population
 	}
 }
-tyr_fra_g08_rails = {
+
+tyr_fra_g07_population = {
+	value = tyr_fra_local_g07_population
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_g07_population }
+}
+tyr_fra_local_g08_rails = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_g08_state = yes }
 		add = tyr_fra_state_railway
 	}
 }
-tyr_fra_g08_ports = {
+
+tyr_fra_g08_rails = {
+	value = tyr_fra_local_g08_rails
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_g08_rails }
+}
+tyr_fra_local_g08_ports = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_g08_state = yes }
 		add = tyr_fra_state_port
 	}
 }
-tyr_fra_g09_population = {
+
+tyr_fra_g08_ports = {
+	value = tyr_fra_local_g08_ports
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_g08_ports }
+}
+tyr_fra_local_g09_population = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_g09_state = yes }
 		add = state_population
 	}
 }
-tyr_fra_g10_population = {
+
+tyr_fra_g09_population = {
+	value = tyr_fra_local_g09_population
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_g09_population }
+}
+tyr_fra_local_g10_population = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_g10_state = yes }
 		add = state_population
 	}
 }
-tyr_fra_g10_literacy = {
+
+tyr_fra_g10_population = {
+	value = tyr_fra_local_g10_population
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_g10_population }
+}
+tyr_fra_local_g10_literacy = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_g10_state = yes }
 		add = { value = literacy_rate multiply = state_population }
 	}
+}
+
+tyr_fra_g10_literacy = {
+	value = tyr_fra_local_g10_literacy
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_g10_literacy }
 	divide = { value = tyr_fra_g10_population min = 1 }
 }
-tyr_fra_g10_universities = {
+tyr_fra_local_g10_universities = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_g10_state = yes }
 		add = tyr_fra_state_university
 	}
 }
-tyr_fra_g11_population = {
+
+tyr_fra_g10_universities = {
+	value = tyr_fra_local_g10_universities
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_g10_universities }
+}
+tyr_fra_local_g11_population = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_g11_state = yes }
 		add = state_population
 	}
 }
-tyr_fra_g11_living = {
+
+tyr_fra_g11_population = {
+	value = tyr_fra_local_g11_population
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_g11_population }
+}
+tyr_fra_local_g11_living = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_g11_state = yes }
 		add = { value = average_sol multiply = state_population }
 	}
+}
+
+tyr_fra_g11_living = {
+	value = tyr_fra_local_g11_living
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_g11_living }
 	divide = { value = tyr_fra_g11_population min = 1 }
 }
 tyr_fra_g12_offices = {
@@ -380,20 +520,25 @@ tyr_fra_g12_population = {
 	}
 }
 
-tyr_fra_rail_levels = 15
-tyr_fra_rail_terminal = 30
-tyr_fra_rail_intermediate = 10
+tyr_fra_rail_major = 10
+tyr_fra_rail_minor = 5
+tyr_fra_rail_transit = {
+	value = 5
+	if = { limit = { any_scope_state = { has_state_trait = state_trait_sahara_desert } } value = 2 }
+}
+tyr_fra_rail_fixed = 5
+tyr_fra_rail_none = 0
 tyr_fra_rail_years = 15
 tyr_fra_rail_postponement = 2
 
 tyr_fra_sahara_count = {
 	value = 0
 	if = {
-		limit = { owns_entire_state_region = STATE_SAHARA }
+		limit = { tyr_na_full = { REGION = STATE_SAHARA } }
 		add = 1
 	}
 	if = {
-		limit = { owns_entire_state_region = STATE_EAST_SAHARA }
+		limit = { tyr_na_full = { REGION = STATE_EAST_SAHARA } }
 		add = 1
 	}
 }
@@ -411,7 +556,7 @@ tyr_fra_sahara_stationed = {
 		add = num_units
 	}
 }
-tyr_fra_university_states = {
+tyr_fra_local_university_states = {
 	value = 0
 	every_scope_state = {
 		limit = {
@@ -421,19 +566,34 @@ tyr_fra_university_states = {
 		add = 1
 	}
 }
-tyr_fra_africa_gdp = {
+
+tyr_fra_university_states = {
+	value = tyr_fra_local_university_states
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_university_states }
+}
+tyr_fra_local_africa_gdp = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = gdp
 	}
 }
-tyr_fra_africa_urban = {
+
+tyr_fra_africa_gdp = {
+	value = tyr_fra_local_africa_gdp
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_gdp }
+}
+tyr_fra_local_africa_urban = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = tyr_fra_state_urban_center
 	}
+}
+
+tyr_fra_africa_urban = {
+	value = tyr_fra_local_africa_urban
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_urban }
 }
 tyr_fra_h02_battalions = 100
 tyr_fra_h02_barracks = 30
@@ -445,19 +605,29 @@ tyr_fra_h04_urban = 200
 tyr_fra_h04_factor = 1.5
 tyr_fra_h04_months = 6
 
-tyr_fra_resource_count = {
+tyr_fra_local_resource_count = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_district_of_type = { TYPE = 1 } }
 		add = 1
 	}
 }
-tyr_fra_resource_levels = {
+
+tyr_fra_resource_count = {
+	value = tyr_fra_local_resource_count
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_resource_count }
+}
+tyr_fra_local_resource_levels = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_district_of_type = { TYPE = 1 } }
 		add = tyr_fra_state_extraction
 	}
+}
+
+tyr_fra_resource_levels = {
+	value = tyr_fra_local_resource_levels
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_resource_levels }
 }
 tyr_fra_military_count = {
 	value = 0
@@ -473,33 +643,53 @@ tyr_fra_military_levels = {
 		add = tyr_fra_state_barrack
 	}
 }
-tyr_fra_agricultural_count = {
+tyr_fra_local_agricultural_count = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_district_of_type = { TYPE = 3 } }
 		add = 1
 	}
 }
-tyr_fra_agricultural_levels = {
+
+tyr_fra_agricultural_count = {
+	value = tyr_fra_local_agricultural_count
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_agricultural_count }
+}
+tyr_fra_local_agricultural_levels = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_district_of_type = { TYPE = 3 } }
 		add = tyr_fra_state_agriculture
 	}
 }
-tyr_fra_industrial_count = {
+
+tyr_fra_agricultural_levels = {
+	value = tyr_fra_local_agricultural_levels
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_agricultural_levels }
+}
+tyr_fra_local_industrial_count = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_district_of_type = { TYPE = 4 } }
 		add = 1
 	}
 }
-tyr_fra_industrial_levels = {
+
+tyr_fra_industrial_count = {
+	value = tyr_fra_local_industrial_count
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_industrial_count }
+}
+tyr_fra_local_industrial_levels = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_district_of_type = { TYPE = 4 } }
 		add = tyr_fra_state_manufacturing
 	}
+}
+
+tyr_fra_industrial_levels = {
+	value = tyr_fra_local_industrial_levels
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_industrial_levels }
 }
 tyr_fra_incorporated_count = {
 	value = 0
@@ -515,24 +705,34 @@ tyr_fra_incorporated_offices = {
 		add = tyr_fra_state_government_administration
 	}
 }
-tyr_fra_full_farm_capacity = {
+tyr_fra_local_full_farm_capacity = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_complete_state = yes }
 		add = { value = free_arable_land add = tyr_fra_state_agriculture }
 	}
 }
-tyr_fra_full_mine_capacity = {
+
+tyr_fra_full_farm_capacity = {
+	value = tyr_fra_local_full_farm_capacity
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_full_farm_capacity }
+}
+tyr_fra_local_full_mine_capacity = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_complete_state = yes }
 		add = tyr_fra_state_extraction_ceiling
 	}
 }
+
+tyr_fra_full_mine_capacity = {
+	value = tyr_fra_local_full_mine_capacity
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_full_mine_capacity }
+}
 tyr_fra_full_barrack_capacity = {
 	value = 0
 	every_scope_state = {
-		limit = { tyr_fra_complete_state = yes modifier:state_disallow_barracks_construction_bool <= 0 }
+		limit = { tyr_fra_direct_full = yes modifier:state_disallow_barracks_construction_bool <= 0 }
 		add = modifier:state_building_barrack_max_level_add
 	}
 }
@@ -545,92 +745,127 @@ tyr_fra_incorporation_years = {
 tyr_fra_incorporable_7 = {
 	value = 0
 	every_scope_state = {
-		limit = { tyr_fra_complete_state = yes OR = { is_incorporated = yes AND = { modifier:state_disallow_incorporation_bool <= 0 tyr_fra_incorporation_years <= 7 } } }
+		limit = { tyr_fra_direct_full = yes OR = { is_incorporated = yes AND = { modifier:state_disallow_incorporation_bool <= 0 tyr_fra_incorporation_years <= 7 } } }
 		add = 1
 	}
 }
-tyr_fra_incorporable_10 = {
+tyr_fra_incorporable_8 = {
 	value = 0
 	every_scope_state = {
-		limit = { tyr_fra_complete_state = yes OR = { is_incorporated = yes AND = { modifier:state_disallow_incorporation_bool <= 0 tyr_fra_incorporation_years <= 10 } } }
+		limit = { tyr_fra_direct_full = yes OR = { is_incorporated = yes AND = { modifier:state_disallow_incorporation_bool <= 0 tyr_fra_incorporation_years <= 8 } } }
 		add = 1
 	}
 }
 tyr_fra_incorporable_15 = {
 	value = 0
 	every_scope_state = {
-		limit = { tyr_fra_complete_state = yes OR = { is_incorporated = yes AND = { modifier:state_disallow_incorporation_bool <= 0 tyr_fra_incorporation_years <= 15 } } }
+		limit = { tyr_fra_direct_full = yes OR = { is_incorporated = yes AND = { modifier:state_disallow_incorporation_bool <= 0 tyr_fra_incorporation_years <= 15 } } }
 		add = 1
 	}
 }
 
-tyr_fra_africa_trade = {
+tyr_fra_local_africa_trade = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = "state_has_building_type_levels(bt:building_trade_center)"
 	}
 }
-tyr_fra_africa_catholics = {
+
+tyr_fra_africa_trade = {
+	value = tyr_fra_local_africa_trade
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_trade }
+}
+tyr_fra_local_africa_catholics = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = { value = "religion_percent_state(rel:catholic)" multiply = state_population round = yes }
 	}
 }
-tyr_fra_africa_missions = {
+
+tyr_fra_africa_catholics = {
+	value = tyr_fra_local_africa_catholics
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_catholics }
+}
+tyr_fra_local_africa_missions = {
 	value = 0
 	every_scope_state = {
-		limit = { tyr_fra_african_state = yes has_decree = decree_establish_missions }
+		limit = { tyr_fra_mission_active = yes }
 		add = 1
 	}
 }
-tyr_fra_africa_mission_capacity = {
+
+tyr_fra_africa_missions = {
+	value = tyr_fra_local_africa_missions
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_missions }
+}
+tyr_fra_local_africa_mission_capacity = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_mission_possible = yes }
 		add = 1
 	}
 }
-tyr_fra_school_allowance = {
+
+tyr_fra_africa_mission_capacity = {
+	value = tyr_fra_local_africa_mission_capacity
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_mission_capacity }
+}
+tyr_fra_local_school_allowance = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = 1
 	}
+}
+
+tyr_fra_school_allowance = {
+	value = tyr_fra_local_school_allowance
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_school_allowance }
 	multiply = 0.2
 	floor = yes
 }
-tyr_fra_school_shortfall = {
+tyr_fra_local_school_shortfall = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes OR = { literacy_rate < tyr_fra_d10_floor NOT = { has_building = building_university } } }
 		add = 1
 	}
+}
+
+tyr_fra_school_shortfall = {
+	value = tyr_fra_local_school_shortfall
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_school_shortfall }
 	subtract = tyr_fra_school_allowance
 	min = 0
 }
 tyr_fra_algeria_count = {
 	value = 0
 	if = {
-		limit = { owns_entire_state_region = STATE_ORAN }
+		limit = { tyr_na_full = { REGION = STATE_ORAN } }
 		add = 1
 	}
 	if = {
-		limit = { owns_entire_state_region = STATE_ALGIERS }
+		limit = { tyr_na_full = { REGION = STATE_ALGIERS } }
 		add = 1
 	}
 	if = {
-		limit = { owns_entire_state_region = STATE_CONSTANTINE }
+		limit = { tyr_na_full = { REGION = STATE_CONSTANTINE } }
 		add = 1
 	}
 }
-tyr_fra_africa_radicals = {
+tyr_fra_local_africa_radicals = {
 	value = 0
 	every_scope_state = {
 		limit = { tyr_fra_african_state = yes }
 		add = { value = radical_fraction multiply = state_population }
 	}
+}
+
+tyr_fra_africa_radicals = {
+	value = tyr_fra_local_africa_radicals
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_africa_radicals }
 	divide = { value = tyr_fra_africa_population min = 1 }
 }
 
@@ -746,12 +981,17 @@ tyr_fra_favorite_count = {
 	if = { limit = { var:tyr_fra_i04_source ?= 2 } add = 1 }
 }
 
-tyr_fra_settled_states = {
+tyr_fra_local_settled_states = {
 	value = 0
 	every_scope_state = {
-		limit = { tyr_fra_african_state = yes culture_percent_state = { target = cu:french value > 0.30 } }
+		limit = { tyr_fra_settled = yes }
 		add = 1
 	}
+}
+
+tyr_fra_settled_states = {
+	value = tyr_fra_local_settled_states
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_settled_states }
 }
 
 tyr_fra_health_decrees = {
@@ -770,108 +1010,109 @@ tyr_fra_health_decree_goal = {
 
 tyr_fra_h01_ready_count = {
 	value = 0
-	if = { limit = { owns_entire_state_region = STATE_SENEGAL } add = 1 }
-	if = { limit = { owns_entire_state_region = STATE_WESTERN_MALI } add = 1 }
-	if = { limit = { owns_entire_state_region = STATE_EASTERN_MALI } add = 1 }
-	if = { limit = { owns_entire_state_region = STATE_TIMBUKTU } add = 1 }
-	if = { limit = { owns_entire_state_region = STATE_NIGER } add = 1 }
-	if = { limit = { owns_entire_state_region = STATE_CHAD } add = 1 }
-	if = { limit = { owns_entire_state_region = STATE_DARFUR } add = 1 }
-	if = { limit = { owns_entire_state_region = STATE_KORDOFAN } add = 1 }
-	if = { limit = { owns_entire_state_region = STATE_EQUATORIA } add = 1 }
+	if = { limit = { tyr_na_full = { REGION = STATE_SENEGAL } } add = 1 }
+	if = { limit = { tyr_na_full = { REGION = STATE_WESTERN_MALI } } add = 1 }
+	if = { limit = { tyr_na_full = { REGION = STATE_EASTERN_MALI } } add = 1 }
+	if = { limit = { tyr_na_full = { REGION = STATE_TIMBUKTU } } add = 1 }
+	if = { limit = { tyr_na_full = { REGION = STATE_NIGER } } add = 1 }
+	if = { limit = { tyr_na_full = { REGION = STATE_CHAD } } add = 1 }
+	if = { limit = { tyr_na_full = { REGION = STATE_DARFUR } } add = 1 }
+	if = { limit = { tyr_na_full = { REGION = STATE_KORDOFAN } } add = 1 }
+	if = { limit = { tyr_na_full = { REGION = STATE_EQUATORIA } } add = 1 }
 }
 
 tyr_fra_r01_ready_count = {
 	value = 0
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_ALGIERS URBAN = tyr_fra_rail_terminal } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_SAHARA URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_EAST_SAHARA URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_NIGER URBAN = tyr_fra_rail_terminal } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_ALGIERS TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_SAHARA TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_EAST_SAHARA TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_NIGER TRACK = tyr_fra_rail_minor TOWN = tyr_fra_rail_minor } } add = 1 }
 }
 
 tyr_fra_r02_ready_count = {
 	value = 0
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_ALGIERS URBAN = tyr_fra_rail_terminal } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_CONSTANTINE URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_EAST_SAHARA URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_TRIPOLI URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_LIBYAN_DESERT URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_LIBYA URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_CHAD URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_DARFUR URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_KORDOFAN URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_BLUE_NILE URBAN = tyr_fra_rail_terminal } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_ALGIERS TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_CONSTANTINE TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_EAST_SAHARA TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_TRIPOLI TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_LIBYAN_DESERT TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_LIBYA TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_CHAD TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_DARFUR TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_KORDOFAN TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_BLUE_NILE TRACK = tyr_fra_rail_minor TOWN = tyr_fra_rail_minor } } add = 1 }
 }
 
 tyr_fra_r03_ready_count = {
 	value = 0
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_SENEGAL URBAN = tyr_fra_rail_terminal } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_WESTERN_MALI URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_EASTERN_MALI URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_TIMBUKTU URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_NIGER URBAN = tyr_fra_rail_terminal } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_SENEGAL TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_WESTERN_MALI TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_EASTERN_MALI TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_TIMBUKTU TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_NIGER TRACK = tyr_fra_rail_minor TOWN = tyr_fra_rail_minor } } add = 1 }
 }
 
 tyr_fra_r04_ready_count = {
 	value = 0
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_ALGIERS URBAN = tyr_fra_rail_terminal } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_ORAN URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_INNER_MOROCCO URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_WEST_SAHARA URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_MAURITANIA URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_SENEGAL URBAN = tyr_fra_rail_terminal } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_ALGIERS TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_ORAN TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_INNER_MOROCCO TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_WEST_SAHARA TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_MAURITANIA TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_SENEGAL TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } } add = 1 }
 }
 
 tyr_fra_r05_ready_count = {
 	value = 0
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_ALGIERS URBAN = tyr_fra_rail_terminal } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_SAHARA URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_EAST_SAHARA URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_NIGER URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_CHAD URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_WADDAI URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_NORTH_CAMEROON URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_SOUTH_CAMEROON URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_GABON URBAN = tyr_fra_rail_terminal } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_ALGIERS TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_SAHARA TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_EAST_SAHARA TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_NIGER TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_CHAD TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_WADDAI TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_NORTH_CAMEROON TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_SOUTH_CAMEROON TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_GABON TRACK = tyr_fra_rail_minor TOWN = tyr_fra_rail_minor } } add = 1 }
 }
 
 tyr_fra_r06_ready_count = {
 	value = 0
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_SENEGAL URBAN = tyr_fra_rail_terminal } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_WESTERN_MALI URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_EASTERN_MALI URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_TIMBUKTU URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_NIGER URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_CHAD URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_DARFUR URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_KORDOFAN URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_BLUE_NILE URBAN = tyr_fra_rail_terminal } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_SENEGAL TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_WESTERN_MALI TRACK = tyr_fra_rail_fixed TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_EASTERN_MALI TRACK = tyr_fra_rail_fixed TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_TIMBUKTU TRACK = tyr_fra_rail_fixed TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_NIGER TRACK = tyr_fra_rail_fixed TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_CHAD TRACK = tyr_fra_rail_fixed TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_DARFUR TRACK = tyr_fra_rail_fixed TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_KORDOFAN TRACK = tyr_fra_rail_fixed TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_EQUATORIA TRACK = tyr_fra_rail_fixed TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_BLUE_NILE TRACK = tyr_fra_rail_minor TOWN = tyr_fra_rail_minor } } add = 1 }
 }
 
 tyr_fra_r07_ready_count = {
 	value = 0
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_NIGERIA URBAN = tyr_fra_rail_terminal } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_BORNU URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_WADDAI URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_CHAD URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_DARFUR URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_KORDOFAN URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_BLUE_NILE URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_DONGOLA URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_UPPER_EGYPT URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_MIDDLE_EGYPT URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_LOWER_EGYPT URBAN = tyr_fra_rail_terminal } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_NIGERIA TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_BORNU TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_WADDAI TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_CHAD TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_DARFUR TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_KORDOFAN TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_BLUE_NILE TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_DONGOLA TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_UPPER_EGYPT TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_MIDDLE_EGYPT TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_LOWER_EGYPT TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } } add = 1 }
 }
 
 tyr_fra_r08_ready_count = {
 	value = 0
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_KENYA URBAN = tyr_fra_rail_terminal } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_RIFT_VALLEY URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_UGANDA URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_CONGO_ORIENTALE URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_EQUATEUR URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_CONGO URBAN = tyr_fra_rail_intermediate } } add = 1 }
-	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_GABON URBAN = tyr_fra_rail_terminal } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_KENYA TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_RIFT_VALLEY TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_UGANDA TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_CONGO_ORIENTALE TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_EQUATEUR TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_CONGO TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_GABON TRACK = tyr_fra_rail_minor TOWN = tyr_fra_rail_minor } } add = 1 }
 }
 
 tyr_fra_l05_required_states = { value = var:tyr_fra_l05_target }
@@ -1439,3 +1680,98 @@ tyr_pc_aup5 = { value = 100 subtract = var:pc_a max = 5 }
 tyr_pc_iup5 = { value = 100 subtract = var:pc_i max = 5 }
 
 tyr_pc_aup20 = { value = 100 subtract = var:pc_a max = 20 }
+
+tyr_fra_direct_regions = {
+	value = 0
+	every_scope_state = { limit = { tyr_fra_direct_full = yes } add = 1 }
+}
+
+tyr_fra_direct_population = {
+	value = 0
+	every_scope_state = { limit = { tyr_fra_african_state = yes } add = state_population }
+}
+
+tyr_fra_local_district_capacity = {
+	value = 0
+	every_scope_state = { limit = { tyr_fra_complete_state = yes } add = 1 }
+}
+
+tyr_fra_district_capacity = {
+	value = tyr_fra_local_district_capacity
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_district_capacity }
+}
+
+tyr_fra_settler_share = {
+	value = "culture_percent_state(cu:french)"
+	add = "culture_percent_state(cu:pied_noir)"
+}
+
+tyr_fra_local_north_population = {
+	value = 0
+	every_scope_state = {
+		limit = { tyr_fra_northern_algeria = yes }
+		add = state_population
+	}
+}
+
+tyr_fra_north_population = {
+	value = tyr_fra_local_north_population
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_north_population }
+}
+
+tyr_fra_local_north_living = {
+	value = 0
+	every_scope_state = {
+		limit = { tyr_fra_northern_algeria = yes }
+		add = { value = average_sol multiply = state_population }
+	}
+}
+
+tyr_fra_north_living = {
+	value = tyr_fra_local_north_living
+	every_subject_or_below = { limit = { tyr_na_subject = yes } add = tyr_fra_local_north_living }
+	divide = { value = tyr_fra_north_population min = 1 }
+}
+
+tyr_fra_schools_cost = 50
+tyr_fra_sudan_cost = 10
+
+tyr_fra_rail_track = {
+	value = 0
+	every_scope_state = { limit = { tyr_fra_african_state = yes } add = tyr_fra_state_railway }
+}
+
+tyr_fra_rail_town = {
+	value = 0
+	every_scope_state = { limit = { tyr_fra_african_state = yes } add = tyr_fra_state_urban_center }
+}
+
+tyr_fra_interior_ready_count = {
+	value = 0
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_ALGIERS TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_SAHARA TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_INNER_MAURITANIA TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_MAURITANIA TRACK = tyr_fra_rail_transit TOWN = tyr_fra_rail_none } } add = 1 }
+	if = { limit = { tyr_fra_rail_segment_ready = { REGION = STATE_SENEGAL TRACK = tyr_fra_rail_major TOWN = tyr_fra_rail_major } } add = 1 }
+}
+
+tyr_fra_staffing = {
+	value = 0
+	every_scope_building = { limit = { is_building_type = building_barrack } add = occupancy }
+}
+
+tyr_fra_local_literacy = {
+	value = literacy_rate
+}
+
+tyr_fra_local_sol = {
+	value = average_sol
+}
+
+tyr_fra_local_people = {
+	value = state_population
+}
+
+tyr_fra_local_identity = {
+	value = "culture_percent_state(cu:tyr_francafrique)"
+}

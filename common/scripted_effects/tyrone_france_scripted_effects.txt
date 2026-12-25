@@ -68,6 +68,7 @@ tyr_fra_commit_cost = {
 }
 
 tyr_fra_strip_district = {
+	if = { limit = { has_modifier = tyr_fra_agricultural_families } remove_modifier = tyr_fra_agricultural_families }
 	if = { limit = { has_modifier = tyr_fra_district_overhead } remove_modifier = tyr_fra_district_overhead }
 
 	if = {
@@ -102,7 +103,7 @@ tyr_fra_apply_district = {
 		save_scope_as = tyr_fra_district_state
 		every_scope_building = {
 			limit = {
-				OR = { is_building_group = bg_mining is_building_group = bg_logging is_building_group = bg_rubber }
+				OR = { is_building_group = bg_mining is_building_group = bg_logging is_building_group = bg_rubber is_building_group = bg_oil_extraction }
 				NOT = { has_modifier = tyr_fra_resource }
 			}
 			add_modifier = { name = tyr_fra_resource multiplier = scope:tyr_fra_district_state.var:tyr_fra_scale }
@@ -116,10 +117,15 @@ tyr_fra_apply_district = {
 
 	if = {
 		limit = { var:tyr_fra_district ?= 3 }
+		if = {
+			limit = { c:FRA = { has_variable = tyr_fra_d08_done } }
+			if = { limit = { NOT = { has_modifier = tyr_fra_agricultural_families } } add_modifier = tyr_fra_agricultural_families }
+		}
 		save_scope_as = tyr_fra_district_state
 		every_scope_building = {
 			limit = {
-				OR = { is_building_group = bg_agriculture is_building_group = bg_plantations }
+				OR = { is_building_group = bg_agriculture is_building_group = bg_plantations is_building_group = bg_ranching }
+				is_subsistence_building = no
 				NOT = { has_modifier = tyr_fra_agricultural }
 			}
 			add_modifier = { name = tyr_fra_agricultural multiplier = scope:tyr_fra_district_state.var:tyr_fra_scale }
@@ -138,10 +144,6 @@ tyr_fra_reset_district = {
 		tyr_fra_strip_district = yes
 		remove_variable = tyr_fra_district
 	}
-	if = {
-		limit = { has_variable = tyr_fra_district_lock }
-		remove_variable = tyr_fra_district_lock
-	}
 }
 
 tyr_fra_assign = {
@@ -154,7 +156,7 @@ tyr_fra_assign = {
 		set_variable = { name = tyr_fra_district value = $TYPE$ }
 		set_variable = { name = tyr_fra_district_lock years = tyr_fra_district_term }
 		tyr_fra_refresh_state = yes
-		owner = { tyr_fra_sync_cost = yes }
+		c:FRA = { tyr_fra_sync_cost = yes }
 	}
 }
 
@@ -163,26 +165,31 @@ tyr_fra_revoke = {
 		limit = { tyr_fra_african_state = yes has_variable = tyr_fra_district }
 		tyr_fra_strip_district = yes
 		remove_variable = tyr_fra_district
-		owner = { tyr_fra_sync_cost = yes }
+		c:FRA = { tyr_fra_sync_cost = yes }
 	}
 }
 
 # State scope. Keep time-limited objective rewards separate.
 tyr_fra_refresh_state = {
 	if = {
-		limit = { is_split_state = yes }
+		limit = { c:FRA = { has_variable = tyr_fra_schools_issued } }
+		if = { limit = { NOT = { has_modifier = tyr_fra_language_classes } } add_modifier = tyr_fra_language_classes }
+		owner = { if = { limit = { NOT = { has_modifier = tyr_fra_language_schools } } add_modifier = tyr_fra_language_schools } }
+	}
+	if = {
+		limit = { has_variable = tyr_fra_district tyr_fra_complete_state = no }
 		tyr_fra_reset_district = yes
 	}
 	if = {
 		limit = {
 			OR = {
-				NOT = { var:tyr_fra_scale ?= owner.tyr_fra_district_scale }
+				NOT = { var:tyr_fra_scale ?= c:FRA.tyr_fra_district_scale }
 				NOT = { has_modifier = tyr_fra_african_decrees }
 			}
 		}
 		if = { limit = { has_variable = tyr_fra_district } tyr_fra_strip_district = yes }
 		if = { limit = { has_modifier = tyr_fra_african_decrees } remove_modifier = tyr_fra_african_decrees }
-		set_variable = { name = tyr_fra_scale value = owner.tyr_fra_district_scale }
+		set_variable = { name = tyr_fra_scale value = c:FRA.tyr_fra_district_scale }
 		add_modifier = { name = tyr_fra_african_decrees multiplier = var:tyr_fra_scale }
 	}
 	if = { limit = { has_variable = tyr_fra_district } tyr_fra_apply_district = yes }
@@ -194,6 +201,7 @@ tyr_fra_refresh_state = {
 
 tyr_fra_cleanup_state = {
 	tyr_fra_reset_district = yes
+	if = { limit = { has_modifier = tyr_fra_language_classes } remove_modifier = tyr_fra_language_classes }
 	if = { limit = { has_variable = tyr_fra_scale } remove_variable = tyr_fra_scale }
 	if = { limit = { has_modifier = tyr_fra_african_decrees } remove_modifier = tyr_fra_african_decrees }
 	if = { limit = { has_modifier = tyr_fra_territorial_settlement } remove_modifier = tyr_fra_territorial_settlement }
@@ -208,14 +216,26 @@ tyr_fra_cleanup_state = {
 }
 
 tyr_fra_reconcile = {
-	set_variable = { name = tyr_fra_regions value = tyr_fra_complete_regions }
+	set_variable = { name = tyr_fra_regions value = 0 }
 	set_variable = { name = tyr_fra_new_count value = 0 }
-	every_scope_state = {
-		limit = { tyr_fra_african_state = yes }
-		tyr_fra_refresh_state = yes
+	every_state_region_in_africa = {
 		if = {
-			limit = { has_variable = tyr_fra_district }
-			owner = { change_variable = { name = tyr_fra_new_count add = 1 } }
+			limit = { tyr_fra_controlled_region = yes }
+			c:FRA = { change_variable = { name = tyr_fra_regions add = 1 } }
+		}
+		every_scope_state = {
+			if = {
+				limit = { tyr_fra_african_state = yes }
+				tyr_fra_refresh_state = yes
+				if = {
+					limit = { has_variable = tyr_fra_district }
+					c:FRA = { change_variable = { name = tyr_fra_new_count add = 1 } }
+				}
+			}
+			else_if = {
+				limit = { has_variable = tyr_fra_scale }
+				tyr_fra_cleanup_state = yes
+			}
 		}
 	}
 	tyr_fra_commit_cost = yes
@@ -226,6 +246,7 @@ tyr_fra_reconcile = {
 # Scope is the recipient at the time the event option is chosen.
 tyr_fra_recognise_identity = {
 	set_variable = tyr_fra_identity_active
+	every_direct_subject = { limit = { tyr_cad_ssa = yes } tyr_cad_identity_sync = yes }
 	if = {
 		limit = { cu:tyr_francafrique = { NOT = { is_primary_culture_of = root } } }
 		add_primary_culture = cu:tyr_francafrique
@@ -340,7 +361,7 @@ tyr_fra_g01_discard = {
 }
 tyr_fra_g01_prepare = {
 	if = {
-		limit = { tyr_fra_objective_available = { ID = g01 } NOT = { has_variable = tyr_fra_g01_next } any_scope_state = { tyr_fra_northern_algeria = yes state_population > 0 } }
+		limit = { tyr_fra_objective_available = { ID = g01 } NOT = { has_variable = tyr_fra_g01_next } tyr_fra_has_settler_state_pop = yes }
 		set_variable = { name = tyr_fra_g01_current value = tyr_fra_algeria_french }
 		set_variable = { name = tyr_fra_g01_base value = var:tyr_fra_g01_current }
 		if = {
@@ -356,7 +377,7 @@ tyr_fra_g01_prepare = {
 			set_variable = { name = tyr_fra_g01_target value = { value = var:tyr_fra_g01_base add = { value = var:tyr_fra_g01_base multiply = 0.3 ceiling = yes min = 50000 } } }
 		}
 		if = {
-			limit = { any_scope_state = { tyr_fra_northern_algeria = yes state_population > 0 } }
+			limit = { tyr_fra_has_settler_state_pop = yes }
 			set_variable = tyr_fra_g01_candidate
 		}
 		if = {
@@ -367,7 +388,7 @@ tyr_fra_g01_prepare = {
 }
 tyr_fra_g01_accept = {
 	if = {
-		limit = { has_variable = tyr_fra_g01_candidate tyr_fra_objective_available = { ID = g01 } }
+		limit = { tyr_alg_can_settle = yes tyr_fra_has_settler_state_pop = yes has_variable = tyr_fra_g01_candidate tyr_fra_objective_available = { ID = g01 } }
 		if = {
 			limit = { var:tyr_fra_g01_stage = 1 }
 			tyr_fra_open_objective = { ID = g01 SOURCE = $SOURCE$ RANK = minor }
@@ -469,7 +490,7 @@ tyr_fra_g03_discard = {
 }
 tyr_fra_g03_prepare = {
 	if = {
-		limit = { tyr_fra_objective_available = { ID = g03 } NOT = { has_variable = tyr_fra_g03_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+		limit = { tyr_fra_objective_available = { ID = g03 } NOT = { has_variable = tyr_fra_g03_next } tyr_fra_has_holding_pop = yes }
 		set_variable = { name = tyr_fra_g03_current value = tyr_fra_complete_regions }
 		set_variable = { name = tyr_fra_g03_base value = var:tyr_fra_g03_current }
 		if = {
@@ -485,7 +506,7 @@ tyr_fra_g03_prepare = {
 			set_variable = { name = tyr_fra_g03_target value = { value = var:tyr_fra_g03_base add = 10 } }
 		}
 		if = {
-			limit = { any_scope_state = { tyr_fra_african_state = yes state_population > 0 } has_variable = tyr_fra_g03_target var:tyr_fra_g03_target <= tyr_fra_region_ceiling }
+			limit = { tyr_fra_has_holding_pop = yes has_variable = tyr_fra_g03_target var:tyr_fra_g03_target <= tyr_fra_region_ceiling }
 			set_variable = tyr_fra_g03_candidate
 		}
 		if = {
@@ -523,7 +544,7 @@ tyr_fra_g04_discard = {
 }
 tyr_fra_g04_prepare = {
 	if = {
-		limit = { tyr_fra_objective_available = { ID = g04 } NOT = { has_variable = tyr_fra_g04_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+		limit = { tyr_fra_objective_available = { ID = g04 } NOT = { has_variable = tyr_fra_g04_next } tyr_fra_has_holding_pop = yes }
 		set_variable = { name = tyr_fra_g04_sector value = 3 }
 		if = {
 			limit = { tyr_fra_africa_mines >= tyr_fra_africa_farms tyr_fra_africa_mines >= tyr_fra_africa_factories tyr_fra_africa_mine_cap > tyr_fra_africa_mines }
@@ -559,7 +580,7 @@ tyr_fra_g04_prepare = {
 			set_variable = { name = tyr_fra_g04_target value = { value = var:tyr_fra_g04_base add = { value = var:tyr_fra_g04_base multiply = 0.4 ceiling = yes min = 30 } } }
 		}
 		if = {
-			limit = { any_scope_state = { tyr_fra_african_state = yes state_population > 0 } OR = { AND = { var:tyr_fra_g04_sector ?= 1 tyr_fra_africa_mine_cap >= var:tyr_fra_g04_target } AND = { var:tyr_fra_g04_sector ?= 2 tyr_fra_africa_arable >= { value = var:tyr_fra_g04_target subtract = var:tyr_fra_g04_base } } AND = { var:tyr_fra_g04_sector ?= 3 tyr_fra_africa_population >= 25000 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 1 has_variable = tyr_fra_g05_source var:tyr_fra_g05_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 2 has_variable = tyr_fra_g06_source var:tyr_fra_g06_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 3 has_variable = tyr_fra_g07_source var:tyr_fra_g07_area ?= 0 } } }
+			limit = { tyr_fra_has_holding_pop = yes OR = { AND = { var:tyr_fra_g04_sector ?= 1 tyr_fra_africa_mine_cap >= var:tyr_fra_g04_target } AND = { var:tyr_fra_g04_sector ?= 2 tyr_fra_africa_arable >= { value = var:tyr_fra_g04_target subtract = var:tyr_fra_g04_base } } AND = { var:tyr_fra_g04_sector ?= 3 tyr_fra_africa_population >= 25000 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 1 has_variable = tyr_fra_g05_source var:tyr_fra_g05_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 2 has_variable = tyr_fra_g06_source var:tyr_fra_g06_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 3 has_variable = tyr_fra_g07_source var:tyr_fra_g07_area ?= 0 } } }
 			set_variable = tyr_fra_g04_candidate
 		}
 		if = {
@@ -591,7 +612,7 @@ tyr_fra_g04_prepare = {
 				set_variable = { name = tyr_fra_g04_target value = { value = var:tyr_fra_g04_base add = { value = var:tyr_fra_g04_base multiply = 0.4 ceiling = yes min = 30 } } }
 			}
 			if = {
-				limit = { any_scope_state = { tyr_fra_african_state = yes state_population > 0 } OR = { AND = { var:tyr_fra_g04_sector ?= 1 tyr_fra_africa_mine_cap >= var:tyr_fra_g04_target } AND = { var:tyr_fra_g04_sector ?= 2 tyr_fra_africa_arable >= { value = var:tyr_fra_g04_target subtract = var:tyr_fra_g04_base } } AND = { var:tyr_fra_g04_sector ?= 3 tyr_fra_africa_population >= 25000 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 1 has_variable = tyr_fra_g05_source var:tyr_fra_g05_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 2 has_variable = tyr_fra_g06_source var:tyr_fra_g06_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 3 has_variable = tyr_fra_g07_source var:tyr_fra_g07_area ?= 0 } } }
+				limit = { tyr_fra_has_holding_pop = yes OR = { AND = { var:tyr_fra_g04_sector ?= 1 tyr_fra_africa_mine_cap >= var:tyr_fra_g04_target } AND = { var:tyr_fra_g04_sector ?= 2 tyr_fra_africa_arable >= { value = var:tyr_fra_g04_target subtract = var:tyr_fra_g04_base } } AND = { var:tyr_fra_g04_sector ?= 3 tyr_fra_africa_population >= 25000 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 1 has_variable = tyr_fra_g05_source var:tyr_fra_g05_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 2 has_variable = tyr_fra_g06_source var:tyr_fra_g06_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 3 has_variable = tyr_fra_g07_source var:tyr_fra_g07_area ?= 0 } } }
 				set_variable = tyr_fra_g04_candidate
 			}
 		}
@@ -624,7 +645,7 @@ tyr_fra_g04_prepare = {
 				set_variable = { name = tyr_fra_g04_target value = { value = var:tyr_fra_g04_base add = { value = var:tyr_fra_g04_base multiply = 0.4 ceiling = yes min = 30 } } }
 			}
 			if = {
-				limit = { any_scope_state = { tyr_fra_african_state = yes state_population > 0 } OR = { AND = { var:tyr_fra_g04_sector ?= 1 tyr_fra_africa_mine_cap >= var:tyr_fra_g04_target } AND = { var:tyr_fra_g04_sector ?= 2 tyr_fra_africa_arable >= { value = var:tyr_fra_g04_target subtract = var:tyr_fra_g04_base } } AND = { var:tyr_fra_g04_sector ?= 3 tyr_fra_africa_population >= 25000 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 1 has_variable = tyr_fra_g05_source var:tyr_fra_g05_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 2 has_variable = tyr_fra_g06_source var:tyr_fra_g06_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 3 has_variable = tyr_fra_g07_source var:tyr_fra_g07_area ?= 0 } } }
+				limit = { tyr_fra_has_holding_pop = yes OR = { AND = { var:tyr_fra_g04_sector ?= 1 tyr_fra_africa_mine_cap >= var:tyr_fra_g04_target } AND = { var:tyr_fra_g04_sector ?= 2 tyr_fra_africa_arable >= { value = var:tyr_fra_g04_target subtract = var:tyr_fra_g04_base } } AND = { var:tyr_fra_g04_sector ?= 3 tyr_fra_africa_population >= 25000 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 1 has_variable = tyr_fra_g05_source var:tyr_fra_g05_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 2 has_variable = tyr_fra_g06_source var:tyr_fra_g06_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 3 has_variable = tyr_fra_g07_source var:tyr_fra_g07_area ?= 0 } } }
 				set_variable = tyr_fra_g04_candidate
 			}
 		}
@@ -657,7 +678,7 @@ tyr_fra_g04_prepare = {
 				set_variable = { name = tyr_fra_g04_target value = { value = var:tyr_fra_g04_base add = { value = var:tyr_fra_g04_base multiply = 0.4 ceiling = yes min = 30 } } }
 			}
 			if = {
-				limit = { any_scope_state = { tyr_fra_african_state = yes state_population > 0 } OR = { AND = { var:tyr_fra_g04_sector ?= 1 tyr_fra_africa_mine_cap >= var:tyr_fra_g04_target } AND = { var:tyr_fra_g04_sector ?= 2 tyr_fra_africa_arable >= { value = var:tyr_fra_g04_target subtract = var:tyr_fra_g04_base } } AND = { var:tyr_fra_g04_sector ?= 3 tyr_fra_africa_population >= 25000 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 1 has_variable = tyr_fra_g05_source var:tyr_fra_g05_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 2 has_variable = tyr_fra_g06_source var:tyr_fra_g06_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 3 has_variable = tyr_fra_g07_source var:tyr_fra_g07_area ?= 0 } } }
+				limit = { tyr_fra_has_holding_pop = yes OR = { AND = { var:tyr_fra_g04_sector ?= 1 tyr_fra_africa_mine_cap >= var:tyr_fra_g04_target } AND = { var:tyr_fra_g04_sector ?= 2 tyr_fra_africa_arable >= { value = var:tyr_fra_g04_target subtract = var:tyr_fra_g04_base } } AND = { var:tyr_fra_g04_sector ?= 3 tyr_fra_africa_population >= 25000 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 1 has_variable = tyr_fra_g05_source var:tyr_fra_g05_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 2 has_variable = tyr_fra_g06_source var:tyr_fra_g06_area ?= 0 } } NOT = { AND = { var:tyr_fra_g04_sector ?= 3 has_variable = tyr_fra_g07_source var:tyr_fra_g07_area ?= 0 } } }
 				set_variable = tyr_fra_g04_candidate
 			}
 		}
@@ -710,10 +731,10 @@ tyr_fra_g05_discard = {
 }
 tyr_fra_g05_prepare = {
 	if = {
-		limit = { tyr_fra_objective_available = { ID = g05 } NOT = { has_variable = tyr_fra_g05_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+		limit = { tyr_fra_objective_available = { ID = g05 } NOT = { has_variable = tyr_fra_g05_next } tyr_fra_has_holding_pop = yes }
 		set_variable = { name = tyr_fra_g05_area value = 0 }
 		if = {
-			limit = { any_scope_state = { tyr_fra_african_state = yes var:tyr_fra_district ?= 1 state_population > 0 } }
+			limit = { tyr_fra_has_holding_pop_1 = yes }
 			set_variable = { name = tyr_fra_g05_area value = 1 }
 		}
 		set_variable = { name = tyr_fra_g05_current value = tyr_fra_g05_mines }
@@ -731,7 +752,7 @@ tyr_fra_g05_prepare = {
 			set_variable = { name = tyr_fra_g05_target value = { value = var:tyr_fra_g05_base add = { value = var:tyr_fra_g05_base multiply = 0.35 ceiling = yes min = 30 } } }
 		}
 		if = {
-			limit = { any_scope_state = { tyr_fra_g05_state = yes state_population > 0 } NOT = { AND = { var:tyr_fra_g05_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 1 } } tyr_fra_g05_mine_cap >= var:tyr_fra_g05_target }
+			limit = { tyr_fra_has_g05_state_pop = yes NOT = { AND = { var:tyr_fra_g05_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 1 } } tyr_fra_g05_mine_cap >= var:tyr_fra_g05_target }
 			set_variable = tyr_fra_g05_candidate
 		}
 		if = {
@@ -752,7 +773,7 @@ tyr_fra_g05_prepare = {
 				set_variable = { name = tyr_fra_g05_target value = { value = var:tyr_fra_g05_base add = { value = var:tyr_fra_g05_base multiply = 0.35 ceiling = yes min = 30 } } }
 			}
 			if = {
-				limit = { any_scope_state = { tyr_fra_g05_state = yes state_population > 0 } NOT = { AND = { var:tyr_fra_g05_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 1 } } tyr_fra_g05_mine_cap >= var:tyr_fra_g05_target }
+				limit = { tyr_fra_has_g05_state_pop = yes NOT = { AND = { var:tyr_fra_g05_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 1 } } tyr_fra_g05_mine_cap >= var:tyr_fra_g05_target }
 				set_variable = tyr_fra_g05_candidate
 			}
 		}
@@ -793,10 +814,10 @@ tyr_fra_g06_discard = {
 }
 tyr_fra_g06_prepare = {
 	if = {
-		limit = { tyr_fra_objective_available = { ID = g06 } NOT = { has_variable = tyr_fra_g06_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+		limit = { tyr_fra_objective_available = { ID = g06 } NOT = { has_variable = tyr_fra_g06_next } tyr_fra_has_holding_pop = yes }
 		set_variable = { name = tyr_fra_g06_area value = 0 }
 		if = {
-			limit = { any_scope_state = { tyr_fra_african_state = yes var:tyr_fra_district ?= 3 state_population > 0 } }
+			limit = { tyr_fra_has_holding_pop_3 = yes }
 			set_variable = { name = tyr_fra_g06_area value = 3 }
 		}
 		set_variable = { name = tyr_fra_g06_current value = tyr_fra_g06_farms }
@@ -814,7 +835,7 @@ tyr_fra_g06_prepare = {
 			set_variable = { name = tyr_fra_g06_target value = { value = var:tyr_fra_g06_base add = { value = var:tyr_fra_g06_base multiply = 0.35 ceiling = yes min = 40 } } }
 		}
 		if = {
-			limit = { any_scope_state = { tyr_fra_g06_state = yes state_population > 0 } NOT = { AND = { var:tyr_fra_g06_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 2 } } tyr_fra_g06_arable >= { value = var:tyr_fra_g06_target subtract = var:tyr_fra_g06_base } }
+			limit = { tyr_fra_has_g06_state_pop = yes NOT = { AND = { var:tyr_fra_g06_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 2 } } tyr_fra_g06_arable >= { value = var:tyr_fra_g06_target subtract = var:tyr_fra_g06_base } }
 			set_variable = tyr_fra_g06_candidate
 		}
 		if = {
@@ -835,7 +856,7 @@ tyr_fra_g06_prepare = {
 				set_variable = { name = tyr_fra_g06_target value = { value = var:tyr_fra_g06_base add = { value = var:tyr_fra_g06_base multiply = 0.35 ceiling = yes min = 40 } } }
 			}
 			if = {
-				limit = { any_scope_state = { tyr_fra_g06_state = yes state_population > 0 } NOT = { AND = { var:tyr_fra_g06_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 2 } } tyr_fra_g06_arable >= { value = var:tyr_fra_g06_target subtract = var:tyr_fra_g06_base } }
+				limit = { tyr_fra_has_g06_state_pop = yes NOT = { AND = { var:tyr_fra_g06_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 2 } } tyr_fra_g06_arable >= { value = var:tyr_fra_g06_target subtract = var:tyr_fra_g06_base } }
 				set_variable = tyr_fra_g06_candidate
 			}
 		}
@@ -876,10 +897,10 @@ tyr_fra_g07_discard = {
 }
 tyr_fra_g07_prepare = {
 	if = {
-		limit = { tyr_fra_objective_available = { ID = g07 } NOT = { has_variable = tyr_fra_g07_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+		limit = { tyr_fra_objective_available = { ID = g07 } NOT = { has_variable = tyr_fra_g07_next } tyr_fra_has_holding_pop = yes }
 		set_variable = { name = tyr_fra_g07_area value = 0 }
 		if = {
-			limit = { any_scope_state = { tyr_fra_african_state = yes var:tyr_fra_district ?= 4 state_population > 0 } }
+			limit = { tyr_fra_has_holding_pop_4 = yes }
 			set_variable = { name = tyr_fra_g07_area value = 4 }
 		}
 		set_variable = { name = tyr_fra_g07_current value = tyr_fra_g07_factories }
@@ -897,7 +918,7 @@ tyr_fra_g07_prepare = {
 			set_variable = { name = tyr_fra_g07_target value = { value = var:tyr_fra_g07_base add = { value = var:tyr_fra_g07_base multiply = 0.4 ceiling = yes min = 30 } } }
 		}
 		if = {
-			limit = { any_scope_state = { tyr_fra_g07_state = yes state_population > 0 } NOT = { AND = { var:tyr_fra_g07_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 3 } } tyr_fra_g07_population >= { value = var:tyr_fra_g07_target subtract = var:tyr_fra_g07_base multiply = 5000 } }
+			limit = { tyr_fra_has_g07_state_pop = yes NOT = { AND = { var:tyr_fra_g07_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 3 } } tyr_fra_g07_population >= { value = var:tyr_fra_g07_target subtract = var:tyr_fra_g07_base multiply = 5000 } }
 			set_variable = tyr_fra_g07_candidate
 		}
 		if = {
@@ -918,7 +939,7 @@ tyr_fra_g07_prepare = {
 				set_variable = { name = tyr_fra_g07_target value = { value = var:tyr_fra_g07_base add = { value = var:tyr_fra_g07_base multiply = 0.4 ceiling = yes min = 30 } } }
 			}
 			if = {
-				limit = { any_scope_state = { tyr_fra_g07_state = yes state_population > 0 } NOT = { AND = { var:tyr_fra_g07_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 3 } } tyr_fra_g07_population >= { value = var:tyr_fra_g07_target subtract = var:tyr_fra_g07_base multiply = 5000 } }
+				limit = { tyr_fra_has_g07_state_pop = yes NOT = { AND = { var:tyr_fra_g07_area = 0 has_variable = tyr_fra_g04_source var:tyr_fra_g04_sector ?= 3 } } tyr_fra_g07_population >= { value = var:tyr_fra_g07_target subtract = var:tyr_fra_g07_base multiply = 5000 } }
 				set_variable = tyr_fra_g07_candidate
 			}
 		}
@@ -959,46 +980,46 @@ tyr_fra_g08_discard = {
 }
 tyr_fra_g08_prepare = {
 	if = {
-		limit = { tyr_fra_objective_available = { ID = g08 } NOT = { has_variable = tyr_fra_g08_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } has_technology_researched = railways }
+		limit = { tyr_fra_objective_available = { ID = g08 } NOT = { has_variable = tyr_fra_g08_next } tyr_fra_has_holding_pop = yes has_technology_researched = railways }
 		set_variable = { name = tyr_fra_g08_area value = 0 }
 		random_list = {
 			1 = { set_variable = { name = tyr_fra_g08_area value = 0 } }
 			1 = {
-				random_scope_state = {
+				random_state_in_africa = {
 					limit = { tyr_fra_african_state = yes state_population > 0 }
 					if = {
 						limit = { region = sr:region_nile_basin }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g08_area value = 1 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_north_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g08_area value = 2 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_west_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g08_area value = 3 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_equatorial_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g08_area value = 4 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_southern_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g08_area value = 5 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_east_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g08_area value = 6 }
 						}
 					}
@@ -1006,7 +1027,7 @@ tyr_fra_g08_prepare = {
 			}
 		}
 		if = {
-			limit = { any_scope_state = { tyr_fra_g08_state = yes is_coastal = yes } }
+			limit = { tyr_fra_has_g08_state_coast = yes }
 			set_variable = tyr_fra_g08_coast
 		}
 		set_variable = { name = tyr_fra_g08_current value = tyr_fra_g08_rails }
@@ -1044,7 +1065,7 @@ tyr_fra_g08_prepare = {
 			set_variable = { name = tyr_fra_g08_target2 value = 0 }
 		}
 		if = {
-			limit = { any_scope_state = { tyr_fra_g08_state = yes state_population > 0 } trigger_if = { limit = { has_variable = tyr_fra_g08_coast } has_technology_researched = navigation } }
+			limit = { tyr_fra_has_g08_state_pop = yes trigger_if = { limit = { has_variable = tyr_fra_g08_coast } has_technology_researched = navigation } }
 			set_variable = tyr_fra_g08_candidate
 		}
 		if = {
@@ -1085,46 +1106,46 @@ tyr_fra_g09_discard = {
 }
 tyr_fra_g09_prepare = {
 	if = {
-		limit = { tyr_fra_objective_available = { ID = g09 } NOT = { has_variable = tyr_fra_g09_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+		limit = { tyr_fra_objective_available = { ID = g09 } NOT = { has_variable = tyr_fra_g09_next } tyr_fra_has_holding_pop = yes }
 		set_variable = { name = tyr_fra_g09_area value = 0 }
 		random_list = {
 			1 = { set_variable = { name = tyr_fra_g09_area value = 0 } }
 			1 = {
-				random_scope_state = {
+				random_state_in_africa = {
 					limit = { tyr_fra_african_state = yes state_population > 0 }
 					if = {
 						limit = { region = sr:region_nile_basin }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g09_area value = 1 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_north_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g09_area value = 2 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_west_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g09_area value = 3 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_equatorial_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g09_area value = 4 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_southern_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g09_area value = 5 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_east_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g09_area value = 6 }
 						}
 					}
@@ -1135,18 +1156,18 @@ tyr_fra_g09_prepare = {
 		set_variable = { name = tyr_fra_g09_base value = var:tyr_fra_g09_current }
 		if = {
 			limit = { var:tyr_fra_g09_stage = 1 }
-			set_variable = { name = tyr_fra_g09_target value = { value = var:tyr_fra_g09_base add = { value = var:tyr_fra_g09_base multiply = 0.05 ceiling = yes min = 25000 } } }
+			set_variable = { name = tyr_fra_g09_target value = { value = var:tyr_fra_g09_base add = { value = var:tyr_fra_g09_base multiply = 0.05 ceiling = yes } } }
 		}
 		else_if = {
 			limit = { var:tyr_fra_g09_stage = 2 }
-			set_variable = { name = tyr_fra_g09_target value = { value = var:tyr_fra_g09_base add = { value = var:tyr_fra_g09_base multiply = 0.1 ceiling = yes min = 50000 } } }
+			set_variable = { name = tyr_fra_g09_target value = { value = var:tyr_fra_g09_base add = { value = var:tyr_fra_g09_base multiply = 0.1 ceiling = yes } } }
 		}
 		else_if = {
 			limit = { var:tyr_fra_g09_stage = 3 }
-			set_variable = { name = tyr_fra_g09_target value = { value = var:tyr_fra_g09_base add = { value = var:tyr_fra_g09_base multiply = 0.2 ceiling = yes min = 100000 } } }
+			set_variable = { name = tyr_fra_g09_target value = { value = var:tyr_fra_g09_base add = { value = var:tyr_fra_g09_base multiply = 0.2 ceiling = yes } } }
 		}
 		if = {
-			limit = { any_scope_state = { tyr_fra_g09_state = yes state_population > 0 } }
+			limit = { tyr_fra_has_g09_state_pop = yes }
 			set_variable = tyr_fra_g09_candidate
 		}
 		if = {
@@ -1186,46 +1207,46 @@ tyr_fra_g10_discard = {
 }
 tyr_fra_g10_prepare = {
 	if = {
-		limit = { tyr_fra_objective_available = { ID = g10 } NOT = { has_variable = tyr_fra_g10_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } has_technology_researched = academia }
+		limit = { tyr_fra_objective_available = { ID = g10 } NOT = { has_variable = tyr_fra_g10_next } tyr_fra_has_holding_pop = yes has_technology_researched = academia }
 		set_variable = { name = tyr_fra_g10_area value = 0 }
 		random_list = {
 			1 = { set_variable = { name = tyr_fra_g10_area value = 0 } }
 			1 = {
-				random_scope_state = {
+				random_state_in_africa = {
 					limit = { tyr_fra_african_state = yes state_population > 0 }
 					if = {
 						limit = { region = sr:region_nile_basin }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g10_area value = 1 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_north_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g10_area value = 2 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_west_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g10_area value = 3 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_equatorial_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g10_area value = 4 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_southern_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g10_area value = 5 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_east_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g10_area value = 6 }
 						}
 					}
@@ -1261,7 +1282,7 @@ tyr_fra_g10_prepare = {
 			set_variable = { name = tyr_fra_g10_target2 value = { value = var:tyr_fra_g10_base2 add = 5 } }
 		}
 		if = {
-			limit = { any_scope_state = { tyr_fra_g10_state = yes state_population > 0 } var:tyr_fra_g10_target <= 1 }
+			limit = { tyr_fra_has_g10_state_pop = yes var:tyr_fra_g10_target <= 1 }
 			set_variable = tyr_fra_g10_candidate
 		}
 		if = {
@@ -1296,7 +1317,7 @@ tyr_fra_g10_prepare = {
 				set_variable = { name = tyr_fra_g10_target2 value = { value = var:tyr_fra_g10_base2 add = 5 } }
 			}
 			if = {
-				limit = { any_scope_state = { tyr_fra_g10_state = yes state_population > 0 } var:tyr_fra_g10_target <= 1 }
+				limit = { tyr_fra_has_g10_state_pop = yes var:tyr_fra_g10_target <= 1 }
 				set_variable = tyr_fra_g10_candidate
 			}
 		}
@@ -1338,46 +1359,46 @@ tyr_fra_g11_discard = {
 }
 tyr_fra_g11_prepare = {
 	if = {
-		limit = { tyr_fra_objective_available = { ID = g11 } NOT = { has_variable = tyr_fra_g11_next } any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+		limit = { tyr_fra_objective_available = { ID = g11 } NOT = { has_variable = tyr_fra_g11_next } tyr_fra_has_holding_pop = yes }
 		set_variable = { name = tyr_fra_g11_area value = 0 }
 		random_list = {
 			1 = { set_variable = { name = tyr_fra_g11_area value = 0 } }
 			1 = {
-				random_scope_state = {
+				random_state_in_africa = {
 					limit = { tyr_fra_african_state = yes state_population > 0 }
 					if = {
 						limit = { region = sr:region_nile_basin }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g11_area value = 1 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_north_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g11_area value = 2 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_west_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g11_area value = 3 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_equatorial_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g11_area value = 4 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_southern_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g11_area value = 5 }
 						}
 					}
 					else_if = {
 						limit = { region = sr:region_east_africa }
-						owner = {
+						c:FRA = {
 							set_variable = { name = tyr_fra_g11_area value = 6 }
 						}
 					}
@@ -1399,7 +1420,7 @@ tyr_fra_g11_prepare = {
 			set_variable = { name = tyr_fra_g11_target value = { value = var:tyr_fra_g11_base add = 3 } }
 		}
 		if = {
-			limit = { any_scope_state = { tyr_fra_g11_state = yes state_population > 0 } var:tyr_fra_g11_target <= 99 }
+			limit = { tyr_fra_has_g11_state_pop = yes var:tyr_fra_g11_target <= 99 }
 			set_variable = tyr_fra_g11_candidate
 		}
 		if = {
@@ -1420,7 +1441,7 @@ tyr_fra_g11_prepare = {
 				set_variable = { name = tyr_fra_g11_target value = { value = var:tyr_fra_g11_base add = 3 } }
 			}
 			if = {
-				limit = { any_scope_state = { tyr_fra_g11_state = yes state_population > 0 } var:tyr_fra_g11_target <= 99 }
+				limit = { tyr_fra_has_g11_state_pop = yes var:tyr_fra_g11_target <= 99 }
 				set_variable = tyr_fra_g11_candidate
 			}
 		}
@@ -1456,7 +1477,7 @@ tyr_fra_g11_assign = {
 tyr_fra_g11_tick = {
 	set_variable = { name = tyr_fra_g11_current value = tyr_fra_g11_living }
 	if = {
-		limit = { any_scope_state = { tyr_fra_g11_state = yes state_population > 0 } var:tyr_fra_g11_current >= var:tyr_fra_g11_target }
+		limit = { tyr_fra_has_g11_state_pop = yes var:tyr_fra_g11_current >= var:tyr_fra_g11_target }
 		change_variable = { name = tyr_fra_g11_hold add = 1 }
 	}
 	else = {
@@ -1593,7 +1614,7 @@ tyr_fra_g12_tick = {
 tyr_fra_start_objectives = {
 	set_variable = { name = tyr_fra_g01_stage value = 1 }
 	set_variable = { name = tyr_fra_g02_stage value = 1 }
-	set_variable = { name = tyr_fra_g03_stage value = 2 }
+	set_variable = { name = tyr_fra_g03_stage value = 1 }
 	set_variable = { name = tyr_fra_g04_stage value = 1 }
 	set_variable = { name = tyr_fra_g05_stage value = 1 }
 	set_variable = { name = tyr_fra_g06_stage value = 1 }
@@ -1612,7 +1633,7 @@ tyr_fra_refresh_mandate = {
 			set_variable = { name = tyr_fra_$ID$_gain value = tyr_fra_minor_gain }
 		}
 		if = {
-			limit = { var:tyr_fra_$ID$_loss ?= tyr_fra_major_loss }
+			limit = { var:tyr_fra_$ID$_loss ?= tyr_fra_major_loss NOT = { var:tyr_fra_$ID$_gain ?= tyr_fra_grand_gain } }
 			set_variable = { name = tyr_fra_$ID$_gain value = tyr_fra_major_gain }
 		}
 		if = {
@@ -1647,7 +1668,7 @@ tyr_fra_update_objectives = {
 		tyr_fra_refresh_mandate = { ID = d07 }
 		tyr_fra_refresh_mandate = { ID = d08 }
 		tyr_fra_refresh_mandate = { ID = d09 }
-		tyr_fra_refresh_mandate = { ID = d10 }
+		if = { limit = { has_variable = tyr_fra_d10_source } set_variable = { name = tyr_fra_d10_gain value = tyr_fra_grand_gain } }
 		tyr_fra_refresh_mandate = { ID = d11 }
 		tyr_fra_refresh_mandate = { ID = d12 }
 		tyr_fra_refresh_mandate = { ID = h01 }
@@ -1674,18 +1695,6 @@ tyr_fra_update_objectives = {
 		tyr_fra_refresh_mandate = { ID = r06 }
 		tyr_fra_refresh_mandate = { ID = r07 }
 		tyr_fra_refresh_mandate = { ID = r08 }
-		je:je_tyr_fra_g01 ?= {
-			if = {
-				limit = { NOT = { has_modifier = tyr_fra_language_schools } }
-				add_modifier = { name = tyr_fra_language_schools }
-			}
-		}
-		je:je_tyr_fra_l01 ?= {
-			if = {
-				limit = { NOT = { has_modifier = tyr_fra_language_schools } }
-				add_modifier = { name = tyr_fra_language_schools }
-			}
-		}
 	}
 	tyr_fra_update_agenda = yes
 	tyr_fra_update_dynasty = yes
@@ -1693,7 +1702,8 @@ tyr_fra_update_objectives = {
 	tyr_fra_update_history = yes
 	if = {
 		limit = { has_variable = tyr_fra_g01_source }
-		tyr_fra_g01_tick = yes
+		if = { limit = { tyr_fra_has_settler_state_pop = yes } tyr_fra_g01_tick = yes }
+		else = { tyr_fra_cancel_objective = { ID = g01 } }
 	}
 	if = {
 		limit = { has_variable = tyr_fra_g02_source }
@@ -1780,15 +1790,15 @@ tyr_fra_h01_assign = {
 }
 
 tyr_fra_h02_assign = {
-	set_variable = { name = tyr_fra_h02_target value = 2 }
+	set_variable = { name = tyr_fra_h02_target value = 5 }
 	set_variable = { name = tyr_fra_h02_target2 value = tyr_fra_h02_barracks }
-	set_variable = { name = tyr_fra_h02_current value = tyr_fra_sahara_count }
+	set_variable = { name = tyr_fra_h02_current value = { value = tyr_fra_sahara_count add = tyr_fra_algeria_count } }
 	set_variable = { name = tyr_fra_h02_current2 value = tyr_fra_sahara_barracks }
 	set_variable = { name = tyr_fra_h02_base value = tyr_fra_sahara_stationed }
 	tyr_fra_open_objective = { ID = h02 SOURCE = 4 RANK = major }
 }
 tyr_fra_h02_tick = {
-	set_variable = { name = tyr_fra_h02_current value = tyr_fra_sahara_count }
+	set_variable = { name = tyr_fra_h02_current value = { value = tyr_fra_sahara_count add = tyr_fra_algeria_count } }
 	set_variable = { name = tyr_fra_h02_current2 value = tyr_fra_sahara_barracks }
 	set_variable = { name = tyr_fra_h02_base value = tyr_fra_sahara_stationed }
 
@@ -1843,7 +1853,7 @@ tyr_fra_l01_assign = {
 			set_variable = { name = tyr_fra_l01_stage value = 1 }
 		}
 		if = {
-			limit = { any_scope_state = { tyr_fra_african_state = yes state_population > 0 } }
+			limit = { tyr_fra_has_holding_pop = yes }
 			if = {
 				limit = { var:tyr_fra_l01_stage = 1 }
 				set_variable = { name = tyr_fra_l01_target value = tyr_fra_l01_states_1 }
@@ -2056,7 +2066,7 @@ tyr_fra_l07_assign = {
 			set_variable = { name = tyr_fra_l07_target value = { value = var:tyr_fra_l07_base add = 6 } }
 		}
 		if = {
-			limit = { OR = { AND = { var:tyr_fra_l07_stage = 1 tyr_fra_incorporable_7 >= var:tyr_fra_l07_target } AND = { var:tyr_fra_l07_stage = 2 tyr_fra_incorporable_10 >= var:tyr_fra_l07_target } AND = { var:tyr_fra_l07_stage = 3 tyr_fra_incorporable_15 >= var:tyr_fra_l07_target } } }
+			limit = { OR = { AND = { var:tyr_fra_l07_stage = 1 tyr_fra_incorporable_7 >= var:tyr_fra_l07_target } AND = { var:tyr_fra_l07_stage = 2 tyr_fra_incorporable_8 >= var:tyr_fra_l07_target } AND = { var:tyr_fra_l07_stage = 3 tyr_fra_incorporable_15 >= var:tyr_fra_l07_target } } }
 			if = {
 				limit = { var:tyr_fra_l07_stage = 1 }
 				tyr_fra_open_objective = { ID = l07 SOURCE = 5 RANK = minor }
@@ -2089,7 +2099,7 @@ tyr_fra_l08_assign = {
 		set_variable = { name = tyr_fra_l08_target value = { value = var:tyr_fra_l08_base add = 25 } }
 		set_variable = { name = tyr_fra_l08_target2 value = 5 }
 		if = {
-			limit = { tyr_fra_incorporable_10 >= 5 tyr_fra_africa_population >= 125000 }
+			limit = { tyr_fra_incorporable_8 >= 5 tyr_fra_direct_population >= 125000 }
 			tyr_fra_open_objective = { ID = l08 SOURCE = 5 RANK = major }
 		}
 		else = {
@@ -2192,16 +2202,8 @@ tyr_fra_d02_tick = {
 tyr_fra_measure_peasant_share = {
 	set_local_variable = { name = tyr_fra_peasants value = 0 }
 	set_local_variable = { name = tyr_fra_other_workers value = 0 }
-	every_scope_state = {
-		limit = { tyr_fra_african_state = yes }
-		every_scope_pop = {
-			if = {
-				limit = { is_pop_type = peasants }
-				change_local_variable = { name = tyr_fra_peasants add = workforce }
-			}
-			else = { change_local_variable = { name = tyr_fra_other_workers add = workforce } }
-		}
-	}
+	tyr_fra_sample_workers = yes
+	every_subject_or_below = { limit = { tyr_na_subject = yes } tyr_fra_sample_workers = yes }
 	set_variable = {
 		name = tyr_fra_d03_current
 		value = {
@@ -2265,7 +2267,7 @@ tyr_fra_d04_tick = {
 
 }
 tyr_fra_d05_assign = {
-	set_variable = { name = tyr_fra_d05_current value = tyr_fra_africa_living }
+	set_variable = { name = tyr_fra_d05_current value = tyr_fra_north_living }
 	set_variable = { name = tyr_fra_d05_current2 value = tyr_fra_algeria_count }
 	set_variable = { name = tyr_fra_d05_base value = var:tyr_fra_d05_current }
 	set_variable = { name = tyr_fra_d05_target value = { value = var:tyr_fra_d05_base add = 3 } }
@@ -2274,10 +2276,10 @@ tyr_fra_d05_assign = {
 	tyr_fra_open_objective = { ID = d05 SOURCE = 3 RANK = major }
 }
 tyr_fra_d05_tick = {
-	set_variable = { name = tyr_fra_d05_current value = tyr_fra_africa_living }
+	set_variable = { name = tyr_fra_d05_current value = tyr_fra_north_living }
 	set_variable = { name = tyr_fra_d05_current2 value = tyr_fra_algeria_count }
 	if = {
-		limit = { var:tyr_fra_d05_current >= var:tyr_fra_d05_target }
+		limit = { tyr_alg_control = yes var:tyr_fra_d05_current >= var:tyr_fra_d05_target }
 		if = {
 			limit = { var:tyr_fra_d05_hold < tyr_fra_short_hold }
 			change_variable = { name = tyr_fra_d05_hold add = 1 }
@@ -2299,7 +2301,7 @@ tyr_fra_d06_tick = {
 	set_variable = { name = tyr_fra_d06_current value = tyr_fra_complete_regions }
 	set_variable = { name = tyr_fra_d06_current2 value = global_country_ranking }
 	if = {
-		limit = { tyr_fra_top_three = yes }
+		limit = { tyr_fra_top_three = yes var:tyr_fra_d06_current >= var:tyr_fra_d06_target }
 		if = {
 			limit = { var:tyr_fra_d06_hold < tyr_fra_year_hold }
 			change_variable = { name = tyr_fra_d06_hold add = 1 }
@@ -2348,9 +2350,9 @@ tyr_fra_d08_tick = {
 }
 tyr_fra_d09_assign = {
 	set_variable = { name = tyr_fra_d09_current value = tyr_fra_africa_missions }
-	set_variable = { name = tyr_fra_d09_target value = 10 }
+	set_variable = { name = tyr_fra_d09_target value = 15 }
 	set_variable = { name = tyr_fra_d09_hold value = 0 }
-	tyr_fra_open_objective = { ID = d09 SOURCE = 3 RANK = major }
+	tyr_fra_open_objective = { ID = d09 SOURCE = 3 RANK = grand }
 }
 tyr_fra_d09_tick = {
 	set_variable = { name = tyr_fra_d09_current value = tyr_fra_africa_missions }
@@ -2374,6 +2376,7 @@ tyr_fra_d10_assign = {
 	if = {
 		limit = { var:tyr_fra_d10_target <= 1 }
 		tyr_fra_open_objective = { ID = d10 SOURCE = 3 RANK = major }
+		set_variable = { name = tyr_fra_d10_gain value = tyr_fra_grand_gain }
 	}
 	else = {
 		tyr_fra_discard_candidate = { ID = d10 }
@@ -2487,7 +2490,7 @@ tyr_fra_i01_prepare = {
 		}
 		set_variable = { name = tyr_fra_i01_target2 value = { value = var:tyr_fra_i01_base2 min = var:tyr_fra_i01_stage } }
 		if = {
-			limit = { tyr_fra_complete_regions >= var:tyr_fra_i01_target2 OR = { var:tyr_fra_i01_base2 >= var:tyr_fra_i01_target2 bureaucracy >= { value = var:tyr_fra_i01_target2 subtract = var:tyr_fra_i01_base2 multiply = tyr_fra_district_cost } } }
+			limit = { tyr_fra_district_capacity >= var:tyr_fra_i01_target2 OR = { var:tyr_fra_i01_base2 >= var:tyr_fra_i01_target2 bureaucracy >= { value = var:tyr_fra_i01_target2 subtract = var:tyr_fra_i01_base2 multiply = tyr_fra_district_cost } } }
 			set_variable = tyr_fra_i01_candidate
 		}
 		else = {
@@ -3324,8 +3327,8 @@ tyr_fra_promote_objectives = {
 tyr_fra_g01_success = {
 	if = {
 		limit = { has_variable = tyr_fra_g01_source }
-		every_scope_state = {
-			limit = { tyr_fra_northern_algeria = yes }
+		every_state_in_africa = {
+			limit = { tyr_fra_settler_state = yes }
 			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_settler_families }
 		}
 		tyr_fra_repeat_objective = { ID = g01 }
@@ -3384,7 +3387,7 @@ tyr_fra_g08_success = {
 tyr_fra_g09_success = {
 	if = {
 		limit = { has_variable = tyr_fra_g09_source }
-		every_scope_state = {
+		every_state_in_africa = {
 			limit = { tyr_fra_g09_state = yes }
 			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_growing_communities }
 		}
@@ -3402,7 +3405,7 @@ tyr_fra_g10_success = {
 tyr_fra_g11_success = {
 	if = {
 		limit = { has_variable = tyr_fra_g11_source }
-		every_scope_state = {
+		every_state_in_africa = {
 			limit = { tyr_fra_g11_state = yes }
 			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_colonial_sanitation }
 		}
@@ -3436,7 +3439,7 @@ tyr_fra_d02_success = {
 tyr_fra_d03_success = {
 	if = {
 		limit = { has_variable = tyr_fra_d03_source }
-		every_scope_state = {
+		every_state_in_africa = {
 			limit = { tyr_fra_african_state = yes }
 			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_industrial_works }
 		}
@@ -3456,9 +3459,9 @@ tyr_fra_d04_success = {
 tyr_fra_d05_success = {
 	if = {
 		limit = { has_variable = tyr_fra_d05_source }
-		every_scope_state = {
+		every_state_in_africa = {
 			limit = { tyr_fra_northern_algeria = yes }
-			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_algerian_health }
+			if = { limit = { NOT = { has_modifier = tyr_fra_algerian_health } } add_modifier = tyr_fra_algerian_health }
 		}
 		tyr_fra_finish_unique = { ID = d05 }
 		trigger_event = { id = tyr_grande_france.35 popup = yes }
@@ -3468,6 +3471,7 @@ tyr_fra_d05_success = {
 tyr_fra_d06_success = {
 	if = {
 		limit = { has_variable = tyr_fra_d06_source }
+		if = { limit = { NOT = { has_modifier = tyr_fra_second_empire } } add_modifier = tyr_fra_second_empire }
 		tyr_fra_finish_unique = { ID = d06 }
 		trigger_event = { id = tyr_grande_france.36 popup = yes }
 	}
@@ -3484,9 +3488,9 @@ tyr_fra_d07_success = {
 tyr_fra_d08_success = {
 	if = {
 		limit = { has_variable = tyr_fra_d08_source }
-		every_scope_state = {
+		every_state_in_africa = {
 			limit = { tyr_fra_district_of_type = { TYPE = 3 } }
-			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_agricultural_families }
+			if = { limit = { NOT = { has_modifier = tyr_fra_agricultural_families } } add_modifier = tyr_fra_agricultural_families }
 		}
 		tyr_fra_finish_unique = { ID = d08 }
 		trigger_event = { id = tyr_grande_france.38 popup = yes }
@@ -3496,6 +3500,10 @@ tyr_fra_d08_success = {
 tyr_fra_d09_success = {
 	if = {
 		limit = { has_variable = tyr_fra_d09_source }
+		every_state_in_africa = {
+			limit = { tyr_fra_mission_active = yes }
+			if = { limit = { NOT = { has_modifier = tyr_fra_mission_network } } add_modifier = tyr_fra_mission_network }
+		}
 		tyr_fra_finish_unique = { ID = d09 }
 		trigger_event = { id = tyr_grande_france.39 popup = yes }
 	}
@@ -3504,6 +3512,10 @@ tyr_fra_d09_success = {
 tyr_fra_d10_success = {
 	if = {
 		limit = { has_variable = tyr_fra_d10_source }
+		every_state_in_africa = {
+			limit = { tyr_fra_african_state = yes }
+			if = { limit = { NOT = { has_modifier = tyr_fra_republican_schools } } add_modifier = tyr_fra_republican_schools }
+		}
 		tyr_fra_finish_unique = { ID = d10 }
 		trigger_event = { id = tyr_grande_france.40 popup = yes }
 	}
@@ -3544,7 +3556,7 @@ tyr_fra_h02_success = {
 tyr_fra_h03_success = {
 	if = {
 		limit = { has_variable = tyr_fra_h03_source }
-		every_scope_state = {
+		every_state_in_africa = {
 			limit = { tyr_fra_african_state = yes }
 			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_pasteur_network }
 		}
@@ -3556,7 +3568,7 @@ tyr_fra_h03_success = {
 tyr_fra_h04_success = {
 	if = {
 		limit = { has_variable = tyr_fra_h04_source }
-		every_scope_state = {
+		every_state_in_africa = {
 			limit = { tyr_fra_african_state = yes }
 			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_exposition_works }
 		}
@@ -3590,7 +3602,7 @@ tyr_fra_l03_success = {
 tyr_fra_l04_success = {
 	if = {
 		limit = { has_variable = tyr_fra_l04_source }
-		every_scope_state = {
+		every_state_in_africa = {
 			limit = { tyr_fra_district_of_type = { TYPE = 1 } }
 			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_company_works }
 		}
@@ -3643,7 +3655,7 @@ tyr_fra_i02_success = {
 tyr_fra_i03_success = {
 	if = {
 		limit = { has_variable = tyr_fra_i03_source }
-		every_scope_state = {
+		every_state_in_africa = {
 			limit = { tyr_fra_african_state = yes }
 			tyr_fra_temporary_reward = { MODIFIER = tyr_fra_colonial_sanitation }
 		}
@@ -3704,12 +3716,23 @@ tyr_fra_r03_success = {
 tyr_fra_r04_success = {
 	if = {
 		limit = { has_variable = tyr_fra_r04_source }
-		s:STATE_ALGIERS = { tyr_fra_rail_link = yes }
-		s:STATE_ORAN = { tyr_fra_rail_link = yes }
-		s:STATE_INNER_MOROCCO = { tyr_fra_rail_link = yes }
-		s:STATE_WEST_SAHARA = { tyr_fra_rail_link = yes }
-		s:STATE_MAURITANIA = { tyr_fra_rail_link = yes }
-		s:STATE_SENEGAL = { tyr_fra_rail_link = yes }
+		if = {
+			limit = { tyr_fra_atlantic_ready = yes }
+			s:STATE_ALGIERS = { tyr_fra_rail_link = yes }
+			s:STATE_ORAN = { tyr_fra_rail_link = yes }
+			s:STATE_INNER_MOROCCO = { tyr_fra_rail_link = yes }
+			s:STATE_WEST_SAHARA = { tyr_fra_rail_link = yes }
+			s:STATE_MAURITANIA = { tyr_fra_rail_link = yes }
+			s:STATE_SENEGAL = { tyr_fra_rail_link = yes }
+		}
+		else_if = {
+			limit = { tyr_fra_interior_ready = yes }
+			s:STATE_ALGIERS = { tyr_fra_rail_link = yes }
+			s:STATE_SAHARA = { tyr_fra_rail_link = yes }
+			s:STATE_INNER_MAURITANIA = { tyr_fra_rail_link = yes }
+			s:STATE_MAURITANIA = { tyr_fra_rail_link = yes }
+			s:STATE_SENEGAL = { tyr_fra_rail_link = yes }
+		}
 		tyr_fra_finish_unique = { ID = r04 }
 		trigger_event = { id = tyr_grande_france.114 popup = yes }
 	}
@@ -3743,6 +3766,7 @@ tyr_fra_r06_success = {
 		s:STATE_CHAD = { tyr_fra_rail_link = yes }
 		s:STATE_DARFUR = { tyr_fra_rail_link = yes }
 		s:STATE_KORDOFAN = { tyr_fra_rail_link = yes }
+		s:STATE_EQUATORIA = { tyr_fra_rail_link = yes }
 		s:STATE_BLUE_NILE = { tyr_fra_rail_link = yes }
 		tyr_fra_finish_unique = { ID = r06 }
 		trigger_event = { id = tyr_grande_france.116 popup = yes }
@@ -7247,5 +7271,34 @@ tyr_pc_floor_eudes = {
 			var:pc_eudes ?= { tyr_pc_present = yes }
 		}
 		var:pc_eudes = { save_scope_as = pc_speaker }
+	}
+}
+
+tyr_fra_lease_land = {
+	if = {
+		limit = { state_region = { NOT = { has_variable = tyr_fra_land_grant } } }
+		state_region = {
+			save_scope_as = tyr_fra_grant_region
+			set_variable = tyr_fra_land_grant
+			add_arable_land = 15
+		}
+		owner = { save_scope_as = tyr_fra_lease_owner trigger_event = { id = tyr_grande_france.6 years = 5 } }
+		if = {
+			limit = { NOT = { owner = c:FRA } }
+			c:FRA = { trigger_event = { id = tyr_grande_france.6 years = 5 } }
+		}
+	}
+}
+
+tyr_fra_sample_workers = {
+	every_scope_state = {
+		limit = { tyr_fra_african_state = yes }
+		every_scope_pop = {
+			if = {
+				limit = { is_pop_type = peasants }
+				change_local_variable = { name = tyr_fra_peasants add = workforce }
+			}
+			else = { change_local_variable = { name = tyr_fra_other_workers add = workforce } }
+		}
 	}
 }

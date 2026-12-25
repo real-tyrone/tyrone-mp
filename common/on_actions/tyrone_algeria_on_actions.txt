@@ -1,0 +1,92 @@
+﻿tyr_alg_month = {
+	trigger = {
+		OR = {
+			AND = { c:FRA ?= this has_dlc_feature = voice_of_the_people_content }
+			AND = { c:ALD ?= this is_subject = no NOT = { has_variable = tyr_alg_sand } }
+		}
+	}
+
+	effect = {
+		if = {
+			limit = { c:FRA ?= this }
+			if = { limit = { tyr_alg_won = yes } tyr_alg_tick = yes }
+			else_if = {
+				limit = { has_variable = tyr_alg_lost NOT = { has_journal_entry = je_conquest_of_algeria } tyr_alg_foothold = yes }
+				remove_variable = tyr_alg_lost
+				add_journal_entry = { type = je_conquest_of_algeria }
+			}
+		}
+		else_if = {
+			limit = { tyr_alg_successor = yes NOT = { has_journal_entry = je_reconquest_of_algeria } tyr_alg_foothold = no any_scope_state = { tyr_na_north = yes } }
+			add_journal_entry = { type = je_reconquest_of_algeria }
+		}
+	}
+}
+
+tyr_alg_transfer = {
+	trigger = {
+		tyr_na_algeria = yes
+		exists = owner
+		exists = c:FRA
+	}
+
+	effect = {
+		if = { limit = { c:FRA = { tyr_alg_won = yes } } tyr_alg_state = yes }
+		else_if = { limit = { state_region = s:STATE_CONSTANTINE c:FRA = { tyr_alg_campaign = yes } } c:FRA = { tyr_alg_siege = yes } }
+	}
+}
+
+tyr_alg_law = {
+	trigger = {
+		owner ?= { OR = { tyr_alg_won = yes has_variable = tyr_alg_government_set } }
+	}
+
+	effect = {
+		owner = {
+			if = { limit = { tyr_alg_won = yes } tyr_alg_refresh = yes }
+			else = { tyr_alg_admin_sync = yes }
+		}
+	}
+}
+
+tyr_alg_independence = {
+	trigger = {
+		is_subject = no
+		NOT = { has_variable = tyr_cad_established }
+		OR = {
+			has_variable = tyr_alg_registered
+			AND = {
+				OR = { c:ALD ?= this c:MAS ?= this c:AIT ?= this c:CON ?= this c:TUG ?= this }
+				tyr_alg_successor = yes
+			}
+		}
+	}
+
+	effect = { tyr_alg_detach = yes }
+}
+
+tyr_alg_subject_changed = {
+	trigger = {
+		OR = {
+			AND = { has_variable = tyr_alg_registered NOT = { overlord ?= { country_definition = cd:FRA } } }
+			AND = {
+				overlord ?= { country_definition = cd:FRA }
+				tyr_alg_recipient = yes
+				c:FRA = { tyr_alg_route = yes }
+			}
+		}
+	}
+
+	effect = {
+		if = {
+			limit = { overlord ?= { country_definition = cd:FRA } }
+			# Let a founding effect finish before checking the new owner's pact.
+			save_scope_as = tyr_alg_new_subject
+			c:FRA = { trigger_event = { id = tyr_algeria.40 days = 1 } }
+		}
+		else = {
+			tyr_alg_admin_sync = yes
+			c:FRA ?= { if = { limit = { tyr_alg_won = yes } tyr_alg_refresh = yes } }
+		}
+	}
+}

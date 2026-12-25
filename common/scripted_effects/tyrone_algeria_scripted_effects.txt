@@ -1,0 +1,802 @@
+﻿# Mascara. Shared by the option previews and the confirmed protectorate.
+tyr_alg_tafna_benefits = {
+	add_liberty_desire = -25
+	add_modifier = { name = tyr_alg_tafna years = 15 }
+}
+
+# France. The signatory must still consent before the hidden callback can enact these terms.
+tyr_alg_preview_tafna = {
+	show_as_tooltip = {
+		create_diplomatic_pact = { country = c:MAS type = protectorate }
+		c:MAS = { tyr_alg_tafna_benefits = yes }
+	}
+}
+
+# Each eligible state is visited once, including split holdings. DO executes in state scope.
+tyr_alg_each = {
+	s:STATE_ORAN = {
+		every_scope_state = {
+			limit = { tyr_na_held = yes }
+			$ACTION$ = yes
+		}
+	}
+	s:STATE_ALGIERS = {
+		every_scope_state = {
+			limit = { tyr_na_held = yes }
+			$ACTION$ = yes
+		}
+	}
+	s:STATE_CONSTANTINE = {
+		every_scope_state = {
+			limit = { tyr_na_held = yes }
+			$ACTION$ = yes
+		}
+	}
+}
+
+tyr_alg_law_sync = {
+	if = {
+		limit = { tyr_alg_equal = yes }
+		active_law:lawgroup_citizenship ?= {
+			if = {
+				limit = { NOT = { has_amendment = amendment_type:amendment_tyr_alg_equality } }
+				add_amendment = { type = amendment_tyr_alg_equality sponsor = prev.ig:ig_intelligentsia }
+			}
+		}
+	}
+	else = {
+		active_law:lawgroup_citizenship ?= {
+			every_scope_amendment = { limit = { amendment_type:amendment_tyr_alg_equality = this.type } remove_amendment = yes }
+		}
+	}
+}
+
+tyr_alg_compact = {
+	if = {
+		limit = { tyr_alg_royal = yes has_law = law_type:law_freedom_of_conscience }
+		active_law:lawgroup_church_and_state ?= {
+			if = {
+				limit = { NOT = { has_amendment = amendment_type:amendment_tyr_alg_compact } }
+				add_amendment = { type = amendment_tyr_alg_compact sponsor = prev.ig:ig_devout }
+			}
+		}
+	}
+	else = {
+		active_law:lawgroup_church_and_state ?= {
+			every_scope_amendment = { limit = { amendment_type:amendment_tyr_alg_compact = this.type } remove_amendment = yes }
+		}
+	}
+	if = {
+		limit = { tyr_alg_royal = yes }
+		if = {
+			limit = { NOT = { has_modifier = tyr_alg_tuareg } }
+			add_modifier = { name = tyr_alg_tuareg }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = tyr_alg_tuareg }
+		remove_modifier = tyr_alg_tuareg
+	}
+}
+
+tyr_alg_welcome = {
+	add_modifier = { name = algerian_migration days = long_modifier_time }
+}
+
+tyr_alg_conciliation = {
+	add_loyalists_in_state = { culture = cu:maghrebi value = very_large_radicals }
+	add_loyalists_in_state = { culture = cu:berber value = very_large_radicals }
+}
+
+tyr_alg_occupation = {
+	add_modifier = { name = crushed_algerian_resistance days = very_long_modifier_time }
+}
+
+tyr_alg_siege = {
+	if = {
+		limit = { has_variable = tyr_alg_independent_con NOT = { has_variable = tyr_alg_siege } tyr_na_full = { REGION = STATE_CONSTANTINE } }
+		set_variable = tyr_alg_siege
+		trigger_event = tyr_algeria.10
+	}
+}
+
+tyr_alg_credit = {
+	if = {
+		limit = { has_journal_entry = je_tyr_fra_grande_france has_variable = tyr_alg_$SOURCE$ NOT = { has_variable = tyr_alg_$SOURCE$_paid } }
+		tyr_fra_change_fiat = { AMOUNT = tyr_alg_mandate }
+		set_variable = tyr_alg_$SOURCE$_paid
+	}
+}
+
+tyr_alg_credits = {
+	tyr_alg_credit = { SOURCE = jewel }
+	tyr_alg_credit = { SOURCE = gov5 }
+}
+
+tyr_alg_develop = {
+	if = {
+		limit = { NOT = { has_variable = tyr_alg_dev1 } tyr_alg_dev1_test = yes }
+		set_variable = tyr_alg_dev1
+	}
+	if = {
+		limit = { NOT = { has_variable = tyr_alg_dev2 } tyr_alg_dev2_test = yes }
+		set_variable = tyr_alg_dev2
+	}
+	if = {
+		limit = { NOT = { has_variable = tyr_alg_dev3 } tyr_alg_dev3_test = yes }
+		set_variable = tyr_alg_dev3
+	}
+	if = {
+		limit = { NOT = { has_variable = tyr_alg_dev4 } tyr_alg_dev4_test = yes }
+		set_variable = tyr_alg_dev4
+	}
+	if = {
+		limit = { NOT = { has_variable = tyr_alg_dev5 } tyr_alg_dev5_test = yes }
+		set_variable = tyr_alg_dev5
+	}
+	if = {
+		limit = { NOT = { has_variable = tyr_alg_jewel } tyr_alg_developed >= 5 }
+		set_variable = tyr_alg_jewel
+	}
+	tyr_alg_credits = yes
+	tyr_alg_refresh = yes
+}
+
+tyr_alg_pied_primary = {
+	if = {
+		limit = { NOT = { country_has_primary_culture = cu:pied_noir } }
+		add_primary_culture = cu:pied_noir
+	}
+	every_primary_culture = { limit = { NOR = { this = cu:pied_noir } } prev = { remove_primary_culture = prev } }
+}
+
+tyr_alg_colonists = {
+	every_scope_pop = { limit = { tyr_alg_convertible = yes } change_pop_culture = { target = cu:pied_noir value = 1 } }
+}
+
+tyr_alg_consolidate = {
+	tyr_alg_colonists = yes
+	add_loyalists_in_state = { culture = cu:pied_noir value = 0.05 }
+}
+
+tyr_alg_migrate = {
+	save_scope_as = tyr_alg_destination
+	random_country = {
+		limit = { tyr_alg_origin = { CULTURE = $CULTURE$ } }
+		save_scope_as = tyr_alg_origin
+		random_valid_mass_migration_culture = {
+			limit = { $CULTURE$ = yes culture_can_have_mass_migration_to_country = scope:tyr_alg_destination.owner }
+			save_scope_as = tyr_alg_migrant
+		}
+	}
+	if = {
+		limit = { exists = scope:tyr_alg_origin exists = scope:tyr_alg_migrant tyr_alg_destination = yes }
+		create_mass_migration = { origin = scope:tyr_alg_origin culture = scope:tyr_alg_migrant }
+		if = { limit = { is_mass_migration_target_for_culture = scope:tyr_alg_migrant } owner = { save_scope_as = tyr_alg_arrival } }
+	}
+}
+
+# ROOT = France, THIS = direct subject. Re-entry never reinitializes technology sharing.
+tyr_na_register = {
+	if = {
+		limit = { root = c:FRA is_direct_subject_of = root tyr_na_subject = yes NOT = { has_variable = tyr_alg_registered } }
+		set_variable = tyr_alg_registered
+		if = { limit = { NOT = { var:tyr_na_patron ?= root } } tyr_na_register_tech = yes }
+	}
+}
+
+# ROOT = current overlord, THIS = previously unregistered direct subject.
+tyr_na_register_tech = {
+	if = {
+		limit = { is_direct_subject_of = root }
+		tyr_colonial_tech_initialize = yes
+		tyr_cad_sync = yes
+	}
+}
+
+tyr_alg_switch = {
+	if = {
+		limit = { NOT = { has_variable = tyr_alg_indirect } }
+		set_variable = tyr_alg_indirect
+		remove_variable = tyr_alg_settlement
+		remove_variable = tyr_alg_integration
+		if = {
+			limit = { has_modifier = tyr_alg_permission }
+			remove_modifier = tyr_alg_permission
+		}
+		if = {
+			limit = { has_modifier = tyr_alg_int1 }
+			remove_modifier = tyr_alg_int1
+		}
+		if = {
+			limit = { has_modifier = tyr_alg_int2 }
+			remove_modifier = tyr_alg_int2
+		}
+		if = {
+			limit = { has_modifier = tyr_alg_int3 }
+			remove_modifier = tyr_alg_int3
+		}
+		if = {
+			limit = { has_modifier = tyr_alg_freedom }
+			remove_modifier = tyr_alg_freedom
+		}
+		if = {
+			limit = { has_modifier = tyr_alg_opposition }
+			remove_modifier = tyr_alg_opposition
+		}
+		if = {
+			limit = { has_modifier = tyr_alg_colons_backers }
+			remove_modifier = tyr_alg_colons_backers
+		}
+		if = {
+			limit = { has_modifier = tyr_alg_citizens_backers }
+			remove_modifier = tyr_alg_citizens_backers
+		}
+		if = {
+			limit = { has_modifier = tyr_alg_granary_backers }
+			remove_modifier = tyr_alg_granary_backers
+		}
+
+		tyr_alg_law_sync = yes
+	}
+	if = { limit = { tyr_alg_won = yes NOT = { has_journal_entry = je_tyr_alg_indirect } NOT = { has_variable = tyr_alg_gov5 } } add_journal_entry = { type = je_tyr_alg_indirect } }
+}
+
+tyr_alg_bind = {
+	if = {
+		limit = { root = c:FRA tyr_alg_recipient = yes }
+		tyr_na_register = yes
+		save_scope_as = tyr_alg_recipient
+		root = {
+			if = {
+				limit = { NOT = { var:tyr_alg_admin ?= scope:tyr_alg_recipient } }
+				remove_variable = tyr_alg_gov3_months
+				remove_variable = tyr_alg_gov5_months
+				je:je_tyr_alg_indirect ?= {
+					add_progress = { name = tyr_alg_investment_bar value = tyr_alg_streak_reset_amount }
+					add_progress = { name = tyr_alg_loyalty_bar value = tyr_alg_streak_reset_amount }
+				}
+			}
+			set_variable = { name = tyr_alg_admin value = scope:tyr_alg_recipient }
+			tyr_alg_switch = yes
+		}
+		set_variable = tyr_alg_government_set
+		if = { limit = { tyr_alg_colony = yes root = { has_variable = tyr_alg_pied } NOT = { country_has_primary_culture = cu:pied_noir } } tyr_alg_pied_primary = yes }
+	}
+}
+
+tyr_alg_handover = {
+	if = {
+		limit = { exists = scope:tyr_alg_seed }
+		scope:tyr_alg_recipient = { set_variable = { name = newly_formed_colonial_nation_var months = 3 } }
+		set_variable = { name = tyr_cad_alg_wait days = 90 }
+	}
+	if = {
+		limit = {
+			c:FRA ?= this
+			scope:tyr_alg_recipient ?= { is_direct_subject_of = root tyr_na_eligible_type = yes }
+			# Tafna protects the emirate's own land. Consent permits incoming French holdings only.
+			OR = {
+				AND = {
+					OR = { var:tyr_alg_offer ?= flag:emir var:tyr_alg_offer ?= flag:extend }
+					var:tyr_alg_requested ?= scope:tyr_alg_recipient
+					scope:tyr_alg_consent ?= scope:tyr_alg_recipient
+				}
+				scope:tyr_alg_recipient = { tyr_na_transferable = yes }
+			}
+		}
+		every_scope_state = { limit = { tyr_alg_safe_land = yes } set_state_owner = scope:tyr_alg_recipient }
+	}
+}
+
+tyr_alg_found_colony = {
+	set_variable = tyr_cad_alg
+	tyr_cad_framework = yes
+}
+
+tyr_alg_install_governor = {
+	set_variable = tyr_alg_governor
+	tyr_alg_found_colony = yes
+}
+
+tyr_alg_install_emir = {
+	set_variable = tyr_alg_emir
+	set_state_religion = rel:sunni
+	if = {
+		limit = { NOT = { country_has_primary_culture = cu:maghrebi } }
+		add_primary_culture = cu:maghrebi
+	}
+	if = {
+		limit = { NOT = { country_has_primary_culture = cu:berber } }
+		add_primary_culture = cu:berber
+	}
+	every_primary_culture = { limit = { NOR = { this = cu:maghrebi this = cu:berber } } prev = { remove_primary_culture = prev } }
+	add_liberty_desire = -15
+	tyr_cad_mark_emir = yes
+	tyr_cad_primaries = yes
+}
+
+tyr_alg_install_kingdom = {
+	set_variable = tyr_alg_kingdom
+	remove_variable = tyr_alg_emir
+	remove_variable = tyr_alg_governor
+	root = { set_variable = tyr_alg_crown_used }
+	set_state_religion = rel:sunni
+	if = {
+		limit = { NOT = { country_has_primary_culture = cu:french } }
+		add_primary_culture = cu:french
+	}
+	if = {
+		limit = { NOT = { country_has_primary_culture = cu:maghrebi } }
+		add_primary_culture = cu:maghrebi
+	}
+	if = {
+		limit = { NOT = { country_has_primary_culture = cu:berber } }
+		add_primary_culture = cu:berber
+	}
+	every_primary_culture = { limit = { NOR = { this = cu:french this = cu:maghrebi this = cu:berber } } prev = { remove_primary_culture = prev } }
+	activate_law = law_type:law_freedom_of_conscience
+	add_liberty_desire = -10
+	tyr_alg_compact = yes
+	tyr_cad_mark_emir = yes
+	tyr_cad_primaries = yes
+}
+
+tyr_alg_republic = {
+	if = {
+		limit = { has_variable = tyr_alg_kingdom is_direct_subject_of = c:FRA c:FRA = { country_has_monarchy_law = no } }
+		if = {
+			limit = { is_subject_type = subject_type_personal_union }
+			if = { limit = { is_country_type = colonial } set_country_type = unrecognized }
+			change_subject_type = subject_type_protectorate
+		}
+		remove_variable = tyr_alg_kingdom
+		tyr_cad_primaries = yes
+		tyr_cad_transition = yes
+		tyr_alg_compact = yes
+	}
+}
+
+tyr_alg_seed = {
+	random_scope_state = {
+		limit = { state_region = s:STATE_ALGIERS tyr_alg_safe_land = yes }
+		save_scope_as = tyr_alg_seed
+	}
+	create_country = {
+		tag = ALD
+		state = scope:tyr_alg_seed
+		on_created = { save_scope_as = tyr_alg_recipient }
+	}
+	if = {
+		limit = { exists = c:ALD scope:tyr_alg_seed.owner ?= { country_definition = cd:ALD } }
+		c:ALD = { save_scope_as = tyr_alg_recipient }
+	}
+}
+
+tyr_alg_do_governor = {
+	scope:tyr_alg_recipient = {
+		set_country_type = colonial
+		if = {
+			limit = { is_direct_subject_of = root }
+			if = { limit = { NOT = { is_subject_type = subject_type_colony } } change_subject_type = subject_type_colony }
+		}
+		else = { root = { create_diplomatic_pact = { country = scope:tyr_alg_recipient type = colony } } }
+	}
+	if = {
+		limit = { scope:tyr_alg_recipient = { is_direct_subject_of = root is_subject_type = subject_type_colony } }
+		scope:tyr_alg_recipient = {
+			if = { limit = { c:MAS ?= this NOT = { exists = c:ALD } } change_tag = ALD }
+			tyr_alg_bind = yes
+			tyr_alg_install_governor = yes
+		}
+		tyr_alg_handover = yes
+		tyr_alg_refresh = yes
+	}
+}
+
+tyr_alg_clear_governor = {
+	if = {
+		limit = { var:tyr_alg_offer ?= flag:governor }
+		remove_variable = tyr_alg_offer
+		remove_variable = tyr_alg_requested
+	}
+}
+
+tyr_alg_do_emir = {
+	# Recognition preserves an existing pact. Only a newly released country needs one.
+	if = {
+		limit = { exists = scope:tyr_alg_seed scope:tyr_alg_recipient = { is_subject = no } }
+		create_diplomatic_pact = { country = scope:tyr_alg_recipient type = protectorate }
+	}
+	if = {
+		limit = { scope:tyr_alg_recipient = { is_direct_subject_of = root tyr_na_eligible_type = yes } }
+		scope:tyr_alg_recipient = {
+			if = { limit = { c:MAS ?= this NOT = { exists = c:ALD } } change_tag = ALD }
+			tyr_alg_bind = yes
+			tyr_alg_install_emir = yes
+		}
+		tyr_alg_handover = yes
+		tyr_alg_refresh = yes
+	}
+}
+
+tyr_alg_clear_emir = {
+	if = {
+		limit = { var:tyr_alg_offer ?= flag:emir }
+		remove_variable = tyr_alg_offer
+		remove_variable = tyr_alg_requested
+	}
+}
+
+tyr_alg_do_kingdom = {
+	scope:tyr_alg_recipient = {
+		# The union supplies the sovereign. Keep the emir's military role.
+		if = {
+			limit = { exists = ruler ruler = { has_template = MAS_abdelkader_el_djezairi is_character_alive = yes } }
+			ruler = {
+				save_scope_as = tyr_alg_abdicating_emir
+				if = { limit = { NOT = { has_role_of_type = general } } add_character_role = general }
+			}
+		}
+		if = { limit = { country_has_monarchy_law = no } activate_law = law_type:law_monarchy }
+		if = {
+			limit = { is_direct_subject_of = root }
+			if = { limit = { NOT = { is_subject_type = subject_type_personal_union } } change_subject_type = subject_type_personal_union }
+		}
+		else = { root = { create_diplomatic_pact = { country = scope:tyr_alg_recipient type = personal_union } } }
+	}
+	if = {
+		limit = { scope:tyr_alg_recipient = { is_direct_subject_of = root is_subject_type = subject_type_personal_union } }
+		scope:tyr_alg_recipient = {
+			if = { limit = { c:MAS ?= this NOT = { exists = c:ALD } } change_tag = ALD }
+			tyr_alg_bind = yes
+			tyr_alg_install_kingdom = yes
+			scope:tyr_alg_abdicating_emir ?= {
+				if = {
+					limit = { is_character_alive = yes has_role_of_type = ruler NOT = { this = root.ruler } }
+					remove_character_role = ruler
+				}
+			}
+		}
+		tyr_alg_handover = yes
+		tyr_alg_refresh = yes
+	}
+}
+
+tyr_alg_clear_kingdom = {
+	if = {
+		limit = { var:tyr_alg_offer ?= flag:kingdom }
+		remove_variable = tyr_alg_offer
+		remove_variable = tyr_alg_requested
+	}
+}
+
+tyr_alg_do_extend = {
+	tyr_alg_handover = yes
+	tyr_alg_refresh = yes
+}
+
+tyr_alg_clear_extend = {
+	if = {
+		limit = { var:tyr_alg_offer ?= flag:extend }
+		remove_variable = tyr_alg_offer
+		remove_variable = tyr_alg_requested
+	}
+}
+
+tyr_alg_state = {
+	# Late acquisitions receive only the remainder of the original window.
+	if = {
+		limit = { OR = { state_region = s:STATE_SAHARA state_region = s:STATE_EAST_SAHARA } }
+		if = {
+			limit = { tyr_na_held = yes c:FRA = { has_variable = tyr_alg_saharan_term } }
+			if = {
+				limit = { NOT = { has_modifier = tyr_alg_sahara } }
+				add_modifier = { name = tyr_alg_sahara }
+			}
+		}
+		else_if = { limit = { has_modifier = tyr_alg_sahara } remove_modifier = tyr_alg_sahara }
+	}
+	if = {
+		limit = { tyr_na_north = yes }
+		if = {
+			limit = { tyr_na_held = yes c:FRA = { has_variable = tyr_alg_dev1 } NOT = { has_modifier = tyr_alg_dev1 } }
+			add_modifier = { name = tyr_alg_dev1 }
+		}
+		if = {
+			limit = { tyr_na_held = yes c:FRA = { has_variable = tyr_alg_dev2 } NOT = { has_modifier = tyr_alg_dev2 } }
+			add_modifier = { name = tyr_alg_dev2 }
+		}
+		if = {
+			limit = { tyr_na_held = yes c:FRA = { has_variable = tyr_alg_dev3 } NOT = { has_modifier = tyr_alg_dev3 } }
+			add_modifier = { name = tyr_alg_dev3 }
+		}
+		if = {
+			limit = { tyr_na_held = yes c:FRA = { has_variable = tyr_alg_dev4 } NOT = { has_modifier = tyr_alg_dev4 } }
+			add_modifier = { name = tyr_alg_dev4 }
+		}
+		if = {
+			limit = { tyr_na_held = yes c:FRA = { has_variable = tyr_alg_dev5 } NOT = { has_modifier = tyr_alg_dev5 } }
+			add_modifier = { name = tyr_alg_dev5 }
+		}
+		if = {
+			limit = { tyr_na_held = yes c:FRA = { has_variable = tyr_alg_jewel } NOT = { has_modifier = tyr_alg_jewel } }
+			add_modifier = { name = tyr_alg_jewel }
+		}
+		if = {
+			limit = { tyr_na_held = yes c:FRA = { has_variable = tyr_alg_leg1 } NOT = { has_modifier = tyr_alg_leg1 } }
+			add_modifier = { name = tyr_alg_leg1 }
+		}
+		if = {
+			limit = { tyr_na_held = yes c:FRA = { has_variable = tyr_alg_leg2 } NOT = { has_modifier = tyr_alg_leg2 } }
+			add_modifier = { name = tyr_alg_leg2 }
+		}
+		if = {
+			limit = { owner = c:FRA c:FRA = { has_variable = tyr_alg_settlement } }
+			if = {
+				limit = { NOT = { has_modifier = tyr_alg_settlers } }
+				add_modifier = { name = tyr_alg_settlers }
+			}
+		}
+		else_if = {
+			limit = { has_modifier = tyr_alg_settlers }
+			remove_modifier = tyr_alg_settlers
+		}
+		if = {
+			limit = { owner = c:FRA c:FRA = { has_variable = tyr_alg_settlement has_variable = tyr_alg_departments } }
+			if = {
+				limit = { NOT = { has_modifier = tyr_alg_departments } }
+				add_modifier = { name = tyr_alg_departments }
+			}
+		}
+		else_if = {
+			limit = { has_modifier = tyr_alg_departments }
+			remove_modifier = tyr_alg_departments
+		}
+		if = {
+			limit = { owner = c:FRA c:FRA = { has_variable = tyr_alg_integration has_variable = tyr_alg_int1 } }
+			if = {
+				limit = { NOT = { has_modifier = tyr_alg_bureaux } }
+				add_modifier = { name = tyr_alg_bureaux }
+			}
+		}
+		else_if = {
+			limit = { has_modifier = tyr_alg_bureaux }
+			remove_modifier = tyr_alg_bureaux
+		}
+		if = {
+			limit = { owner = c:FRA c:FRA = { tyr_alg_equal = yes } }
+			if = {
+				limit = { NOT = { has_modifier = tyr_alg_equality } }
+				add_modifier = { name = tyr_alg_equality }
+			}
+		}
+		else_if = {
+			limit = { has_modifier = tyr_alg_equality }
+			remove_modifier = tyr_alg_equality
+		}
+		if = {
+			limit = { owner = c:FRA c:FRA = { has_variable = tyr_alg_integration has_variable = tyr_alg_int2 } NOT = { has_variable = tyr_alg_sunny } }
+			add_religion_standard_of_living_modifier = { religion = rel:sunni multiplier = 1 }
+			set_variable = tyr_alg_sunny
+		}
+		if = {
+			limit = { has_variable = tyr_alg_sunny NOT = { owner = c:FRA c:FRA = { has_variable = tyr_alg_integration } } }
+			add_religion_standard_of_living_modifier = { religion = rel:sunni multiplier = -1 }
+			remove_variable = tyr_alg_sunny
+		}
+		if = {
+			limit = { OR = { NOT = { owner = c:FRA } c:FRA = { has_variable = tyr_alg_indirect } } }
+			if = {
+				limit = { has_modifier = tyr_alg_citizens }
+				remove_modifier = tyr_alg_citizens
+			}
+			if = {
+				limit = { has_modifier = tyr_alg_colons }
+				remove_modifier = tyr_alg_colons
+			}
+			if = {
+				limit = { has_modifier = tyr_alg_granary }
+				remove_modifier = tyr_alg_granary
+			}
+		}
+		if = {
+			limit = { has_modifier = crushed_algerian_resistance OR = { is_incorporated = yes c:FRA = { has_variable = tyr_alg_indirect } } }
+			remove_modifier = crushed_algerian_resistance
+		}
+	}
+	if = {
+		limit = { owner = { tyr_alg_colony = yes } }
+		if = {
+			limit = { NOT = { has_modifier = tyr_alg_governor } }
+			add_modifier = { name = tyr_alg_governor }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = tyr_alg_governor }
+		remove_modifier = tyr_alg_governor
+	}
+	if = {
+		limit = { owner = { tyr_alg_government = yes has_variable = tyr_alg_emir } }
+		if = {
+			limit = { NOT = { has_modifier = tyr_alg_emir } }
+			add_modifier = { name = tyr_alg_emir }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = tyr_alg_emir }
+		remove_modifier = tyr_alg_emir
+	}
+	if = {
+		limit = { owner = { tyr_alg_royal = yes } }
+		if = {
+			limit = { NOT = { has_modifier = tyr_alg_kingdom } }
+			add_modifier = { name = tyr_alg_kingdom }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = tyr_alg_kingdom }
+		remove_modifier = tyr_alg_kingdom
+	}
+	if = {
+		limit = { owner = { tyr_alg_government = yes c:FRA = { tyr_alg_client = yes has_variable = tyr_alg_gov3 } } }
+		if = {
+			limit = { NOT = { has_modifier = tyr_alg_gov3 } }
+			add_modifier = { name = tyr_alg_gov3 }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = tyr_alg_gov3 }
+		remove_modifier = tyr_alg_gov3
+	}
+	if = {
+		limit = { owner = { tyr_alg_government = yes c:FRA = { tyr_alg_client = yes has_variable = tyr_alg_gov5 } } }
+		if = {
+			limit = { NOT = { has_modifier = tyr_alg_gov5 } }
+			add_modifier = { name = tyr_alg_gov5 }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = tyr_alg_gov5 }
+		remove_modifier = tyr_alg_gov5
+	}
+}
+
+tyr_alg_detach = {
+	if = {
+		limit = { has_variable = tyr_alg_registered }
+		remove_variable = tyr_alg_registered
+		remove_variable = tyr_alg_government_set
+		remove_variable = tyr_alg_governor
+		remove_variable = tyr_alg_kingdom
+		remove_variable = tyr_alg_emir
+		tyr_alg_admin_sync = yes
+		c:FRA ?= { if = { limit = { tyr_alg_won = yes } tyr_alg_refresh = yes } }
+	}
+	if = {
+		limit = {
+			tyr_alg_successor = yes
+			NOT = { has_journal_entry = je_reconquest_of_algeria }
+			OR = {
+				any_scope_state = { tyr_na_north = yes }
+				AND = { c:TUG ?= this has_state_in_state_region = STATE_EAST_SAHARA }
+			}
+		}
+		add_journal_entry = { type = je_reconquest_of_algeria }
+	}
+}
+
+tyr_alg_admin_sync = {
+	tyr_alg_republic = yes
+	tyr_alg_compact = yes
+	if = {
+		limit = { tyr_alg_government = yes c:FRA = { tyr_alg_client = yes has_variable = tyr_alg_gov5 } }
+		if = {
+			limit = { NOT = { has_modifier = tyr_alg_loyal } }
+			add_modifier = { name = tyr_alg_loyal }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = tyr_alg_loyal }
+		remove_modifier = tyr_alg_loyal
+	}
+}
+
+tyr_alg_refresh = {
+	tyr_alg_law_sync = yes
+	if = {
+		limit = { has_variable = tyr_alg_settlement }
+		if = {
+			limit = { NOT = { has_modifier = tyr_alg_permission } }
+			add_modifier = { name = tyr_alg_permission }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = tyr_alg_permission }
+		remove_modifier = tyr_alg_permission
+	}
+	if = {
+		limit = { tyr_alg_client = yes has_variable = tyr_alg_gov5 }
+		if = {
+			limit = { NOT = { has_modifier = tyr_alg_returns } }
+			add_modifier = { name = tyr_alg_returns }
+		}
+	}
+	else_if = {
+		limit = { has_modifier = tyr_alg_returns }
+		remove_modifier = tyr_alg_returns
+	}
+	var:tyr_alg_admin ?= { tyr_alg_admin_sync = yes }
+	s:STATE_ORAN = {
+		every_scope_state = { tyr_alg_state = yes }
+	}
+	s:STATE_ALGIERS = {
+		every_scope_state = { tyr_alg_state = yes }
+	}
+	s:STATE_CONSTANTINE = {
+		every_scope_state = { tyr_alg_state = yes }
+	}
+	s:STATE_SAHARA = {
+		every_scope_state = { tyr_alg_state = yes }
+	}
+	s:STATE_EAST_SAHARA = {
+		every_scope_state = { tyr_alg_state = yes }
+	}
+}
+
+tyr_alg_tick = {
+	if = {
+		limit = { tyr_alg_route = yes tyr_alg_direct = yes NOT = { has_variable = tyr_alg_leg3 } NOT = { has_journal_entry = je_french_foreign_legion } }
+		add_journal_entry = { type = je_french_foreign_legion }
+	}
+	# Restore existing streaks on older saves before counting this month.
+	je:je_tyr_alg_indirect ?= {
+		if = {
+			limit = {
+				"scripted_bar_progress(tyr_alg_investment_bar)" < owner.tyr_alg_gov3_count
+				owner = { OR = { has_variable = tyr_alg_gov3 tyr_alg_gov3_test = yes } }
+			}
+			add_progress = { name = tyr_alg_investment_bar value = tyr_alg_streak_reset_amount }
+			add_progress = { name = tyr_alg_investment_bar value = owner.tyr_alg_gov3_count }
+		}
+		if = {
+			limit = {
+				"scripted_bar_progress(tyr_alg_loyalty_bar)" < owner.tyr_alg_gov5_count
+				owner = { OR = { has_variable = tyr_alg_gov5 tyr_alg_gov5_test = yes } }
+			}
+			add_progress = { name = tyr_alg_loyalty_bar value = tyr_alg_streak_reset_amount }
+			add_progress = { name = tyr_alg_loyalty_bar value = owner.tyr_alg_gov5_count }
+		}
+	}
+	if = {
+		limit = { NOT = { has_variable = tyr_alg_gov3 } }
+		if = {
+			limit = { tyr_alg_gov3_test = yes }
+			if = {
+				limit = { NOT = { has_variable = tyr_alg_gov3_months } }
+				set_variable = { name = tyr_alg_gov3_months value = 0 }
+			}
+			if = {
+				limit = { tyr_alg_gov3_count < tyr_alg_months }
+				change_variable = { name = tyr_alg_gov3_months add = 1 }
+			}
+		}
+		else_if = { limit = { has_variable = tyr_alg_gov3_months } remove_variable = tyr_alg_gov3_months }
+	}
+	if = {
+		limit = { NOT = { has_variable = tyr_alg_gov5 } }
+		if = {
+			limit = { tyr_alg_gov5_test = yes }
+			if = {
+				limit = { NOT = { has_variable = tyr_alg_gov5_months } }
+				set_variable = { name = tyr_alg_gov5_months value = 0 }
+			}
+			if = {
+				limit = { tyr_alg_gov5_count < tyr_alg_months }
+				change_variable = { name = tyr_alg_gov5_months add = 1 }
+			}
+		}
+		else_if = { limit = { has_variable = tyr_alg_gov5_months } remove_variable = tyr_alg_gov5_months }
+	}
+	tyr_alg_develop = yes
+}
