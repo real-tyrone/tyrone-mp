@@ -78,21 +78,56 @@ tyr_concert.10 = {
  cancellation_trigger = { OR = { NOT = { has_variable = tyr_intervention_selecting } has_variable = tyr_intervention_pending } }
  option = {
   name = tyr_intervention_select.confirm
-  trigger = { tyr_intervention_can_enter = yes NOT = { has_variable = tyr_intervention_pending } has_variable = tyr_intervention_selecting }
-  show_as_unavailable = { always = yes }
-  custom_tooltip = tyr_intervention_notice_effect_tt
-  hidden_effect = {
-   if = {
-    limit = { tyr_intervention_can_enter = yes NOT = { has_variable = tyr_intervention_pending } has_variable = tyr_intervention_selecting }
-    trigger_event = { id = tyr_concert.25 popup = no }
-   }
+  trigger = { tyr_intervention_slot_available = { SLOT = 1 } }
+  show_as_unavailable = {
+   exists = scope:tyr_intervention_war_1
+   exists = scope:tyr_intervention_attacker_1
+   exists = scope:tyr_intervention_defender_1
   }
+  custom_tooltip = tyr_intervention_notice_effect_tt
+  hidden_effect = { tyr_intervention_pick_slot = { SLOT = 1 } }
+ }
+ option = {
+  name = tyr_intervention_select.war_2
+  trigger = { tyr_intervention_slot_available = { SLOT = 2 } }
+  show_as_unavailable = {
+   exists = scope:tyr_intervention_war_2
+   exists = scope:tyr_intervention_attacker_2
+   exists = scope:tyr_intervention_defender_2
+  }
+  custom_tooltip = tyr_intervention_notice_effect_tt
+  hidden_effect = { tyr_intervention_pick_slot = { SLOT = 2 } }
+ }
+ option = {
+  name = tyr_intervention_select.war_3
+  trigger = { tyr_intervention_slot_available = { SLOT = 3 } }
+  show_as_unavailable = {
+   exists = scope:tyr_intervention_war_3
+   exists = scope:tyr_intervention_attacker_3
+   exists = scope:tyr_intervention_defender_3
+  }
+  custom_tooltip = tyr_intervention_notice_effect_tt
+  hidden_effect = { tyr_intervention_pick_slot = { SLOT = 3 } }
+ }
+ option = {
+  name = tyr_intervention_select.war_4
+  trigger = { tyr_intervention_slot_available = { SLOT = 4 } }
+  show_as_unavailable = {
+   exists = scope:tyr_intervention_war_4
+   exists = scope:tyr_intervention_attacker_4
+   exists = scope:tyr_intervention_defender_4
+  }
+  custom_tooltip = tyr_intervention_notice_effect_tt
+  hidden_effect = { tyr_intervention_pick_slot = { SLOT = 4 } }
  }
  option = {
   name = tyr_intervention_select.next
-  trigger = { var:tyr_intervention_selection_count > 1 }
+  trigger = { list_size = { name = tyr_intervention_wars value > 4 } }
   hidden_effect = {
-   change_variable = { name = tyr_intervention_selection_index add = 1 }
+   tyr_intervention_clear_slot = { SLOT = 1 }
+   tyr_intervention_clear_slot = { SLOT = 2 }
+   tyr_intervention_clear_slot = { SLOT = 3 }
+   tyr_intervention_clear_slot = { SLOT = 4 }
    tyr_intervention_show_choice = yes
   }
  }
@@ -175,7 +210,7 @@ tyr_concert.14 = {
   set_variable = { name = tyr_intervention_selection_partner value = scope:tyr_intervention_requested_partner }
   set_variable = { name = tyr_intervention_selecting months = 1 }
   set_variable = { name = tyr_intervention_selection_index value = 0 }
-  tyr_intervention_show_choice = yes
+  tyr_intervention_collect_wars = yes
  }
 }
 
@@ -371,9 +406,21 @@ tyr_concert.25 = {
  hidden = yes
  immediate = {
   if = {
-   limit = { tyr_intervention_can_enter = yes NOT = { has_variable = tyr_intervention_pending } has_variable = tyr_intervention_selecting }
+   limit = {
+    has_variable = tyr_intervention_selecting
+    NOT = { has_variable = tyr_intervention_pending }
+    exists = scope:target_country
+    var:tyr_intervention_selection_partner ?= scope:target_country
+    scope:tyr_intervention_selected_war ?= {
+     diplomatic_play ?= scope:tyr_intervention_play
+     is_warleader = scope:target_country
+     NOT = { is_war_participant = root }
+    }
+    tyr_intervention_can_enter = yes
+   }
    tyr_intervention_announce = yes
   }
+  else = { tyr_intervention_clear_selection = yes }
  }
 }
 

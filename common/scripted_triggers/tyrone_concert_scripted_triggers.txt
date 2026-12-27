@@ -420,6 +420,41 @@ tyr_intervention_access = {
 	
 }
 
+# War scope. The action and the picker must agree on each individual war.
+tyr_intervention_candidate_war = {
+ is_warleader = $SUPPORTED$
+ NOT = { is_war_participant = $ACTOR$ }
+ exists = attacker_warleader
+ exists = defender_warleader
+ diplomatic_play ?= {
+  is_war = yes
+  OR = { initiator_is = $SUPPORTED$ target_is = $SUPPORTED$ }
+  tyr_lap_play_allows_support = { COUNTRY = $ACTOR$ SUPPORTED = $SUPPORTED$ }
+ }
+}
+
+# Country ROOT. Bind the play only for this check, never for another option.
+tyr_intervention_slot_available = {
+ trigger_if = {
+  limit = {
+   has_variable = tyr_intervention_selecting
+   NOT = { has_variable = tyr_intervention_pending }
+   exists = scope:target_country
+   var:tyr_intervention_selection_partner ?= scope:target_country
+   scope:tyr_intervention_war_$SLOT$ ?= {
+    attacker_warleader ?= scope:tyr_intervention_attacker_$SLOT$
+    defender_warleader ?= scope:tyr_intervention_defender_$SLOT$
+    is_warleader = scope:target_country
+    NOT = { is_war_participant = root }
+    exists = diplomatic_play
+   }
+  }
+  scope:tyr_intervention_war_$SLOT$.diplomatic_play = { save_temporary_scope_as = tyr_intervention_play }
+  tyr_intervention_can_enter = yes
+ }
+ trigger_else = { always = no }
+}
+
 # Country ROOT; scope:tyr_intervention_play is the ONE selected diplomatic play.
 tyr_intervention_live_war = {
  trigger_if = {
@@ -570,6 +605,7 @@ tyr_awg_has_goal_against = {
   OR = { play_participant_has_war_goal_of_type_against = { type = conquer_state target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = conquer_state target = scope:tyr_awg_history_owner } }
   OR = { play_participant_has_war_goal_of_type_against = { type = contain_threat target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = contain_threat target = scope:tyr_awg_history_owner } }
   OR = { play_participant_has_war_goal_of_type_against = { type = create_client_state target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = create_client_state target = scope:tyr_awg_history_owner } }
+  OR = { play_participant_has_war_goal_of_type_against = { type = tyr_fra_imperial_settlement target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = tyr_fra_imperial_settlement target = scope:tyr_awg_history_owner } }
   OR = { play_participant_has_war_goal_of_type_against = { type = crimean_war_wargoal target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = crimean_war_wargoal target = scope:tyr_awg_history_owner } }
   OR = { play_participant_has_war_goal_of_type_against = { type = demand_no_strait_closure target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = demand_no_strait_closure target = scope:tyr_awg_history_owner } }
   OR = { play_participant_has_war_goal_of_type_against = { type = demand_no_tolls target = scope:tyr_awg_history_owner } war_participant_has_war_goal_of_type_against = { type = demand_no_tolls target = scope:tyr_awg_history_owner } }
