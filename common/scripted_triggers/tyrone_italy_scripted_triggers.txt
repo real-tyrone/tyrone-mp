@@ -29,6 +29,96 @@ ita_arc_is_active = {
 
 }
 
+# Italian Diplomatic Stance. Test the actual bloc leader, not the stance bar.
+ita_stance_austrian_actor = {
+	OR = {
+		c:AUS ?= this
+		c:KUK ?= this
+	}
+}
+
+ita_stance_missing_claim = {
+	NOR = {
+		owns_entire_state_region = $REGION$
+		has_claim = s:$REGION$
+	}
+}
+
+# Claims are regional. Only offer Provence while Sardinia still holds its share.
+ita_stance_can_claim_provence = {
+	exists = s:STATE_PROVENCE.region_state:SAR
+	ita_stance_missing_claim = { REGION = STATE_PROVENCE }
+}
+
+ita_stance_can_claim_lmv = {
+	hidden_trigger = {
+		ita_stance_austrian_actor = yes
+		is_involved_in_journal_entry = italy_diplo_stance
+	}
+	custom_tooltip = {
+		text = ita_stance_sar_french_bloc_tt
+		exists = c:SAR
+		exists = c:FRA
+		c:SAR ?= {
+			is_in_power_bloc = yes
+			power_bloc ?= { power_bloc_leader = { c:FRA ?= this } }
+		}
+	}
+	custom_tooltip = {
+		text = ita_stance_unclaimed_lmv_tt
+		OR = {
+			ita_stance_missing_claim = { REGION = STATE_LOMBARDY }
+			ita_stance_missing_claim = { REGION = STATE_VENETIA }
+		}
+	}
+}
+
+ita_stance_can_claim_sardinia = {
+	hidden_trigger = {
+		c:FRA ?= this
+		is_involved_in_journal_entry = italy_diplo_stance
+	}
+	custom_tooltip = {
+		text = ita_stance_sar_austrian_bloc_tt
+		exists = c:SAR
+		c:SAR ?= { ita_risorgimento_austrian_bloc = yes }
+	}
+	custom_tooltip = {
+		text = ita_stance_unclaimed_sardinia_tt
+		OR = {
+			ita_stance_missing_claim = { REGION = STATE_SARDINIA }
+			ita_stance_missing_claim = { REGION = STATE_SAVOY }
+			ita_stance_can_claim_provence = yes
+		}
+	}
+}
+
+# Country scope, only used inside direct-subject iterators.
+ita_stance_integration_target = {
+	NOT = { c:LMV ?= this }
+	ita_risorgimento_capital_in_italy = yes
+	OR = {
+		country_has_primary_culture = cu:north_italian
+		country_has_primary_culture = cu:south_italian
+	}
+}
+
+ita_stance_can_consolidate = {
+	hidden_trigger = {
+		ita_stance_austrian_actor = yes
+		is_involved_in_journal_entry = italy_diplo_stance
+	}
+	custom_tooltip = {
+		text = ita_stance_lmv_subject_tt
+		exists = c:LMV
+		any_direct_subject = { c:LMV ?= this }
+	}
+	custom_tooltip = {
+		text = ita_stance_other_subject_tt
+		any_direct_subject = { ita_stance_integration_target = yes }
+	}
+}
+
 ita_arc_italian_ai = {
 	is_player = no
 	ita_risorgimento_capital_in_italy = yes

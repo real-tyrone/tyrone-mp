@@ -40,9 +40,137 @@ host_tool_is_player_country = {
 	NOT = { is_country_type = decentralized }
 }
 
+# Called on the host. A checkbox grants access only to the matching action.
+host_tool_action_target_valid = {
+	host_tool_is_current_host = yes
+	exists = $COUNTRY$
+	$COUNTRY$ ?= {
+		NOT = { is_country_type = decentralized }
+		OR = {
+			is_player = yes
+			AND = {
+				is_ai = yes
+				root = { has_variable = host_tool_include_ai_$ACTION$ }
+			}
+		}
+	}
+}
+
+host_tool_money_digit_valid = {
+	host_tool_is_current_host = yes
+	scope:digit >= 0
+	scope:digit <= 9
+	trigger_if = {
+		limit = {
+			has_variable = host_tool_money_amount
+			has_variable = host_tool_money_typing
+		}
+		var:host_tool_money_amount > -10000000000
+		var:host_tool_money_amount < 10000000000
+	}
+}
+
+host_tool_money_can_confirm = {
+	host_tool_action_target_valid = { ACTION = money COUNTRY = scope:target }
+	has_variable = host_tool_selected_player_country
+	var:host_tool_selected_player_country ?= scope:target
+	has_variable = host_tool_money_amount
+	var:host_tool_money_amount ?= scope:amount
+	NOT = { scope:amount = 0 }
+}
+
+host_tool_infamy_target_valid = {
+	host_tool_action_target_valid = { ACTION = infamy COUNTRY = scope:target }
+}
+
+host_tool_infamy_selected = {
+	host_tool_infamy_target_valid = yes
+	has_variable = host_tool_selected_infamy_country
+	var:host_tool_selected_infamy_country ?= scope:target
+}
+
+host_tool_infamy_can_apply = {
+	host_tool_infamy_selected = yes
+	has_variable = host_tool_infamy_result
+	var:host_tool_infamy_result ?= scope:amount
+	scope:amount >= 0
+	scope:amount <= define:NDiplomacy|MAX_INFAMY
+	NOT = { scope:target.infamy = scope:amount }
+}
+
+host_tool_can_transfer_state = {
+	exists = scope:state
+	exists = scope:source
+	host_tool_action_target_valid = { ACTION = states COUNTRY = scope:target }
+	scope:state ?= {
+		owner = scope:source
+		NOT = { owner = scope:target }
+	}
+	has_variable = host_tool_selected_region_state
+	has_variable = host_tool_selected_state_recipient
+	var:host_tool_selected_region_state ?= scope:state
+	var:host_tool_selected_state_recipient ?= scope:target
+}
+
 host_tool_is_valid_host_transfer_target = {
 	host_tool_is_player_country = yes
 	NOT = { has_variable = host_tool_current_host }
+}
+
+host_tool_can_transfer_host = {
+	host_tool_is_current_host = yes
+	exists = scope:target
+	scope:target ?= { host_tool_is_valid_host_transfer_target = yes }
+}
+
+host_tool_can_make_subject = {
+	host_tool_action_target_valid = { ACTION = make_subject COUNTRY = scope:overlord }
+	exists = scope:target
+	scope:target ?= { host_tool_can_be_subject_target = yes }
+	NOT = { scope:target = scope:overlord }
+	has_variable = host_tool_selected_new_overlord
+	var:host_tool_selected_new_overlord ?= scope:overlord
+	has_variable = host_tool_selected_region_country
+	var:host_tool_selected_region_country ?= scope:target
+}
+
+host_tool_can_apply_penalty = {
+	host_tool_action_target_valid = { ACTION = penalty COUNTRY = scope:target }
+	has_variable = host_tool_selected_penalty_country
+	var:host_tool_selected_penalty_country ?= scope:target
+	scope:level >= 1
+	scope:level <= 5
+}
+
+host_tool_can_change_country_pop = {
+	host_tool_action_target_valid = { ACTION = pop_tools COUNTRY = scope:target }
+	has_variable = host_tool_selected_pop_country
+	var:host_tool_selected_pop_country ?= scope:target
+	has_variable = host_tool_pop_amount
+	var:host_tool_pop_amount > 0
+	var:host_tool_pop_amount <= 100
+}
+
+host_tool_can_incorporate_state = {
+	host_tool_action_target_valid = { ACTION = incorporate_state COUNTRY = scope:target }
+	has_variable = host_tool_selected_incorporation_country
+	var:host_tool_selected_incorporation_country ?= scope:target
+	exists = scope:state
+	scope:state ?= {
+		owner = scope:target
+		is_incorporated = no
+	}
+}
+
+host_tool_can_unincorporate_state = {
+	host_tool_action_target_valid = { ACTION = unincorporate_state COUNTRY = scope:target }
+	has_variable = host_tool_selected_unincorporation_country
+	var:host_tool_selected_unincorporation_country ?= scope:target
+	exists = scope:state
+	scope:state ?= {
+		owner = scope:target
+		is_incorporated = yes
+	}
 }
 
 host_tool_is_gp_or_major = {
