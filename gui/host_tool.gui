@@ -127,8 +127,15 @@ types host_tool_types {
 		}
 	}
 
-	# Each column keeps its own query in the local GUI variable system.
+	# Keep the query local to its column. The AI toggle still governs eligibility.
 	type host_tool_list_search = widget {
+		using = tyr_query_fields
+		widget = {
+			name = "allow_ai"
+			size = { 1 1 }
+			alwaystransparent = yes
+			block "ai_filter" {}
+		}
 		size = { 296 34 }
 		background = { using = text_edit_bg }
 
@@ -142,14 +149,18 @@ types host_tool_types {
 		}
 
 		editbox = {
-			name = "host_tool_search_input"
+			name = "input"
 			block "edit_width" { size = { 230 32 } }
 			position = { 32 1 }
 			focuspolicy = all
 			alwaystransparent = no
 			align = left|nobaseline
 			maxcharacters = 80
-			block "search_changed" {}
+			state = {
+				name = _hide
+				duration = 0.01
+				on_start = "[PdxClearEditBoxText(PdxGuiWidget.AccessSelf)]"
+			}
 
 			text_single = {
 				size = { 100% 100% }
@@ -159,7 +170,7 @@ types host_tool_types {
 				alwaystransparent = yes
 				align = left|nobaseline
 				alpha = 0.8
-				block "search_empty" {}
+				visible = "[ObjectsEqual(PdxGuiEditboxGetText(PdxGuiWidget.AccessParent.AccessSelf), PdxGuiEditboxGetText(PdxGuiWidget.AccessParent.AccessParent.FindChild('blank').AccessSelf))]"
 				block "search_label" { text = "host_tool_search_countries" }
 			}
 		}
@@ -169,8 +180,8 @@ types host_tool_types {
 			parentanchor = right|vcenter
 			position = { -2 0 }
 			tooltip = "SEARCH_CLEAR"
-			onclick = "[PdxClearEditBoxText(PdxGuiWidget.AccessParent.FindChild('host_tool_search_input').AccessSelf)]"
-			block "search_clear" {}
+			onclick = "[PdxClearEditBoxText(PdxGuiWidget.AccessParent.FindChild('input').AccessSelf)]"
+			visible = "[Not(ObjectsEqual(PdxGuiEditboxGetText(PdxGuiWidget.AccessParent.FindChild('input').AccessSelf), PdxGuiEditboxGetText(PdxGuiWidget.AccessParent.FindChild('blank').AccessSelf)))]"
 		}
 	}
 
@@ -199,7 +210,7 @@ types host_tool_types {
 		size = { 278 40 }
 		using = default_button
 		align = hcenter|nobaseline
-		block "country_filter" { visible = "[Country.IsValid]" }
+		using = tyr_filter_country
 		tooltipwidget = { FancyTooltip_Country = {} }
 		onmousehierarchyenter = "[AccessHighlightManager.HighlightCountry(Country.Self)]"
 		onmousehierarchyleave = "[AccessHighlightManager.RemoveHighlight]"
@@ -232,7 +243,7 @@ types host_tool_types {
 		size = { 278 40 }
 		using = default_button
 		align = hcenter|nobaseline
-		block "country_filter" { visible = "[Country.IsValid]" }
+		using = tyr_filter_country
 		tooltipwidget = { FancyTooltip_Country = {} }
 		onmousehierarchyenter = "[AccessHighlightManager.HighlightCountry(Country.Self)]"
 		onmousehierarchyleave = "[AccessHighlightManager.RemoveHighlight]"
@@ -276,7 +287,7 @@ types host_tool_types {
 		size = { 278 40 }
 		using = default_button
 		align = hcenter|nobaseline
-		block "region_filter" { visible = "[StrategicRegion.IsValid]" }
+		using = tyr_filter_region
 		onmousehierarchyenter = "[AccessHighlightManager.HighlightStrategicRegion(StrategicRegion.Self)]"
 		onmousehierarchyleave = "[AccessHighlightManager.RemoveHighlight]"
 		block "region_onclick" {}
@@ -299,7 +310,7 @@ types host_tool_types {
 		size = { 278 40 }
 		using = default_button
 		align = hcenter|nobaseline
-		block "state_filter" { visible = "[State.IsValid]" }
+		using = tyr_filter_state
 		tooltipwidget = { FancyTooltip_State = {} }
 		onmousehierarchyenter = "[AccessHighlightManager.HighlightState(State.Self)]"
 		onmousehierarchyleave = "[AccessHighlightManager.RemoveHighlight]"
@@ -332,7 +343,7 @@ types host_tool_types {
 		size = { 278 40 }
 		using = default_button
 		align = hcenter|nobaseline
-		block "war_filter" { visible = "[War.IsValid]" }
+		using = tyr_filter_war
 		block "war_onclick" {}
 		block "war_down" {}
 
@@ -823,16 +834,7 @@ window = {
 							host_tool_list_search = {
 								size = { 469 34 }
 								blockoverride "edit_width" { size = { 403 32 } }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_transfer_host', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_transfer_host'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_transfer_host')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_transfer_host')]"
-								}
+								blockoverride "ai_filter" { visible = no }
 							}
 							scrollarea = {
 								size = { 469 390 }
@@ -848,9 +850,6 @@ window = {
 													size = { 451 40 }
 													blockoverride "name_size" { size = { 387 30 } }
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(And(Country.IsValid, Country.IsPlayer), Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_transfer_host')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_confirm_transfer_host').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', Country.MakeScope).End)]"
 													}
@@ -899,16 +898,7 @@ window = {
 							host_tool_list_search = {
 								size = { 469 34 }
 								blockoverride "edit_width" { size = { 403 32 } }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_money', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_money'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_money')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_money')]"
-								}
+								blockoverride "ai_filter" { visible = "[GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_money').IsSet]" }
 							}
 							scrollarea = {
 								size = { 469 390 }
@@ -924,9 +914,6 @@ window = {
 													size = { 451 40 }
 													blockoverride "name_size" { size = { 387 30 } }
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(And(Country.IsValid, Or(Country.IsPlayer, GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_money').IsSet)), Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_money')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_player_country').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', Country.MakeScope).End)]"
 													}
@@ -1270,16 +1257,7 @@ window = {
 							host_tool_list_search = {
 								size = { 469 34 }
 								blockoverride "edit_width" { size = { 403 32 } }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_pop', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_pop'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_pop')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_pop')]"
-								}
+								blockoverride "ai_filter" { visible = "[GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_pop_tools').IsSet]" }
 							}
 							scrollarea = {
 								size = { 469 390 }
@@ -1295,9 +1273,6 @@ window = {
 													size = { 451 40 }
 													blockoverride "name_size" { size = { 387 30 } }
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(And(Country.IsValid, Or(Country.IsPlayer, GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_pop_tools').IsSet)), Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_pop')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_pop_country').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', Country.MakeScope).End)]"
 													}
@@ -1448,16 +1423,6 @@ window = {
 							host_tool_column_label = { blockoverride "label_text" { text = "host_tool_show_strategic_regions" } }
 							host_tool_list_search = {
 								blockoverride "search_label" { text = "host_tool_search_region_hint" }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_state_pop_tools_region', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_state_pop_tools_region'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_state_pop_tools_region')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_state_pop_tools_region')]"
-								}
 							}
 							scrollarea = {
 								size = { 296 390 }
@@ -1471,9 +1436,6 @@ window = {
 											item = {
 												host_tool_region_row = {
 													datacontext = "[Scope.GetStrategicRegion]"
-													blockoverride "region_filter" {
-														visible = "[And(StrategicRegion.IsValid, Or(StringIsEmpty(GetVariableSystem.Get('host_tool_search_state_pop_tools_region')), EqualTo_string(StrategicRegion.GetNameNoFormatting, GetVariableSystem.Get('host_tool_search_state_pop_tools_region'))))]"
-													}
 													blockoverride "region_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_strategic_region').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('strategic_region', StrategicRegion.MakeScope).End)]"
 													}
@@ -1499,16 +1461,6 @@ window = {
 							host_tool_column_label = { blockoverride "label_text" { text = "host_tool_show_region_states" } }
 							host_tool_list_search = {
 								blockoverride "search_label" { text = "host_tool_search_state_hint" }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_state_pop_tools_state', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_state_pop_tools_state'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_state_pop_tools_state')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_state_pop_tools_state')]"
-								}
 							}
 							scrollarea = {
 								size = { 296 390 }
@@ -1522,9 +1474,6 @@ window = {
 											item = {
 												host_tool_state_row = {
 													datacontext = "[Scope.GetState]"
-													blockoverride "state_filter" {
-														visible = "[And(State.IsValid, Or4(StringIsEmpty(GetVariableSystem.Get('host_tool_search_state_pop_tools_state')), EqualTo_string(State.GetNameNoFormatting, GetVariableSystem.Get('host_tool_search_state_pop_tools_state')), EqualTo_string(State.GetCityHubName, GetVariableSystem.Get('host_tool_search_state_pop_tools_state')), And(State.GetOwner.IsValid, State.GetOwner.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_state_pop_tools_state')))))]"
-													}
 													blockoverride "state_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_region_state').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('state', State.MakeScope).End)]"
 													}
@@ -1678,16 +1627,6 @@ window = {
 							host_tool_column_label = { blockoverride "label_text" { text = "host_tool_show_strategic_regions" } }
 							host_tool_list_search = {
 								blockoverride "search_label" { text = "host_tool_search_region_hint" }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_states_region', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_states_region'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_states_region')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_states_region')]"
-								}
 							}
 							scrollarea = {
 								size = { 296 390 }
@@ -1701,9 +1640,6 @@ window = {
 											item = {
 												host_tool_region_row = {
 													datacontext = "[Scope.GetStrategicRegion]"
-													blockoverride "region_filter" {
-														visible = "[And(StrategicRegion.IsValid, Or(StringIsEmpty(GetVariableSystem.Get('host_tool_search_states_region')), EqualTo_string(StrategicRegion.GetNameNoFormatting, GetVariableSystem.Get('host_tool_search_states_region'))))]"
-													}
 													blockoverride "region_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_strategic_region').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('strategic_region', StrategicRegion.MakeScope).End)]"
 													}
@@ -1729,16 +1665,6 @@ window = {
 							host_tool_column_label = { blockoverride "label_text" { text = "host_tool_show_region_states" } }
 							host_tool_list_search = {
 								blockoverride "search_label" { text = "host_tool_search_state_hint" }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_states_state', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_states_state'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_states_state')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_states_state')]"
-								}
 							}
 							scrollarea = {
 								size = { 296 390 }
@@ -1752,9 +1678,6 @@ window = {
 											item = {
 												host_tool_state_row = {
 													datacontext = "[Scope.GetState]"
-													blockoverride "state_filter" {
-														visible = "[And(State.IsValid, Or4(StringIsEmpty(GetVariableSystem.Get('host_tool_search_states_state')), EqualTo_string(State.GetNameNoFormatting, GetVariableSystem.Get('host_tool_search_states_state')), EqualTo_string(State.GetCityHubName, GetVariableSystem.Get('host_tool_search_states_state')), And(State.GetOwner.IsValid, State.GetOwner.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_states_state')))))]"
-													}
 													blockoverride "state_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_region_state').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('state', State.MakeScope).End)]"
 													}
@@ -1779,16 +1702,7 @@ window = {
 							margin = { 12 12 }
 							host_tool_column_label = { blockoverride "label_text" { text = "host_tool_show_state_recipient" } }
 							host_tool_list_search = {
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_state_recipient', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_state_recipient'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_state_recipient')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_state_recipient')]"
-								}
+								blockoverride "ai_filter" { visible = "[GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_states').IsSet]" }
 							}
 							scrollarea = {
 								size = { 296 254 }
@@ -1801,9 +1715,6 @@ window = {
 											item = {
 												host_tool_country_row = {
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(And(Country.IsValid, Or(Country.IsPlayer, GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_states').IsSet)), Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_state_recipient')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_state_recipient').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', Country.MakeScope).End)]"
 													}
@@ -1883,16 +1794,6 @@ window = {
 							host_tool_list_search = {
 								size = { 469 34 }
 								blockoverride "edit_width" { size = { 403 32 } }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_release_overlord', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_release_overlord'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_release_overlord')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_release_overlord')]"
-								}
 							}
 							scrollarea = {
 								size = { 469 390 }
@@ -1908,9 +1809,6 @@ window = {
 													size = { 451 40 }
 													blockoverride "name_size" { size = { 387 30 } }
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(Country.IsValid, Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_release_overlord')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_subject_overlord').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('overlord', Country.MakeScope).End)]"
 													}
@@ -1938,16 +1836,6 @@ window = {
 							host_tool_list_search = {
 								size = { 469 34 }
 								blockoverride "edit_width" { size = { 403 32 } }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_release_subject', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_release_subject'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_release_subject')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_release_subject')]"
-								}
 							}
 							scrollarea = {
 								size = { 469 330 }
@@ -1963,9 +1851,6 @@ window = {
 													size = { 451 40 }
 													blockoverride "name_size" { size = { 387 30 } }
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(Country.IsValid, Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_release_subject')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_subject').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('subject', Country.MakeScope).End)]"
 													}
@@ -2025,16 +1910,6 @@ window = {
 							host_tool_column_label = { blockoverride "label_text" { text = "host_tool_show_strategic_regions" } }
 							host_tool_list_search = {
 								blockoverride "search_label" { text = "host_tool_search_region_hint" }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_make_subject_region', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_make_subject_region'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_make_subject_region')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_make_subject_region')]"
-								}
 							}
 							scrollarea = {
 								size = { 296 390 }
@@ -2048,9 +1923,6 @@ window = {
 											item = {
 												host_tool_region_row = {
 													datacontext = "[Scope.GetStrategicRegion]"
-													blockoverride "region_filter" {
-														visible = "[And(StrategicRegion.IsValid, Or(StringIsEmpty(GetVariableSystem.Get('host_tool_search_make_subject_region')), EqualTo_string(StrategicRegion.GetNameNoFormatting, GetVariableSystem.Get('host_tool_search_make_subject_region'))))]"
-													}
 													blockoverride "region_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_strategic_region').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('strategic_region', StrategicRegion.MakeScope).End)]"
 													}
@@ -2074,18 +1946,7 @@ window = {
 							spacing = 8
 							margin = { 12 12 }
 							host_tool_column_label = { blockoverride "label_text" { text = "host_tool_show_region_capital_countries" } }
-							host_tool_list_search = {
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_make_subject', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_make_subject'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_make_subject')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_make_subject')]"
-								}
-							}
+							host_tool_list_search = {}
 							scrollarea = {
 								size = { 296 390 }
 								scrollbarpolicy_horizontal = always_off
@@ -2097,9 +1958,6 @@ window = {
 											item = {
 												host_tool_country_row = {
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(Country.IsValid, Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_make_subject')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_region_country').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', Country.MakeScope).End)]"
 													}
@@ -2124,16 +1982,7 @@ window = {
 							margin = { 12 12 }
 							host_tool_column_label = { blockoverride "label_text" { text = "host_tool_show_new_overlord" } }
 							host_tool_list_search = {
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_make_overlord', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_make_overlord'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_make_overlord')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_make_overlord')]"
-								}
+								blockoverride "ai_filter" { visible = "[GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_make_subject').IsSet]" }
 							}
 							scrollarea = {
 								size = { 296 210 }
@@ -2146,9 +1995,6 @@ window = {
 											item = {
 												host_tool_country_row = {
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(And(Country.IsValid, Or(Country.IsPlayer, GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_make_subject').IsSet)), Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_make_overlord')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_new_overlord').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', Country.MakeScope).End)]"
 													}
@@ -2285,16 +2131,7 @@ window = {
 							host_tool_list_search = {
 								size = { 469 34 }
 								blockoverride "edit_width" { size = { 403 32 } }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_incorporate', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_incorporate'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_incorporate')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_incorporate')]"
-								}
+								blockoverride "ai_filter" { visible = "[GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_incorporate_state').IsSet]" }
 							}
 							scrollarea = {
 								size = { 469 390 }
@@ -2310,9 +2147,6 @@ window = {
 													size = { 451 40 }
 													blockoverride "name_size" { size = { 387 30 } }
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(And(Country.IsValid, Or(Country.IsPlayer, GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_incorporate_state').IsSet)), Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_incorporate')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_incorporation_country').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', Country.MakeScope).End)]"
 													}
@@ -2341,16 +2175,6 @@ window = {
 								size = { 469 34 }
 								blockoverride "edit_width" { size = { 403 32 } }
 								blockoverride "search_label" { text = "host_tool_search_state_hint" }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_incorporate_state_state', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_incorporate_state_state'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_incorporate_state_state')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_incorporate_state_state')]"
-								}
 							}
 							scrollarea = {
 								size = { 469 390 }
@@ -2367,9 +2191,6 @@ window = {
 													size = { 451 40 }
 													blockoverride "name_size" { size = { 387 30 } }
 													datacontext = "[Scope.GetState]"
-													blockoverride "state_filter" {
-														visible = "[And(State.IsValid, Or4(StringIsEmpty(GetVariableSystem.Get('host_tool_search_incorporate_state_state')), EqualTo_string(State.GetNameNoFormatting, GetVariableSystem.Get('host_tool_search_incorporate_state_state')), EqualTo_string(State.GetCityHubName, GetVariableSystem.Get('host_tool_search_incorporate_state_state')), And(State.GetOwner.IsValid, State.GetOwner.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_incorporate_state_state')))))]"
-													}
 													blockoverride "state_onclick" {
 														onclick = "[GetScriptedGui('host_tool_confirm_incorporate_state').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_selected_incorporation_country').GetCountry.MakeScope).AddScope('state', State.MakeScope).End)]"
 													}
@@ -2418,16 +2239,7 @@ window = {
 							host_tool_list_search = {
 								size = { 469 34 }
 								blockoverride "edit_width" { size = { 403 32 } }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_unincorporate', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_unincorporate'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_unincorporate')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_unincorporate')]"
-								}
+								blockoverride "ai_filter" { visible = "[GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_unincorporate_state').IsSet]" }
 							}
 							scrollarea = {
 								size = { 469 390 }
@@ -2443,9 +2255,6 @@ window = {
 													size = { 451 40 }
 													blockoverride "name_size" { size = { 387 30 } }
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(And(Country.IsValid, Or(Country.IsPlayer, GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_unincorporate_state').IsSet)), Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_unincorporate')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_unincorporation_country').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', Country.MakeScope).End)]"
 													}
@@ -2474,16 +2283,6 @@ window = {
 								size = { 469 34 }
 								blockoverride "edit_width" { size = { 403 32 } }
 								blockoverride "search_label" { text = "host_tool_search_state_hint" }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_unincorporate_state_state', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_unincorporate_state_state'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_unincorporate_state_state')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_unincorporate_state_state')]"
-								}
 							}
 							scrollarea = {
 								size = { 469 390 }
@@ -2500,9 +2299,6 @@ window = {
 													size = { 451 40 }
 													blockoverride "name_size" { size = { 387 30 } }
 													datacontext = "[Scope.GetState]"
-													blockoverride "state_filter" {
-														visible = "[And(State.IsValid, Or4(StringIsEmpty(GetVariableSystem.Get('host_tool_search_unincorporate_state_state')), EqualTo_string(State.GetNameNoFormatting, GetVariableSystem.Get('host_tool_search_unincorporate_state_state')), EqualTo_string(State.GetCityHubName, GetVariableSystem.Get('host_tool_search_unincorporate_state_state')), And(State.GetOwner.IsValid, State.GetOwner.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_unincorporate_state_state')))))]"
-													}
 													blockoverride "state_onclick" {
 														onclick = "[GetScriptedGui('host_tool_confirm_unincorporate_state').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_selected_unincorporation_country').GetCountry.MakeScope).AddScope('state', State.MakeScope).End)]"
 													}
@@ -2548,16 +2344,7 @@ window = {
 							margin = { 12 12 }
 							host_tool_column_label = { blockoverride "label_text" { text = "host_tool_prestige_left_column" } }
 							host_tool_list_search = {
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_prestige_left', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_prestige_left'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_prestige_left')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_prestige_left')]"
-								}
+								blockoverride "ai_filter" { visible = "[GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_prestige_check').IsSet]" }
 							}
 							scrollarea = {
 								size = { 296 390 }
@@ -2570,9 +2357,6 @@ window = {
 											item = {
 												host_tool_prestige_country_row = {
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(And(Country.IsValid, Or(Country.IsPlayer, GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_prestige_check').IsSet)), Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_prestige_left')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_toggle_prestige_left_country').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', Country.MakeScope).End)]"
 													}
@@ -2707,16 +2491,7 @@ window = {
 							margin = { 12 12 }
 							host_tool_column_label = { blockoverride "label_text" { text = "host_tool_prestige_right_column" } }
 							host_tool_list_search = {
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_prestige_right', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_prestige_right'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_prestige_right')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_prestige_right')]"
-								}
+								blockoverride "ai_filter" { visible = "[GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_prestige_check').IsSet]" }
 							}
 							scrollarea = {
 								size = { 296 390 }
@@ -2729,9 +2504,6 @@ window = {
 											item = {
 												host_tool_prestige_country_row = {
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(And(Country.IsValid, Or(Country.IsPlayer, GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_prestige_check').IsSet)), Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_prestige_right')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_toggle_prestige_right_country').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', Country.MakeScope).End)]"
 													}
@@ -2780,16 +2552,7 @@ window = {
 							margin = { 12 12 }
 							host_tool_column_label = { blockoverride "label_text" { text = "host_tool_show_countries" } }
 							host_tool_list_search = {
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_infamy', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_infamy'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_infamy')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_infamy')]"
-								}
+								blockoverride "ai_filter" { visible = "[GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_infamy').IsSet]" }
 							}
 							scrollarea = {
 								size = { 296 390 }
@@ -2802,9 +2565,6 @@ window = {
 											item = {
 												host_tool_country_row = {
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(And(Country.IsValid, Or(Country.IsPlayer, GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_infamy').IsSet)), Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_infamy')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_infamy_country').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', Country.MakeScope).End)]"
 													}
@@ -3049,16 +2809,7 @@ window = {
 							host_tool_list_search = {
 								size = { 469 34 }
 								blockoverride "edit_width" { size = { 403 32 } }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_penalty', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_penalty'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_penalty')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_penalty')]"
-								}
+								blockoverride "ai_filter" { visible = "[GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_penalty').IsSet]" }
 							}
 							scrollarea = {
 								size = { 469 390 }
@@ -3074,9 +2825,6 @@ window = {
 													size = { 451 40 }
 													blockoverride "name_size" { size = { 387 30 } }
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(And(Country.IsValid, Or(Country.IsPlayer, GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope.Var('host_tool_include_ai_penalty').IsSet)), Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_penalty')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_penalty_country').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', Country.MakeScope).End)]"
 													}
@@ -3207,18 +2955,7 @@ window = {
 							spacing = 8
 							margin = { 12 12 }
 							host_tool_column_label = { blockoverride "label_text" { text = "host_tool_truce_first_country" } }
-							host_tool_list_search = {
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_truce_a', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_truce_a'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_truce_a')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_truce_a')]"
-								}
-							}
+							host_tool_list_search = {}
 							scrollarea = {
 								size = { 296 390 }
 								scrollbarpolicy_horizontal = always_off
@@ -3230,9 +2967,6 @@ window = {
 											item = {
 												host_tool_country_row = {
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(Country.IsValid, Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_truce_a')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_truce_country_a').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', Country.MakeScope).End)]"
 													}
@@ -3299,18 +3033,7 @@ window = {
 							spacing = 8
 							margin = { 12 12 }
 							host_tool_column_label = { blockoverride "label_text" { text = "host_tool_truce_second_country" } }
-							host_tool_list_search = {
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_truce_b', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_truce_b'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_truce_b')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_truce_b')]"
-								}
-							}
+							host_tool_list_search = {}
 							scrollarea = {
 								size = { 296 390 }
 								scrollbarpolicy_horizontal = always_off
@@ -3322,9 +3045,6 @@ window = {
 											item = {
 												host_tool_country_row = {
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(Country.IsValid, Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_truce_b')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_truce_country_b').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', Country.MakeScope).End)]"
 													}
@@ -3368,16 +3088,6 @@ window = {
 							host_tool_column_label = { blockoverride "label_text" { text = "host_tool_show_strategic_regions" } }
 							host_tool_list_search = {
 								blockoverride "search_label" { text = "host_tool_search_region_hint" }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_wars_region', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_wars_region'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_wars_region')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_wars_region')]"
-								}
 							}
 							scrollarea = {
 								size = { 296 390 }
@@ -3391,9 +3101,6 @@ window = {
 											item = {
 												host_tool_region_row = {
 													datacontext = "[Scope.GetStrategicRegion]"
-													blockoverride "region_filter" {
-														visible = "[And(StrategicRegion.IsValid, Or(StringIsEmpty(GetVariableSystem.Get('host_tool_search_wars_region')), EqualTo_string(StrategicRegion.GetNameNoFormatting, GetVariableSystem.Get('host_tool_search_wars_region'))))]"
-													}
 													blockoverride "region_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_strategic_region').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('strategic_region', StrategicRegion.MakeScope).End)]"
 													}
@@ -3417,18 +3124,7 @@ window = {
 							spacing = 8
 							margin = { 12 12 }
 							host_tool_column_label = { blockoverride "label_text" { text = "host_tool_show_region_capital_countries" } }
-							host_tool_list_search = {
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_war', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_war'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_war')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_war')]"
-								}
-							}
+							host_tool_list_search = {}
 							scrollarea = {
 								size = { 296 390 }
 								scrollbarpolicy_horizontal = always_off
@@ -3440,9 +3136,6 @@ window = {
 											item = {
 												host_tool_country_row = {
 													datacontext = "[Scope.GetCountry]"
-													blockoverride "country_filter" {
-														visible = "[And(Country.IsValid, Country.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_war')))]"
-													}
 													blockoverride "country_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_war_country').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('target', Country.MakeScope).End)]"
 													}
@@ -3468,16 +3161,6 @@ window = {
 							host_tool_column_label = { blockoverride "label_text" { text = "host_tool_show_country_wars" } }
 							host_tool_list_search = {
 								blockoverride "search_label" { text = "host_tool_search_war_hint" }
-								blockoverride "search_changed" {
-									ontextchanged = "[GetVariableSystem.Set('host_tool_search_wars_war', PdxGuiEditboxGetText(PdxGuiWidget.Self))]"
-								}
-								blockoverride "search_empty" {
-									visible = "[StringIsEmpty(GetVariableSystem.Get('host_tool_search_wars_war'))]"
-								}
-								blockoverride "search_clear" {
-									visible = "[Not(StringIsEmpty(GetVariableSystem.Get('host_tool_search_wars_war')))]"
-									onclick = "[GetVariableSystem.Clear('host_tool_search_wars_war')]"
-								}
 							}
 							scrollarea = {
 								size = { 296 278 }
@@ -3491,9 +3174,6 @@ window = {
 											item = {
 												host_tool_war_row = {
 													datacontext = "[Scope.GetWar]"
-													blockoverride "war_filter" {
-														visible = "[And(War.IsValid, Or4(StringIsEmpty(GetVariableSystem.Get('host_tool_search_wars_war')), EqualTo_string(War.GetNameNoFormatting, GetVariableSystem.Get('host_tool_search_wars_war')), And(War.GetAttackerLeader.IsValid, War.GetAttackerLeader.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_wars_war'))), And(War.GetDefenderLeader.IsValid, War.GetDefenderLeader.MatchesSearchQuery(GetVariableSystem.Get('host_tool_search_wars_war')))))]"
-													}
 													blockoverride "war_onclick" {
 														onclick = "[GetScriptedGui('host_tool_select_war').Execute(GuiScope.SetRoot(GetMetaPlayer.GetPlayedOrObservedCountry.MakeScope).AddScope('war', War.MakeScope).End)]"
 													}
