@@ -39586,12 +39586,6 @@ pc_treaty_goods_ammunition_action = { save_scope_as = pc_action_root
 			else_if = { limit = { var:pc_treaty_goods_mode = 3 } set_variable = { name = pc_treaty_no_subventions_goods_input value = g:ammunition } set_variable = pc_treaty_no_subventions_goods change_variable = { name = pc_conference_remaining subtract = var:pc_treaty_state_cost } change_variable = { name = pc_conference_spent add = var:pc_treaty_state_cost } change_variable = { name = pc_conference_infamy add = var:pc_treaty_state_infamy } }
 			else_if = { limit = { var:pc_treaty_goods_mode = 4 } set_variable = { name = pc_treaty_goods_transfer_input value = g:ammunition } set_variable = { name = pc_treaty_goods_transfer_amount value = 10 } set_variable = pc_treaty_goods_transfer_amount_dialog }
 			remove_variable = pc_treaty_goods_dialog
-			remove_variable = pc_treaty_goods_transfer
-			remove_variable = pc_treaty_goods_transfer_input
-			remove_variable = pc_treaty_goods_transfer_amount
-			remove_variable = pc_treaty_goods_transfer_amount_dialog
-			remove_variable = pc_treaty_goods_transfer_selected_cost
-			remove_variable = pc_treaty_goods_transfer_selected_infamy
 			remove_variable = pc_treaty_goods_mode
 		
 		}
@@ -40888,24 +40882,7 @@ pc_regime_change_action = { save_scope_as = pc_action_root
 				AND = {
 				tyr_regime_change_source_allowed = yes
 				var:pc_conference_remaining >= var:pc_conference_regime_cost
-				var:pc_conference_target ?= {
-				OR = {
-				50 <= {
-				add = {
-				add = scope:pc_action_root.active_law:lawgroup_governance_principles.type.progressiveness
-				subtract = active_law:lawgroup_governance_principles.type.progressiveness
-				abs = yes
-				}
-				}
-				50 <= {
-				add = {
-				add = scope:pc_action_root.active_law:lawgroup_distribution_of_power.type.progressiveness
-				subtract = active_law:lawgroup_distribution_of_power.type.progressiveness
-				abs = yes
-				}
-				}
-				}
-				}
+				pc_regime_laws_differ = { VICTOR = scope:pc_action_root }
 				}
 				}
 			}
@@ -41133,7 +41110,7 @@ pc_toggle_transfer_subject_action = { save_scope_as = pc_action_root
 
 		if = {
 			limit = {
-				scope:actor = { pc_can_edit_conference = yes }
+				scope:actor = { pc_can_edit_conference = yes pc_whole_subject_available = { SUBJECT = scope:pc_action_root } }
 				scope:actor = {
 				has_variable = pc_conference_active
 				var:pc_conference_target ?= scope:pc_action_root.overlord
@@ -41202,7 +41179,7 @@ pc_toggle_liberate_subject_action = { save_scope_as = pc_action_root
 
 		if = {
 			limit = {
-				scope:actor = { pc_can_edit_conference = yes }
+				scope:actor = { pc_can_edit_conference = yes pc_whole_subject_available = { SUBJECT = scope:pc_action_root } }
 				scope:actor = {
 				has_variable = pc_conference_active
 				var:pc_conference_target ?= scope:pc_action_root.overlord
@@ -41428,8 +41405,21 @@ if = {
 					limit = { has_variable_list = pc_conference_selected_states }
 					every_in_list = {
 						variable = pc_conference_selected_states
-						limit = { owner = scope:pc_conference_loser }
-						set_state_owner = scope:pc_conference_winner
+						if = {
+							limit = {
+								pc_territory_of_defeated_side = { ACTOR = scope:pc_conference_winner }
+								OR = { NOT = { has_variable = pc_territory_supplier } var:pc_territory_supplier ?= owner }
+							}
+							set_state_owner = scope:pc_conference_winner
+						}
+						else = {
+							# A subject may have changed overlords while the conference was open.
+							scope:pc_conference_winner = {
+								change_variable = { name = pc_conference_remaining add = prev.var:pc_conference_state_cost }
+								change_variable = { name = pc_conference_spent subtract = prev.var:pc_conference_state_cost }
+								change_variable = { name = pc_conference_infamy subtract = prev.var:pc_conference_state_infamy }
+							}
+						}
 					}
 				}
 				if = {
@@ -41555,7 +41545,8 @@ if = {
 					remove_variable = pc_conference_submission_succeeded
 					remove_variable = pc_conference_submit_pending
 					clear_variable_list = pc_conference_selected_states
- pc_mark_conference_map_changed = yes
+					clear_variable_list = pc_map_release_states
+					pc_mark_conference_map_changed = yes
 
 					clear_variable_list = pc_conference_transfer_subjects
 					clear_variable_list = pc_conference_liberated_subjects
@@ -60833,19 +60824,85 @@ remove_variable = pc_ai_candidate_score
 }
 
 # Imported from Peace Conference 3836833862: pc_conference_map.txt
-pc_prepare_conference_map = {
+pc_clear_conference_map_states = {
+ remove_variable = pc_map_prepared_target
+ save_scope_as = pc_map_cleanup_actor
+ every_in_list = { variable = pc_map_states
+  if = { limit = { var:pc_map_actor ?= scope:pc_map_cleanup_actor } remove_variable = pc_map_actor remove_variable = pc_territory_supplier }
+ }
+ clear_variable_list = pc_map_states
+ clear_variable_list = pc_map_release_states
+}
 
- # Paint data belongs to the current winner/loser pair, never the local client.
+pc_register_conference_state = {
+ if = {
+  limit = { has_variable = pc_territory_supplier scope:pc_map_actor = { NOT = { is_target_in_variable_list = { name = pc_conference_selected_states target = prev } } } }
+  remove_variable = pc_territory_supplier
+ }
+ set_variable = { name = pc_map_actor value = scope:pc_map_actor }
+ scope:pc_map_actor = { add_to_variable_list = { name = pc_map_states target = prev } }
+}
+
+pc_prepare_conference_map = {
+ every_in_list = { variable = pc_map_states
+  if = { limit = { var:pc_map_actor ?= prev } remove_variable = pc_map_actor }
+ }
+ clear_variable_list = pc_map_states
+ set_variable = { name = pc_map_prepared_target value = var:pc_conference_target }
  save_scope_as = pc_map_actor
- var:pc_conference_target = { every_scope_state = {
-  set_variable = { name = pc_map_actor value = scope:pc_map_actor }
-  scope:pc_map_actor = { if = { limit = { NOT = { is_target_in_variable_list = { name = pc_map_states target = prev } } } add_to_variable_list = { name = pc_map_states target = prev } } }
- } }
+ save_scope_as = creator_country
+ var:pc_conference_target = {
+  every_scope_state = { pc_register_conference_state = yes }
+  every_subject_or_below = {
+   limit = {
+    overlord ?= scope:pc_map_actor.var:pc_conference_target
+    NOT = { this = scope:pc_map_actor }
+   }
+   every_scope_state = {
+    if = {
+     limit = {
+      scope:pc_map_actor = { NOT = { is_target_in_variable_list = { name = pc_conference_selected_states target = prev } } }
+     }
+     set_variable = { name = pc_conference_state_cost value = pc_conquer_state_cost }
+     set_variable = { name = pc_conference_state_infamy value = pc_conquer_state_infamy }
+    }
+    pc_register_conference_state = yes
+   }
+  }
+ }
  if = { limit = { NOT = { exists = je:je_pc_conference_map } } add_journal_entry = { type = je_pc_conference_map } }
  if = { limit = { exists = je:je_pc_conference_map } set_variable = { name = pc_map_journal value = je:je_pc_conference_map } }
-
-
+ pc_rebuild_release_map = yes
  pc_mark_conference_map_changed = yes
+}
+
+# Country scope. Resolve release borders on edits, never in the map paint loop.
+# Keep display states separate from the states actually ceded to the victor.
+pc_rebuild_release_map = {
+ clear_variable_list = pc_map_release_states
+ if = {
+  limit = {
+   exists = var:pc_conference_target
+   OR = { has_variable_list = pc_conference_selected_liberations has_variable_list = pc_conference_subject_releases }
+  }
+  save_scope_as = pc_release_map_actor
+  every_in_list = {
+   variable = pc_map_states
+   limit = { owner ?= scope:pc_release_map_actor.var:pc_conference_target is_treaty_port = no }
+   save_scope_as = pc_release_map_state
+   scope:pc_release_map_actor = {
+    if = {
+     limit = {
+      OR = {
+       any_in_list = { variable = pc_conference_selected_liberations pc_release_contains_state = { STATE = scope:pc_release_map_state } }
+       any_in_list = { variable = pc_conference_subject_releases pc_release_contains_state = { STATE = scope:pc_release_map_state } }
+      }
+     }
+     add_to_variable_list = { name = pc_map_release_states target = scope:pc_release_map_state }
+    }
+   }
+  }
+ }
 }
 
 pc_mark_conference_map_changed = {
@@ -89769,7 +89826,8 @@ remove_variable = pc_special_subject
  remove_variable = pc_release_subject_created
 	pc_close_conference_menus = yes
 	clear_variable_list = pc_conference_selected_states
- pc_mark_conference_map_changed = yes
+	clear_variable_list = pc_map_release_states
+	pc_mark_conference_map_changed = yes
 
 	clear_variable_list = pc_conference_transfer_subjects
 	clear_variable_list = pc_conference_liberated_subjects
@@ -89919,11 +89977,7 @@ pc_load_current_conference_target = {
 }
 
 pc_finish_multi_target_conference = {
- save_scope_as = pc_map_cleanup_actor
- every_in_list = { variable = pc_map_states
-  if = { limit = { var:pc_map_actor ?= scope:pc_map_cleanup_actor } remove_variable = pc_map_actor }
- }
- clear_variable_list = pc_map_states
+ pc_clear_conference_map_states = yes
  remove_variable = pc_map_journal
 
 	pc_clear_current_conference_demands = yes
@@ -90028,6 +90082,7 @@ pc_advance_shared_conference = {
 	save_scope_as = pc_finished_shared_winner
 	var:pc_shared_conference_coordinator ?= { save_scope_as = pc_shared_coordinator_scope }
 	var:pc_conference_target ?= { save_scope_as = pc_finished_shared_loser }
+	pc_clear_conference_map_states = yes
 	pc_clear_current_conference_demands = yes
 	if = {
 		limit = { exists = scope:pc_finished_shared_loser }
@@ -98553,7 +98608,7 @@ pc_refund_other_release_conflicts = {
 
 pc_collect_release_state_conflicts = {
  clear_variable_list = pc_conflicting_states
- every_in_list = { variable = pc_conference_selected_states save_scope_as = pc_clicked_state
+ every_in_list = { variable = pc_conference_selected_states limit = { owner ?= scope:actor.var:pc_conference_target } save_scope_as = pc_clicked_state
   if = { limit = { scope:pc_demand_definition = { pc_release_contains_clicked_state = yes } }
    scope:actor = { add_to_variable_list = { name = pc_conflicting_states target = scope:pc_clicked_state } }
   }
@@ -98571,8 +98626,7 @@ pc_refund_conflicting_states = {
  change_variable = { name = pc_conference_spent subtract = scope:pc_clicked_state.var:pc_conference_state_cost }
  change_variable = { name = pc_conference_infamy subtract = scope:pc_clicked_state.var:pc_conference_state_infamy }
    remove_list_variable = { name = pc_conference_selected_states target = scope:pc_clicked_state }
- pc_mark_conference_map_changed = yes
-
+   scope:pc_clicked_state = { remove_variable = pc_territory_supplier }
   }
  }
  if = { limit = { has_variable = pc_conflicting_port }
@@ -98590,12 +98644,16 @@ pc_toggle_release_demand = {
  if = { limit = { pc_can_edit_conference = yes }
   if = { limit = { has_variable = pc_select_subject_release is_target_in_variable_list = { name = pc_conference_subject_releases target = scope:pc_demand_definition } }
    pc_refund_subject_release = yes
+   pc_rebuild_release_map = yes
+   pc_mark_conference_map_changed = yes
   }
   else_if = { limit = { NOT = { has_variable = pc_select_subject_release } is_target_in_variable_list = { name = pc_conference_selected_liberations target = scope:pc_demand_definition } }
    remove_list_variable = { name = pc_conference_selected_liberations target = scope:pc_demand_definition }
    change_variable = { name = pc_conference_remaining add = 10 }
  change_variable = { name = pc_conference_spent subtract = 10 }
  change_variable = { name = pc_conference_infamy subtract = 0 }
+   pc_rebuild_release_map = yes
+   pc_mark_conference_map_changed = yes
   }
   else = {
    pc_clear_release_conflicts = yes
@@ -98643,6 +98701,8 @@ pc_toggle_release_demand = {
  change_variable = { name = pc_conference_infamy add = 0 }
     }
     remove_variable = pc_conference_map_points_warning
+    pc_rebuild_release_map = yes
+    pc_mark_conference_map_changed = yes
    }
    else = { set_variable = pc_conference_map_points_warning }
    pc_clear_release_conflicts = yes
@@ -98668,10 +98728,12 @@ pc_submit_subject_releases = {
 }
 
 pc_toggle_clicked_state = {
- if = { limit = { pc_can_edit_conference = yes var:pc_conference_mode ?= 1 scope:pc_clicked_state.owner ?= var:pc_conference_target }
-  save_scope_as = actor save_scope_as = creator_country
+ save_scope_as = actor
+ if = { limit = { scope:pc_clicked_state = { pc_territory_selectable = yes } }
+  save_scope_as = creator_country
   if = { limit = { is_target_in_variable_list = { name = pc_conference_selected_states target = scope:pc_clicked_state } }
    remove_list_variable = { name = pc_conference_selected_states target = scope:pc_clicked_state }
+   scope:pc_clicked_state = { remove_variable = pc_territory_supplier }
  pc_mark_conference_map_changed = yes
 
    change_variable = { name = pc_conference_remaining add = scope:pc_clicked_state.var:pc_conference_state_cost }
@@ -98681,14 +98743,14 @@ pc_toggle_clicked_state = {
   else = {
    set_variable = { name = pc_replacement_budget value = var:pc_conference_remaining }
    clear_variable_list = pc_conflicting_subject_releases clear_variable_list = pc_conflicting_liberations
-   every_in_list = { variable = pc_conference_subject_releases limit = { pc_release_contains_clicked_state = yes }
+   every_in_list = { variable = pc_conference_subject_releases limit = { scope:pc_clicked_state.owner ?= scope:actor.var:pc_conference_target pc_release_contains_clicked_state = yes }
     save_scope_as = pc_demand_definition
     scope:actor = {
      change_variable = { name = pc_replacement_budget add = scope:pc_demand_definition.pc_release_row_price }
      add_to_variable_list = { name = pc_conflicting_subject_releases target = scope:pc_demand_definition }
     }
    }
-   every_in_list = { variable = pc_conference_selected_liberations limit = { pc_release_contains_clicked_state = yes }
+   every_in_list = { variable = pc_conference_selected_liberations limit = { scope:pc_clicked_state.owner ?= scope:actor.var:pc_conference_target pc_release_contains_clicked_state = yes }
     scope:actor = {
      change_variable = { name = pc_replacement_budget add = 10 }
      add_to_variable_list = { name = pc_conflicting_liberations target = prev }
@@ -98708,8 +98770,13 @@ pc_toggle_clicked_state = {
  change_variable = { name = pc_conference_infamy subtract = var:pc_treaty_port_selected_infamy }
      remove_variable = pc_treaty_port remove_variable = pc_treaty_port_state
     }
+    scope:pc_clicked_state = { set_variable = { name = pc_territory_supplier value = owner } }
     add_to_variable_list = { name = pc_conference_selected_states target = scope:pc_clicked_state }
- pc_mark_conference_map_changed = yes
+    if = {
+     limit = { OR = { has_variable_list = pc_conflicting_subject_releases has_variable_list = pc_conflicting_liberations } }
+     pc_rebuild_release_map = yes
+    }
+    pc_mark_conference_map_changed = yes
 
     change_variable = { name = pc_conference_remaining subtract = scope:pc_clicked_state.var:pc_conference_state_cost }
  change_variable = { name = pc_conference_spent add = scope:pc_clicked_state.var:pc_conference_state_cost }
@@ -98755,6 +98822,7 @@ tyr_gw_notify_change = {
 
 tyr_gw_join_1 = {
  if = { limit = { tyr_gw_can_join_1 = yes }
+  remove_variable = tyr_gw_command_to
   set_variable = { name = tyr_gw_side value = 1 }
   every_subject_or_below = { limit = { tyr_gw_actor = yes } set_variable = { name = tyr_gw_side value = 1 } }
   if = { limit = { global_var:tyr_gw_phase ?= 4 is_player = yes }
@@ -98770,6 +98838,7 @@ tyr_gw_join_1 = {
 
 tyr_gw_claim_1 = {
  if = { limit = { tyr_gw_can_claim_1 = yes }
+  remove_variable = tyr_gw_command_to
   set_global_variable = { name = tyr_gw_leader_1 value = root }
   set_variable = { name = tyr_gw_side value = 1 }
   every_subject_or_below = { limit = { tyr_gw_actor = yes } set_variable = { name = tyr_gw_side value = 1 } }
@@ -98779,6 +98848,7 @@ tyr_gw_claim_1 = {
 
 tyr_gw_join_2 = {
  if = { limit = { tyr_gw_can_join_2 = yes }
+  remove_variable = tyr_gw_command_to
   set_variable = { name = tyr_gw_side value = 2 }
   every_subject_or_below = { limit = { tyr_gw_actor = yes } set_variable = { name = tyr_gw_side value = 2 } }
   if = { limit = { global_var:tyr_gw_phase ?= 4 is_player = yes }
@@ -98794,6 +98864,7 @@ tyr_gw_join_2 = {
 
 tyr_gw_claim_2 = {
  if = { limit = { tyr_gw_can_claim_2 = yes }
+  remove_variable = tyr_gw_command_to
   set_global_variable = { name = tyr_gw_leader_2 value = root }
   set_variable = { name = tyr_gw_side value = 2 }
   every_subject_or_below = { limit = { tyr_gw_actor = yes } set_variable = { name = tyr_gw_side value = 2 } }
@@ -98803,9 +98874,51 @@ tyr_gw_claim_2 = {
 
 tyr_gw_leave = {
  if = { limit = { tyr_gw_can_leave = yes }
+  remove_variable = tyr_gw_command_to
   remove_variable = tyr_gw_side
   every_subject_or_below = { limit = { tyr_gw_actor = yes } remove_variable = tyr_gw_side }
   tyr_gw_notify_change = yes
+ }
+}
+
+tyr_gw_request_command = {
+ if = {
+  limit = { tyr_gw_command_member = yes NOT = { tyr_gw_command_pending = yes } }
+  save_scope_as = tyr_gw_nominee
+  save_scope_value_as = { name = tyr_gw_requested_side value = var:tyr_gw_side }
+  if = { limit = { var:tyr_gw_side = 1 }
+   global_var:tyr_gw_leader_1 = { save_scope_as = tyr_gw_incumbent }
+  }
+  else = { global_var:tyr_gw_leader_2 = { save_scope_as = tyr_gw_incumbent } }
+  # The dated reference also expires if the recipient disappears.
+  set_variable = { name = tyr_gw_command_to value = scope:tyr_gw_incumbent days = 8 }
+  scope:tyr_gw_incumbent = {
+   if = { limit = { is_player = yes } trigger_event = { id = tyr_great_war.14 popup = yes } }
+   else = { tyr_gw_accept_command = yes }
+  }
+ }
+}
+
+tyr_gw_accept_command = {
+ if = {
+  limit = { tyr_gw_command_live = yes }
+  if = { limit = { var:tyr_gw_side = 1 }
+   set_global_variable = { name = tyr_gw_leader_1 value = scope:tyr_gw_nominee }
+  }
+  else = { set_global_variable = { name = tyr_gw_leader_2 value = scope:tyr_gw_nominee } }
+  # Match wartime succession. Keep the original play, conference coordinator and settled pairs.
+  if = {
+   limit = { exists = global_var:tyr_gw_play }
+   tyr_gw_sync_conference_goals = yes
+   global_var:tyr_gw_play = {
+    remove_war_goal = { who = scope:tyr_gw_incumbent type = pc_postwar_conference }
+   }
+  }
+  every_country = {
+   limit = { is_player = yes has_variable = tyr_gw_side }
+   post_notification = tyr_gw_command_changed
+  }
+  tyr_gw_refresh_ui = yes
  }
 }
 
@@ -98965,6 +99078,7 @@ tyr_gw_refresh_ui = {
  clear_global_variable_list = tyr_gw_refresh_members_2
  every_country = {
   limit = { has_variable = tyr_gw_side NOT = { has_variable = tyr_gw_capitulated } }
+  if = { limit = { has_variable = tyr_gw_command_to NOT = { tyr_gw_command_pending = yes } } remove_variable = tyr_gw_command_to }
   if = { limit = { var:tyr_gw_side = 1 }
    add_to_global_variable_list = { name = tyr_gw_refresh_members_1 target = this }
   }
@@ -99066,7 +99180,7 @@ tyr_gw_finish = {
     set_variable = { name = tyr_cai_defeat value = global_var:tyr_gw_leader_1 years = 8 }
    }
   }
-  remove_variable = tyr_gw_side remove_variable = tyr_gw_capitulated remove_variable = tyr_gw_entered remove_variable = tyr_gw_fought
+  remove_variable = tyr_gw_command_to remove_variable = tyr_gw_side remove_variable = tyr_gw_capitulated remove_variable = tyr_gw_entered remove_variable = tyr_gw_fought
   clear_variable_list = tyr_gw_conference_victors
   remove_modifier = tyr_gw_preparation_clock remove_modifier = tyr_gw_notice_clock
   clear_variable_list = tyr_gw_ui_members_1 clear_variable_list = tyr_gw_ui_members_2
@@ -99323,7 +99437,7 @@ tyr_gw_reset_after_backdown = {
  set_global_variable = tyr_gw_backdown_reset
  remove_global_variable = tyr_gw_settlements_ready
  random_country = { limit = { is_country_alive = yes } trigger_event = { id = tyr_great_war.11 days = 3 popup = no } }
- every_country = { remove_modifier = tyr_gw_total_war remove_modifier = tyr_gw_no_offensive_plays remove_variable = tyr_gw_side remove_variable = tyr_gw_pending remove_variable = tyr_gw_fought remove_variable = tyr_gw_capitulated }
+ every_country = { remove_modifier = tyr_gw_total_war remove_modifier = tyr_gw_no_offensive_plays remove_variable = tyr_gw_command_to remove_variable = tyr_gw_side remove_variable = tyr_gw_pending remove_variable = tyr_gw_fought remove_variable = tyr_gw_capitulated }
  remove_global_variable = tyr_gw_play remove_global_variable = tyr_gw_war
  remove_global_variable = tyr_gw_leader_1 remove_global_variable = tyr_gw_leader_2
  remove_global_variable = tyr_gw_preparation_ready remove_global_variable = tyr_gw_preparation_started
