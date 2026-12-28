@@ -1075,14 +1075,72 @@ scope:actor.var:pc_conference_target = {
 trigger_else = { always = no }}
 
 # Imported from Peace Conference 3836833862: pc_conference_map.txt
+# State scope. List, map, click and settlement must agree on the current pair.
+pc_territory_of_defeated_side = {
+ exists = owner
+ has_variable = pc_conference_state_cost
+ has_variable = pc_conference_state_infamy
+ NOT = { owner = $ACTOR$ }
+ OR = {
+  owner ?= $ACTOR$.var:pc_conference_target
+  AND = {
+   var:pc_map_actor ?= $ACTOR$
+   owner = { is_subject = yes }
+   owner.overlord ?= $ACTOR$.var:pc_conference_target
+  }
+ }
+}
+
+# State scope. Do not cede part of a country and dispose of the entire subject twice.
+pc_territory_subject_committed = {
+ $ACTOR$ = {
+  OR = {
+   is_target_in_variable_list = { name = pc_conference_transfer_subjects target = prev.owner }
+   is_target_in_variable_list = { name = pc_conference_liberated_subjects target = prev.owner }
+  }
+ }
+}
+
+# Actor country scope. Allow a pending whole-subject term to be removed.
+pc_whole_subject_available = {
+ OR = {
+  is_target_in_variable_list = { name = pc_conference_transfer_subjects target = $SUBJECT$ }
+  is_target_in_variable_list = { name = pc_conference_liberated_subjects target = $SUBJECT$ }
+  NOT = { any_in_list = { variable = pc_conference_selected_states owner ?= $SUBJECT$ } }
+ }
+}
+
 pc_map_target_state = {
- exists = var:pc_map_actor
- var:pc_map_actor = { has_variable = pc_conference_active has_variable = pc_conference_target var:pc_conference_target = prev.owner }
+ trigger_if = {
+  limit = { exists = var:pc_map_actor }
+  var:pc_map_actor = { has_variable = pc_conference_active exists = var:pc_conference_target }
+  pc_territory_of_defeated_side = { ACTOR = var:pc_map_actor }
+ }
+ trigger_else = { always = no }
+}
+
+pc_territory_selectable = {
+ scope:actor = { pc_can_edit_conference = yes var:pc_conference_mode ?= 1 }
+ OR = {
+  scope:actor = { is_target_in_variable_list = { name = pc_conference_selected_states target = prev } }
+  AND = {
+   pc_territory_of_defeated_side = { ACTOR = scope:actor }
+   NOT = { pc_territory_subject_committed = { ACTOR = scope:actor } }
+  }
+ }
 }
 
 pc_map_selected_state = {
  pc_map_target_state = yes
- var:pc_map_actor = { is_target_in_variable_list = { name = pc_conference_selected_states target = prev } }
+ var:pc_map_actor ?= {
+  OR = {
+   is_target_in_variable_list = { name = pc_conference_selected_states target = prev }
+   AND = {
+    var:pc_conference_target ?= prev.owner
+    is_target_in_variable_list = { name = pc_map_release_states target = prev }
+   }
+  }
+ }
 }
 
 # Imported from Peace Conference 3836833862: pc_conference_permissions.txt
@@ -1538,40 +1596,118 @@ pc_province_releases_overlap = { OR = {
 } }
 
 # Imported from Peace Conference 3836833862: pc_subject_requirements.txt
-pc_legal_protectorate_demand = { custom_tooltip = { text = PC_RULE_PROTECTORATE_VALID_OVERLORD_COUNTRY_TYPES OR = { is_country_type = recognized is_country_type = colonial is_country_type = company } }
-custom_tooltip = { text = PC_RULE_PROTECTORATE_VALID_SUBJECT_COUNTRY_TYPES var:pc_conference_target = { OR = { is_country_type = recognized is_country_type = unrecognized } } }
-custom_tooltip = { text = PC_RULE_PROTECTORATE_VALID_OVERLORD_RANKS OR = { country_rank = rank_value:great_power country_rank = rank_value:major_power country_rank = rank_value:minor_power } }
-custom_tooltip = { text = PC_RULE_PROTECTORATE_VALID_SUBJECT_RANKS var:pc_conference_target = { OR = { country_rank = rank_value:minor_power country_rank = rank_value:insignificant_power country_rank = rank_value:unrecognized_regional_power country_rank = rank_value:unrecognized_power } } }
+pc_standard_subject_rank = {
+ OR = {
+  country_rank = rank_value:minor_power
+  country_rank = rank_value:insignificant_power
+  country_rank = rank_value:unrecognized_regional_power
+  country_rank = rank_value:unrecognized_power
+ }
+}
+
+pc_union_subject_rank = {
+ OR = {
+  country_rank = rank_value:major_power
+  country_rank = rank_value:minor_power
+  country_rank = rank_value:insignificant_power
+  country_rank = rank_value:unrecognized_regional_power
+  country_rank = rank_value:unrecognized_power
+ }
+}
+
+pc_standard_overlord_rank = {
+ OR = {
+  country_rank = rank_value:great_power
+  country_rank = rank_value:major_power
+  country_rank = rank_value:minor_power
+ }
+}
+
+pc_recognized_overlord_type = {
+ OR = {
+  is_country_type = recognized
+  is_country_type = colonial
+  is_country_type = company
+ }
+}
+
+pc_standard_subject_type = {
+ OR = {
+  is_country_type = recognized
+  is_country_type = unrecognized
+ }
+}
+
+pc_tributary_subject_type = {
+ OR = {
+  is_country_type = unrecognized
+  is_country_type = recognized
+  is_country_type = colonial
+ }
+}
+
+pc_unrecognized_overlord_rank = {
+ OR = {
+  country_rank = rank_value:unrecognized_major_power
+  country_rank = rank_value:unrecognized_regional_power
+ }
+}
+
+pc_regime_laws_differ = {
+	var:pc_conference_target ?= {
+		OR = {
+			50 <= {
+				add = {
+					add = $VICTOR$.active_law:lawgroup_governance_principles.type.progressiveness
+					subtract = active_law:lawgroup_governance_principles.type.progressiveness
+					abs = yes
+				}
+			}
+			50 <= {
+				add = {
+					add = $VICTOR$.active_law:lawgroup_distribution_of_power.type.progressiveness
+					subtract = active_law:lawgroup_distribution_of_power.type.progressiveness
+					abs = yes
+				}
+			}
+		}
+	}
+}
+
+pc_legal_protectorate_demand = { custom_tooltip = { text = PC_RULE_PROTECTORATE_VALID_OVERLORD_COUNTRY_TYPES pc_recognized_overlord_type = yes }
+custom_tooltip = { text = PC_RULE_PROTECTORATE_VALID_SUBJECT_COUNTRY_TYPES var:pc_conference_target = { pc_standard_subject_type = yes } }
+custom_tooltip = { text = PC_RULE_PROTECTORATE_VALID_OVERLORD_RANKS pc_standard_overlord_rank = yes }
+custom_tooltip = { text = PC_RULE_PROTECTORATE_VALID_SUBJECT_RANKS var:pc_conference_target = { pc_standard_subject_rank = yes } }
 custom_tooltip = { text = PC_RULE_PROTECTORATE_RELATIONSHIP can_have_as_subject = { who = var:pc_conference_target type = subject_type_protectorate } } }
 
-pc_legal_puppet_demand = { custom_tooltip = { text = PC_RULE_PUPPET_VALID_OVERLORD_COUNTRY_TYPES OR = { is_country_type = recognized is_country_type = colonial is_country_type = company } }
-custom_tooltip = { text = PC_RULE_PUPPET_VALID_SUBJECT_COUNTRY_TYPES var:pc_conference_target = { OR = { is_country_type = recognized is_country_type = unrecognized } } }
-custom_tooltip = { text = PC_RULE_PUPPET_VALID_OVERLORD_RANKS OR = { country_rank = rank_value:great_power country_rank = rank_value:major_power country_rank = rank_value:minor_power } }
-custom_tooltip = { text = PC_RULE_PUPPET_VALID_SUBJECT_RANKS var:pc_conference_target = { OR = { country_rank = rank_value:minor_power country_rank = rank_value:insignificant_power country_rank = rank_value:unrecognized_regional_power country_rank = rank_value:unrecognized_power } } }
+pc_legal_puppet_demand = { custom_tooltip = { text = PC_RULE_PUPPET_VALID_OVERLORD_COUNTRY_TYPES pc_recognized_overlord_type = yes }
+custom_tooltip = { text = PC_RULE_PUPPET_VALID_SUBJECT_COUNTRY_TYPES var:pc_conference_target = { pc_standard_subject_type = yes } }
+custom_tooltip = { text = PC_RULE_PUPPET_VALID_OVERLORD_RANKS pc_standard_overlord_rank = yes }
+custom_tooltip = { text = PC_RULE_PUPPET_VALID_SUBJECT_RANKS var:pc_conference_target = { pc_standard_subject_rank = yes } }
 custom_tooltip = { text = PC_RULE_PUPPET_RELATIONSHIP can_have_as_subject = { who = var:pc_conference_target type = subject_type_puppet } } }
 
 pc_legal_tributary_demand = { custom_tooltip = { text = PC_RULE_TRIBUTARY_VALID_OVERLORD_COUNTRY_TYPES OR = { is_country_type = unrecognized } }
-custom_tooltip = { text = PC_RULE_TRIBUTARY_VALID_SUBJECT_COUNTRY_TYPES var:pc_conference_target = { OR = { is_country_type = unrecognized is_country_type = recognized is_country_type = colonial } } }
-custom_tooltip = { text = PC_RULE_TRIBUTARY_VALID_OVERLORD_RANKS OR = { country_rank = rank_value:unrecognized_major_power country_rank = rank_value:unrecognized_regional_power } }
-custom_tooltip = { text = PC_RULE_TRIBUTARY_VALID_SUBJECT_RANKS var:pc_conference_target = { OR = { country_rank = rank_value:minor_power country_rank = rank_value:insignificant_power country_rank = rank_value:unrecognized_regional_power country_rank = rank_value:unrecognized_power } } }
+custom_tooltip = { text = PC_RULE_TRIBUTARY_VALID_SUBJECT_COUNTRY_TYPES var:pc_conference_target = { pc_tributary_subject_type = yes } }
+custom_tooltip = { text = PC_RULE_TRIBUTARY_VALID_OVERLORD_RANKS pc_unrecognized_overlord_rank = yes }
+custom_tooltip = { text = PC_RULE_TRIBUTARY_VALID_SUBJECT_RANKS var:pc_conference_target = { pc_standard_subject_rank = yes } }
 custom_tooltip = { text = PC_RULE_TRIBUTARY_RELATIONSHIP can_have_as_subject = { who = var:pc_conference_target type = subject_type_tributary } } }
 
 pc_legal_vassal_demand = { custom_tooltip = { text = PC_RULE_VASSAL_VALID_OVERLORD_COUNTRY_TYPES OR = { is_country_type = unrecognized } }
-custom_tooltip = { text = PC_RULE_VASSAL_VALID_SUBJECT_COUNTRY_TYPES var:pc_conference_target = { OR = { is_country_type = unrecognized is_country_type = recognized is_country_type = colonial } } }
-custom_tooltip = { text = PC_RULE_VASSAL_VALID_OVERLORD_RANKS OR = { country_rank = rank_value:unrecognized_major_power country_rank = rank_value:unrecognized_regional_power } }
-custom_tooltip = { text = PC_RULE_VASSAL_VALID_SUBJECT_RANKS var:pc_conference_target = { OR = { country_rank = rank_value:minor_power country_rank = rank_value:insignificant_power country_rank = rank_value:unrecognized_regional_power country_rank = rank_value:unrecognized_power } } }
+custom_tooltip = { text = PC_RULE_VASSAL_VALID_SUBJECT_COUNTRY_TYPES var:pc_conference_target = { pc_tributary_subject_type = yes } }
+custom_tooltip = { text = PC_RULE_VASSAL_VALID_OVERLORD_RANKS pc_unrecognized_overlord_rank = yes }
+custom_tooltip = { text = PC_RULE_VASSAL_VALID_SUBJECT_RANKS var:pc_conference_target = { pc_standard_subject_rank = yes } }
 custom_tooltip = { text = PC_RULE_VASSAL_RELATIONSHIP can_have_as_subject = { who = var:pc_conference_target type = subject_type_vassal } } }
 
-pc_legal_dominion_demand = { custom_tooltip = { text = PC_RULE_DOMINION_VALID_OVERLORD_COUNTRY_TYPES OR = { is_country_type = recognized is_country_type = colonial is_country_type = company } }
+pc_legal_dominion_demand = { custom_tooltip = { text = PC_RULE_DOMINION_VALID_OVERLORD_COUNTRY_TYPES pc_recognized_overlord_type = yes }
 custom_tooltip = { text = PC_RULE_DOMINION_VALID_SUBJECT_COUNTRY_TYPES var:pc_conference_target = { OR = { is_country_type = colonial } } }
-custom_tooltip = { text = PC_RULE_DOMINION_VALID_OVERLORD_RANKS OR = { country_rank = rank_value:great_power country_rank = rank_value:major_power country_rank = rank_value:minor_power } }
-custom_tooltip = { text = PC_RULE_DOMINION_VALID_SUBJECT_RANKS var:pc_conference_target = { OR = { country_rank = rank_value:minor_power country_rank = rank_value:insignificant_power country_rank = rank_value:unrecognized_regional_power country_rank = rank_value:unrecognized_power } } }
+custom_tooltip = { text = PC_RULE_DOMINION_VALID_OVERLORD_RANKS pc_standard_overlord_rank = yes }
+custom_tooltip = { text = PC_RULE_DOMINION_VALID_SUBJECT_RANKS var:pc_conference_target = { pc_standard_subject_rank = yes } }
 custom_tooltip = { text = PC_RULE_DOMINION_RELATIONSHIP can_have_as_subject = { who = var:pc_conference_target type = subject_type_dominion } } }
 
-pc_legal_colony_demand = { custom_tooltip = { text = PC_RULE_COLONY_VALID_OVERLORD_COUNTRY_TYPES OR = { is_country_type = recognized is_country_type = colonial is_country_type = company } }
+pc_legal_colony_demand = { custom_tooltip = { text = PC_RULE_COLONY_VALID_OVERLORD_COUNTRY_TYPES pc_recognized_overlord_type = yes }
 custom_tooltip = { text = PC_RULE_COLONY_VALID_SUBJECT_COUNTRY_TYPES var:pc_conference_target = { OR = { is_country_type = colonial is_country_type = company } } }
-custom_tooltip = { text = PC_RULE_COLONY_VALID_OVERLORD_RANKS OR = { country_rank = rank_value:great_power country_rank = rank_value:major_power country_rank = rank_value:minor_power } }
-custom_tooltip = { text = PC_RULE_COLONY_VALID_SUBJECT_RANKS var:pc_conference_target = { OR = { country_rank = rank_value:minor_power country_rank = rank_value:insignificant_power country_rank = rank_value:unrecognized_regional_power country_rank = rank_value:unrecognized_power } } }
+custom_tooltip = { text = PC_RULE_COLONY_VALID_OVERLORD_RANKS pc_standard_overlord_rank = yes }
+custom_tooltip = { text = PC_RULE_COLONY_VALID_SUBJECT_RANKS var:pc_conference_target = { pc_standard_subject_rank = yes } }
 custom_tooltip = { text = PC_RULE_COLONY_RELATIONSHIP can_have_as_subject = { who = var:pc_conference_target type = subject_type_colony } } }
 
 pc_can_make_light_subject = { trigger_if = { limit = { is_country_type = unrecognized } pc_legal_tributary_demand = yes } trigger_else = { pc_legal_protectorate_demand = yes } }
@@ -1610,6 +1746,80 @@ tyr_gw_is_leader_2 = {
 }
 
 tyr_gw_is_leader = { OR = { tyr_gw_is_leader_1 = yes tyr_gw_is_leader_2 = yes } }
+
+# This is a transfer between members, not a claim to a vacant seat.
+tyr_gw_can_petition = {
+ is_player = yes
+ has_global_variable = tyr_gw_phase
+ has_variable = tyr_gw_side
+ is_country_alive = yes
+ OR = {
+  global_var:tyr_gw_phase ?= 0
+  global_var:tyr_gw_phase ?= 1
+  global_var:tyr_gw_phase ?= 2
+  global_var:tyr_gw_phase ?= 3
+  global_var:tyr_gw_phase ?= 4
+ }
+ NOT = { tyr_gw_is_leader = yes }
+ NOT = { has_variable = tyr_gw_capitulated }
+ NOT = { has_variable = tyr_gw_pending }
+ OR = {
+  AND = {
+   exists = global_var:tyr_gw_leader_1
+   var:tyr_gw_side ?= 1
+   global_var:tyr_gw_leader_1 ?= { is_country_alive = yes var:tyr_gw_side ?= 1 NOT = { has_variable = tyr_gw_capitulated } }
+  }
+  AND = {
+   exists = global_var:tyr_gw_leader_2
+   var:tyr_gw_side ?= 2
+   global_var:tyr_gw_leader_2 ?= { is_country_alive = yes var:tyr_gw_side ?= 2 NOT = { has_variable = tyr_gw_capitulated } }
+  }
+ }
+}
+
+# Check the actual play or war at dispatch and again when the leader replies.
+tyr_gw_command_member = {
+ tyr_gw_can_petition = yes
+ trigger_if = {
+  limit = { global_var:tyr_gw_phase ?= 3 }
+  exists = global_var:tyr_gw_play
+  save_temporary_scope_as = tyr_gw_actor_country
+  global_var:tyr_gw_play ?= { tyr_gw_play_member = yes }
+ }
+ trigger_else_if = {
+  limit = { global_var:tyr_gw_phase ?= 4 }
+  exists = global_var:tyr_gw_play
+  exists = global_var:tyr_gw_war
+  save_temporary_scope_as = tyr_gw_actor_country
+  global_var:tyr_gw_war ?= { is_war_participant = scope:tyr_gw_actor_country }
+ }
+}
+
+tyr_gw_command_pending = {
+ has_variable = tyr_gw_command_to
+ var:tyr_gw_command_to ?= {
+  tyr_gw_is_leader = yes
+  OR = {
+   AND = { var:tyr_gw_side ?= 1 prev.var:tyr_gw_side ?= 1 }
+   AND = { var:tyr_gw_side ?= 2 prev.var:tyr_gw_side ?= 2 }
+  }
+ }
+}
+
+# Country scope of the recipient, including direct AI acceptance.
+tyr_gw_command_live = {
+ exists = scope:tyr_gw_incumbent
+ exists = scope:tyr_gw_nominee
+ scope:tyr_gw_incumbent ?= this
+ tyr_gw_is_leader = yes
+ var:tyr_gw_side ?= scope:tyr_gw_requested_side
+ scope:tyr_gw_nominee ?= {
+  has_variable = tyr_gw_command_to
+  var:tyr_gw_command_to ?= scope:tyr_gw_incumbent
+  var:tyr_gw_side ?= scope:tyr_gw_requested_side
+  tyr_gw_command_member = yes
+ }
+}
 
 tyr_gw_open_sides = { has_global_variable = tyr_gw_phase global_var:tyr_gw_phase ?= 0 }
 
