@@ -13,6 +13,57 @@ tyr_med_spanish_origin = {
 	}
 }
 
+# Direct subject scope. Older administrations may lack the dynamic Morocco marker.
+tyr_spa_moroccan_administration = {
+	OR = {
+		has_variable = tyr_cad_dynamic_mor
+		AND = {
+			tyr_cad_company = yes
+			NOT = { c:MGB ?= this }
+			OR = {
+				has_variable = tyr_cad_mor
+				capital ?= { tyr_na_morocco = yes }
+			}
+		}
+	}
+}
+
+tyr_spa_morocco_needs_claims = {
+	tyr_spa_moroccan_administration = yes
+	OR = {
+		NOT = { has_claim = s:STATE_WEST_SAHARA }
+		NOT = { has_claim = s:STATE_INNER_MOROCCO }
+	}
+}
+
+tyr_spa_border_recipient = {
+	tyr_cad_company = yes
+	exists = overlord
+	overlord ?= { tyr_na_spain = yes }
+	NOT = { c:MGB ?= this }
+	tyr_spa_moroccan_administration = yes
+}
+
+tyr_spa_can_enforce_partition = {
+	tyr_na_border_parties = yes
+	NOT = { has_global_variable = tyr_na_border_admin }
+	OR = {
+		tyr_spa_border_recipient = yes
+		AND = {
+			tyr_na_spain = yes
+			any_direct_subject = { count = 1 is_ai = yes tyr_spa_border_recipient = yes }
+		}
+	}
+}
+
+tyr_spa_can_recognize_morocco_claims = {
+	tyr_na_spain = yes
+	OR = {
+		any_direct_subject = { tyr_spa_morocco_needs_claims = yes }
+		tyr_na_mor_conflicting_claims = yes
+	}
+}
+
 tyr_spanish_content_country = {
 	OR = {
 		c:SPA ?= this
@@ -2731,26 +2782,28 @@ tyr_spa_brazil_autonomy = {
 	}
 }
 
-tyr_spa_brazil_ready = {
-	tyr_spa_brazil_owner = yes
-	NOT = { c:BRZ ?= { exists = var:tyr_spa_atlantic_partner } }
-	NOT = { has_variable = unified_with_brazil_var }
-	has_law = law_type:law_monarchy
-	OR = {
-		ruler ?= { OR = { has_variable = house_braganca var:dynasty_var ?= flag:house_braganca } }
-		tyr_spa_bra_active = yes
+# Restoration creates a junior crown. Never recreate Brazil after integration.
+tyr_por_brazil_restoration = {
+	has_dlc_feature = ip4_content
+	c:POR ?= this
+	country_has_monarchy_law = yes
+	NOR = {
+		has_variable = restored_kingdom_of_brazil_var
+		has_variable = unified_with_brazil_var
 	}
-	has_technology_researched = pan-nationalism
-	is_at_war = no
-	exists = c:BRZ
-	c:BRZ ?= {
-		has_law = law_type:law_monarchy
-		has_technology_researched = pan-nationalism
-		is_at_war = no
-		liberty_desire < 25
-		has_variable = tyr_spa_brazil_observed
-		NOT = { has_variable = tyr_spa_brazil_young }
+	trigger_if = {
+		limit = { exists = c:BRZ }
+		c:BRZ = {
+			is_subject_of = prev
+			NOR = {
+				is_subject_type = subject_type_personal_union
+				is_subject_type = subject_type_crown_land
+			}
+		}
 	}
+}
+
+tyr_spa_brazil_union = {
 	OR = {
 		c:BRZ ?= {
 			is_subject_of = prev
@@ -2760,6 +2813,63 @@ tyr_spa_brazil_ready = {
 			}
 		}
 		tyr_spa_common_senior = yes
+	}
+}
+
+# The original Portuguese Crown Land decision predates the dynastic union route.
+tyr_por_brazil_crown_land = {
+	c:POR ?= this
+	exists = c:BRZ
+	c:BRZ ?= {
+		overlord ?= c:POR
+		is_subject_type = subject_type_crown_land
+	}
+}
+
+tyr_spa_brazil_ready = {
+	custom_tooltip = {
+		text = tyr_por_brazil_union_tt
+		tyr_spa_brazil_owner = yes
+		exists = c:BRZ
+		NOT = { has_variable = unified_with_brazil_var }
+		tyr_spa_brazil_union = yes
+	}
+	custom_tooltip = {
+		text = tyr_por_brazil_treaty_tt
+		NOT = { c:BRZ ?= { exists = var:tyr_spa_atlantic_partner } }
+	}
+	is_at_war = no
+	c:BRZ ?= {
+		is_at_war = no
+		trigger_if = {
+			limit = { is_subject = yes }
+			liberty_desire < 25
+		}
+	}
+	trigger_if = {
+		limit = { tyr_por_brazil_crown_land = yes }
+		has_law_or_variant = law_type:law_monarchy
+	}
+	trigger_else_if = {
+		limit = { tyr_spa_brazil_union = yes }
+		has_law = law_type:law_monarchy
+		custom_tooltip = {
+			text = tyr_por_brazil_dynasty_tt
+			OR = {
+				ruler ?= { OR = { has_variable = house_braganca var:dynasty_var ?= flag:house_braganca } }
+				tyr_spa_bra_active = yes
+			}
+		}
+		has_technology_researched = pan-nationalism
+		c:BRZ ?= {
+			has_law = law_type:law_monarchy
+			has_technology_researched = pan-nationalism
+			custom_tooltip = {
+				text = tyr_por_brazil_five_years_tt
+				has_variable = tyr_spa_brazil_observed
+				NOT = { has_variable = tyr_spa_brazil_young }
+			}
+		}
 	}
 }
 
@@ -5603,10 +5713,82 @@ tyr_spa_uses_shared_succession = {
 	}
 }
 
+# District owner scope. The campaign and its milestones stay with Spain.
+tyr_spa_af_administration = {
+	exists = overlord
+	overlord = { has_variable = tyr_spa_af_opened }
+	tyr_spa_moroccan_administration = yes
+}
+
+# Country scope. Spain can be human, but the administration must be AI-run.
+tyr_spa_af_builder = {
+	tyr_spa_af_administration = yes
+	is_ai = yes
+	is_player = no
+	overlord = {
+		OR = {
+			has_journal_entry = je_tyr_spa_las_dos_orillas
+			has_journal_entry = je_tyr_spa_ejercito_de_africa
+		}
+	}
+}
+
+# Country scope. Direct orders are limited to the AI campaign holder.
+tyr_spa_af_direct_builder = {
+	has_variable = tyr_spa_af_opened
+	is_ai = yes
+	is_player = no
+	has_journal_entry = je_tyr_spa_las_dos_orillas
+}
+
+# State scope. Keep the normal technology, local caps and public queue limits.
+tyr_spa_af_build_site = {
+	tyr_na_morocco = yes
+	owner = {
+		# Only the office order can use the campaign country's own queue.
+		OR = {
+			AND = {
+				always = $DIRECT$
+				tyr_spa_af_direct_builder = yes
+				$TOTAL$ < $GOAL$
+			}
+			AND = {
+				tyr_spa_af_builder = yes
+				overlord = {
+					has_journal_entry = $ENTRY$
+					$TOTAL$ < $GOAL$
+				}
+			}
+		}
+		in_default = no
+		tyr_supply_public = yes
+	}
+	NOT = { has_modifier = tyr_lag_ai_construction_penalty }
+	is_isolated_from_market = no
+	state_population > 0
+	can_construct_building = $TYPE$
+}
+
+tyr_spa_af_district = {
+	tyr_na_morocco = yes
+	owner = {
+		OR = {
+			has_variable = tyr_spa_af_opened
+			tyr_spa_af_administration = yes
+		}
+	}
+}
+
+# The local AI pays for construction, while the campaign country sets the goal.
+tyr_spa_af_needs_building = {
+	has_journal_entry = je_tyr_spa_las_dos_orillas
+	$TOTAL$ < $GOAL$
+}
+
 tyr_spa_af_rif = {
 	custom_tooltip = {
 		text = tyr_spa_af_rif_tt
-		any_scope_state = { state_region = s:STATE_AL_RIF is_incorporated = yes }
+		s:STATE_AL_RIF = { any_scope_state = { tyr_spa_af_district = yes is_incorporated = yes } }
 	}
 }
 
@@ -5642,7 +5824,7 @@ tyr_spa_af_origin = {
 }
 
 tyr_spa_af_target = {
-	tyr_na_morocco = yes
+	tyr_spa_af_district = yes
 	tyr_alg_destination = yes
 	state_population > 0
 }
@@ -5653,7 +5835,7 @@ tyr_spa_af_can_settle = {
 		limit = { s:STATE_AL_RIF = { has_variable = tyr_spa_af_settle_lock } }
 		custom_tooltip = { text = tyr_spa_af_settle_lock_tt always = no }
 	}
-	custom_tooltip = { text = tyr_spa_af_target_tt any_scope_state = { tyr_spa_af_target = yes } }
+	custom_tooltip = { text = tyr_spa_af_target_tt sr:region_north_africa = { any_scope_state = { tyr_spa_af_target = yes } } }
 	custom_tooltip = { text = tyr_spa_af_origin_tt any_scope_state = { tyr_spa_af_origin = yes } }
 }
 

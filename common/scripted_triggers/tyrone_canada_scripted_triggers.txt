@@ -1,0 +1,72 @@
+﻿# USA scope. Completion alone also covers unilateral settlement.
+tyr_can_oregon_settled = {
+	has_variable = tyr_us_oregon_border_dispute_complete
+	NOR = {
+		has_variable = tyr_can_oregon_unilateral
+		has_variable = tyr_can_oregon_refused
+		has_journal_entry = je_conquer_oregon
+	}
+	# oregon.3 transfers the British portions and adds all three homelands.
+	has_state_in_state_region = STATE_WASHINGTON
+	has_state_in_state_region = STATE_OREGON
+	has_state_in_state_region = STATE_IDAHO
+	s:STATE_WASHINGTON = { is_homeland = cu:yankee }
+	s:STATE_OREGON = { is_homeland = cu:yankee }
+	s:STATE_IDAHO = { is_homeland = cu:yankee }
+	OR = {
+		has_variable = tyr_can_oregon_talks
+		# Older campaigns have no branch flags. Exclude surviving evidence of conquest.
+		NOR = {
+			has_global_variable = tyr_can_tracking_frontier
+			has_modifier = oregon_resolved
+			has_claim = s:STATE_WASHINGTON
+			has_claim = s:STATE_OREGON
+		}
+	}
+}
+
+# State scope. Only Canadian regions with decentralized frontier land in 1836.
+tyr_can_western_frontier = {
+	OR = {
+		state_region = s:STATE_YUKON_TERRITORY
+		state_region = s:STATE_BRITISH_COLUMBIA
+		state_region = s:STATE_ALBERTA
+		state_region = s:STATE_SASKATCHEWAN
+		state_region = s:STATE_MANITOBA
+	}
+}
+
+tyr_can_returnable_settlement = {
+	owner = c:USA
+	tyr_can_western_frontier = yes
+	is_capital = no
+	is_treaty_port = no
+	is_incorporated = no
+	incorporation_progress <= 0
+	is_under_colonization = no
+	NOT = { has_claim_by = c:USA }
+	OR = {
+		has_variable = tyr_can_us_frontier_colony
+		# A pre-patch settlement must share its region with Canada.
+		AND = {
+			NOT = { has_global_variable = tyr_can_tracking_frontier }
+			state_region = { any_scope_state = { owner = c:CAN } }
+		}
+	}
+}
+
+# Shared by the request and the US answer. The request cooldown only gates sending.
+tyr_can_boundary_review_available = {
+	exists = c:CAN
+	exists = c:USA
+	c:CAN = {
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+	}
+	c:USA = {
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+		tyr_can_oregon_settled = yes
+		any_scope_state = { tyr_can_returnable_settlement = yes }
+	}
+}

@@ -143,7 +143,7 @@ tyr_alg_client = {
 	tyr_alg_won = yes
 	has_variable = tyr_alg_indirect
 	exists = var:tyr_alg_admin
-	var:tyr_alg_admin = { tyr_alg_government = yes }
+	var:tyr_alg_admin ?= { tyr_alg_government = yes }
 }
 
 # Culture scope for counts and actual conversion. Sephardic heritage is Middle Eastern.
@@ -224,15 +224,15 @@ tyr_alg_campus = {
 
 tyr_alg_gov3_test = {
 	custom_tooltip = { text = tyr_alg_client_ready_tt tyr_alg_client = yes }
-	custom_tooltip = { text = tyr_alg_investment_ready_tt var:tyr_alg_admin = { gdp > 0 gdp_ownership_ratio = { target = c:FRA value >= tyr_alg_investment } } }
+	custom_tooltip = { text = tyr_alg_investment_ready_tt var:tyr_alg_admin ?= { gdp > 0 gdp_ownership_ratio = { target = c:FRA value >= tyr_alg_investment } } }
 }
 
 tyr_alg_gov5_test = {
 	custom_tooltip = { text = tyr_alg_client_ready_tt tyr_alg_client = yes }
 	custom_tooltip = { text = tyr_alg_gov3_earned_tt has_variable = tyr_alg_gov3 }
 	custom_tooltip = { text = tyr_alg_enough_dev_tt tyr_alg_developed >= tyr_alg_loyalty_milestones }
-	custom_tooltip = { text = tyr_alg_amicable_tt var:tyr_alg_admin = { "relations(c:FRA)" >= relations_threshold:amicable } }
-	custom_tooltip = { text = tyr_alg_liberty_tt var:tyr_alg_admin = { liberty_desire <= tyr_alg_liberty } }
+	custom_tooltip = { text = tyr_alg_amicable_tt var:tyr_alg_admin ?= { "relations(c:FRA)" >= relations_threshold:amicable } }
+	custom_tooltip = { text = tyr_alg_liberty_tt var:tyr_alg_admin ?= { liberty_desire <= tyr_alg_liberty } }
 }
 
 tyr_alg_gov3_ready = {
@@ -285,12 +285,37 @@ tyr_alg_sponsor = {
 	}
 }
 
+# Country ROOT (event or education button). Restrict the search to tyr_na_north
+# and test ownership on each split state before inspecting its pops.
+tyr_alg_north_has_pop = {
+	OR = {
+		s:STATE_ORAN = {
+			any_scope_state = { owner = root any_scope_pop = { $POP_TEST$ = yes } }
+		}
+		s:STATE_ALGIERS = {
+			any_scope_state = { owner = root any_scope_pop = { $POP_TEST$ = yes } }
+		}
+		s:STATE_CONSTANTINE = {
+			any_scope_state = { owner = root any_scope_pop = { $POP_TEST$ = yes } }
+		}
+	}
+}
+
+tyr_alg_cremieux_pop = {
+	culture = cu:sephardic
+	religion = rel:jewish
+}
+
+tyr_alg_education_pop = {
+	OR = { culture = cu:maghrebi culture = cu:berber culture = cu:tuareg }
+}
+
 tyr_alg_cremieux = {
 	tyr_alg_route = yes
 	tyr_alg_direct = yes
 	tyr_alg_citizenship = yes
 	any_interest_group = { tyr_alg_sponsor = yes }
-	any_scope_state = { tyr_na_north = yes any_scope_pop = { culture = cu:sephardic religion = rel:jewish } }
+	tyr_alg_north_has_pop = { POP_TEST = tyr_alg_cremieux_pop }
 }
 
 tyr_alg_successor = {
@@ -385,7 +410,10 @@ tyr_alg_can_education = {
 		limit = { has_variable = tyr_alg_schools_lock }
 		custom_tooltip = { text = tyr_alg_schools_ready_tt always = no }
 	}
-	any_scope_state = { tyr_na_north = yes any_scope_pop = { OR = { culture = cu:maghrebi culture = cu:berber culture = cu:tuareg } } }
+	custom_tooltip = {
+		text = tyr_alg_education_target_tt
+		tyr_alg_north_has_pop = { POP_TEST = tyr_alg_education_pop }
+	}
 }
 
 tyr_alg_mediterranean = {
@@ -591,7 +619,7 @@ tyr_alg_may_kingdom = {
 	tyr_alg_cabinet = yes
 	trigger_if = {
 		limit = { tyr_alg_client = yes }
-		custom_tooltip = { text = tyr_alg_client_ready_tt var:tyr_alg_admin = { tyr_alg_recipient = yes } }
+		custom_tooltip = { text = tyr_alg_client_ready_tt var:tyr_alg_admin ?= { tyr_alg_recipient = yes } }
 	}
 	custom_tooltip = { text = tyr_alg_bonaparte_tt tyr_alg_imperial = yes }
 	hidden_trigger = { NOT = { has_variable = tyr_alg_crown_used } }
@@ -602,7 +630,7 @@ tyr_alg_may_extend = {
 	custom_tooltip = { text = tyr_alg_no_reorganization_tt NOR = { has_variable = tyr_cad_ballot has_variable = tyr_cad_selecting } }
 	hidden_trigger = { tyr_alg_client = yes }
 	tyr_na_peace = yes
-	custom_tooltip = { text = tyr_alg_admin_free_tt var:tyr_alg_admin = { tyr_alg_recipient = yes tyr_na_peace = yes } }
+	custom_tooltip = { text = tyr_alg_admin_free_tt var:tyr_alg_admin ?= { tyr_alg_recipient = yes tyr_na_peace = yes } }
 	custom_tooltip = { text = tyr_alg_land_free_tt any_scope_state = { tyr_alg_safe_land = yes } }
 }
 
@@ -660,11 +688,11 @@ tyr_alg_can_kingdom = {
 tyr_alg_offer_live_extend = {
 	var:tyr_alg_offer ?= flag:extend
 	exists = var:tyr_alg_requested
-	var:tyr_alg_requested = { tyr_alg_recipient = yes tyr_na_peace = yes }
+	var:tyr_alg_requested ?= { tyr_alg_recipient = yes tyr_na_peace = yes }
 	this = c:FRA
 	tyr_alg_may_extend = yes
 
-	var:tyr_alg_requested = var:tyr_alg_admin
+	var:tyr_alg_admin ?= { prev.var:tyr_alg_requested ?= this }
 }
 
 tyr_alg_can_extend = {

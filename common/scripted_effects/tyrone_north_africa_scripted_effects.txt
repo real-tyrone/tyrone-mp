@@ -237,17 +237,62 @@ tyr_na_cede_es_zone = {
 			set_state_owner = scope:tyr_na_es_recipient
 		}
 	}
+	tyr_na_es_inner_schedule = { TRANSFER = tyr_na_cede_inner_province }
+}
+
+# Ratification and subsequent enforcement use the same ten Spanish provinces.
+tyr_na_es_inner_schedule = {
 	s:STATE_INNER_MOROCCO = {
-		tyr_na_cede_inner_province = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = x0FA44F }
-		tyr_na_cede_inner_province = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = x4DE76B }
-		tyr_na_cede_inner_province = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = x53C5EF }
-		tyr_na_cede_inner_province = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = x603080 }
-		tyr_na_cede_inner_province = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = x88C527 }
-		tyr_na_cede_inner_province = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = x8ACEDE }
-		tyr_na_cede_inner_province = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = x8DCD09 }
-		tyr_na_cede_inner_province = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = x9E582E }
-		tyr_na_cede_inner_province = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = xE80E2E }
-		tyr_na_cede_inner_province = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = xF414B2 }
+		$TRANSFER$ = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = x0FA44F }
+		$TRANSFER$ = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = x4DE76B }
+		$TRANSFER$ = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = x53C5EF }
+		$TRANSFER$ = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = x603080 }
+		$TRANSFER$ = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = x88C527 }
+		$TRANSFER$ = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = x8ACEDE }
+		$TRANSFER$ = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = x8DCD09 }
+		$TRANSFER$ = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = x9E582E }
+		$TRANSFER$ = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = xE80E2E }
+		$TRANSFER$ = { RECIPIENT = scope:tyr_na_es_recipient PROVINCE = xF414B2 }
+	}
+}
+
+# State region scope. Recheck ownership before each individual cession.
+tyr_na_return_mor_province = {
+	if = {
+		limit = { p:$PROVINCE$.state.owner ?= c:MOR }
+		tyr_na_cede_inner_province = { RECIPIENT = $RECIPIENT$ PROVINCE = $PROVINCE$ }
+	}
+}
+
+# Country scope, Spanish Morocco. Never use the full ratification transfer here.
+tyr_na_enforce_border = {
+	if = {
+		limit = {
+			tyr_na_peace = yes
+			OR = {
+				exists = s:STATE_WEST_SAHARA.region_state:MOR
+				s:STATE_INNER_MOROCCO.region_state:MOR ?= { tyr_na_es_district = yes }
+			}
+			# A border correction must not annex Morocco.
+			c:MOR = {
+				tyr_na_peace = yes
+				any_scope_state = {
+					NOT = { state_region = s:STATE_WEST_SAHARA }
+					OR = {
+						NOT = { state_region = s:STATE_INNER_MOROCCO }
+						tyr_na_fr_district = yes
+					}
+				}
+			}
+		}
+		save_scope_as = tyr_na_es_recipient
+		s:STATE_WEST_SAHARA.region_state:MOR ?= {
+			if = {
+				limit = { tyr_na_partition_transferable = yes }
+				set_state_owner = scope:tyr_na_es_recipient
+			}
+		}
+		tyr_na_es_inner_schedule = { TRANSFER = tyr_na_return_mor_province }
 	}
 }
 
@@ -256,6 +301,50 @@ tyr_na_refuse_partition = {
 	remove_global_variable = tyr_na_pending_partition
 	remove_global_variable = tyr_na_offer
 	custom_tooltip = tyr_na_partition_reject_tt
+}
+
+# Spanish signatory scope. Claims apply to whole regions, even in the split interior.
+tyr_na_relinquish_mor_claims = {
+	if = {
+		limit = { tyr_na_mor_conflicting_claims = yes }
+		if = {
+			limit = { c:MOR = { has_claim = s:STATE_WEST_SAHARA } }
+			s:STATE_WEST_SAHARA = { remove_claim = c:MOR }
+		}
+		if = {
+			limit = { c:MOR = { has_claim = s:STATE_INNER_MOROCCO } }
+			s:STATE_INNER_MOROCCO = { remove_claim = c:MOR }
+		}
+	}
+}
+
+tyr_na_drop_tekna_claim = {
+	if = {
+		limit = { has_variable = tyr_na_tekna_claim }
+		if = {
+			limit = { has_claim = s:STATE_INNER_MOROCCO }
+			save_scope_as = tyr_na_signatory
+			s:STATE_INNER_MOROCCO = { remove_claim = scope:tyr_na_signatory }
+		}
+		remove_variable = tyr_na_tekna_claim
+	}
+}
+
+tyr_na_partition_claims = {
+	if = {
+		limit = { tyr_na_mor_conflicting_claims = yes }
+		tyr_na_relinquish_mor_claims = yes
+		if = {
+			limit = { NOT = { has_claim = s:STATE_INNER_MOROCCO } tyr_na_guard_tekna = yes }
+			save_scope_as = tyr_na_signatory
+			tyr_na_recognized_claim = { REGION = STATE_INNER_MOROCCO }
+			set_variable = tyr_na_tekna_claim
+		}
+	}
+	if = {
+		limit = { has_variable = tyr_na_tekna_claim tyr_na_guard_tekna = no }
+		tyr_na_drop_tekna_claim = yes
+	}
 }
 
 tyr_na_ratify = {
@@ -289,6 +378,7 @@ tyr_na_ratify = {
 		s:STATE_AL_RIF = { remove_claim = c:MOR }
 		c:MOR = { remove_variable = tyr_na_rif_anarchy_claim }
 	}
+	scope:tyr_na_madrid = { tyr_na_partition_claims = yes }
 	# Give a surviving Moroccan subject its share before it can lose its last state.
 	if = {
 		limit = { c:MOR ?= { is_subject_of = c:FRA } }

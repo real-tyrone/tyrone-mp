@@ -694,48 +694,32 @@ reconquer_spain_napoleon = {
 		}
 		age >= define:NCharacters|ADULT_AGE
 		NOT = { c:FRA = { has_variable = invaded_spain_var } }
+		NOT = { c:FRA = { has_variable = tyr_fra_iberia_pending } }
 		owner ?= { has_journal_entry = je_post_bonapartists }
 		owner ?= { has_journal_entry = je_king_spain }
 	}
 
 	possible = {
-		NOR = { c:SPA ?= { tyr_spa_bon_active = yes } c:IBE ?= { tyr_spa_bon_active = yes } }
-		OR = {
-			exists = c:SPA
-			exists = c:IBE
-		}
+		owner ?= { tyr_fra_can_launch_iberia = yes }
 	}
 
 	effect = {
-		if = {
-			limit = { NOR = { c:SPA ?= { tyr_spa_bon_active = yes } c:IBE ?= { tyr_spa_bon_active = yes } } }
-			c:FRA = {
-				save_scope_as = france_scope
-				change_infamy = 75
-			}
+		c:FRA ?= {
 			if = {
 				limit = {
-					exists = c:SPA
+					tyr_fra_can_launch_iberia = yes
+					NOT = { has_variable = invaded_spain_var }
+					NOT = { has_variable = tyr_fra_iberia_pending }
 				}
-				c:SPA ?= {
-					save_scope_as = spain_scope
+				save_scope_as = france_scope
+				if = {
+					limit = { exists = c:SPA }
+					c:SPA = { save_scope_as = spain_scope }
 				}
-			}
-			else_if = {
-				limit = {
-					exists = c:IBE
-				}
-				c:IBE ?= {
-					save_scope_as = spain_scope
-				}
-			}
-			c:FRA = {
-				trigger_event = {
-					id = empire_of_france.2
-				}
-				set_variable = {
-					name = invaded_spain_var
-				}
+				else = { c:IBE ?= { save_scope_as = spain_scope } }
+				show_as_tooltip = { change_infamy = tyr_fra_reconquest_infamy }
+				set_variable = { name = tyr_fra_iberia_pending days = 7 }
+				trigger_event = { id = empire_of_france.2 }
 			}
 		}
 	}
@@ -752,23 +736,34 @@ reconquer_italy_napoleon = {
 		}
 		age >= define:NCharacters|ADULT_AGE
 		NOT = { c:FRA = { has_variable = invaded_italy_var } }
+		NOT = { c:FRA = { has_variable = tyr_fra_italy_pending } }
 		owner ?= { has_journal_entry = je_post_bonapartists }
 		owner ?= { has_journal_entry = je_king_of_italy }
 	}
 
 	possible = {
+		trigger_if = {
+			limit = { exists = c:ITA }
+			owner ?= { tyr_fra_can_launch_settlement = { TARGET = c:ITA } }
+		}
 	}
 
 	effect = {
-		c:FRA = { 
-			save_scope_as = france_scope
-			set_variable = {
-				name = invaded_italy_var
+		c:FRA ?= {
+			if = {
+				limit = {
+					NOT = { has_variable = invaded_italy_var }
+					NOT = { has_variable = tyr_fra_italy_pending }
+					trigger_if = {
+						limit = { exists = c:ITA }
+						tyr_fra_can_launch_settlement = { TARGET = c:ITA }
+					}
+				}
+				save_scope_as = france_scope
+				show_as_tooltip = { change_infamy = tyr_fra_reconquest_infamy }
+				set_variable = { name = tyr_fra_italy_pending days = 7 }
+				trigger_event = { id = empire_of_france.3 }
 			}
-			trigger_event ={
-				id = empire_of_france.3
-			}
-			change_infamy = 75
 		}
 	}
 }

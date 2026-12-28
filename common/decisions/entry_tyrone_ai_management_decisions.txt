@@ -104,19 +104,49 @@ tyr_ai_reinvest_reserves = {
 }
 
 tyr_ai_propose_economic_reform = {
-	is_shown = {
-		tyr_alm_eligible = yes
-		NOT = { has_variable = tyr_ai_reform_attempted }
-	}
+	is_shown = { tyr_alm_review_due = yes }
 	possible = {
-		tyr_alm_eligible = yes
+		tyr_alm_review_due = yes
 		has_revolution = no
 	}
 	when_taken = {
 		if = {
-			limit = { tyr_alm_eligible = yes }
-			tyr_alm_review = yes
+			limit = { tyr_alm_review_due = yes has_revolution = no }
+			if = {
+				limit = { tyr_alm_eligible = yes }
+				tyr_alm_review = yes
+			}
+			else = { tyr_alm_review_land_tax = yes }
 			set_variable = { name = tyr_ai_reform_attempted years = 1 }
+		}
+	}
+	ai_chance = { value = 100 }
+}
+
+tyr_ai_expand_naval_admin = {
+	is_shown = { tyr_ai_sailor_shortage = yes }
+	possible = { tyr_ai_needs_naval_admin = yes }
+	when_taken = {
+		if = {
+			limit = { tyr_ai_needs_naval_admin = yes }
+			set_variable = { name = tyr_ai_naval_admin_slots value = tyr_ai_naval_admin_batch }
+			ordered_scope_state = {
+				limit = { tyr_ai_naval_admin_site = yes }
+				order_by = state_population
+				max = 4
+				check_range_bounds = no
+				# Share one national budget. Move on when a state reaches its cap.
+				while = {
+					limit = {
+						owner = { var:tyr_ai_naval_admin_slots > 0 tyr_capacity_open = yes }
+						can_construct_building = building_naval_administration
+					}
+					start_building_construction = building_naval_administration
+					owner = { change_variable = { name = tyr_ai_naval_admin_slots add = -1 } }
+				}
+			}
+			remove_variable = tyr_ai_naval_admin_slots
+			set_variable = { name = tyr_ai_naval_admin_wait days = 30 }
 		}
 	}
 	ai_chance = { value = 100 }
@@ -232,6 +262,44 @@ tyr_capacity_sector_decision = {
 				exists = market
 			}
 			tyr_resource_review = yes
+		}
+	}
+	ai_chance = { value = 100 }
+}
+
+tyr_ai_send_overseas_relief = {
+	is_shown = { tyr_ai_can_transport_armies = yes }
+	possible = { tyr_ai_needs_overseas_relief = yes }
+
+	when_taken = {
+		if = {
+			limit = { tyr_ai_needs_overseas_relief = yes }
+			# Direct front orders fail across water. Let the native planner embark the army.
+			save_temporary_scope_value_as = { name = tyr_ai_lift value = tyr_ai_single_fleet_lift }
+			ordered_military_formation = {
+				limit = { tyr_ai_available_overseas_army = yes }
+				# Compare the strength the fleet can carry on the first trip.
+				order_by = {
+					value = power_projection
+					if = {
+						limit = { num_units > scope:tyr_ai_lift }
+						multiply = scope:tyr_ai_lift
+						divide = num_units
+						# Prefer a comparable intact army over a split detachment.
+						multiply = 0.75
+					}
+				}
+				max = 1
+				check_range_bounds = no
+				if = {
+					limit = { is_mobilized = no }
+					mobilize_army = yes
+				}
+				root = {
+					set_variable = { name = tyr_ai_transport_window days = 45 }
+					set_variable = { name = tyr_ai_overseas_relief_ordered days = 60 }
+				}
+			}
 		}
 	}
 	ai_chance = { value = 100 }

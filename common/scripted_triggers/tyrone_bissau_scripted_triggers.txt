@@ -1,0 +1,102 @@
+﻿# Country scope. Player-run administrations cannot be signed away by their overlord.
+tyr_bissau_party = {
+	OR = {
+		c:$TAG$ ?= this
+		AND = {
+			is_ai = yes
+			is_subject = yes
+			OR = {
+				is_country_type = colonial
+				has_variable = tyr_cad_established
+			}
+			overlord ?= c:$TAG$
+		}
+	}
+}
+
+# State scope. Only colonial holdings are negotiable.
+tyr_bissau_transferable = {
+	is_capital = no
+	is_incorporated = no
+	incorporation_progress <= 0
+	is_treaty_port = no
+	is_under_colonization = no
+	owner = {
+		is_at_war = no
+		is_diplomatic_play_committed_participant = no
+	}
+}
+
+tyr_bissau_portuguese_holding = {
+	owner = { tyr_bissau_party = { TAG = POR } }
+	tyr_bissau_transferable = yes
+}
+
+tyr_bissau_district = {
+	tyr_bissau_transferable = yes
+	owner = {
+		OR = {
+			tyr_bissau_party = { TAG = POR }
+			tyr_bissau_party = { TAG = FRA }
+		}
+	}
+}
+
+# Both capitals check the same map again when the offer is answered.
+tyr_bissau_ready = {
+	hidden_trigger = { exists = c:FRA exists = c:POR }
+	hidden_trigger = { NOT = { has_global_variable = tyr_bissau_signed } }
+	c:FRA = { is_at_war = no is_diplomatic_play_committed_participant = no }
+	c:POR = { is_at_war = no is_diplomatic_play_committed_participant = no }
+	custom_tooltip = {
+		text = tyr_bissau_dakar_tt
+		p:xEF30C0.state.owner = {
+			tyr_bissau_party = { TAG = FRA }
+			is_at_war = no
+			is_diplomatic_play_committed_participant = no
+		}
+	}
+	custom_tooltip = {
+		text = tyr_bissau_district_tt
+		p:x7486F1.state.owner = { tyr_bissau_party = { TAG = POR } }
+		p:x7486F1.state = { tyr_bissau_district = yes }
+		p:x146701.state = { tyr_bissau_district = yes }
+		p:x04FDE5.state = { tyr_bissau_district = yes }
+		p:x6D295A.state = { tyr_bissau_district = yes }
+		p:x5A627D.state = { tyr_bissau_district = yes }
+	}
+	custom_tooltip = {
+		text = tyr_bissau_land_tt
+		s:STATE_SENEGAL = {
+			any_scope_state = { tyr_bissau_portuguese_holding = yes }
+			tyr_bissau_no_protected_holdings = yes
+		}
+		s:STATE_GUINEA = { tyr_bissau_no_protected_holdings = yes }
+	}
+}
+
+# State region scope. Do not sign a partial settlement.
+tyr_bissau_no_protected_holdings = {
+	NOT = {
+		any_scope_state = {
+			owner = { tyr_bissau_party = { TAG = POR } }
+			tyr_bissau_transferable = no
+		}
+	}
+}
+
+tyr_bissau_can_propose = {
+	OR = { c:FRA ?= this c:POR ?= this }
+	NOR = {
+		has_global_variable = tyr_bissau_offer
+		has_global_variable = tyr_bissau_rejected
+	}
+	tyr_bissau_ready = yes
+}
+
+tyr_bissau_recipient = {
+	OR = {
+		AND = { c:POR ?= this global_var:tyr_bissau_offer ?= c:FRA }
+		AND = { c:FRA ?= this global_var:tyr_bissau_offer ?= c:POR }
+	}
+}

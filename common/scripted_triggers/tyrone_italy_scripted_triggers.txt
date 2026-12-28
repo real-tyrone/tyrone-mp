@@ -29,6 +29,96 @@ ita_arc_is_active = {
 
 }
 
+# Italian Diplomatic Stance. Test the actual bloc leader, not the stance bar.
+ita_stance_austrian_actor = {
+	OR = {
+		c:AUS ?= this
+		c:KUK ?= this
+	}
+}
+
+ita_stance_missing_claim = {
+	NOR = {
+		owns_entire_state_region = $REGION$
+		has_claim = s:$REGION$
+	}
+}
+
+# Claims are regional. Only offer Provence while Sardinia still holds its share.
+ita_stance_can_claim_provence = {
+	exists = s:STATE_PROVENCE.region_state:SAR
+	ita_stance_missing_claim = { REGION = STATE_PROVENCE }
+}
+
+ita_stance_can_claim_lmv = {
+	hidden_trigger = {
+		ita_stance_austrian_actor = yes
+		is_involved_in_journal_entry = italy_diplo_stance
+	}
+	custom_tooltip = {
+		text = ita_stance_sar_french_bloc_tt
+		exists = c:SAR
+		exists = c:FRA
+		c:SAR ?= {
+			is_in_power_bloc = yes
+			power_bloc ?= { power_bloc_leader = { c:FRA ?= this } }
+		}
+	}
+	custom_tooltip = {
+		text = ita_stance_unclaimed_lmv_tt
+		OR = {
+			ita_stance_missing_claim = { REGION = STATE_LOMBARDY }
+			ita_stance_missing_claim = { REGION = STATE_VENETIA }
+		}
+	}
+}
+
+ita_stance_can_claim_sardinia = {
+	hidden_trigger = {
+		c:FRA ?= this
+		is_involved_in_journal_entry = italy_diplo_stance
+	}
+	custom_tooltip = {
+		text = ita_stance_sar_austrian_bloc_tt
+		exists = c:SAR
+		c:SAR ?= { ita_risorgimento_austrian_bloc = yes }
+	}
+	custom_tooltip = {
+		text = ita_stance_unclaimed_sardinia_tt
+		OR = {
+			ita_stance_missing_claim = { REGION = STATE_SARDINIA }
+			ita_stance_missing_claim = { REGION = STATE_SAVOY }
+			ita_stance_can_claim_provence = yes
+		}
+	}
+}
+
+# Country scope, only used inside direct-subject iterators.
+ita_stance_integration_target = {
+	NOT = { c:LMV ?= this }
+	ita_risorgimento_capital_in_italy = yes
+	OR = {
+		country_has_primary_culture = cu:north_italian
+		country_has_primary_culture = cu:south_italian
+	}
+}
+
+ita_stance_can_consolidate = {
+	hidden_trigger = {
+		ita_stance_austrian_actor = yes
+		is_involved_in_journal_entry = italy_diplo_stance
+	}
+	custom_tooltip = {
+		text = ita_stance_lmv_subject_tt
+		exists = c:LMV
+		any_direct_subject = { c:LMV ?= this }
+	}
+	custom_tooltip = {
+		text = ita_stance_other_subject_tt
+		any_direct_subject = { ita_stance_integration_target = yes }
+	}
+}
+
 ita_arc_italian_ai = {
 	is_player = no
 	ita_risorgimento_capital_in_italy = yes
@@ -513,12 +603,44 @@ tyr_ita_ai_seeks_papal_settlement = {
 	}
 }
 
+# A truce or French commitment delays the play, not recruitment.
+ita_arc_build_for_independence = {
+	c:ITA ?= this
+	is_ai = yes
+	is_player = no
+	is_subject = no
+	ita_arc_is_active = yes
+	ita_arc_actor = yes
+	global_var:ita_arc_austria ?= {
+		OR = { c:AUS ?= this c:KUK ?= this }
+	}
+	NOT = { has_modifier = in_default }
+	ita_arc_independence_target_exists = yes
+}
+
+# Protect players at selection and execution, including the automatic French backer.
+ita_arc_ai_war_participants = {
+	c:FRA ?= { is_player = no }
+	global_var:ita_arc_austria ?= {
+		tyrone_ai_attack_country_allowed = yes
+		NOT = {
+			any_subject_or_below = {
+				is_player = yes
+				any_scope_state = {
+					OR = { state_region = s:STATE_LOMBARDY state_region = s:STATE_VENETIA }
+				}
+			}
+		}
+	}
+}
+
 # Country initiating the scripted independence play.
 ita_arc_independence_ai_ready = {
 	OR = {
 		is_ai = no
 		AND = {
 			c:ITA ?= this
+			hidden_trigger = { ita_arc_ai_war_participants = yes }
 			global_var:ita_arc_austria ?= {
 				army_power_projection < prev.army_power_projection
 			}

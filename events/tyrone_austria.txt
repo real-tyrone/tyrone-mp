@@ -26,9 +26,13 @@ austria_events.6 = { #Preemptive Strike on the Hungarians
 	duration = 3
 
 	trigger = {
+		NOT = { has_variable = tyr_aus_end_resolved }
 	}
 
+	cancellation_trigger = { has_variable = tyr_aus_end_resolved }
+
 	immediate = {
+		set_variable = { name = tyr_aus_settling days = 120 }
 		c:AUS = {
 			save_scope_as = austria_country_scope
 			set_variable = hungarian_ultimatum_sent_var
@@ -58,6 +62,7 @@ austria_events.6 = { #Preemptive Strike on the Hungarians
 			}
 		}
 	}
+	after = { remove_variable = tyr_aus_settling }
 }
 
 # From tyrone_austria.txt
@@ -68,7 +73,18 @@ austria_events.7 = {
 	placement = ROOT
 
 	title = austria_events.7.t
-	desc = austria_events.7.d
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { exists = scope:tyr_ga_rival }
+				desc = austria_events.7.d
+			}
+			triggered_desc = {
+				trigger = { always = yes }
+				desc = austria_events.7.d_no_rival
+			}
+		}
+	}
 	flavor = austria_events.7.f
 
 	event_image = {
@@ -82,15 +98,21 @@ austria_events.7 = {
 	duration = 3
 
 	trigger = {
+		NOT = { has_variable = tyr_aus_end_resolved }
 	}
 
+	cancellation_trigger = { has_variable = tyr_aus_end_resolved }
+
 	immediate = {
+		set_variable = { name = tyr_aus_settling days = 120 }
 		set_variable = { name = tyr_ga_initial_crownland_lock months = 4 }
-		c:AUS = {
-			save_scope_as = austria_scope
+		save_scope_as = austria_scope
+		if = {
+			limit = { exists = c:PRU }
+			c:PRU = { save_scope_as = tyr_ga_rival }
 		}
-		c:PRU = {
-			save_scope_as = prussia_scope
+		else = {
+			c:NGF ?= { save_scope_as = tyr_ga_rival }
 		}
 	}
 
@@ -110,15 +132,16 @@ austria_events.7 = {
 
 	option = {
 		name = austria_events.7.b
-		custom_tooltip = tyr_ga_opening_return_tt
 		tyr_ga_begin = yes
 		add_journal_entry = {
 			type = je_german_ambition
 		}
+		custom_tooltip = tyr_ga_opening_return_tt
 		ai_chance = {
 			base = -1000
 		}
 	}
+	after = { remove_variable = tyr_aus_settling }
 }
 
 # From tyrone_austria.txt
@@ -143,9 +166,13 @@ austria_events.8 = {
 	duration = 3
 
 	trigger = {
+		NOT = { has_variable = tyr_aus_end_resolved }
 	}
 
+	cancellation_trigger = { has_variable = tyr_aus_end_resolved }
+
 	immediate = {
+		set_variable = { name = tyr_aus_settling days = 120 }
 		c:AUS = {
 			save_scope_as = austria_country_scope
 		}
@@ -165,6 +192,7 @@ austria_events.8 = {
 		default_option = yes
 		tyr_ga_form_south_immediately = yes
 	}
+	after = { remove_variable = tyr_aus_settling }
 }
 
 # From tyrone_austria.txt
@@ -190,9 +218,13 @@ austria_events.9 ={
 	duration = 3
 
 	trigger = {
+		NOT = { has_variable = tyr_aus_end_resolved }
 	}
 
+	cancellation_trigger = { has_variable = tyr_aus_end_resolved }
+
 	immediate = {
+		set_variable = { name = tyr_aus_settling days = 120 }
 		c:AUS = {
 			save_scope_as = austria_country_scope
 		}
@@ -208,6 +240,7 @@ austria_events.9 ={
 			type = je_austrian_reclamation
 		}
 	}
+	after = { remove_variable = tyr_aus_settling }
 }
 
 # From tyrone_events.txt
@@ -357,5 +390,62 @@ austria_guide.1 = {
 	}
 	option = {
 		name = austria_guide.1.b
+	}
+}
+
+
+austria_events.10 = {
+	type = country_event
+	placement = ROOT
+	title = austria_events.10.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { tyr_aus_budapest = yes }
+				desc = austria_events.10.d_budapest
+			}
+			desc = austria_events.10.d_dissolution
+		}
+	}
+	flavor = austria_events.10.f
+	event_image = { video = "unspecific_politicians_arguing" }
+	icon = "gfx/interface/icons/event_icons/hungarian_revolution.dds"
+	on_created_soundeffect = "event:/SFX/UI/Alerts/event_appear"
+	duration = 3
+
+	trigger = { tyr_aus_end_ready = yes }
+	immediate = { set_variable = { name = tyr_aus_end_open days = 120 } }
+	after = { remove_variable = tyr_aus_end_open }
+	cancellation_trigger = { tyr_aus_end_ready = no }
+
+	option = {
+		name = austria_events.10.a
+		trigger = { tyr_aus_budapest = yes }
+		ai_chance = { base = 100 }
+		if = {
+			limit = { hidden_trigger = { tyr_aus_end_ready = yes tyr_aus_budapest = yes } }
+			hidden_effect = { tyr_aus_end_cleanup = yes }
+			change_tag = HUN
+			set_capital = STATE_CENTRAL_HUNGARY
+			if = {
+				limit = { country_has_primary_culture = cu:south_german }
+				remove_primary_culture = cu:south_german
+			}
+			add_modifier = { name = tyr_aus_authority_collapse years = 5 }
+		}
+	}
+
+	option = {
+		name = austria_events.10.b
+		trigger = { tyr_aus_budapest = no }
+		ai_chance = { base = 100 }
+		if = {
+			limit = { hidden_trigger = { tyr_aus_end_ready = yes tyr_aus_budapest = no } }
+			custom_tooltip = {
+				text = tyr_aus_partition_tt
+				tyr_aus_end_cleanup = yes
+				tyr_aus_partition = yes
+			}
+		}
 	}
 }

@@ -61,6 +61,167 @@
 	}
 }
 
+rus_ai_pursue_turkestan = {
+	is_shown = {
+		is_ai = yes
+		c:RUS ?= this
+		has_journal_entry = je_conquest_of_central_asia
+	}
+
+	possible = {
+		tyr_rus_can_pursue_turkestan = yes
+		OR = {
+			any_country_in_central_asia = { tyr_rus_turkestan_target = yes }
+			any_state_in_central_asia = {
+				tyr_rus_turkestan_state = yes
+				is_split_state = yes
+				owner = {
+					NOT = { this = c:RUS }
+					NOT = { is_subject_of = c:RUS }
+					NOT = { is_country_type = decentralized }
+					tyr_rus_turkestan_opponent = yes
+					trigger_if = {
+						limit = { is_subject = yes }
+						overlord = { tyr_rus_turkestan_opponent = yes }
+						top_overlord = { tyr_rus_turkestan_opponent = yes }
+					}
+				}
+				state_region = {
+					any_scope_state = {
+						owner_is_root_or_subject_of_root = yes
+					}
+				}
+				save_temporary_scope_as = tyr_rus_turkestan_fragment
+				ROOT = {
+					can_reach_target_state_to_conquer = { TARGET_STATE = scope:tyr_rus_turkestan_fragment }
+				}
+			}
+		}
+	}
+
+	when_taken = {
+		if = {
+			limit = {
+				is_ai = yes
+				c:RUS ?= this
+				has_journal_entry = je_conquest_of_central_asia
+				tyr_rus_can_pursue_turkestan = yes
+				any_country_in_central_asia = { tyr_rus_turkestan_target = yes }
+			}
+			random_country_in_central_asia = {
+				limit = { tyr_rus_turkestan_target = yes }
+				save_scope_as = tyr_rus_turkestan_target_country
+			}
+			if = {
+				limit = {
+					exists = scope:tyr_rus_turkestan_target_country
+					scope:tyr_rus_turkestan_target_country = {
+						NOT = { this = c:RUS }
+						NOT = { is_subject_of = c:RUS }
+						tyr_rus_turkestan_target = yes
+					}
+				}
+				set_variable = { name = tyr_rus_turkestan_cooldown months = 12 }
+				if = {
+					limit = { scope:tyr_rus_turkestan_target_country = { is_subject = yes } }
+					create_diplomatic_play = {
+						type = dp_transfer_subject
+						target_country = scope:tyr_rus_turkestan_target_country
+					}
+				}
+				else = {
+					create_diplomatic_play = {
+						type = dp_make_protectorate
+						target_country = scope:tyr_rus_turkestan_target_country
+					}
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				is_ai = yes
+				c:RUS ?= this
+				has_journal_entry = je_conquest_of_central_asia
+				tyr_rus_can_pursue_turkestan = yes
+			}
+			random_state_in_central_asia = {
+				limit = {
+					tyr_rus_turkestan_state = yes
+					is_split_state = yes
+					owner = {
+						NOT = { this = c:RUS }
+						NOT = { is_subject_of = c:RUS }
+						NOT = { is_country_type = decentralized }
+						tyr_rus_turkestan_opponent = yes
+						trigger_if = {
+							limit = { is_subject = yes }
+							overlord = { tyr_rus_turkestan_opponent = yes }
+							top_overlord = { tyr_rus_turkestan_opponent = yes }
+						}
+					}
+					state_region = {
+						any_scope_state = {
+							owner_is_root_or_subject_of_root = yes
+						}
+					}
+					save_temporary_scope_as = tyr_rus_turkestan_fragment
+					ROOT = {
+						can_reach_target_state_to_conquer = { TARGET_STATE = scope:tyr_rus_turkestan_fragment }
+					}
+				}
+				save_scope_as = tyr_rus_turkestan_target_state
+			}
+			# Recheck the live owner independently of the scripted filters.
+			if = {
+				limit = {
+					exists = scope:tyr_rus_turkestan_target_state
+					scope:tyr_rus_turkestan_target_state = {
+						is_split_state = yes
+						OR = {
+							state_region = s:STATE_SYRDARYA
+							state_region = s:STATE_UZBEKIA
+							state_region = s:STATE_KIRGHIZIA
+							state_region = s:STATE_KHIVA
+							state_region = s:STATE_TURKMENIA
+							state_region = s:STATE_TAJIKISTAN
+							state_region = s:STATE_FERGANA
+							state_region = s:STATE_MERZ
+						}
+						exists = owner
+						NOT = { owner = ROOT }
+						owner = {
+							NOT = { this = c:RUS }
+							NOT = { is_subject_of = c:RUS }
+							is_player = no
+							tyrone_ai_attack_country_allowed = yes
+						}
+					}
+				}
+				set_variable = { name = tyr_rus_turkestan_cooldown months = 12 }
+				if = {
+					limit = { scope:tyr_rus_turkestan_target_state = { has_claim_by = ROOT } }
+					create_diplomatic_play = {
+						type = dp_return_state
+						target_country = scope:tyr_rus_turkestan_target_state.owner
+						target_state = scope:tyr_rus_turkestan_target_state
+					}
+				}
+				else = {
+					create_diplomatic_play = {
+						type = dp_conquer_state
+						target_country = scope:tyr_rus_turkestan_target_state.owner
+						target_state = scope:tyr_rus_turkestan_target_state
+					}
+				}
+			}
+		}
+	}
+
+	ai_chance = {
+		value = 100
+	}
+}
+
 rus_ai_great_reformer_backward_law_reforms = {
 	is_shown = {
 		is_ai = yes

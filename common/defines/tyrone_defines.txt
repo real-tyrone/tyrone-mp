@@ -159,8 +159,15 @@ NEconomy = {
 	MAX_TRADE_ROUTE_ALTERNATIVES = 1
 }
 
+NTravelNetwork = {
+	# Allow a longer sea detour when access changes during a formation's journey.
+	FORMATION_REPATH_MAX_DAYS_EXTRA = 180
+}
+
 NMilitary = {
 # Source: tyrone_defines.txt
+
+	INVALID_NAVAL_MISSION_GRACE_PERIOD_DAYS = 3
 
 	MILITARY_FROMATION_MAX_RESUPPLY_RATIO_PER_WEEK = 1
 	MILITARY_FORMATION_MIN_RESUPPLY_PER_WEEK = 20								# Each week, a military formation can resupply at least this amount of its supply need
@@ -189,6 +196,8 @@ NMilitary = {
 
 NBattle = {
 # Source: tyrone_defines.txt
+
+	FLEET_UNCONNECTED_MISSION_AREA_TIMEOUT_DAYS = 7
 
 	#FLEET REWORK
 	# A fleet needs full screening coverage before its priority ships stop
@@ -388,18 +397,38 @@ NAI = {
 
 
 
-	# Military consolidation R1. AI objectives per HQ, not national limits.
+	# Keep field armies and transport fleets available across multiple theaters.
 	MILITARY_UNITS_PER_FORMATION_ARMY = 300
 	MILITARY_UNITS_PER_FORMATION_FLEET = 500
-	MILITARY_UNITS_MIN_FOR_GARRISON_FORMATION = 300
-	MILITARY_UNITS_MIN_FOR_GARRISON_FORMATION_IN_CAPITAL_HQ = 120
+	# Use the native HQ garrison thresholds so smaller overseas HQs can also field an army.
 	MILITARY_UNITS_GARRISON_BATTALION_MULT = 0.25
-	HQ_OR_FRONT_SPLIT_FORCE_MIN_FRACTION = 0.35
-	HQ_OR_FRONT_SPLIT_FORCE_DEFENDED_LOCATION_MIN_FRACTION_TO_SEND = 0.60
-	TRANSPORT_SPLIT_MIN_FLEET_CAPACITY_FRACTION = 0.40
+
+	# Allow a transport detachment from the mod's large consolidated armies.
+	TRANSPORT_SPLIT_MIN_FLEET_CAPACITY_FRACTION = 0.10
+	# Allied troops already on a front should not rule out a smaller reinforcement.
+	HQ_OR_FRONT_SPLIT_FORCE_MIN_FRACTION = 0.15
+	HQ_OR_FRONT_SPLIT_FORCE_DEFENDED_LOCATION_MIN_FRACTION_TO_SEND = 0.20
+	FRONT_OR_HQ_UNIT_DISPARITY_FOR_MOVE_TRAVEL_TIME_FACTOR = 0.01
+
+	# An occupied allied beach can lack barracks, naval administration, a
+	# capital and a war goal. Keep the native strength and garrison checks.
+	NAVAL_INVASION_MIN_SCORE = 0
+	NAVAL_INVASION_CANCEL_SCORE_THRESHOLD = 0
+	# Request regular support even when the landing beach itself has no value.
+	NAVAL_INVASION_HIGH_VALUE_STATE_THRESHOLD = 0
+	# Two-battalion marine detachments should be eligible for a commander.
+	MIN_COMBAT_UNITS_FOR_COMMANDER_ABSOLUTE_MARINES = 2
+	# A consolidated force may have just one available field army or fleet.
+	# Leave the planner's local garrison and relative strength checks intact.
+	NAVAL_INVASION_MAX_AVAILABLE_ARMY_FRACTION = 1.0
+	NAVAL_INVASION_MAX_AVAILABLE_FLEET_FRACTION = 1.0
+	# Retry a failed embarkation inside the 45-day transport window.
+	NUM_DAYS_TO_REMEMBER_FAILED_NAVAL_INVASION = 30
 
 	# Prefer continuity on station. Give speed more weight than tiny fleet size.
 	FLEET_SEA_PROVINCE_ASSIGNMENT_STICKINESS = 1.8
+	# Discount escorts more heavily when the enemy navy is outmatched.
+	PROTECT_SUPPLY_DOMINANCE_PENALTY = 0.90
 	RAID_SUPPLY_SCORING_FLEET_AVG_SPEED_MULT = 0.10
 	RAID_SUPPLY_SCORING_FLEET_SIZE_MULT = 0.5
 
@@ -414,7 +443,6 @@ NAI = {
 	MOBILIZATION_OPTIONS_MAX_EXTRA_EXPENSE_RATIO = 3.0
 REFORM_GOVERNMENT_STICKINESS = 1.0 # Multiply score of the current government by this when checking whether to reform the government
 REFORM_GOVERNMENT_PRO_IG_CLOUT_FACTOR = 2.5 # When scoring IGs for putting in government, add to the score multiplier (scaled by clout)
-SUPPLY_SHIP_STRAIN_MAX_RATIO = 1.1								# Supply ship usage ratio where max scoring penalty applies (0.05x mult)
 SHIP_DESIGN_UTILITY_MOD_MIN_SCORE = 1.125							# Minimum weight threshold for the AI to pick a utility mod
 MAX_INSTITUTION_SPENDING_BASE = 0.001 # AI will not spend more BUR than this on institutions (scaled by weekly GDP)
 MAX_INSTITUTION_SPENDING_PER_INSTITUTION = 0.004 # Added to MAX_INSTITUTION_SPENDING_BASE for each institution a country has
@@ -432,16 +460,18 @@ GOVERNMENT_BUILDING_STATE_POP_CONSTRUCTION_SECTOR_IMPORTANCE_MULT = 1.0 # Multip
 CONSUMPTION_TAX_INCOME_VALUE = 150 # Per percent of state expenses in taxable value (this is then multiplied by relative authority cost of the good)
 PRODUCTION_BUILDING_OUTPUT_HIGH_PRICE_WANTS_HIGH_SUPPLY_FACTOR = 2.0 # Add this value to a building for each unit of money worth of goods above high price threshold that this building produces and which we want a high supply of
 PRODUCTION_BUILDING_FAVORED_GOODS_FACTOR = 0.25 # Add this value to a building for each unit of money worth of building goods output that the AI favors
+# Reconsider methods more often. Keep the engine's profit and deficit scoring.
+PRODUCTION_METHOD_CHANCE_TO_CHANGE = 0.20
 PRODUCTION_METHOD_BASE_VALUE = 300
 PRODUCTION_METHOD_EMPLOYMENT_CHANGE_FACTOR = 1.0 # Vanilla uses 2.0. Keep the baseline modest where workers are available.
 PRODUCTION_METHOD_EMPLOYMENT_CHANGE_NO_AVAILABLE_LABOR_MULT = 6.0 # Match vanilla's peak factor (2.0 x 3.0) as unemployed and peasant workers run out.
 PRODUCTION_METHOD_REDUCE_OUTPUT_PENALTY_FACTOR = 5 # Multiply method score by this if we're reducing the building's output penalties
-PRODUCTION_METHOD_INCREASE_OUTPUT_PENALTY_FACTOR = 0.95 # Multiply method score by this if we're increasing the building's output penalties
-PRODUCTION_METHOD_FAVORED_GOODS_FACTOR = 0.05 # Per base cost * units of goods produced that the AI favors (for non military goods)
+PRODUCTION_METHOD_INCREASE_OUTPUT_PENALTY_FACTOR = 0.01 # Multiply method score by this if we're increasing the building's output penalties
+PRODUCTION_METHOD_FAVORED_GOODS_FACTOR = 0.25 # Per base cost * units of goods produced that the AI favors (for non military goods)
 PRODUCTION_METHOD_FAVORED_MILITARY_GOODS_FACTOR = 1.5 # Per base cost * units of goods produced that the AI favors (for military goods)
 PRODUCTION_METHOD_UNDESIRABLE_GOODS_PRICE_FACTOR_UNTRADEABLE = -0.75 # Per base cost * units of goods whose price is above undesirable price threshold (when the goods cannot be imported from the world market)
 PRODUCTION_METHOD_STICKINESS_UPGRADE = 1.0 # Score of non-current method is multiplied by this when it produces more goods base value in total
-PRODUCTION_METHOD_STICKINESS_DOWNGRADE = 0.95 # Score of non-current method is multiplied by this when it produces less (or equal) goods base value in total
+PRODUCTION_METHOD_STICKINESS_DOWNGRADE = 0.75 # Score of non-current method is multiplied by this when it produces less (or equal) goods base value in total
 }
 
 NGraphics = {

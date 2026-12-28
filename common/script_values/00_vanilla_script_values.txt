@@ -688,22 +688,10 @@ REPLACE:liberty_desire_weekly_change = { #AKA liberty_desire_weekly_progress
 				}
 				add = {
 					every_scope_ally = {
-						limit = {
-							country_rank >= rank_value:great_power
-						}
-						add = 0.10
-					}
-					every_scope_ally = {
-						limit = {
-							country_rank >= rank_value:major_power
-						}
-						add = 0.05
-					}
-					every_scope_ally = {
-						limit = {
-							country_rank >= rank_value:minor_power
-						}
-						add = 0.03
+						# Independent thresholds intentionally stack.
+						if = { limit = { country_rank >= rank_value:great_power } add = 0.10 }
+						if = { limit = { country_rank >= rank_value:major_power } add = 0.05 }
+						if = { limit = { country_rank >= rank_value:minor_power } add = 0.03 }
 					}
 				}
 			}
@@ -723,22 +711,6 @@ REPLACE:liberty_desire_weekly_change = { #AKA liberty_desire_weekly_progress
 						NOT = {
 							this = root.first_country
 						}
-						country_rank >= rank_value:great_power
-						any_scope_treaty = {
-							binds = root.first_country
-							any_scope_article = {
-								has_type = defensive_pact
-							}
-						}
-					}
-					add = 0.05
-				}
-				every_country = {
-					limit = {
-						NOT = {
-							this = root.first_country
-						}
-						country_rank < rank_value:great_power
 						country_rank >= rank_value:major_power
 						any_scope_treaty = {
 							binds = root.first_country
@@ -747,7 +719,8 @@ REPLACE:liberty_desire_weekly_change = { #AKA liberty_desire_weekly_progress
 							}
 						}
 					}
-					add = 0.03
+					if = { limit = { country_rank >= rank_value:great_power } add = 0.05 }
+					else = { add = 0.03 }
 				}
 			}
 			desc = "LIBERTY_DESIRE_NEGATIVE_OVERLORD_ALLIANCES"
@@ -1963,19 +1936,14 @@ REPLACE:ai_power_bloc_identity_score = {
 				value = -200
 			}
 		}
-		### Trade: increase with mutual trade value (PLG: compute once via save_temporary_value_as)
-		add = {
-			value = "mutual_trade_value_with_country(scope:actor)"
-			save_temporary_value_as = pl_pb_mtv
-			multiply = 0
-		}
+		### Trade: increase with mutual trade value
 		if = {
 			limit = {
-				scope:pl_pb_mtv > 0
+				"mutual_trade_value_with_country(scope:actor)" > 0
 			}
 			add = {
 				desc = "DIPLOMATIC_ACCEPTANCE_MUTUAL_TRADE_VALUE"
-				value = scope:pl_pb_mtv
+				value = "mutual_trade_value_with_country(scope:actor)"
 				multiply = 50000
 				divide = { # We modulate this value by GDP, clamped to a range to ensure it remains relevant for very small/very large economies
 					value = gdp
@@ -1985,19 +1953,14 @@ REPLACE:ai_power_bloc_identity_score = {
 				max = 50
 			}
 		}
-		### Economic Dependence: increase if high, decrease if low (PLG: compute once via save_temporary_value_as)
-		add = {
-			value = "economic_dependence(scope:actor)"
-			save_temporary_value_as = pl_pb_ed
-			multiply = 0
-		}
+		### Economic Dependence: increase if high, decrease if low
 		if = {
 			limit = {
-				scope:pl_pb_ed > 1
+				"economic_dependence(scope:actor)" > 1
 			}
 			add = {
 				desc = "DIPLOMATIC_ACCEPTANCE_HIGH_ECONOMIC_DEPENDENCE"
-				value = scope:pl_pb_ed
+				value = "economic_dependence(scope:actor)"
 				subtract = 1
 				multiply = 25
 				max = 50
@@ -2005,11 +1968,11 @@ REPLACE:ai_power_bloc_identity_score = {
 		}
 		else_if = {
 			limit = {
-				scope:pl_pb_ed < 1
+				"economic_dependence(scope:actor)" < 1
 			}
 			add = {
 				desc = "DIPLOMATIC_ACCEPTANCE_LOW_ECONOMIC_DEPENDENCE"
-				value = scope:pl_pb_ed
+				value = "economic_dependence(scope:actor)"
 				subtract = 1
 				multiply = 50
 				min = -50

@@ -1,4 +1,53 @@
-﻿french_fail_trigger = {
+﻿# Target country scope. Use the same rank test when launching and settling the demand.
+tyr_fra_imperial_client_required = {
+	country_rank = rank_value:great_power
+}
+
+# France scope. Keep native eligibility checks for both variants.
+tyr_fra_can_install_client = {
+	c:FRA ?= this
+	is_subject = no
+	exists = $TARGET$
+	$TARGET$ ?= {
+		is_subject = no
+		NOT = { this = c:FRA }
+	}
+	trigger_if = {
+		limit = { $TARGET$ ?= { tyr_fra_imperial_client_required = yes } }
+		can_have_as_subject = { who = $TARGET$ type = subject_type_tyr_fra_imperial_client }
+	}
+	trigger_else = {
+		can_have_as_subject = { who = $TARGET$ type = subject_type_client_state }
+	}
+}
+
+# The settlement itself must not check the truce created by the peace deal.
+tyr_fra_can_launch_settlement = {
+	tyr_fra_can_install_client = { TARGET = $TARGET$ }
+	NOR = {
+		has_truce_with = $TARGET$
+		has_war_with = $TARGET$
+		is_diplomatic_play_involved_with = $TARGET$
+	}
+}
+
+tyr_fra_can_launch_iberia = {
+	NOR = {
+		c:SPA ?= { tyr_spa_bon_active = yes }
+		c:IBE ?= { tyr_spa_bon_active = yes }
+	}
+	trigger_if = {
+		limit = { exists = c:SPA }
+		tyr_fra_can_launch_settlement = { TARGET = c:SPA }
+	}
+	trigger_else_if = {
+		limit = { exists = c:IBE }
+		tyr_fra_can_launch_settlement = { TARGET = c:IBE }
+	}
+	trigger_else = { always = no }
+}
+
+french_fail_trigger = {
 	AND = {
 		any_political_movement = {
 			OR = {

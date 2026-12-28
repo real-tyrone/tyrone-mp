@@ -522,3 +522,345 @@ tyr_ga_danubian_federation_calculate_path_to_victory = { # "You needed worthy op
 		change_variable = { name = tyr_ga_danubian_federation_potential_points add = 1 }
 	}
 }
+
+
+# Retire the old programme without executing its normal rewards or failures.
+tyr_aus_retire_entry = {
+	if = {
+		limit = { has_journal_entry = $ENTRY$ }
+		conclude_journal_entry = { type = $ENTRY$ outcome = tyr_aus_retired_header hidden = yes }
+	}
+}
+
+tyr_aus_end_cleanup = {
+	set_variable = tyr_aus_end_resolved
+	every_subject_or_below = {
+		limit = { has_journal_entry = je_danubian_federation_observer }
+		conclude_journal_entry = { type = je_danubian_federation_observer outcome = tyr_aus_retired_header hidden = yes }
+	}
+	tyr_aus_retire_entry = { ENTRY = je_matter_of_hungary }
+	tyr_aus_retire_entry = { ENTRY = je_austrian_neo_absolutism }
+	tyr_aus_retire_entry = { ENTRY = je_hungarian_revolution_aus }
+	tyr_aus_retire_entry = { ENTRY = je_austrian_reclamation }
+	tyr_aus_retire_entry = { ENTRY = je_danubian_federation }
+	tyr_aus_retire_entry = { ENTRY = je_german_ambition }
+	tyr_aus_retire_entry = { ENTRY = je_german_unification_idea }
+	tyr_aus_retire_entry = { ENTRY = je_north_german_unification }
+	tyr_aus_retire_entry = { ENTRY = je_south_german_unification }
+	tyr_aus_retire_entry = { ENTRY = je_german_unification }
+	tyr_aus_retire_entry = { ENTRY = je_schleswig_holstein_question }
+	tyr_aus_retire_entry = { ENTRY = je_eastern_question_austria }
+	if = { limit = { has_variable = tyr_ga_radetzky_character } tyr_ga_release_radetzky = yes }
+	if = { limit = { has_modifier = modifier_german_ambition } remove_modifier = modifier_german_ambition }
+	if = { limit = { has_modifier = modifier_austrian_royal_authority } remove_modifier = modifier_austrian_royal_authority }
+	if = { limit = { has_variable_list = aus_integrated_cultures } clear_variable_list = aus_integrated_cultures }
+	if = { limit = { has_variable_list = aus_disqualified_cultures } clear_variable_list = aus_disqualified_cultures }
+	remove_variable = federated_hungarians_var
+	remove_variable = federated_three_crowns_var
+	remove_variable = established_austria_hungary_var
+	remove_variable = empire_of_austria_variable
+	remove_variable = cisleithania_var
+	remove_variable = trialism_achieved_var
+	remove_variable = aus_organised_trialism
+	remove_variable = forced_trialist_manifesto
+	remove_variable = received_federation_proposal
+	remove_variable = shelved_federation_proposal
+	remove_variable = finished_hungary_var
+	remove_variable = hungarian_acceptance_var
+	remove_variable = hungarian_ultimatum_sent_var
+	remove_variable = preempt_hungarians_var
+	remove_variable = reclaiming_empire_aus_var
+	remove_variable = crushed_hungarian_uprising
+	remove_variable = crownlands_annexed_var
+	remove_variable = autocratic_reforms_var
+	remove_variable = austrian_gdp_var
+	remove_variable = je_austrian_neo_absolutism_failed_var
+	remove_variable = je_german_confederate_unifier
+	remove_variable = je_unification_progress
+	remove_variable = tyr_ga_active
+	remove_variable = tyr_ga_austrian_actor
+	remove_variable = tyr_ga_initial_crownland_lock
+	remove_variable = count_integrated_cultures
+	remove_variable = count_disqualified_cultures
+	every_direct_subject = {
+		limit = { has_variable = transleithania_var }
+		remove_variable = transleithania_var
+	}
+}
+
+# Only score vacant tags. The strict comparison makes ties follow the list below.
+tyr_aus_score = {
+	if = {
+		limit = { NOT = { exists = c:$TAG$ } }
+		set_local_variable = { name = tyr_aus_total value = 0 }
+		every_scope_state = {
+			limit = { tyr_aus_land_$KEY$ = yes is_treaty_port = no }
+			change_local_variable = { name = tyr_aus_total add = state_population }
+		}
+		if = {
+			limit = { local_var:tyr_aus_total > local_var:tyr_aus_best }
+			set_local_variable = { name = tyr_aus_best value = local_var:tyr_aus_total }
+			set_local_variable = { name = tyr_aus_choice value = $ID$ }
+		}
+	}
+}
+
+# Do not touch an existing country's own states. Seed a missing country with
+# one populated state and transfer only the remaining pieces held by ROOT.
+tyr_aus_release = {
+	if = {
+		limit = {
+			NOT = { country_definition = cd:$TAG$ }
+			any_scope_state = { tyr_aus_land_$KEY$ = yes is_treaty_port = no state_population > 0 }
+		}
+		if = {
+			limit = { NOT = { exists = c:$TAG$ } }
+			ordered_scope_state = {
+				limit = { tyr_aus_land_$KEY$ = yes is_treaty_port = no state_population > 0 }
+				order_by = state_population
+				position = 0
+				save_scope_as = tyr_aus_seed
+			}
+			create_country = { tag = $TAG$ state = scope:tyr_aus_seed }
+		}
+		if = {
+			limit = {
+				exists = c:$TAG$
+				c:$TAG$ = { is_subject = no is_revolutionary = no is_secessionist = no is_at_war = no }
+			}
+			every_scope_state = {
+				limit = { tyr_aus_land_$KEY$ = yes }
+				set_state_owner = c:$TAG$
+			}
+		}
+	}
+}
+
+# Keep the original country object and secure a local capital before partition.
+tyr_aus_partition = {
+	every_direct_subject = { make_independent = yes }
+	set_local_variable = { name = tyr_aus_best value = 0 }
+	set_local_variable = { name = tyr_aus_choice value = 0 }
+	tyr_aus_score = { TAG = BOH KEY = boh ID = 1 }
+	tyr_aus_score = { TAG = HUN KEY = hun ID = 2 }
+	tyr_aus_score = { TAG = GAL KEY = gal ID = 3 }
+	tyr_aus_score = { TAG = CRO KEY = cro ID = 4 }
+	tyr_aus_score = { TAG = TRS KEY = trs ID = 5 }
+	tyr_aus_score = { TAG = SLV KEY = slv ID = 6 }
+	tyr_aus_score = { TAG = SLO KEY = slo ID = 7 }
+	tyr_aus_score = { TAG = BNT KEY = bnt ID = 8 }
+	tyr_aus_score = { TAG = LOM KEY = lom ID = 9 }
+	tyr_aus_score = { TAG = VEN KEY = ven ID = 10 }
+	tyr_aus_score = { TAG = BOS KEY = bos ID = 11 }
+
+	# With no safe successor, stop at emancipation and keep the remnant.
+	if = {
+		limit = { local_var:tyr_aus_choice > 0 }
+		if = {
+			limit = { local_var:tyr_aus_choice = 1 }
+			change_tag = BOH
+			add_primary_culture = cu:czech
+			every_primary_culture = {
+				limit = { NOR = { this = cu:czech } }
+				prev = { remove_primary_culture = prev }
+			}
+			if = {
+				limit = { any_scope_state = { state_region = s:STATE_BOHEMIA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_BOHEMIA
+			}
+			else_if = {
+				limit = { any_scope_state = { state_region = s:STATE_MORAVIA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_MORAVIA
+			}
+		}
+		else_if = {
+			limit = { local_var:tyr_aus_choice = 2 }
+			change_tag = HUN
+			add_primary_culture = cu:hungarian
+			every_primary_culture = {
+				limit = { NOR = { this = cu:hungarian } }
+				prev = { remove_primary_culture = prev }
+			}
+			if = {
+				limit = { any_scope_state = { state_region = s:STATE_CENTRAL_HUNGARY is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_CENTRAL_HUNGARY
+			}
+			else_if = {
+				limit = { any_scope_state = { state_region = s:STATE_TRANSDANUBIA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_TRANSDANUBIA
+			}
+			else_if = {
+				limit = { any_scope_state = { state_region = s:STATE_BEKES is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_BEKES
+			}
+		}
+		else_if = {
+			limit = { local_var:tyr_aus_choice = 3 }
+			change_tag = GAL
+			add_primary_culture = cu:polish
+			add_primary_culture = cu:ukrainian
+			every_primary_culture = {
+				limit = { NOR = { this = cu:polish this = cu:ukrainian } }
+				prev = { remove_primary_culture = prev }
+			}
+			if = {
+				limit = { any_scope_state = { state_region = s:STATE_EAST_GALICIA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_EAST_GALICIA
+			}
+			else_if = {
+				limit = { any_scope_state = { state_region = s:STATE_WEST_GALICIA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_WEST_GALICIA
+			}
+			else_if = {
+				limit = { any_scope_state = { state_region = s:STATE_BUKOVINA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_BUKOVINA
+			}
+		}
+		else_if = {
+			limit = { local_var:tyr_aus_choice = 4 }
+			change_tag = CRO
+			add_primary_culture = cu:croat
+			every_primary_culture = {
+				limit = { NOR = { this = cu:croat } }
+				prev = { remove_primary_culture = prev }
+			}
+			if = {
+				limit = { any_scope_state = { state_region = s:STATE_CROATIA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_CROATIA
+			}
+			else_if = {
+				limit = { any_scope_state = { state_region = s:STATE_SLAVONIA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_SLAVONIA
+			}
+			else_if = {
+				limit = { any_scope_state = { state_region = s:STATE_DALMATIA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_DALMATIA
+			}
+		}
+		else_if = {
+			limit = { local_var:tyr_aus_choice = 5 }
+			change_tag = TRS
+			add_primary_culture = cu:szekely
+			add_primary_culture = cu:hungarian
+			add_primary_culture = cu:romanian
+			add_primary_culture = cu:south_german
+			every_primary_culture = {
+				limit = { NOR = { this = cu:szekely this = cu:hungarian this = cu:romanian this = cu:south_german } }
+				prev = { remove_primary_culture = prev }
+			}
+			if = {
+				limit = { any_scope_state = { state_region = s:STATE_SOUTHERN_TRANSYLVANIA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_SOUTHERN_TRANSYLVANIA
+			}
+			else_if = {
+				limit = { any_scope_state = { state_region = s:STATE_NORTHERN_TRANSYLVANIA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_NORTHERN_TRANSYLVANIA
+			}
+		}
+		else_if = {
+			limit = { local_var:tyr_aus_choice = 6 }
+			change_tag = SLV
+			add_primary_culture = cu:slovak
+			every_primary_culture = {
+				limit = { NOR = { this = cu:slovak } }
+				prev = { remove_primary_culture = prev }
+			}
+			if = {
+				limit = { any_scope_state = { state_region = s:STATE_SLOVAKIA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_SLOVAKIA
+			}
+			else_if = {
+				limit = { any_scope_state = { state_region = s:STATE_RUTHENIA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_RUTHENIA
+			}
+		}
+		else_if = {
+			limit = { local_var:tyr_aus_choice = 7 }
+			change_tag = SLO
+			add_primary_culture = cu:slovene
+			every_primary_culture = {
+				limit = { NOR = { this = cu:slovene } }
+				prev = { remove_primary_culture = prev }
+			}
+			if = {
+				limit = { any_scope_state = { state_region = s:STATE_SLOVENIA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_SLOVENIA
+			}
+			else_if = {
+				limit = { any_scope_state = { state_region = s:STATE_ISTRIA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_ISTRIA
+			}
+		}
+		else_if = {
+			limit = { local_var:tyr_aus_choice = 8 }
+			change_tag = BNT
+			add_primary_culture = cu:south_german
+			add_primary_culture = cu:serb
+			every_primary_culture = {
+				limit = { NOR = { this = cu:south_german this = cu:serb } }
+				prev = { remove_primary_culture = prev }
+			}
+			if = {
+				limit = { any_scope_state = { state_region = s:STATE_DELVIDEK is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_DELVIDEK
+			}
+			else_if = {
+				limit = { any_scope_state = { state_region = s:STATE_BANAT is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_BANAT
+			}
+		}
+		else_if = {
+			limit = { local_var:tyr_aus_choice = 9 }
+			change_tag = LOM
+			add_primary_culture = cu:north_italian
+			every_primary_culture = {
+				limit = { NOR = { this = cu:north_italian } }
+				prev = { remove_primary_culture = prev }
+			}
+			if = {
+				limit = { any_scope_state = { state_region = s:STATE_LOMBARDY is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_LOMBARDY
+			}
+		}
+		else_if = {
+			limit = { local_var:tyr_aus_choice = 10 }
+			change_tag = VEN
+			add_primary_culture = cu:north_italian
+			every_primary_culture = {
+				limit = { NOR = { this = cu:north_italian } }
+				prev = { remove_primary_culture = prev }
+			}
+			if = {
+				limit = { any_scope_state = { state_region = s:STATE_VENETIA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_VENETIA
+			}
+		}
+		else_if = {
+			limit = { local_var:tyr_aus_choice = 11 }
+			change_tag = BOS
+			add_primary_culture = cu:bosniak
+			every_primary_culture = {
+				limit = { NOR = { this = cu:bosniak } }
+				prev = { remove_primary_culture = prev }
+			}
+			if = {
+				limit = { any_scope_state = { state_region = s:STATE_BOSNIA is_treaty_port = no state_population > 0 } }
+				set_capital = STATE_BOSNIA
+			}
+		}
+		if = {
+			limit = { NOT = { country_definition = cd:AUS } }
+			tyr_aus_release = { TAG = BOH KEY = boh }
+			tyr_aus_release = { TAG = HUN KEY = hun }
+			tyr_aus_release = { TAG = GAL KEY = gal }
+			tyr_aus_release = { TAG = CRO KEY = cro }
+			tyr_aus_release = { TAG = TRS KEY = trs }
+			tyr_aus_release = { TAG = SLV KEY = slv }
+			tyr_aus_release = { TAG = SLO KEY = slo }
+			tyr_aus_release = { TAG = BNT KEY = bnt }
+			tyr_aus_release = { TAG = LOM KEY = lom }
+			tyr_aus_release = { TAG = VEN KEY = ven }
+			tyr_aus_release = { TAG = BOS KEY = bos }
+		}
+	}
+}

@@ -1,18 +1,13 @@
 # Decree State Insights
-# Partielles Type-Override: redeklariert NUR decree_map_list_panel.
-# Dateiname 00_ sortiert alphabetisch vor map_list_panel.gui (Vanilla + Better Construction Menu),
-# damit dieser Typ die First-wins-Registrierung gewinnt. Basistypen (map_list_panel,
-# map_list_panel_item_interaction) laden weiter aus der jeweils gewinnenden Volldatei.
-#
-# Filter-Leiste nach GORA-UI+-Muster: GetVariableSystem-Toggles + visible-Gate am Zeilen-Container.
+# Keep this optional type separate so the HUD uses the vanilla decree panel.
+# Filter-Leiste nach GORA-UI+-Muster: GetVariableSystem-Toggles und gefilterte Datenmodelle.
 # GetVariableSystem persistiert ueber das Schliessen des Fensters (Filterwahl bleibt gemerkt).
 
 types dsi_map_list_panel_types {
 
 	type tyr_dsi_native_row = container {
-					### DSI row gate: AND-Kette der 4 Filter, jeweils per Not(HasValue) kurzgeschlossen
-					visible = "[And( Or( Not(GetVariableSystem.Exists('dsi_only_incorporated')), MapListOption.GetDecreeData.GetState.IsIncorporated ), And( Or( Not(GetVariableSystem.Exists('dsi_only_peasants')), GreaterThan_int64(MapListOption.GetDecreeData.GetState.GetNumSubsistenceWorkingAdults, '(int64)0') ), And( Or( Not(GetVariableSystem.Exists('dsi_hide_enacted')), IsValid(MapListDecreePanel.GetDecreeType.GetSetCommand(MapListOption.GetDecreeData.GetState.Self)) ), Or( Not(GetVariableSystem.Exists('dsi_only_enacted')), Not(IsValid(MapListDecreePanel.GetDecreeType.GetSetCommand(MapListOption.GetDecreeData.GetState.Self))) ) ) ) )]"
-
+		# State-dependent text and tooltips need the native row context.
+		# SelectLocalization loses it when resolving these keys in 1.15.3.
 					map_list_panel_item_interaction = {
 						blockoverride "name_button_visibility" {
 							visible = yes
@@ -182,7 +177,7 @@ types dsi_map_list_panel_types {
                                 elide = right
                                 fontsize_min = 12
                                 visible = "[ObjectsEqual(MapListDecreePanel.GetDecreeType, GetDecreeType('decree_promote_national_values'))]"
-                                text = "[State.MakeScope.Var('tyr_dsi_non_primary').GetValue|%1]"
+                                text = "[State.MakeScope.Var('tyr_dsi_non_primary').GetValueWithDefault('(CFixedPoint)0')|%1]"
                                 tooltip = "DSI_NON_PRIMARY_TOOLTIP"
                             }
 
@@ -273,7 +268,7 @@ types dsi_map_list_panel_types {
                                 elide = right
                                 fontsize_min = 12
                                 visible = "[ObjectsEqual(MapListDecreePanel.GetDecreeType, GetDecreeType('decree_promote_national_values'))]"
-                                text = "[State.MakeScope.Var('tyr_dsi_non_religion').GetValue|%1]"
+                                text = "[State.MakeScope.Var('tyr_dsi_non_religion').GetValueWithDefault('(CFixedPoint)0')|%1]"
                                 tooltip = "DSI_NON_RELIGION_TOOLTIP"
                             }
 
@@ -342,64 +337,145 @@ types dsi_map_list_panel_types {
 
 	}
 
+	# Only the active column pair gets real options. Both lifecycle hooks use
+	# the original full-list index, independent of display order and filters.
+	type tyr_dsi_snapshot_list = flowcontainer {
+		datamodel_reuse_widgets = no
+		block "snapshot_source" {}
+		item = {
+			widget = {
+				size = { 0 0 }
+				datacontext = "[MapListOption.GetDecreeData.GetState]"
+				block "snapshot_hooks" {}
+			}
+		}
+	}
+
 	### DECREES
-	type decree_map_list_panel = map_list_panel {
+	type tyr_dsi_decree_map_list_panel = map_list_panel {
 		name = "decree_map_list_panel"
  state = { name = _show on_start = "[GetVariableSystem.Clear('dsi_sorted')]" }
 
 
- blockoverride "valid_options_list" {
-  flowcontainer = {
-   size = { 0 0 }
-   datamodel_reuse_widgets = no
-   datamodel = "[MapListPanel.AccessValidOptions]"
-   item = { widget = {
-    size = { 0 0 }
-    datacontext = "[MapListOption.GetDecreeData.GetState]"
-    state = { name = _show on_start = "[GetScriptedGui('tyr_dsi_snapshot').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('state', State.MakeScope).AddScope('row', MakeScopeValue(IntToFixedPoint(PdxGuiWidget.GetIndexInDataModel))).AddScope('literacy', MakeScopeValue(State.GetLiteracy)).AddScope('universities', MakeScopeValue(IntToFixedPoint(State.GetBuilding('building_university').GetExpansionLevel))).AddScope('population', MakeScopeValue(IntToFixedPoint(State.GetPopulationSize))).AddScope('gdp', MakeScopeValue(State.GetGDPContribution)).AddScope('sol', MakeScopeValue(State.GetAverageStandardOfLivingAll)).AddScope('peasants', MakeScopeValue(IntToFixedPoint(State.GetNumSubsistenceWorkingAdults))).AddScope('tax', MakeScopeValue(State.GetUncollectedTaxAmount)).AddScope('infrastructure', MakeScopeValue(State.GetInfrastructureBalance)).AddScope('migration', MakeScopeValue(State.GetMigrationPull)).AddScope('barracks', MakeScopeValue(IntToFixedPoint(State.GetBuilding('building_barracks').GetExpansionLevel))).AddScope('conscription', MakeScopeValue(IntToFixedPoint(State.GetConscriptionLimit))).End)]" }
-    state = { name = tyr_dsi_snapshot_on_create trigger_on_create = yes on_start = "[GetScriptedGui('tyr_dsi_snapshot').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('state', State.MakeScope).AddScope('row', MakeScopeValue(IntToFixedPoint(PdxGuiWidget.GetIndexInDataModel))).AddScope('literacy', MakeScopeValue(State.GetLiteracy)).AddScope('universities', MakeScopeValue(IntToFixedPoint(State.GetBuilding('building_university').GetExpansionLevel))).AddScope('population', MakeScopeValue(IntToFixedPoint(State.GetPopulationSize))).AddScope('gdp', MakeScopeValue(State.GetGDPContribution)).AddScope('sol', MakeScopeValue(State.GetAverageStandardOfLivingAll)).AddScope('peasants', MakeScopeValue(IntToFixedPoint(State.GetNumSubsistenceWorkingAdults))).AddScope('tax', MakeScopeValue(State.GetUncollectedTaxAmount)).AddScope('infrastructure', MakeScopeValue(State.GetInfrastructureBalance)).AddScope('migration', MakeScopeValue(State.GetMigrationPull)).AddScope('barracks', MakeScopeValue(IntToFixedPoint(State.GetBuilding('building_barracks').GetExpansionLevel))).AddScope('conscription', MakeScopeValue(IntToFixedPoint(State.GetConscriptionLimit))).End)]" }
-   } }
-  }
-  flowcontainer = {
-   visible = "[Not(GetVariableSystem.Exists('dsi_sorted'))]"
-   direction = vertical
-   datamodel_reuse_widgets = yes
-   datamodel = "[MapListPanel.AccessValidOptions]"
-   block "item" { item = { map_list_panel_item = {} } }
-  }
-  flowcontainer = {
-   visible = "[GetVariableSystem.Exists('dsi_sorted')]"
-   direction = vertical
-   datamodel = "[GetPlayer.MakeScope.GetList('tyr_dsi_states')]"
-   item = {
-    flowcontainer = {
-     direction = vertical
-     datamodel_reuse_widgets = yes
-     datamodel = "[DataModelSubSpan(MapListPanel.AccessValidOptions, FixedPointToInt(Scope.GetState.MakeScope.Var('tyr_dsi_native_index').GetValue), '(int32)1')]"
-     item = {
-      container = {
-       # Reject stale indices rather than displaying another state's native action.
-       visible = "[ObjectsEqual(MapListOption.GetDecreeData.GetState, Scope.GetState)]"
-       tyr_dsi_native_row = {}
-      }
-     }
-    }
-   }
-  }
+		blockoverride "valid_options_list" {
+			tyr_dsi_snapshot_list = {
+				blockoverride "snapshot_source" {
+					datamodel = "[DataModelSubSpan(MapListPanel.AccessValidOptions, '(int32)0', Select_int32(Not(Or(ObjectsEqual(MapListDecreePanel.GetDecreeType, GetDecreeType('decree_road_maintenance')), Or(ObjectsEqual(MapListDecreePanel.GetDecreeType, GetDecreeType('decree_promote_national_values')), Or(ObjectsEqual(MapListDecreePanel.GetDecreeType, GetDecreeType('decree_greener_grass_campaign')), Or(ObjectsEqual(MapListDecreePanel.GetDecreeType, GetDecreeType('decree_enlistment_efforts')), Or(ObjectsEqual(MapListDecreePanel.GetDecreeType, GetDecreeType('decree_encourage_urban_services')), Or(ObjectsEqual(MapListDecreePanel.GetDecreeType, GetDecreeType('decree_promote_social_mobility')), ObjectsEqual(MapListDecreePanel.GetDecreeType, GetDecreeType('decree_promote_social_mobility_tsarpoints'))))))))), GetDataModelSize(MapListPanel.AccessValidOptions), '(int32)0'))]"
+				}
+				blockoverride "snapshot_hooks" {
+					state = { name = _show on_start = "[GetScriptedGui('tyr_dsi_snapshot').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('state', State.MakeScope).AddScope('row', MakeScopeValue(IntToFixedPoint(PdxGuiWidget.GetIndexInDataModel))).AddScope('population', MakeScopeValue(IntToFixedPoint(State.GetPopulationSize))).AddScope('peasants', MakeScopeValue(IntToFixedPoint(State.GetNumSubsistenceWorkingAdults))).AddScope('gdp', MakeScopeValue(State.GetGDPContribution)).AddScope('sol', MakeScopeValue(State.GetAverageStandardOfLivingAll)).End)]" }
+					state = { name = tyr_dsi_snapshot_on_create trigger_on_create = yes on_start = "[GetScriptedGui('tyr_dsi_snapshot').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('state', State.MakeScope).AddScope('row', MakeScopeValue(IntToFixedPoint(PdxGuiWidget.GetIndexInDataModel))).AddScope('population', MakeScopeValue(IntToFixedPoint(State.GetPopulationSize))).AddScope('peasants', MakeScopeValue(IntToFixedPoint(State.GetNumSubsistenceWorkingAdults))).AddScope('gdp', MakeScopeValue(State.GetGDPContribution)).AddScope('sol', MakeScopeValue(State.GetAverageStandardOfLivingAll)).End)]" }
+				}
+			}
+			tyr_dsi_snapshot_list = {
+				blockoverride "snapshot_source" {
+					datamodel = "[DataModelSubSpan(MapListPanel.AccessValidOptions, '(int32)0', Select_int32(Or(ObjectsEqual(MapListDecreePanel.GetDecreeType, GetDecreeType('decree_promote_social_mobility')), ObjectsEqual(MapListDecreePanel.GetDecreeType, GetDecreeType('decree_promote_social_mobility_tsarpoints'))), GetDataModelSize(MapListPanel.AccessValidOptions), '(int32)0'))]"
+				}
+				blockoverride "snapshot_hooks" {
+					state = { name = _show on_start = "[GetScriptedGui('tyr_dsi_snapshot_mobility').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('state', State.MakeScope).AddScope('row', MakeScopeValue(IntToFixedPoint(PdxGuiWidget.GetIndexInDataModel))).AddScope('population', MakeScopeValue(IntToFixedPoint(State.GetPopulationSize))).AddScope('peasants', MakeScopeValue(IntToFixedPoint(State.GetNumSubsistenceWorkingAdults))).AddScope('literacy', MakeScopeValue(State.GetLiteracy)).AddScope('universities', MakeScopeValue(IntToFixedPoint(State.GetBuilding('building_university').GetExpansionLevel))).End)]" }
+					state = { name = tyr_dsi_snapshot_on_create trigger_on_create = yes on_start = "[GetScriptedGui('tyr_dsi_snapshot_mobility').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('state', State.MakeScope).AddScope('row', MakeScopeValue(IntToFixedPoint(PdxGuiWidget.GetIndexInDataModel))).AddScope('population', MakeScopeValue(IntToFixedPoint(State.GetPopulationSize))).AddScope('peasants', MakeScopeValue(IntToFixedPoint(State.GetNumSubsistenceWorkingAdults))).AddScope('literacy', MakeScopeValue(State.GetLiteracy)).AddScope('universities', MakeScopeValue(IntToFixedPoint(State.GetBuilding('building_university').GetExpansionLevel))).End)]" }
+				}
+			}
+			tyr_dsi_snapshot_list = {
+				blockoverride "snapshot_source" {
+					datamodel = "[DataModelSubSpan(MapListPanel.AccessValidOptions, '(int32)0', Select_int32(ObjectsEqual(MapListDecreePanel.GetDecreeType, GetDecreeType('decree_road_maintenance')), GetDataModelSize(MapListPanel.AccessValidOptions), '(int32)0'))]"
+				}
+				blockoverride "snapshot_hooks" {
+					state = { name = _show on_start = "[GetScriptedGui('tyr_dsi_snapshot_road').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('state', State.MakeScope).AddScope('row', MakeScopeValue(IntToFixedPoint(PdxGuiWidget.GetIndexInDataModel))).AddScope('population', MakeScopeValue(IntToFixedPoint(State.GetPopulationSize))).AddScope('peasants', MakeScopeValue(IntToFixedPoint(State.GetNumSubsistenceWorkingAdults))).AddScope('tax', MakeScopeValue(State.GetUncollectedTaxAmount)).AddScope('infrastructure', MakeScopeValue(State.GetInfrastructureBalance)).End)]" }
+					state = { name = tyr_dsi_snapshot_on_create trigger_on_create = yes on_start = "[GetScriptedGui('tyr_dsi_snapshot_road').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('state', State.MakeScope).AddScope('row', MakeScopeValue(IntToFixedPoint(PdxGuiWidget.GetIndexInDataModel))).AddScope('population', MakeScopeValue(IntToFixedPoint(State.GetPopulationSize))).AddScope('peasants', MakeScopeValue(IntToFixedPoint(State.GetNumSubsistenceWorkingAdults))).AddScope('tax', MakeScopeValue(State.GetUncollectedTaxAmount)).AddScope('infrastructure', MakeScopeValue(State.GetInfrastructureBalance)).End)]" }
+				}
+			}
+			tyr_dsi_snapshot_list = {
+				blockoverride "snapshot_source" {
+					datamodel = "[DataModelSubSpan(MapListPanel.AccessValidOptions, '(int32)0', Select_int32(ObjectsEqual(MapListDecreePanel.GetDecreeType, GetDecreeType('decree_promote_national_values')), GetDataModelSize(MapListPanel.AccessValidOptions), '(int32)0'))]"
+				}
+				blockoverride "snapshot_hooks" {
+					state = { name = _show on_start = "[GetScriptedGui('tyr_dsi_snapshot_national').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('state', State.MakeScope).AddScope('row', MakeScopeValue(IntToFixedPoint(PdxGuiWidget.GetIndexInDataModel))).AddScope('population', MakeScopeValue(IntToFixedPoint(State.GetPopulationSize))).AddScope('peasants', MakeScopeValue(IntToFixedPoint(State.GetNumSubsistenceWorkingAdults))).End)]" }
+					state = { name = tyr_dsi_snapshot_on_create trigger_on_create = yes on_start = "[GetScriptedGui('tyr_dsi_snapshot_national').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('state', State.MakeScope).AddScope('row', MakeScopeValue(IntToFixedPoint(PdxGuiWidget.GetIndexInDataModel))).AddScope('population', MakeScopeValue(IntToFixedPoint(State.GetPopulationSize))).AddScope('peasants', MakeScopeValue(IntToFixedPoint(State.GetNumSubsistenceWorkingAdults))).End)]" }
+				}
+			}
+			tyr_dsi_snapshot_list = {
+				blockoverride "snapshot_source" {
+					datamodel = "[DataModelSubSpan(MapListPanel.AccessValidOptions, '(int32)0', Select_int32(ObjectsEqual(MapListDecreePanel.GetDecreeType, GetDecreeType('decree_greener_grass_campaign')), GetDataModelSize(MapListPanel.AccessValidOptions), '(int32)0'))]"
+				}
+				blockoverride "snapshot_hooks" {
+					state = { name = _show on_start = "[GetScriptedGui('tyr_dsi_snapshot_migration').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('state', State.MakeScope).AddScope('row', MakeScopeValue(IntToFixedPoint(PdxGuiWidget.GetIndexInDataModel))).AddScope('population', MakeScopeValue(IntToFixedPoint(State.GetPopulationSize))).AddScope('peasants', MakeScopeValue(IntToFixedPoint(State.GetNumSubsistenceWorkingAdults))).AddScope('migration', MakeScopeValue(State.GetMigrationPull)).AddScope('sol', MakeScopeValue(State.GetAverageStandardOfLivingAll)).End)]" }
+					state = { name = tyr_dsi_snapshot_on_create trigger_on_create = yes on_start = "[GetScriptedGui('tyr_dsi_snapshot_migration').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('state', State.MakeScope).AddScope('row', MakeScopeValue(IntToFixedPoint(PdxGuiWidget.GetIndexInDataModel))).AddScope('population', MakeScopeValue(IntToFixedPoint(State.GetPopulationSize))).AddScope('peasants', MakeScopeValue(IntToFixedPoint(State.GetNumSubsistenceWorkingAdults))).AddScope('migration', MakeScopeValue(State.GetMigrationPull)).AddScope('sol', MakeScopeValue(State.GetAverageStandardOfLivingAll)).End)]" }
+				}
+			}
+			tyr_dsi_snapshot_list = {
+				blockoverride "snapshot_source" {
+					datamodel = "[DataModelSubSpan(MapListPanel.AccessValidOptions, '(int32)0', Select_int32(ObjectsEqual(MapListDecreePanel.GetDecreeType, GetDecreeType('decree_enlistment_efforts')), GetDataModelSize(MapListPanel.AccessValidOptions), '(int32)0'))]"
+				}
+				blockoverride "snapshot_hooks" {
+					state = { name = _show on_start = "[GetScriptedGui('tyr_dsi_snapshot_enlistment').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('state', State.MakeScope).AddScope('row', MakeScopeValue(IntToFixedPoint(PdxGuiWidget.GetIndexInDataModel))).AddScope('population', MakeScopeValue(IntToFixedPoint(State.GetPopulationSize))).AddScope('peasants', MakeScopeValue(IntToFixedPoint(State.GetNumSubsistenceWorkingAdults))).AddScope('barracks', MakeScopeValue(IntToFixedPoint(State.GetBuilding('building_barracks').GetExpansionLevel))).AddScope('conscription', MakeScopeValue(IntToFixedPoint(State.GetConscriptionLimit))).End)]" }
+					state = { name = tyr_dsi_snapshot_on_create trigger_on_create = yes on_start = "[GetScriptedGui('tyr_dsi_snapshot_enlistment').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('state', State.MakeScope).AddScope('row', MakeScopeValue(IntToFixedPoint(PdxGuiWidget.GetIndexInDataModel))).AddScope('population', MakeScopeValue(IntToFixedPoint(State.GetPopulationSize))).AddScope('peasants', MakeScopeValue(IntToFixedPoint(State.GetNumSubsistenceWorkingAdults))).AddScope('barracks', MakeScopeValue(IntToFixedPoint(State.GetBuilding('building_barracks').GetExpansionLevel))).AddScope('conscription', MakeScopeValue(IntToFixedPoint(State.GetConscriptionLimit))).End)]" }
+				}
+			}
+			tyr_dsi_snapshot_list = {
+				blockoverride "snapshot_source" {
+					datamodel = "[DataModelSubSpan(MapListPanel.AccessValidOptions, '(int32)0', Select_int32(ObjectsEqual(MapListDecreePanel.GetDecreeType, GetDecreeType('decree_encourage_urban_services')), GetDataModelSize(MapListPanel.AccessValidOptions), '(int32)0'))]"
+				}
+				blockoverride "snapshot_hooks" {
+					state = { name = _show on_start = "[GetScriptedGui('tyr_dsi_snapshot_services').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('state', State.MakeScope).AddScope('row', MakeScopeValue(IntToFixedPoint(PdxGuiWidget.GetIndexInDataModel))).AddScope('population', MakeScopeValue(IntToFixedPoint(State.GetPopulationSize))).AddScope('peasants', MakeScopeValue(IntToFixedPoint(State.GetNumSubsistenceWorkingAdults))).AddScope('gdp', MakeScopeValue(State.GetGDPContribution)).AddScope('infrastructure', MakeScopeValue(State.GetInfrastructureBalance)).End)]" }
+					state = { name = tyr_dsi_snapshot_on_create trigger_on_create = yes on_start = "[GetScriptedGui('tyr_dsi_snapshot_services').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('state', State.MakeScope).AddScope('row', MakeScopeValue(IntToFixedPoint(PdxGuiWidget.GetIndexInDataModel))).AddScope('population', MakeScopeValue(IntToFixedPoint(State.GetPopulationSize))).AddScope('peasants', MakeScopeValue(IntToFixedPoint(State.GetNumSubsistenceWorkingAdults))).AddScope('gdp', MakeScopeValue(State.GetGDPContribution)).AddScope('infrastructure', MakeScopeValue(State.GetInfrastructureBalance)).End)]" }
+				}
+			}
 
-  flowcontainer = {
-   visible = "[GetVariableSystem.Exists('dsi_sorted')]"
-   direction = vertical
-   datamodel_reuse_widgets = yes
-   datamodel = "[MapListPanel.AccessValidOptions]"
-   item = {
-    container = {
-     visible = "[Not(ObjectsEqual(MapListOption.GetDecreeData.GetState.GetOwner, GetPlayer))]"
-     tyr_dsi_native_row = {}
-    }
-   }
-  }
-}
+			# No per-option span or command check in the unfiltered native path.
+			flowcontainer = {
+				direction = vertical
+				datamodel_reuse_widgets = yes
+				datamodel = "[DataModelSubSpan(MapListPanel.AccessValidOptions, '(int32)0', Select_int32(Not(Or(GetVariableSystem.Exists('dsi_sorted'), Or(GetVariableSystem.Exists('dsi_only_incorporated'), Or(GetVariableSystem.Exists('dsi_only_peasants'), Or(GetVariableSystem.Exists('dsi_hide_enacted'), GetVariableSystem.Exists('dsi_only_enacted')))))), GetDataModelSize(MapListPanel.AccessValidOptions), '(int32)0'))]"
+				item = { tyr_dsi_native_row = {} }
+			}
+
+			# Saved states only supply ordering. Bind the actual native option,
+			# rejecting missing, out-of-bounds, transferred and mismatched entries.
+			flowcontainer = {
+				direction = vertical
+				datamodel_reuse_widgets = yes
+				datamodel = "[DataModelSubSpan(GetPlayer.MakeScope.GetList('tyr_dsi_states'), '(int32)0', Select_int32(GetVariableSystem.Exists('dsi_sorted'), GetDataModelSize(GetPlayer.MakeScope.GetList('tyr_dsi_states')), '(int32)0'))]"
+				item = {
+					flowcontainer = {
+						direction = vertical
+						datamodel_reuse_widgets = yes
+						# Clamp before skipping. An enactment can shrink the model before snapshots update.
+						datamodel = "[DataModelFirst(DataModelSkipFirst(MapListPanel.AccessValidOptions, Min_int32(GetDataModelSize(MapListPanel.AccessValidOptions), Max_int32('(int32)0', FixedPointToInt(Scope.GetState.MakeScope.Var('tyr_dsi_native_index').GetValueWithDefault('(CFixedPoint)-1'))))), Select_int32(And(GreaterThanOrEqualTo_int32(FixedPointToInt(Scope.GetState.MakeScope.Var('tyr_dsi_native_index').GetValueWithDefault('(CFixedPoint)-1')), '(int32)0'), And(Scope.GetState.IsValid, And(ObjectsEqual(Scope.GetState.GetOwner, GetPlayer), And(Or(Not(GetVariableSystem.Exists('dsi_only_incorporated')), Scope.GetState.IsIncorporated), And(Or(Not(GetVariableSystem.Exists('dsi_only_peasants')), GreaterThan_int64(Scope.GetState.GetNumSubsistenceWorkingAdults, '(int64)0')), Not(GetVariableSystem.Exists(Select_CString(IsValid(MapListDecreePanel.GetDecreeType.GetSetCommand(Scope.GetState.Self)), 'dsi_only_enacted', 'dsi_hide_enacted')))))))), '(int32)1', '(int32)0'))]"
+						item = {
+							container = {
+								visible = "[EqualTo_int32(MapListOption.GetDecreeData.GetState.GetID, Scope.GetState.GetID)]"
+								tyr_dsi_native_row = {}
+							}
+						}
+					}
+				}
+			}
+
+			# Native filtered results, or just the foreign tail after a custom sort.
+			# Inherit the native option directly. Only instantiate rows that pass.
+			flowcontainer = {
+				direction = vertical
+				datamodel_reuse_widgets = yes
+				datamodel = "[DataModelSubSpan(MapListPanel.AccessValidOptions, '(int32)0', Select_int32(Not(Not(Or(GetVariableSystem.Exists('dsi_sorted'), Or(GetVariableSystem.Exists('dsi_only_incorporated'), Or(GetVariableSystem.Exists('dsi_only_peasants'), Or(GetVariableSystem.Exists('dsi_hide_enacted'), GetVariableSystem.Exists('dsi_only_enacted'))))))), GetDataModelSize(MapListPanel.AccessValidOptions), '(int32)0'))]"
+				item = {
+					container = {
+						datacontext = "[MapListOption.GetDecreeData.GetState]"
+						flowcontainer = {
+							direction = vertical
+							datamodel_reuse_widgets = yes
+							datamodel = "[DataModelRepeatedItem(Select_int32(And(Or(Not(GetVariableSystem.Exists('dsi_sorted')), Not(ObjectsEqual(State.GetOwner, GetPlayer))), And(Or(Not(GetVariableSystem.Exists('dsi_only_incorporated')), State.IsIncorporated), And(Or(Not(GetVariableSystem.Exists('dsi_only_peasants')), GreaterThan_int64(State.GetNumSubsistenceWorkingAdults, '(int64)0')), Not(GetVariableSystem.Exists(Select_CString(IsValid(MapListDecreePanel.GetDecreeType.GetSetCommand(State.Self)), 'dsi_only_enacted', 'dsi_hide_enacted')))))), '(int32)1', '(int32)0'))]"
+							item = {
+								container = {
+									visible = "[EqualTo_int32(MapListOption.GetDecreeData.GetState.GetID, State.GetID)]"
+									tyr_dsi_native_row = {}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
 
 		blockoverride "headers" {
 			direction = vertical
@@ -567,6 +643,13 @@ types dsi_map_list_panel_types {
 
 }
 
-		blockoverride "item" { item = { tyr_dsi_native_row = {} } }
+		# Failed and invalid lists belong to the shared panel and keep its models.
+		blockoverride "item" {
+			item = {
+				tyr_dsi_native_row = {
+					visible = "[And(Or(Not(GetVariableSystem.Exists('dsi_only_incorporated')), MapListOption.GetDecreeData.GetState.IsIncorporated), And(Or(Not(GetVariableSystem.Exists('dsi_only_peasants')), GreaterThan_int64(MapListOption.GetDecreeData.GetState.GetNumSubsistenceWorkingAdults, '(int64)0')), Not(GetVariableSystem.Exists(Select_CString(IsValid(MapListDecreePanel.GetDecreeType.GetSetCommand(MapListOption.GetDecreeData.GetState.Self)), 'dsi_only_enacted', 'dsi_hide_enacted')))))]"
+				}
+			}
+		}
 	}
 }

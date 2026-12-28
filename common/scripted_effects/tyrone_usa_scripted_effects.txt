@@ -3087,3 +3087,104 @@ tyr_lap_transfer_mexican_cession = {
 		transfer_state = { STATE = $REGION$ GIVER = c:MEX TAKER = ROOT }
 	}
 }
+
+# Called only after the district is rechecked and no recipient exists.
+tyr_us_found_area = {
+ ordered_scope_state = {
+  limit = { tyr_us_area_transferable = { AREA = $AREA$ } }
+  order_by = state_population
+  position = 0
+  save_scope_as = tyr_us_area_seat
+ }
+ ordered_primary_culture = {
+  order_by = "root.culture_percent_country(this)"
+  position = 0
+  save_scope_as = tyr_us_area_culture
+ }
+ if = {
+  limit = { exists = scope:tyr_us_area_seat exists = scope:tyr_us_area_culture }
+  create_dynamic_country = {
+   origin = root
+   country_type = colonial
+   tier = principality
+   culture = scope:tyr_us_area_culture
+   capital = scope:tyr_us_area_seat
+   on_created = { set_variable = { name = tyr_us_colony_area value = flag:$AREA$ } }
+  }
+  if = {
+   limit = {
+    scope:tyr_us_area_seat.owner ?= {
+     NOT = { this = root }
+     var:tyr_us_colony_area ?= flag:$AREA$
+    }
+   }
+   scope:tyr_us_area_seat.owner = {
+    save_scope_as = tyr_us_area_government
+    save_scope_as = newly_formed_colonial_administration_scope
+    tyr_colonial_tech_initialize = yes
+    set_variable = { name = newly_formed_colonial_nation_var months = 3 }
+    activate_law = law_type:law_frontier_colonization
+    activate_law = law_type:law_colonial_administration
+    add_modifier = { name = colonial_administration }
+   }
+   create_diplomatic_pact = { country = scope:tyr_us_area_government type = colony }
+  }
+ }
+}
+
+# Country scope. Use the same eligibility for the option, preview, capital
+# and handover. The charter event expects the new direct subject in scope.
+tyr_us_administer_area = {
+ if = {
+  limit = {
+   has_variable = tyr_us_choosing_area
+   tyr_us_administration_policy = yes
+   tyr_us_area_available = { AREA = $AREA$ }
+  }
+  if = {
+   limit = { any_subject_or_below = { var:tyr_us_colony_area ?= flag:$AREA$ } }
+   custom_tooltip = tyr_us_expand_area_tt
+  }
+  else = { custom_tooltip = tyr_us_found_area_tt }
+  every_scope_state = {
+   limit = { tyr_us_area_transferable = { AREA = $AREA$ } }
+   save_temporary_scope_as = tyr_us_transfer_state
+   custom_tooltip = tyr_us_area_state_tt
+  }
+  hidden_effect = {
+   if = {
+    limit = { any_subject_or_below = { var:tyr_us_colony_area ?= flag:$AREA$ } }
+    random_subject_or_below = {
+     limit = { var:tyr_us_colony_area ?= flag:$AREA$ }
+     save_scope_as = tyr_us_area_government
+    }
+   }
+   else = {
+    tyr_us_found_area = { AREA = $AREA$ }
+   }
+   if = {
+    limit = {
+     scope:tyr_us_area_government ?= {
+      is_direct_subject_of = root
+      is_subject_type = subject_type_colony
+      var:tyr_us_colony_area ?= flag:$AREA$
+      is_player = no
+     }
+    }
+    every_scope_state = {
+     limit = { tyr_us_area_transferable = { AREA = $AREA$ } }
+     set_state_owner = scope:tyr_us_area_government
+    }
+    if = {
+     limit = { exists = scope:tyr_us_area_seat }
+     scope:tyr_us_area_government = {
+      tyr_cad_sync = yes
+      set_variable = { name = tyr_colonial_charter_offer_pending days = 3 }
+     }
+     trigger_event = { id = colonial_administration_events.1 days = 1 popup = yes }
+    }
+   }
+  }
+ }
+ hidden_effect = { remove_variable = tyr_us_choosing_area }
+}

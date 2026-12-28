@@ -1,6 +1,31 @@
 ﻿# Country scope. Saved country objects survive tag changes.
 tyr_monroe_usa = { OR = { country_definition = cd:USA country_definition = cd:GAC has_variable = tyr_monroe_usa_identity } }
 
+# Country scope. Keep the two American citizenship variants in order.
+tyr_us_ai_citizenship = {
+	country_definition = cd:USA
+	is_ai = yes
+	is_player = no
+	NOT = { has_law_or_variant = law_type:law_multicultural }
+}
+
+tyr_us_ai_citizenship_research = {
+	tyr_us_ai_citizenship = yes
+	NOT = { has_technology_researched = political_agitation }
+}
+
+tyr_us_ai_pluralism = {
+	tyr_us_ai_citizenship = yes
+	kai_has_citizenship_below_cultural_exclusion = yes
+}
+
+tyr_us_ai_cosmopolitanism = {
+	tyr_us_ai_citizenship = yes
+	has_law = law_type:law_tyr_us_european_pluralism
+	has_law_or_variant = law_type:law_slavery_banned
+	has_technology_researched = political_agitation
+}
+
 tyr_us_ship_is_capital = {
  OR = {
   is_ship_type = ship_type:ship_type_ship_of_the_line
@@ -80,4 +105,135 @@ tyr_dream_lobby_founder_eligible = {
  is_revolutionary = no
  is_insurrectionary = no
  NOT = { any_political_lobby = { target = ROOT } }
+}
+
+# State scope. Partition the mainland and Caribbean holdings independently
+# of the broad strategic regions. Retain Panama and the South Atlantic Islands.
+tyr_us_area_argentina = {
+ OR = {
+  state_region = s:STATE_BUENOS_AIRES
+  state_region = s:STATE_SANTA_FE
+  state_region = s:STATE_CORRIENTES
+  state_region = s:STATE_TUCUMAN
+  state_region = s:STATE_CHACO
+  state_region = s:STATE_JUJUY
+  state_region = s:STATE_LA_PAMPA
+  state_region = s:STATE_RIO_NEGRO
+  state_region = s:STATE_PATAGONIA
+ }
+}
+
+tyr_us_area_chile = {
+ OR = {
+  state_region = s:STATE_SANTIAGO
+  state_region = s:STATE_LOS_RIOS
+  state_region = s:STATE_ARAUCANIA
+ }
+}
+
+tyr_us_area_paraguay = {
+ OR = {
+  state_region = s:STATE_ALTO_PARAGUAY
+  state_region = s:STATE_BAJO_PARAGUAY
+ }
+}
+
+tyr_us_area_uruguay = {
+ state_region = s:STATE_URUGUAY
+}
+
+tyr_us_area_brazil = {
+ region = sr:region_brazil
+ NOT = { state_region = s:STATE_URUGUAY }
+}
+
+tyr_us_area_andes = {
+ region = sr:region_andes
+ NOT = { state_region = s:STATE_JUJUY }
+}
+
+tyr_us_area_colombia = {
+ region = sr:region_gran_colombia
+}
+
+tyr_us_area_central = {
+ OR = {
+  state_region = s:STATE_GUATEMALA
+  state_region = s:STATE_SAN_SALVADOR
+  state_region = s:STATE_HONDURAS
+  state_region = s:STATE_NICARAGUA
+  state_region = s:STATE_COSTA_RICA
+ }
+}
+
+tyr_us_area_mexico = {
+ tyr_us_state_in_mexico = yes
+ root = { NOT = { has_journal_entry = je_tyr_us_globalism_mexico } }
+}
+
+tyr_us_area_caribbean = {
+ OR = {
+  state_region = s:STATE_WESTERN_CUBA
+  state_region = s:STATE_CENTRAL_CUBA
+  state_region = s:STATE_EASTERN_CUBA
+  state_region = s:STATE_PUERTO_RICO
+  state_region = s:STATE_HAITI
+  state_region = s:STATE_SANTO_DOMINGO
+ }
+}
+
+tyr_us_area_transferable = {
+ owner = root
+ is_capital = no
+ is_treaty_port = no
+ is_incorporated = no
+ incorporation_progress <= 0
+ is_under_colonization = no
+ tyr_us_area_$AREA$ = yes
+}
+
+# Country scope. Never bypass a player governor or create a duplicate
+# while the original administration is under another subject.
+tyr_us_area_available = {
+ any_scope_state = { tyr_us_area_transferable = { AREA = $AREA$ } }
+ NOT = {
+  any_subject_or_below = {
+   var:tyr_us_colony_area ?= flag:$AREA$
+   NOT = {
+    is_direct_subject_of = root
+    is_subject_type = subject_type_colony
+    is_country_type = colonial
+    is_player = no
+    tyr_na_peace = yes
+   }
+  }
+ }
+}
+
+tyr_us_administration_policy = {
+ hidden_trigger = { tyr_monroe_usa = yes has_journal_entry = je_tyr_us_foreign_policy }
+ has_modifier = tyr_us_globalism
+ is_subject = no
+ tyr_na_peace = yes
+ has_revolution = no
+}
+
+tyr_us_can_open_administration = {
+ tyr_us_administration_policy = yes
+ custom_tooltip = { text = tyr_us_area_pending_tt NOT = { has_variable = tyr_us_choosing_area } }
+ custom_tooltip = {
+  text = tyr_us_available_area_tt
+  OR = {
+   tyr_us_area_available = { AREA = argentina }
+   tyr_us_area_available = { AREA = chile }
+   tyr_us_area_available = { AREA = paraguay }
+   tyr_us_area_available = { AREA = uruguay }
+   tyr_us_area_available = { AREA = brazil }
+   tyr_us_area_available = { AREA = andes }
+   tyr_us_area_available = { AREA = colombia }
+   tyr_us_area_available = { AREA = central }
+   tyr_us_area_available = { AREA = mexico }
+   tyr_us_area_available = { AREA = caribbean }
+  }
+ }
 }

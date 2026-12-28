@@ -123,13 +123,23 @@ API_on_weekly_country = {
                 }
             }
         }
-        set_variable = {
-            name  = API_character_bolster_qty
-            value = 0
+        if = {
+            limit = {
+                OR = {
+                    NOT = { has_variable = API_character_bolster_qty }
+                    local_var:API_previous_bolster_qty != 0
+                }
+            }
+            set_variable = { name = API_character_bolster_qty value = 0 }
         }
-        set_variable = {
-            name  = API_character_suppress_qty
-            value = 0
+        if = {
+            limit = {
+                OR = {
+                    NOT = { has_variable = API_character_suppress_qty }
+                    local_var:API_previous_suppress_qty != 0
+                }
+            }
+            set_variable = { name = API_character_suppress_qty value = 0 }
         }
         
         every_scope_character = {
@@ -1523,11 +1533,11 @@ headlines_action = {
 		#Cristo Redentor
 		if = {
 			limit = { 
-				s:STATE_RIO_DE_JANEIRO = {
-					has_building = building_cristo_redentor
-				}
 				NOT = {
 					has_variable = headlines_cristo_redentor_seen
+				}
+				s:STATE_RIO_DE_JANEIRO = {
+					has_building = building_cristo_redentor
 				}
 			}
 			s:STATE_RIO_DE_JANEIRO = {
@@ -1550,11 +1560,11 @@ headlines_action = {
 		#Statue of Liberty
 		if = {
 			limit = { 
-				s:STATE_NEW_YORK = {
-					has_building = building_statue_of_liberty
-				}
 				NOT = {
 					has_variable = headlines_statue_of_liberty_seen
+				}
+				s:STATE_NEW_YORK = {
+					has_building = building_statue_of_liberty
 				}
 			}
 			s:STATE_NEW_YORK = {
@@ -1577,11 +1587,11 @@ headlines_action = {
 		#Big Ben
 		if = {
 			limit = { 
-				s:STATE_HOME_COUNTIES = {
-					has_building = building_big_ben
-				}
 				NOT = {
 					has_variable = headlines_big_ben_seen
+				}
+				s:STATE_HOME_COUNTIES = {
+					has_building = building_big_ben
 				}
 			}
 			s:STATE_HOME_COUNTIES = {
@@ -1604,11 +1614,11 @@ headlines_action = {
 		#Great Mosque of Djenne
 		if = {
 			limit = { 
-				s:STATE_EASTERN_MALI = {
-					has_building = building_mosque_of_djenne
-				}
 				NOT = {
 					has_variable = headlines_mosque_of_djenne_seen
+				}
+				s:STATE_EASTERN_MALI = {
+					has_building = building_mosque_of_djenne
 				}
 			}
 			s:STATE_EASTERN_MALI = {
@@ -1631,11 +1641,11 @@ headlines_action = {
 		#Eiffel Tower
 		if = {
 			limit = { 
-				s:STATE_ILE_DE_FRANCE = {
-					has_building = building_eiffel_tower
-				}
 				NOT = {
 					has_variable = headlines_eiffel_tower_seen
+				}
+				s:STATE_ILE_DE_FRANCE = {
+					has_building = building_eiffel_tower
 				}
 			}
 			s:STATE_EASTERN_MALI = {
@@ -3665,7 +3675,7 @@ tyr_awg_cleanup = {
 
 tyr_awg_goal_added = { effect = { tyr_awg_record_goal_history = yes } }
 
-tyr_concert_bootstrap_action = { effect = { tyr_concert_ensure_entries = yes tyr_concert_bootstrap_map_entries = yes } }
+tyr_concert_bootstrap_action = { effect = { tyr_concert_ensure_entries = yes } }
 
 tyr_concert_startup_action = { effect = {
   tyr_concert_update = yes
@@ -4678,6 +4688,85 @@ tyr_india_split_release = {
 		save_scope_as = tyr_india_giver
 		scope:target = { save_scope_as = tyr_india_taker }
 		tyr_india_split_release_effect = yes
+	}
+}
+
+# Low local labor can suppress the AI score even after the survey and purchase.
+# Check only Sinai and place at most one paid government order across its owners.
+tyr_ai_suez_construction = {
+	trigger = {
+		NOT = { has_global_variable = suez_canal_complete }
+		s:STATE_SINAI = {
+			NOR = {
+				has_building = building_suez_canal
+				any_scope_state = {
+					any_scope_building = {
+						is_building_type = building_suez_canal
+						is_under_construction = yes
+					}
+				}
+			}
+		}
+	}
+	effect = {
+		s:STATE_SINAI = {
+			ordered_scope_state = {
+				limit = {
+					owner = {
+						is_ai = yes
+						is_player = no
+						has_variable = suez_survey_complete
+						has_journal_entry = je_suez_canal
+						in_default = no
+						is_construction_paused = no
+					}
+					can_construct_building = building_suez_canal
+				}
+				order_by = state_population
+				max = 1
+				check_range_bounds = no
+				start_building_construction = building_suez_canal
+			}
+		}
+	}
+}
+
+# Apply the same paid construction check to Panama, including split ownership.
+tyr_ai_panama_construction = {
+	trigger = {
+		NOT = { has_global_variable = panama_canal_complete }
+		s:STATE_PANAMA = {
+			NOR = {
+				has_building = building_panama_canal
+				any_scope_state = {
+					any_scope_building = {
+						is_building_type = building_panama_canal
+						is_under_construction = yes
+					}
+				}
+			}
+		}
+	}
+	effect = {
+		s:STATE_PANAMA = {
+			ordered_scope_state = {
+				limit = {
+					owner = {
+						is_ai = yes
+						is_player = no
+						has_variable = panama_survey_complete
+						has_journal_entry = je_panama_canal
+						in_default = no
+						is_construction_paused = no
+					}
+					can_construct_building = building_panama_canal
+				}
+				order_by = state_population
+				max = 1
+				check_range_bounds = no
+				start_building_construction = building_panama_canal
+			}
+		}
 	}
 }
 

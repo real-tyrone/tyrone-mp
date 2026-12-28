@@ -10078,7 +10078,15 @@ tyr_spa_af_open = {
 # Only called on individual Moroccan states. Milestones belong to the original country.
 tyr_spa_af_sync = {
 	if = {
-		limit = { owner = { has_variable = $BONUS$ } $CONDITION$ = yes }
+		limit = {
+			owner = {
+				OR = {
+					has_variable = $BONUS$
+					AND = { tyr_spa_af_administration = yes overlord = { has_variable = $BONUS$ } }
+				}
+			}
+			$CONDITION$ = yes
+		}
 		if = { limit = { NOT = { has_modifier = $BONUS$ } } add_modifier = { name = $BONUS$ } }
 	}
 	else_if = { limit = { has_modifier = $BONUS$ } remove_modifier = $BONUS$ }
@@ -10090,31 +10098,60 @@ tyr_spa_af_reconcile = {
 	tyr_spa_af_sync = { BONUS = tyr_spa_af_legion CONDITION = always }
 	# Never restart an expiring programme or repeat its acceptance changes.
 	if = {
-		limit = { has_modifier = tyr_spa_af_settlement owner = { NOT = { has_variable = tyr_spa_af_opened } } }
+		limit = { has_modifier = tyr_spa_af_settlement tyr_spa_af_district = no }
 		remove_modifier = tyr_spa_af_settlement
 	}
 	if = {
-		limit = { has_modifier = tyr_spa_af_schools owner = { NOT = { has_variable = tyr_spa_af_opened } } }
+		limit = { has_modifier = tyr_spa_af_schools tyr_spa_af_district = no }
 		remove_modifier = tyr_spa_af_schools
 	}
 }
 
-tyr_spa_af_refresh = {
-	every_scope_state = { limit = { tyr_na_morocco = yes } tyr_spa_af_reconcile = yes }
+# North Africa scope. Orders are shared across the campaign, including split
+# states. Wait for a pending level of this type before checking the deficit again.
+tyr_spa_af_order = {
+	if = {
+		limit = {
+			NOT = {
+				any_scope_state = {
+					tyr_spa_af_district = yes
+					any_scope_building = { is_building_type = $TYPE$ is_under_construction = yes }
+				}
+			}
+		}
+		ordered_scope_state = {
+			limit = {
+				tyr_spa_af_build_site = { TYPE = $TYPE$ DIRECT = $DIRECT$ ENTRY = $ENTRY$ TOTAL = $TOTAL$ GOAL = $GOAL$ }
+			}
+			order_by = state_population
+			max = 1
+			check_range_bounds = no
+			start_building_construction = $TYPE$
+		}
+	}
 }
 
-# Domestic settlement needs a specific origin state. Use the Bleeding Kansas transfer
-# ceiling on one existing POP, not a country-wide international mass migration.
+tyr_spa_af_refresh = {
+	sr:region_north_africa = {
+		every_scope_state = { limit = { tyr_spa_af_district = yes } tyr_spa_af_reconcile = yes }
+	}
+}
+
+# Select across the administration and directly held districts. The source
+# remains a mainland Iberian POP of the campaign country's primary cultures.
 tyr_spa_af_move = {
-	if = {
-		limit = { any_scope_state = { state_region = s:STATE_AL_RIF tyr_spa_af_target = yes } }
+	sr:region_north_africa = {
 		random_scope_state = {
 			limit = { state_region = s:STATE_AL_RIF tyr_spa_af_target = yes }
 			save_scope_as = tyr_spa_af_destination
 		}
-	}
-	else = {
-		random_scope_state = { limit = { tyr_spa_af_target = yes } save_scope_as = tyr_spa_af_destination }
+		if = {
+			limit = { NOT = { exists = scope:tyr_spa_af_destination } }
+			random_scope_state = {
+				limit = { tyr_spa_af_target = yes }
+				save_scope_as = tyr_spa_af_destination
+			}
+		}
 	}
 	if = {
 		limit = { exists = scope:tyr_spa_af_destination }
@@ -10142,48 +10179,56 @@ tyr_spa_af_move = {
 }
 
 tyr_spa_af_settlement_effect = {
-	every_scope_state = {
-		limit = { tyr_na_morocco = yes NOT = { has_modifier = tyr_spa_af_settlement } }
-		add_modifier = { name = tyr_spa_af_settlement years = tyr_spa_af_years }
+	sr:region_north_africa = {
+		every_scope_state = {
+			limit = { tyr_spa_af_district = yes NOT = { has_modifier = tyr_spa_af_settlement } }
+			add_modifier = { name = tyr_spa_af_settlement years = tyr_spa_af_years }
+		}
 	}
 }
 
 tyr_spa_af_schools_effect = {
-	every_scope_state = {
-		limit = { tyr_na_morocco = yes NOT = { has_modifier = tyr_spa_af_schools } }
-		if = {
-			limit = { has_cultural_community = cu:maghrebi }
-			add_acceptance = { target = cu:maghrebi value = tyr_spa_af_acceptance }
+	sr:region_north_africa = {
+		every_scope_state = {
+			limit = { tyr_spa_af_district = yes NOT = { has_modifier = tyr_spa_af_schools } }
+			if = {
+				limit = { has_cultural_community = cu:maghrebi }
+				add_acceptance = { target = cu:maghrebi value = tyr_spa_af_acceptance }
+			}
+			if = {
+				limit = { has_cultural_community = cu:berber }
+				add_acceptance = { target = cu:berber value = tyr_spa_af_acceptance }
+			}
+			add_modifier = { name = tyr_spa_af_schools years = tyr_spa_af_years }
 		}
-		if = {
-			limit = { has_cultural_community = cu:berber }
-			add_acceptance = { target = cu:berber value = tyr_spa_af_acceptance }
-		}
-		add_modifier = { name = tyr_spa_af_schools years = tyr_spa_af_years }
 	}
 }
 
 tyr_spa_af_preview = {
-	custom_tooltip = tyr_spa_af_regional_tt
-	if = {
-		limit = { any_scope_state = { tyr_na_morocco = yes } }
-		show_as_tooltip = {
-			every_scope_state = { limit = { tyr_na_morocco = yes } add_modifier = { name = $BONUS$ } }
+	sr:region_north_africa = {
+		custom_tooltip = tyr_spa_af_regional_tt
+		if = {
+			limit = { any_scope_state = { tyr_spa_af_district = yes } }
+			show_as_tooltip = {
+				every_scope_state = { limit = { tyr_spa_af_district = yes } add_modifier = { name = $BONUS$ } }
+			}
 		}
+		else = { custom_tooltip = $FALLBACK$ }
 	}
-	else = { custom_tooltip = $FALLBACK$ }
 }
 
 tyr_spa_af_shores_preview = {
-	custom_tooltip = tyr_spa_af_incorporation_tt
-	if = {
-		limit = { NOT = { any_scope_state = { tyr_na_morocco = yes is_incorporated = yes } } }
-		custom_tooltip = tyr_spa_af_orillas_fallback_tt
-	}
-	show_as_tooltip = {
-		every_scope_state = {
-			limit = { tyr_na_morocco = yes is_incorporated = yes }
-			add_modifier = { name = tyr_spa_af_orillas }
+	sr:region_north_africa = {
+		custom_tooltip = tyr_spa_af_incorporation_tt
+		if = {
+			limit = { NOT = { any_scope_state = { tyr_spa_af_district = yes is_incorporated = yes } } }
+			custom_tooltip = tyr_spa_af_orillas_fallback_tt
+		}
+		show_as_tooltip = {
+			every_scope_state = {
+				limit = { tyr_spa_af_district = yes is_incorporated = yes }
+				add_modifier = { name = tyr_spa_af_orillas }
+			}
 		}
 	}
 }

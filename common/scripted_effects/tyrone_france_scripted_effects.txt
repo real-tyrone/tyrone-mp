@@ -1,4 +1,35 @@
-﻿# State scope. Called for French holdings at startup and on legal transfers.
+﻿# Only the scripted request can start this play. Clear authorization in the same effect.
+tyr_fra_start_settlement_play = {
+	hidden_effect = { set_variable = { name = tyr_fra_launch_target value = $TARGET$ } }
+	create_diplomatic_play = {
+		target_country = $TARGET$
+		type = dp_create_client_state
+	}
+	hidden_effect = { remove_variable = tyr_fra_launch_target }
+}
+
+# Country scope. Consume the campaign only once the intended French demand exists.
+tyr_fra_launch_settlement = {
+	if = {
+		limit = { tyr_fra_can_launch_settlement = { TARGET = $TARGET$ } }
+		show_as_tooltip = { change_infamy = tyr_fra_reconquest_infamy }
+		tyr_fra_start_settlement_play = { TARGET = $TARGET$ }
+		if = {
+			limit = {
+				OR = {
+					play_participant_has_war_goal_of_type_against = { type = tyr_fra_imperial_settlement target = $TARGET$ }
+					war_participant_has_war_goal_of_type_against = { type = tyr_fra_imperial_settlement target = $TARGET$ }
+				}
+			}
+			hidden_effect = {
+				change_infamy = tyr_fra_reconquest_infamy
+				set_variable = $INVASION$
+			}
+		}
+	}
+}
+
+# State scope. Called for French holdings at startup and on legal transfers.
 tyr_fra_sync_demography = {
 	if = {
 		limit = { owner ?= c:FRA tyr_fra_mainland = yes }
@@ -218,7 +249,8 @@ tyr_fra_cleanup_state = {
 tyr_fra_reconcile = {
 	set_variable = { name = tyr_fra_regions value = 0 }
 	set_variable = { name = tyr_fra_new_count value = 0 }
-	every_state_region_in_africa = {
+	every_state_region = {
+		limit = { is_in_geographic_region = geographic_region_africa }
 		if = {
 			limit = { tyr_fra_controlled_region = yes }
 			c:FRA = { change_variable = { name = tyr_fra_regions add = 1 } }

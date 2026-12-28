@@ -5923,6 +5923,55 @@ tyr_metro_orders = {
 	}
 }
 
+# Country carrying capacity is pooled. Estimate the largest single lift by
+# active ship share, since the engine exposes no per-fleet capacity value.
+tyr_ai_single_fleet_lift = {
+	value = 0
+	every_scope_fleet = {
+		limit = { tyr_ai_usable_transport_fleet = yes }
+		min = num_active_ships
+	}
+	divide = { value = num_active_ships min = 1 }
+	multiply = carrying_capacity
+	min = 1
+}
+
+# Country scope. Keep the same fleet count across transport window changes.
+# Large navies already get a secondary fleet at 750 ships.
+tyr_ai_expedition_fleet_count = {
+	value = 1
+	if = {
+		limit = {
+			navy_size >= 100
+			navy_size < 750
+			OR = {
+				tyr_ai_launching_naval_invasion = yes
+				any_scope_war = {
+					OR = {
+						tyr_ai_stalled_coastal_goal = yes
+						tyr_ai_lost_coastal_front = yes
+					}
+				}
+			}
+		}
+		add = 1
+	}
+}
+
+# Country scope. Count full capacity, including orders from the native planner,
+# so a hiring delay doesn't cause repeated construction for the same ships.
+tyr_ai_naval_admin_batch = {
+	value = total_crew_needed
+	divide = define:NMilitary|SAILORS_PER_BUILDING_LEVEL
+	ceiling = yes
+	every_scope_building = {
+		limit = { is_building_type = building_naval_administration }
+		subtract = level_after_queued_constructions
+	}
+	min = 0
+	max = 20
+}
+
 tyr_capacity_admin_batch = {
 	value = 1
 	if = { limit = { bureaucracy <= -50 } add = 1 }

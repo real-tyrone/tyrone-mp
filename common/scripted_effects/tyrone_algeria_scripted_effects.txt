@@ -773,7 +773,98 @@ tyr_alg_refresh = {
 	}
 }
 
+# Country scope. Queue at most one project per building type at a time, filling
+# missing campuses before expanding any of the existing universities.
+tyr_alg_ai_build = {
+	if = {
+		limit = {
+			NOT = {
+				any_scope_state = {
+					tyr_na_north = yes
+					any_scope_building = {
+						is_building_type = $TYPE$
+						is_under_construction = yes
+					}
+				}
+			}
+		}
+		random_scope_state = {
+			limit = {
+				tyr_na_north = yes
+				can_construct_building = $TYPE$
+				OR = { always = $EXPAND$ tyr_alg_universities < 1 }
+			}
+			start_building_construction = $TYPE$
+		}
+	}
+}
+
+tyr_alg_ai_integration = {
+	if = {
+		limit = { is_construction_paused = no }
+		if = {
+			limit = {
+				OR = { NOT = { has_variable = tyr_alg_int1 } NOT = { has_variable = tyr_alg_dev4 } }
+				tyr_alg_campus = no
+			}
+			tyr_alg_ai_build = { TYPE = building_university EXPAND = no }
+		}
+		else_if = {
+			limit = { NOT = { has_variable = tyr_alg_dev4 } tyr_alg_total_universities < tyr_alg_universities_goal }
+			tyr_alg_ai_build = { TYPE = building_university EXPAND = yes }
+		}
+		if = {
+			limit = { NOT = { has_variable = tyr_alg_int1 } tyr_alg_total_offices < tyr_alg_offices_goal }
+			tyr_alg_ai_build = { TYPE = building_government_administration EXPAND = yes }
+		}
+	}
+
+	# Once the Arab Bureaux exist, pursue an enactable Total Separation
+	# even during wars. Keep the usual peacetime limits for other proposals.
+	if = {
+		limit = {
+			tyr_alg_laws = no
+			has_revolution = no
+			enacting_any_law = no
+		}
+		if = {
+			limit = {
+				NOT = { has_law_or_variant = law_type:law_total_separation }
+				OR = {
+					has_variable = tyr_alg_int1
+					AND = { tyr_alm_eligible = no is_at_war = no government_legitimacy >= 50 }
+				}
+				tyr_alm_supported = { LAW = law_total_separation }
+			}
+			start_enactment = law_type:law_total_separation
+		}
+		else_if = {
+			limit = {
+				tyr_alm_eligible = no
+				is_at_war = no
+				government_legitimacy >= 50
+				tyr_alg_citizenship = no
+				tyr_alm_supported = { LAW = law_cultural_exclusion }
+			}
+			start_enactment = law_type:law_cultural_exclusion
+		}
+	}
+}
+
 tyr_alg_tick = {
+	if = {
+		limit = {
+			is_ai = yes
+			is_player = no
+			tyr_alg_won = yes
+			has_variable = tyr_alg_integration
+			has_journal_entry = je_tyr_alg_integration
+			NOR = { has_variable = tyr_alg_indirect has_variable = tyr_alg_int4 }
+			tyr_alg_direct = yes
+			in_default = no
+		}
+		tyr_alg_ai_integration = yes
+	}
 	if = {
 		limit = { tyr_alg_route = yes tyr_alg_direct = yes NOT = { has_variable = tyr_alg_leg3 } NOT = { has_journal_entry = je_french_foreign_legion } }
 		add_journal_entry = { type = je_french_foreign_legion }

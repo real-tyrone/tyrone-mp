@@ -1,0 +1,75 @@
+﻿# State scope. Keep the AI objective aligned with je_conquest_of_central_asia.
+tyr_rus_turkestan_state = {
+	OR = {
+		state_region = s:STATE_SYRDARYA
+		state_region = s:STATE_UZBEKIA
+		state_region = s:STATE_KIRGHIZIA
+		state_region = s:STATE_KHIVA
+		state_region = s:STATE_TURKMENIA
+		state_region = s:STATE_TAJIKISTAN
+		state_region = s:STATE_FERGANA
+		state_region = s:STATE_MERZ
+	}
+}
+
+# Check both the local ruler and any foreign overlords before demanding a transfer.
+tyr_rus_turkestan_opponent = {
+	is_at_war = no
+	is_diplomatic_play_committed_participant = no
+	army_power_projection < ROOT.army_power_projection
+	relations:ROOT < relations_threshold:cordial
+	NOT = { has_truce_with = ROOT }
+	NOT = { has_treaty_alliance_with = { TARGET = ROOT } }
+	NOT = { has_treaty_defensive_pact_with = { TARGET = ROOT } }
+	tyrone_ai_attack_country_allowed = yes
+}
+
+# Country scope, ROOT is Russia. A distant power owning a border strip is not a khanate.
+tyr_rus_turkestan_target = {
+	NOT = { this = ROOT }
+	OR = {
+		is_country_type = unrecognized
+		is_country_type = recognized
+	}
+	OR = {
+		country_rank = rank_value:minor_power
+		country_rank = rank_value:insignificant_power
+		country_rank = rank_value:unrecognized_regional_power
+		country_rank = rank_value:unrecognized_power
+	}
+	capital ?= { tyr_rus_turkestan_state = yes }
+	NOT = { this = c:RUS }
+	NOT = { is_subject_of = c:RUS }
+	NOT = { is_country_type = decentralized }
+	tyr_rus_turkestan_opponent = yes
+	trigger_if = {
+		limit = { is_subject = yes }
+		overlord = { tyr_rus_turkestan_opponent = yes }
+		trigger_if = {
+			limit = { NOT = { overlord = top_overlord } }
+			top_overlord = { tyr_rus_turkestan_opponent = yes }
+		}
+	}
+	save_temporary_scope_as = tyr_rus_turkestan_candidate
+	ROOT = {
+		can_reach_target_country_to_subjugate = { TARGET_COUNTRY = scope:tyr_rus_turkestan_candidate }
+	}
+}
+
+tyr_rus_can_pursue_turkestan = {
+	is_ai = yes
+	c:RUS ?= this
+	has_journal_entry = je_conquest_of_central_asia
+	NOT = { has_variable = tyr_rus_turkestan_cooldown }
+	is_subject = no
+	country_rank >= rank_value:major_power
+	is_country_type = recognized
+	is_at_war = no
+	is_diplomatic_play_committed_participant = no
+	in_default = no
+	infamy <= 50
+	NOT = { any_civil_war = { civil_war_progress > 0 } }
+	aggressive_diplomatic_plays_permitted = yes
+	has_interest_marker_in_region = sr:region_central_asia
+	tyrone_ai_attack_country_allowed = yes
+}

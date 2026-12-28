@@ -213,6 +213,10 @@ TRY_REPLACE:ai_strategy_default = {
 	max_progressiveness = {
 		value = 25
 
+		if = {
+			limit = { tyr_us_ai_cosmopolitanism = yes }
+			min = 75
+		}
 		# Allow workforce reforms through the agenda ceiling while they can still add workers.
 		if = {
 			limit = { kai_has_workforce_reform_priority = yes }
@@ -1928,139 +1932,142 @@ TRY_REPLACE:ai_strategy_default = {
 	obligation_value = {
 		value = 5
 
-		# Compare ranks - higher rank than us has increased value, lower rank decreased value
 		if = {
-			limit = {
-				scope:target_country.country_rank > country_rank
-			}
-			add = {
-				value = scope:target_country.country_rank
-				multiply = 5
-			}
-			subtract = {
-				value = country_rank
-				multiply = 5
-			}
-		}
-		else_if = {
-			limit = {
-				scope:target_country.country_rank < country_rank
-			}
-			add = {
-				value = scope:target_country.country_rank
-				multiply = 2
-			}
-			subtract = {
-				value = country_rank
-				multiply = 2
-			}
-		}
-
-		# Bonus for obligations from Great Powers
-		if = {
-			limit = { scope:target_country.country_rank = rank_value:great_power }
-			add = 5
-		}
-
-		# Domineering/Protective AI wants to use the obligation to cajole the country into a subordinate relationship
-		if = {
-			limit = {
-				OR = {
-					has_attitude = {
-						who = scope:target_country
-						attitude = protective
-					}
-					has_attitude = {
-						who = scope:target_country
-						attitude = domineering
-					}
+			limit = { exists = scope:target_country }
+			# Compare ranks - higher rank than us has increased value, lower rank decreased value
+			if = {
+				limit = {
+					scope:target_country.country_rank > country_rank
+				}
+				add = {
+					value = scope:target_country.country_rank
+					multiply = 5
+				}
+				subtract = {
+					value = country_rank
+					multiply = 5
 				}
 			}
-			add = 15
-		}
+			else_if = {
+				limit = {
+					scope:target_country.country_rank < country_rank
+				}
+				add = {
+					value = scope:target_country.country_rank
+					multiply = 2
+				}
+				subtract = {
+					value = country_rank
+					multiply = 2
+				}
+			}
 
-		# Having an obligation can stop a country from attacking us
-		if = {
-			limit = {
-				scope:target_country = {
+			# Bonus for obligations from Great Powers
+			if = {
+				limit = { scope:target_country.country_rank = rank_value:great_power }
+				add = 5
+			}
+
+			# Domineering/Protective AI wants to use the obligation to cajole the country into a subordinate relationship
+			if = {
+				limit = {
 					OR = {
 						has_attitude = {
-							who = root
-							attitude = belligerent
+							who = scope:target_country
+							attitude = protective
 						}
 						has_attitude = {
-							who = root
+							who = scope:target_country
 							attitude = domineering
 						}
 					}
 				}
+				add = 15
 			}
-			add = 10
-		}
 
-		# Small boost for generally friendly attitudes
-		if = {
-			limit = {
-				OR = {
+			# Having an obligation can stop a country from attacking us
+			if = {
+				limit = {
+					scope:target_country = {
+						OR = {
+							has_attitude = {
+								who = root
+								attitude = belligerent
+							}
+							has_attitude = {
+								who = root
+								attitude = domineering
+							}
+						}
+					}
+				}
+				add = 10
+			}
+
+			# Small boost for generally friendly attitudes
+			if = {
+				limit = {
+					OR = {
+						has_attitude = {
+							who = scope:target_country
+							attitude = genial
+						}
+						has_attitude = {
+							who = scope:target_country
+							attitude = cooperative
+						}
+					}
+				}
+				add = 5
+			}
+
+			multiply = {
+				value = "scope:target_country.relations:root"
+				multiply = 0.01
+				add = 1
+				min = 0.5
+				max = 2.0
+			}
+
+			multiply = {
+				value = "scope:target_country.ai_army_comparison(root)"
+				divide = 10
+				add = 1
+				min = 0.5
+				max = 2.0
+			}
+
+			multiply = {
+				value = "ai_ideological_opinion(scope:target_country)"
+				multiply = 0.025
+				add = 1
+				min = 0.5
+				max = 1.5
+			}
+
+			if = { # If AI doesn't care about them at all, they don't want an obligation
+				limit = {
 					has_attitude = {
 						who = scope:target_country
-						attitude = genial
+						attitude = disinterested
 					}
+				}
+				multiply = 0.0
+			}
+			else_if = { # Obligations are less valuable if it's from a country the AI is just cautious towards
+				limit = {
 					has_attitude = {
 						who = scope:target_country
-						attitude = cooperative
+						attitude = cautious
 					}
 				}
+				multiply = 0.25
 			}
-			add = 5
-		}
 
-		multiply = {
-			value = "scope:target_country.relations:root"
-			multiply = 0.01
-			add = 1
-			min = 0.5
-			max = 2.0
-		}
-
-		multiply = {
-			value = "scope:target_country.ai_army_comparison(root)"
-			divide = 10
-			add = 1
-			min = 0.5
-			max = 2.0
-		}
-
-		multiply = {
-			value = "ai_ideological_opinion(scope:target_country)"
-			multiply = 0.025
-			add = 1
-			min = 0.5
-			max = 1.5
-		}
-
-		if = { # If AI doesn't care about them at all, they don't want an obligation
-			limit = {
-				has_attitude = {
-					who = scope:target_country
-					attitude = disinterested
-				}
+			if = { # Overlords care a bit more about Obligations from their Subjects, since they can use them to keep them in check
+				limit = { scope:target_country = { is_subject_of = root } }
+				add = 10
 			}
-			multiply = 0.0
-		}
-		else_if = { # Obligations are less valuable if it's from a country the AI is just cautious towards
-			limit = {
-				has_attitude = {
-					who = scope:target_country
-					attitude = cautious
-				}
-			}
-			multiply = 0.25
-		}
-
-		if = { # Overlords care a bit more about Obligations from their Subjects, since they can use them to keep them in check
-			limit = { scope:target_country = { is_subject_of = root } }
-			add = 10
 		}
 
 		min = 0
@@ -2094,7 +2101,7 @@ TRY_REPLACE:ai_strategy_default = {
 				has_technology_researched = international_trade
 				scope:interest_group ?= {
 					OR = {
-						is_interest_group_type = ig_petite_bourgeoisie
+						is_interest_group_type = ig_petty_bourgeoisie
 						is_interest_group_type = ig_intelligentsia
 					}
 				}
@@ -3485,6 +3492,15 @@ TRY_REPLACE:ai_strategy_default = {
 				multiply = {
 					value = 0.1
 					desc = "STATE_VALUE_UNREACHABLE"
+				}
+			}
+
+			# Apply after economic, incorporation and regional ambition bonuses.
+			if = {
+				limit = { tyr_ai_remote_european_state = yes }
+				multiply = {
+					value = 0
+					desc = "tyr_ai_remote_european_state_value"
 				}
 			}
 		}
@@ -5137,13 +5153,7 @@ TRY_REPLACE:ai_strategy_default = {
 				has_journal_entry = je_conquest_of_central_asia
 				scope:target_country = {
 					any_scope_state = {
-						OR = {
-							state_region = s:STATE_UZBEKIA
-							state_region = s:STATE_KIRGHIZIA
-							state_region = s:STATE_KHIVA
-							state_region = s:STATE_TURKMENIA
-							state_region = s:STATE_TAJIKISTAN
-						}
+						tyr_rus_turkestan_state = yes
 					}
 				}
 				can_reach_target_country_to_conquer = { TARGET_COUNTRY = scope:target_country }
@@ -5171,9 +5181,10 @@ TRY_REPLACE:ai_strategy_default = {
 			add = 15
 		}
 
-		if = { # Russia presses her Caucasus subjects and Bukey Orda once the wars behind them are won
+		if = { # Consolidation of direct subjects
 			limit = {
 				OR = {
+					tyr_japan_ai_wants_ezochi = yes
 					ai_russia_wants_caucasus_subject_annexed = yes
 					ai_russia_wants_bukey_orda_annexed = yes
 				}
@@ -6167,6 +6178,11 @@ TRY_REPLACE:ai_strategy_default = {
 		stance_colonize_region = {
 			value = 0
 			if = {
+				limit = { tyr_cad_outside_home_region = yes }
+				# Stance scores add across strategies, including colonial expansion.
+				subtract = 1000
+			}
+			else_if = {
 				limit = {
 					OR = {
 						country_rank > rank_value:minor_power
@@ -6382,7 +6398,26 @@ TRY_REPLACE:ai_strategy_default = {
 	# Using this value in other strategies will function additively
 	wanted_army_size = {
 		value = wanted_army_size_script_value # moved to script_values so this can be called outside of AI
+		# Both targets include marines. Deduct them once after taking the larger one.
+		if = {
+			limit = { ita_arc_build_for_independence = yes }
+			min = ita_arc_independence_army_target
+		}
 		subtract = wanted_marines_size_script_value
+		# Keep existing recruits while working towards La Legión. Credit
+		# barracks in other participating districts against the local target.
+		if = {
+			limit = {
+				tyr_spa_af_builder = yes
+				overlord = { has_journal_entry = je_tyr_spa_ejercito_de_africa }
+			}
+			min = {
+				value = tyr_spa_af_second
+				subtract = overlord.tyr_spa_af_barracks
+				every_scope_state = { limit = { tyr_na_morocco = yes } add = tyr_alg_barracks }
+				subtract = wanted_marines_size_script_value
+			}
+		}
 	}
 
 	# How many  levels of barracks with marine units should the AI have
@@ -7060,6 +7095,26 @@ TRY_REPLACE:ai_strategy_default = {
 	# Using this value in other strategies will function additively
 	strategic_region_scores = {
 		value = 0
+		# Return State requires a regional interest even before the first landing.
+		if = {
+			limit = {
+				is_ai = yes
+				is_player = no
+				is_subject = no
+				has_global_variable = berlin_conference_ended
+				has_variable = berlin_claimed_count
+				scope:region = {
+					OR = {
+						this = sr:region_west_africa
+						this = sr:region_equatorial_africa
+						this = sr:region_southern_africa
+						this = sr:region_east_africa
+					}
+					any_scope_state = { tyr_ai_outstanding_berlin_claim = yes }
+				}
+			}
+			add = 500
+		}
 		if = {
 			limit = {
 				OR = {
@@ -7149,8 +7204,8 @@ TRY_REPLACE:ai_strategy_default = {
 					}
 					OR = {
 						carrying_capacity >= 10
-						is_adjacent_to_country = c:TUR
-						is_adjacent_to_country = c:EGY
+						AND = { exists = c:TUR is_adjacent_to_country = c:TUR }
+						AND = { exists = c:EGY is_adjacent_to_country = c:EGY }
 					}
 					scope:region = {
 						OR = {
@@ -7329,8 +7384,8 @@ TRY_REPLACE:ai_strategy_default = {
 						}
 						OR = {
 							carrying_capacity >= 10
-							is_adjacent_to_country = c:TUR
-							is_adjacent_to_country = c:EGY
+							AND = { exists = c:TUR is_adjacent_to_country = c:TUR }
+							AND = { exists = c:EGY is_adjacent_to_country = c:EGY }
 						}
 					}
 					add = 1000
@@ -7373,8 +7428,8 @@ TRY_REPLACE:ai_strategy_default = {
 						}
 						OR = {
 							carrying_capacity >= 10
-							is_adjacent_to_country = c:TUR
-							is_adjacent_to_country = c:EGY
+							AND = { exists = c:TUR is_adjacent_to_country = c:TUR }
+							AND = { exists = c:EGY is_adjacent_to_country = c:EGY }
 						}
 					}
 					add = 1000
@@ -8583,9 +8638,10 @@ TRY_REPLACE:ai_strategy_default = {
 					multiply = 2.5
 				}
 
-				if = { # Russia stops sheltering a Caucasus subject or Bukey Orda once it means to absorb them
+				if = { # Do not pursue protection and annexation at the same time
 					limit = {
 						OR = {
+							tyr_japan_ai_wants_ezochi = yes
 							ai_russia_wants_caucasus_subject_annexed = yes
 							ai_russia_wants_bukey_orda_annexed = yes
 						}
@@ -9189,6 +9245,10 @@ TRY_REPLACE:ai_strategy_default = {
 					}
 					add = 200
 				}
+				if = {
+					limit = { tyr_japan_ai_wants_ezochi = yes }
+					add = 250
+				}
 				if = { # Russia absorbs her Caucasus subjects once the Caucasian War is won
 					limit = {
 						ai_russia_wants_caucasus_subject_annexed = yes
@@ -9582,6 +9642,10 @@ TRY_REPLACE:ai_strategy_default = {
 						}
 						add = -5
 					}
+				}
+				if = {
+					limit = { tyr_japan_ai_wants_ezochi = yes }
+					add = 500
 				}
 				if = { # Russia absorbs her Caucasus subjects once the Caucasian War is won
 					limit = {
@@ -10045,7 +10109,12 @@ TRY_REPLACE:ai_strategy_default = {
 
 			# Apply after regional bonuses. This score is additive across strategies.
 			if = {
-				limit = { tyrone_ai_should_spare_loyal_subject_territory = yes }
+				limit = {
+					OR = {
+						tyrone_ai_should_spare_loyal_subject_territory = yes
+						tyr_ai_remote_european_state = yes
+					}
+				}
 				subtract = 1000
 			}
 		}
@@ -11004,6 +11073,20 @@ if = {
 			# Apply after regional stance scaling, while retaining ordinary play eligibility.
 			if = {
 				limit = {
+					tyr_japan_ai_wants_ezochi = yes
+					is_at_war = no
+					is_diplomatic_play_committed_participant = no
+					in_default = no
+					NOT = { has_truce_with = scope:target_country }
+					scope:target_country = {
+						is_at_war = no
+						is_diplomatic_play_committed_participant = no
+					}
+				}
+				min = 500
+			}
+			if = {
+				limit = {
 					tyr_qing_ai_minor_dependency_connected = yes
 					is_at_war = no
 					is_diplomatic_play_committed_participant = no
@@ -11670,8 +11753,10 @@ if = {
 	#   default role (e.g. a custom raid_fleet with replace_key = raid_fleet swaps out the one
 	#   defined here). Without a replace_key the composition is added alongside the existing set.
 	fleet_compositions = {
-		# Keep a general-purpose fleet even for countries without capital ships.
-		main_battle_fleet = {
+		# Select one main role in country scope. Ship allocation stays identical
+		# across roles. Only peacetime fleets can select Project Power.
+		tyr_peacetime_main_fleet = {
+			potential = { is_at_war = no }
 			ai_ship_category_weights = {
 				ai_ship_category_battle_line = 100
 				ai_ship_category_screens = 100
@@ -11694,8 +11779,83 @@ if = {
 			num_fleets_wanted = { value = 1 }
 		}
 
-		secondary_fleet = {
-			potential = { navy_size >= 750 }
+		main_battle_fleet = {
+			potential = { is_at_war = yes tyr_ai_reserving_transport = no tyr_ai_overseas_front_active = no }
+			ai_ship_category_weights = {
+				ai_ship_category_battle_line = 100
+				ai_ship_category_screens = 100
+				ai_ship_category_torpedo_craft = 100
+				ai_ship_category_carriers = 100
+				ai_ship_category_transports = 100
+				ai_ship_category_coastal_defense = 100
+				ai_ship_category_submarines = 10
+			}
+			mission_type_weights = {
+				intercept = 1.5
+				blockade = 1.25
+				port_bombardment = 1
+				protect_supply = 0.75
+				project_power = 0
+				hunt_pirates = 0.25
+				raid_supply = 0.15
+			}
+			min_ships_wanted = 100
+			num_fleets_wanted = { value = 1 }
+		}
+
+		# Blockade is the one combat mission that cannot be cancelled for transport.
+		tyr_expedition_fleet = {
+			potential = { is_at_war = yes tyr_ai_reserving_transport = no tyr_ai_overseas_front_active = yes }
+			ai_ship_category_weights = {
+				ai_ship_category_battle_line = 100
+				ai_ship_category_screens = 100
+				ai_ship_category_torpedo_craft = 100
+				ai_ship_category_carriers = 100
+				ai_ship_category_transports = 100
+				ai_ship_category_coastal_defense = 100
+				ai_ship_category_submarines = 10
+			}
+			mission_type_weights = {
+				intercept = 1.5
+				blockade = 0
+				port_bombardment = 1
+				protect_supply = 0.75
+				project_power = 0
+				hunt_pirates = 0.25
+				raid_supply = 0.15
+			}
+			min_ships_wanted = 50
+			num_fleets_wanted = { value = tyr_ai_expedition_fleet_count }
+		}
+
+		# Interception can yield to transport. Keep escorts and blockades off
+		# the embarkation fleets without assigning an entirely passive role.
+		tyr_transport_reserve = {
+			potential = { tyr_ai_reserving_transport = yes }
+			ai_ship_category_weights = {
+				ai_ship_category_battle_line = 100
+				ai_ship_category_screens = 100
+				ai_ship_category_torpedo_craft = 100
+				ai_ship_category_carriers = 100
+				ai_ship_category_transports = 100
+				ai_ship_category_coastal_defense = 100
+				ai_ship_category_submarines = 10
+			}
+			mission_type_weights = {
+				intercept = 1
+				blockade = 0
+				port_bombardment = 0
+				protect_supply = 0
+				project_power = 0
+				hunt_pirates = 0
+				raid_supply = 0
+			}
+			min_ships_wanted = 50
+			num_fleets_wanted = { value = tyr_ai_expedition_fleet_count }
+		}
+
+		tyr_peacetime_secondary_fleet = {
+			potential = { navy_size >= 750 is_at_war = no }
 			ai_ship_category_weights = {
 				ai_ship_category_battle_line = 50
 				ai_ship_category_screens = 50
@@ -11706,6 +11866,26 @@ if = {
 				intercept = 1
 				blockade = 1
 				project_power = 1
+				protect_supply = 1.25
+				port_bombardment = 0.5
+				hunt_pirates = 0.5
+			}
+			min_ships_wanted = 150
+			num_fleets_wanted = { value = 1 }
+		}
+
+		secondary_fleet = {
+			potential = { navy_size >= 750 is_at_war = yes }
+			ai_ship_category_weights = {
+				ai_ship_category_battle_line = 50
+				ai_ship_category_screens = 50
+				ai_ship_category_carriers = 50
+				ai_ship_category_transports = 50
+			}
+			mission_type_weights = {
+				intercept = 1
+				blockade = 1
+				project_power = 0
 				protect_supply = 1.25
 				port_bombardment = 0.5
 				hunt_pirates = 0.5

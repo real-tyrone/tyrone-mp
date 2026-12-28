@@ -72,6 +72,228 @@ tyrone_ai_attack_country_allowed = {
     }
 }
 
+# Country root is the independent claimant throughout selection and execution.
+tyr_ai_can_press_colonial_claim = {
+	is_ai = yes
+	is_player = no
+	is_subject = no
+	has_global_variable = berlin_conference_ended
+	is_at_war = no
+	is_diplomatic_play_committed_participant = no
+	NOT = { any_civil_war = { civil_war_progress > 0 } }
+	OR = {
+		tyr_ai_can_press_berlin_claim = yes
+		any_subject_or_below = { tyr_ai_has_colonial_claim_target = yes }
+	}
+}
+
+# A conference claimant can establish its first foothold without an administration.
+tyr_ai_can_press_berlin_claim = {
+	has_variable = berlin_claimed_count
+	aggressive_diplomatic_plays_permitted = yes
+	any_state_in_africa = { tyr_ai_berlin_return_state = yes }
+}
+
+# State scope. Evaluate each part of a split region against its actual owner.
+tyr_ai_outstanding_berlin_claim = {
+	has_claim_by = root
+	is_treaty_port = no
+	NOT = { owner = root }
+	tyr_state_in_berlin_claim = { CLAIMANT = root }
+	owner = {
+		NOT = { is_subject_of = root }
+		NOT = { is_country_type = decentralized }
+		OR = {
+			is_country_type = unrecognized
+			country_rank = rank_value:insignificant_power
+			AND = { is_country_type = colonial is_subject = yes }
+		}
+	}
+}
+
+tyr_ai_berlin_return_state = {
+	tyr_ai_outstanding_berlin_claim = yes
+	root = { has_interest_marker_in_region = prev.region }
+	OR = {
+		root = { is_land_adjacent_to_state = prev }
+		AND = {
+			is_coastal = yes
+			root = { carrying_capacity >= 1 }
+		}
+	}
+	owner = {
+		tyr_ai_colonial_claim_opponent = yes
+		NOT = { any_overlord_or_above = { tyr_ai_colonial_claim_opponent = no } }
+	}
+}
+
+tyr_ai_has_colonial_claim_target = {
+	is_country_type = colonial
+	capital = { is_in_geographic_region = geographic_region_africa }
+	OR = {
+		has_law = law_type:law_colonial_administration
+		has_modifier = colonial_administration
+	}
+	is_at_war = no
+	is_diplomatic_play_committed_participant = no
+	tyrone_ai_attack_country_allowed = yes
+	NOT = { any_overlord_or_above = { is_player = yes } }
+	save_temporary_scope_as = tyr_claim_colony
+	any_country = { tyr_ai_colonial_claim_target = yes }
+}
+
+tyr_ai_colonial_claim_target = {
+	NOT = { this = root }
+	NOT = { is_country_type = decentralized }
+	OR = {
+		is_country_type = unrecognized
+		country_rank = rank_value:insignificant_power
+	}
+	is_adjacent_to_country = scope:tyr_claim_colony
+	is_at_war = no
+	is_diplomatic_play_committed_participant = no
+	NOT = { has_truce_with = root }
+	army_power_projection < root.army_power_projection
+	tyrone_ai_attack_country_allowed = yes
+	trigger_if = {
+		limit = { is_subject = yes }
+		NOT = { is_subject_of = root }
+		tyr_ai_colonial_claim_opponent = yes
+		NOT = { any_overlord_or_above = { tyr_ai_colonial_claim_opponent = no } }
+	}
+	any_scope_state = { tyr_ai_colonial_claim_state = yes }
+}
+
+# Check every defending overlord, including a puppet's ultimate protector.
+tyr_ai_colonial_claim_opponent = {
+	is_ai = yes
+	is_player = no
+	is_at_war = no
+	is_diplomatic_play_committed_participant = no
+	army_power_projection < root.army_power_projection
+	relations:root < relations_threshold:cordial
+	NOR = {
+		has_truce_with = root
+		is_in_same_power_bloc = root
+		any_scope_treaty = {
+			binds = root
+			any_scope_article = { OR = { has_type = alliance has_type = defensive_pact } }
+		}
+	}
+}
+
+# Preserve the independent-country path. For a foreign subject the specific
+# claimed state must border the selected administration by land.
+tyr_ai_colonial_claim_state = {
+	has_claim_by = root
+	is_treaty_port = no
+	trigger_if = {
+		limit = { owner = { is_subject = yes } }
+		is_in_geographic_region = geographic_region_africa
+		scope:tyr_claim_colony = { is_land_adjacent_to_state = prev }
+	}
+}
+
+# Country scope. A regional objective alone should not justify a European enclave.
+tyr_ai_remote_european_state = {
+    is_ai = yes
+    exists = scope:target_state
+    scope:target_state = {
+        is_in_geographic_region = geographic_region_europe
+        NOR = {
+            owner = root
+            has_claim_by = root
+            is_homeland_of_country_cultures = root
+            state_region = { is_important_strait_state_region = yes }
+        }
+    }
+    NOR = {
+        is_land_adjacent_to_state = scope:target_state
+        ai_state_ambition_split_state = yes
+        tyr_ai_european_territorial_objective = yes
+    }
+}
+
+# Match specific state objectives, never a whole rival country or strategic region.
+tyr_ai_european_territorial_objective = {
+    OR = {
+        AND = {
+            country_definition = cd:FRA
+            scope:target_state = {
+                OR = {
+                    state_region = s:STATE_WALLONIA
+                    state_region = s:STATE_FLANDERS
+                    state_region = s:STATE_RHINELAND
+                    state_region = s:STATE_NORTH_RHINE
+                }
+            }
+        }
+        AND = {
+            has_strategy = ai_strategy_tyr_austrian_territorial_recovery
+            scope:target_state = { tyr_austria_territorial_recovery_state = yes }
+        }
+        AND = {
+            has_strategy = ai_strategy_tyr_avenge_brothers_war
+            scope:target_state = { tyr_avenge_brothers_war_recovery_state = yes }
+        }
+        AND = {
+            OR = {
+                has_strategy = ai_strategy_unify_germany
+                has_journal_entry = je_german_unification
+                has_journal_entry = je_north_german_unification
+                has_journal_entry = je_south_german_unification
+            }
+            scope:target_state.state_region = {
+                OR = { is_homeland = cu:north_german is_homeland = cu:south_german }
+            }
+        }
+        AND = {
+            OR = { has_strategy = ai_strategy_unify_italy has_journal_entry = je_risorgimento }
+            scope:target_state.state_region = {
+                OR = { is_homeland = cu:north_italian is_homeland = cu:south_italian }
+            }
+        }
+        AND = {
+            scope:target_state = { state_region = s:STATE_SCHLESWIG_HOLSTEIN }
+            wants_to_solve_schleswig_holstein = yes
+        }
+        AND = {
+            has_journal_entry = je_eastern_question_austria
+            scope:target_state = { state_region = s:STATE_BOSNIA }
+        }
+        AND = {
+            has_journal_entry = je_the_krakow_uprising
+            country_rank >= rank_value:major_power
+            scope:target_state = { state_region = s:STATE_WEST_GALICIA }
+            scope:target_state.owner = { c:KRA ?= this }
+        }
+        AND = {
+            country_definition = cd:RUS
+            OR = {
+                AND = {
+                    has_variable = russia_eastern_question_victory
+                    scope:target_state = { state_region = s:STATE_EASTERN_THRACE }
+                }
+                AND = {
+                    has_variable = ecumenical_question_var
+                    scope:target_state.state_region = { is_homeland = cu:greek }
+                    scope:target_state.owner = { NOT = { country_has_state_religion = rel:orthodox } }
+                }
+                AND = {
+                    has_journal_entry = je_russification
+                    scope:target_state = {
+                        OR = {
+                            is_in_geographic_region = geographic_region_finland_old
+                            is_in_geographic_region = geographic_region_baltic_states_old
+                            is_in_geographic_region = geographic_region_poland_old
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 # Country scope: ROOT is the AI war goal evaluator.
 tyrone_ai_should_spare_loyal_subject_territory = {
     is_ai = yes
@@ -105,11 +327,7 @@ tyr_lag_is_in_player_market = {
 # Country scope. No mode can simplify players or their market partners.
 tyr_lag_is_simplified_ai = {
     is_player = no
-    tyr_lag_qing_full_economy_administration = no
-    NOT = { any_overlord_or_above = { is_player = yes } }
-    is_revolutionary = no
-    is_secessionist = no
-    OR = { NOT = { is_country_type = decentralized } has_game_rule = PL_ai_mode_strong_minors }
+    # Reject disabled modes before walking overlords, exemptions or markets.
     OR = {
         AND = {
             has_game_rule = PL_ai_mode_strong_minors
@@ -133,6 +351,13 @@ tyr_lag_is_simplified_ai = {
             NOT = { country_rank = rank_value:unrecognized_major_power }
         }
     }
+    tyr_lag_qing_full_economy_administration = no
+    # The African Campaign requires a functioning government construction queue.
+    tyr_spa_af_builder = no
+    NOT = { any_overlord_or_above = { is_player = yes } }
+    is_revolutionary = no
+    is_secessionist = no
+    OR = { NOT = { is_country_type = decentralized } has_game_rule = PL_ai_mode_strong_minors }
     tyr_lag_has_regional_exemption = no
     tyr_lag_is_in_player_market = no
 }
@@ -474,4 +699,264 @@ tyr_ai_bonus_eligible = {
 	is_ai = yes
 	is_player = no
 	NOT = { any_overlord_or_above = { is_player = yes } }
+}
+
+# Use the same shortage test as the naval alert, independent of desired fleet size.
+tyr_ai_sailor_shortage = {
+	is_ai = yes
+	is_player = no
+	has_sufficient_sailors = no
+	NOT = { has_variable = tyr_ai_naval_admin_wait }
+	has_technology_researched = admiralty
+	scaled_debt < 0.45
+	tyr_capacity_open = yes
+}
+
+tyr_ai_naval_admin_site = {
+	is_coastal = yes
+	NOT = { has_modifier = tyr_lag_ai_construction_penalty }
+	tyr_capacity_site = { TYPE = building_naval_administration }
+}
+
+tyr_ai_needs_naval_admin = {
+	tyr_ai_sailor_shortage = yes
+	tyr_ai_naval_admin_batch > 0
+	any_scope_state = { tyr_ai_naval_admin_site = yes }
+}
+
+# Country scope. Fleet weights and the relief decision both use the acting AI.
+tyr_ai_can_transport_armies = {
+	is_ai = yes
+	is_player = no
+	is_at_war = yes
+	carrying_capacity > 0
+	exists = capital.theater
+}
+
+# Fleet scope. A fleet at sea can legitimately have no current HQ.
+tyr_ai_usable_transport_fleet = {
+	num_active_ships > 0
+	organization > 0
+	has_naval_mission_with_invalid_area = no
+}
+
+# Front scope. A capital theater touching the front already provides a land base.
+# Leave invasion fronts to the invasion planner.
+tyr_ai_overseas_front = {
+	NOT = { exists = invasion }
+	NOT = { any_scope_state = { theater ?= root.capital.theater } }
+	any_scope_state = {
+		OR = {
+			# National military reach can count a detached possession as local.
+			AND = {
+				owner = root
+				exists = theater
+				has_coastal_access = yes
+			}
+			AND = {
+				owner ?= { is_in_war_together = root }
+				# Reach is zero for a blocked route and one for strategic land access.
+				root = { has_military_reach = { target = prev min_reach = 0.001 } }
+				OR = {
+					root = { NOT = { has_military_reach = { target = prev min_reach = 1 } } }
+					# Subject access can count as local even when the overlord must sail.
+					AND = {
+						has_coastal_access = yes
+						owner = {
+							is_subject_of = root
+							NOT = { is_adjacent_to_country = root }
+							NOT = { is_country_on_same_continent = { TARGET = root } }
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# War scope. Losing the last coastal foothold removes the front. The occupier
+# can be landlocked and the original owner can still be adjacent on paper.
+tyr_ai_lost_coastal_front = {
+	NOT = { any_scope_front = { always = yes } }
+	save_temporary_scope_as = tyr_ai_coastal_war
+	any_war_participant = {
+		OR = { this = root is_direct_subject_of = root }
+		any_scope_state = {
+			is_coastal = yes
+			controller ?= {
+				has_war_with = root
+				save_temporary_scope_as = tyr_ai_coastal_occupier
+				scope:tyr_ai_coastal_war = { is_war_participant = scope:tyr_ai_coastal_occupier }
+			}
+		}
+	}
+}
+
+# War scope. A stalled territorial demand can require an initial landing
+# before there is an invasion front or any friendly territory to recover.
+tyr_ai_stalled_coastal_goal = {
+	has_stalled_wargoal_held_by = root
+	save_temporary_scope_as = tyr_ai_goal_war
+	any_war_participant = {
+		has_war_with = root
+		is_coastal = yes
+		save_temporary_scope_as = tyr_ai_goal_defender
+		scope:tyr_ai_goal_war = {
+			has_stalled_state_wargoal_against = scope:tyr_ai_goal_defender
+			NOT = { any_scope_front = { any_scope_state = { owner = scope:tyr_ai_goal_defender } } }
+		}
+		root = { has_military_reach = { target = prev min_reach = 0.001 } }
+	}
+}
+
+# War scope. An unrelated front does not provide access to the target.
+tyr_ai_needs_naval_landing = {
+	OR = { attacker_warleader ?= root is_holder_of_wargoal_in_war = root }
+	save_temporary_scope_as = tyr_ai_landing_war
+	any_war_participant = {
+		has_war_with = root
+		is_coastal = yes
+		NOT = { is_adjacent_to_country = root }
+		save_temporary_scope_as = tyr_ai_landing_enemy
+		scope:tyr_ai_landing_war = {
+			OR = {
+				is_warleader = scope:tyr_ai_landing_enemy
+				is_target_of_wargoal_in_war = scope:tyr_ai_landing_enemy
+			}
+			NOT = { any_scope_front = { any_scope_state = { owner = scope:tyr_ai_landing_enemy } } }
+		}
+		# A war goal can give strategic adjacency even across an ocean.
+		root = { has_military_reach = { target = prev min_reach = 0.001 } }
+	}
+}
+
+# Country scope. Both general-purpose fleet roles defer Project Power before,
+# during and after a landing while the war still requires sea transport.
+tyr_ai_overseas_front_active = {
+	tyr_ai_can_transport_armies = yes
+	any_scope_war = {
+		OR = {
+			tyr_ai_lost_coastal_front = yes
+			tyr_ai_stalled_coastal_goal = yes
+			tyr_ai_needs_naval_landing = yes
+			any_scope_front = {
+				OR = {
+					invasion ?= { is_naval_invasion = yes invasion_attacker = root }
+					tyr_ai_overseas_front = yes
+				}
+			}
+		}
+	}
+}
+
+# Country scope. Check every war, since relief in one can compete with a landing in another.
+tyr_ai_launching_naval_invasion = {
+	any_scope_war = {
+		any_scope_front = {
+			invasion ?= {
+				is_naval_invasion = yes
+				invasion_attacker = root
+			}
+		}
+	}
+}
+
+# Only reserve after the relief decision selects an army or during a landing.
+# Occupation alone must not hold the fleet at HQ indefinitely.
+tyr_ai_reserving_transport = {
+	is_ai = yes
+	is_player = no
+	is_at_war = yes
+	OR = {
+		has_variable = tyr_ai_transport_window
+		tyr_ai_launching_naval_invasion = yes
+	}
+}
+
+# Voluntary HQ rights count as an alliance. Match the direct subject types
+# in dp_annex_subject without changing the requirements for the play.
+tyr_ai_subject_garrison_blocks_annexation = {
+	$OVERLORD$ = { is_ai = yes is_player = no }
+	$SUBJECT$ = {
+		is_ai = yes
+		is_player = no
+		is_direct_subject_of = $OVERLORD$
+		OR = {
+			is_subject_type = subject_type_colony
+			is_subject_type = subject_type_puppet
+			is_subject_type = subject_type_vassal
+			is_subject_type = subject_type_crown_land
+		}
+	}
+}
+
+# Preserve existing stationing rights during wars and committed plays.
+tyr_ai_retire_subject_garrison = {
+	tyr_ai_subject_garrison_blocks_annexation = { OVERLORD = $OVERLORD$ SUBJECT = $SUBJECT$ }
+	$OVERLORD$ = { is_at_war = no is_diplomatic_play_committed_participant = no }
+	$SUBJECT$ = { is_at_war = no is_diplomatic_play_committed_participant = no }
+}
+
+# The country total is an upper bound. The planner checks individual fleets
+# and can split a formation when one fleet can carry the required fraction.
+tyr_ai_available_overseas_army = {
+	is_army = yes
+	owner = root
+	exists = current_hq
+	num_units > 0
+	num_units <= {
+		value = root.carrying_capacity
+		divide = define:NAI|TRANSPORT_SPLIT_MIN_FLEET_CAPACITY_FRACTION
+	}
+	is_on_front = no
+	any_scope_general = { always = yes }
+	NOT = { any_scope_general = { OR = { exists = front is_in_battle = yes } } }
+}
+
+# Front totals include allies. One warleader is on our side, so only the
+# opposite side can have a strictly larger count. Check travel per front.
+tyr_ai_overseas_shortfall = {
+	tyr_ai_overseas_front = yes
+	save_temporary_scope_as = tyr_ai_checked_front
+	OR = {
+		"scope:tyr_ai_checked_front.num_total_battalions(root)" = 0
+		"scope:tyr_ai_checked_front.num_total_battalions(root)" < "scope:tyr_ai_checked_front.num_total_battalions(scope:tyr_ai_relief_attacker)"
+		"scope:tyr_ai_checked_front.num_total_battalions(root)" < "scope:tyr_ai_checked_front.num_total_battalions(scope:tyr_ai_relief_defender)"
+	}
+	root = {
+		NOT = {
+			any_scope_general = {
+				is_on_front = no
+				exists = front
+				front ?= scope:tyr_ai_checked_front
+			}
+		}
+	}
+}
+
+# War scope. A general already fighting elsewhere cannot cover this front.
+tyr_ai_overseas_relief_war = {
+	NOT = { any_war_participant = { OR = { is_player = yes is_ai = no } } }
+	OR = {
+		tyr_ai_lost_coastal_front = yes
+		tyr_ai_stalled_coastal_goal = yes
+		tyr_ai_needs_naval_landing = yes
+		AND = {
+			war_duration_months >= 1
+			attacker_warleader = { save_temporary_scope_as = tyr_ai_relief_attacker }
+			defender_warleader = { save_temporary_scope_as = tyr_ai_relief_defender }
+			any_scope_front = { tyr_ai_overseas_shortfall = yes }
+		}
+	}
+}
+
+tyr_ai_needs_overseas_relief = {
+	tyr_ai_can_transport_armies = yes
+	carrying_capacity >= 1
+	NOT = { has_variable = tyr_ai_overseas_relief_ordered }
+	any_scope_fleet = { tyr_ai_usable_transport_fleet = yes }
+	NOT = { any_scope_war = { blockaded_gdp_share = { target = root value > 0 } } }
+	any_military_formation = { tyr_ai_available_overseas_army = yes }
+	any_scope_war = { tyr_ai_overseas_relief_war = yes }
+	tyr_ai_launching_naval_invasion = no
 }
