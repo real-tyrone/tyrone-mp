@@ -2722,8 +2722,7 @@ tyr_spa_restore_rep = {
 	}
 	if = {
 		limit = { has_journal_entry = je_tyr_spa_45
-			NOT = { has_variable = tyr_spa_done_45 }
-			NOT = { has_variable = tyr_spa_45_stage1 } }
+			NOT = { has_variable = tyr_spa_done_45 } }
 		if = {
 			limit = { NOT = { has_modifier = tyr_spa_45_support1 } }
 			add_modifier = { name = tyr_spa_45_support1 }
@@ -6855,6 +6854,35 @@ tyr_spa_home_sav = {
 	else_if = { limit = { exists = c:ITA } c:ITA = { save_scope_as = tyr_spa_household } }
 }
 
+# Annexing court, immediately before HOH disappears. Keep the original
+# prince in a non-succession role without touching the receiving court's heir.
+tyr_spa_shelter_leopold = {
+	hidden_effect = {
+		save_scope_as = tyr_spa_leopold_host
+		c:HOH ?= {
+			heir ?= {
+				if = {
+					limit = {
+						has_template = HOH_leopold_von_hohenzollern
+						is_character_alive = yes
+						is_ruler_of_any_country = no
+						owner ?= c:HOH
+						NOR = {
+							c:GER ?= { heir ?= prev }
+							c:PRU ?= { heir ?= prev }
+							c:NGF ?= { heir ?= prev }
+							c:ROM ?= { heir ?= prev }
+						}
+					}
+					if = { limit = { NOT = { has_role = character_role_tyr_royal_relative } } add_character_role = character_role_tyr_royal_relative }
+					disinherit_character = yes
+					transfer_character = scope:tyr_spa_leopold_host
+				}
+			}
+		}
+	}
+}
+
 tyr_spa_home_hoh = {
 	if = { limit = { exists = c:HOH } c:HOH = { save_scope_as = tyr_spa_household } }
 	else_if = { limit = { exists = c:PRU } c:PRU = { save_scope_as = tyr_spa_household } }
@@ -7184,7 +7212,16 @@ tyr_spa_refresh_dynasties = {
 		tyr_spa_rank_dynast = { LINE = hoh TEMPLATE = tyr_spa_franz_template }
 	}
 	tyr_spa_rank_dynast = { LINE = hoh TEMPLATE = tyr_spa_karl_template }
-	tyr_spa_finish_house = { LINE = hoh HOUSE = hohenzollern SURNAME = von_Hohenzollern CULTURE = south_german IG = ig_armed_forces IDEOLOGY = ideology_moderate }
+	# Only a historical nominee may found the Spanish line. Once founded,
+	# retain normal hereditary succession, including native children.
+	if = {
+		limit = { OR = { exists = var:tyr_spa_first has_global_variable = tyr_spa_founded_hoh } }
+		tyr_spa_finish_house = { LINE = hoh HOUSE = hohenzollern SURNAME = von_Hohenzollern CULTURE = south_german IG = ig_armed_forces IDEOLOGY = ideology_moderate }
+	}
+	else = {
+		if = { limit = { has_global_variable = tyr_spa_hoh_claimant } remove_global_variable = tyr_spa_hoh_claimant }
+		if = { limit = { has_global_variable = tyr_spa_hoh_successor } remove_global_variable = tyr_spa_hoh_successor }
+	}
 
 	# Orleans
 	tyr_spa_index_dynast = { LINE = orl TEMPLATE = tyr_spa_prince_orleans BORN = 1824.7.31 UNTIL = 1890.2.4 }
@@ -8445,10 +8482,6 @@ tyr_sc_award_1451 = {
 	if = {
 		limit = { tyr_sc_ready_1451 = yes }
 		set_variable = tyr_spa_45_stage1
-		if = {
-			limit = { has_modifier = tyr_spa_45_support1 }
-			remove_modifier = tyr_spa_45_support1
-		}
 		if = {
 			limit = { NOT = { has_modifier = tyr_spa_45_stage1_benefit } }
 			add_modifier = { name = tyr_spa_45_stage1_benefit }
@@ -10230,5 +10263,96 @@ tyr_spa_af_shores_preview = {
 				add_modifier = { name = tyr_spa_af_orillas }
 			}
 		}
+	}
+}
+
+# Keep the historical subject even when Spain holds the capital directly.
+tyr_spa_restore_viceroyalty = {
+	if = {
+		limit = {
+			tyr_spa_can_restore_viceroyalty = { TAG = $TAG$ STATE = $STATE$ HOME = $HOME$ }
+			NOT = { has_variable = button_reestablish_$AREA$_var }
+		}
+		s:$STATE$ = {
+			random_scope_state = {
+				limit = { tyr_spa_split_seat = yes }
+				save_temporary_scope_as = tyr_spa_seed
+				owner = { save_scope_as = tyr_spa_split_parent }
+			}
+		}
+		if = {
+			limit = { NOT = { exists = scope:tyr_spa_split_parent } c:$HOME$ ?= { tyr_spa_viceroyalty_candidate = yes } }
+			c:$HOME$ = { save_temporary_scope_as = tyr_spa_viceroy }
+		}
+		else_if = {
+			limit = { NOT = { exists = scope:tyr_spa_split_parent } }
+			s:$STATE$ = {
+				random_scope_state = {
+					limit = { owner = { tyr_spa_viceroyalty_candidate = yes } }
+					owner = { save_temporary_scope_as = tyr_spa_viceroy }
+				}
+			}
+		}
+		if = {
+			limit = { exists = scope:tyr_spa_viceroy }
+			if = {
+				limit = { scope:tyr_spa_viceroy = { NOT = { is_direct_subject_of = root } } }
+				transfer_subject = scope:tyr_spa_viceroy
+			}
+			scope:tyr_spa_viceroy = {
+				if = {
+					limit = { is_direct_subject_of = root }
+					change_tag = $TAG$
+					if = {
+						limit = { NOT = { is_subject_type = subject_type_colony } }
+						change_subject_type = subject_type_colony
+					}
+				}
+			}
+		}
+		else = {
+			if = {
+				limit = { NOT = { exists = scope:tyr_spa_seed } }
+				s:$STATE$ = {
+					random_scope_state = {
+						limit = { owner = root }
+						save_temporary_scope_as = tyr_spa_seed
+					}
+				}
+			}
+			if = {
+				limit = { exists = scope:tyr_spa_seed }
+				create_country = { origin = root tag = $TAG$ state = scope:tyr_spa_seed on_created = { } }
+				create_diplomatic_pact = { country = c:$TAG$ type = colony }
+			}
+		}
+		if = {
+			limit = { c:$TAG$ ?= { is_direct_subject_of = root } }
+			set_variable = button_reestablish_$AREA$_var
+			c:$TAG$ = {
+				# Both a retagged subject and a new colony need colonial status before the law.
+				if = {
+					limit = { NOT = { is_country_type = colonial } }
+					set_country_type = colonial
+				}
+				if = {
+					limit = { NOT = { has_law = law_type:law_colonial_administration } }
+					activate_law = law_type:law_colonial_administration
+				}
+				save_scope_as = newly_formed_colonial_administration_scope
+				save_scope_as = relevant_country_scope
+			}
+			trigger_event = { id = spanish_new_world_events.4 popup = yes }
+		}
+	}
+}
+
+tyr_spa_offer_viceroyalty_charter = {
+	if = {
+		limit = { scope:newly_formed_colonial_administration_scope ?= { is_direct_subject_of = root tyr_colonial_administration_needs_charter = yes } }
+		scope:newly_formed_colonial_administration_scope = {
+			set_variable = { name = tyr_colonial_charter_offer_pending days = 3 }
+		}
+		trigger_event = { id = colonial_administration_events.1 days = 1 popup = yes }
 	}
 }
