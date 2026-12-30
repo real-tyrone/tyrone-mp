@@ -1,0 +1,575 @@
+﻿JominiMultiplayerLobby = {
+	layer = layer_topfrontend
+
+	state = {
+		name = _show
+		on_start = "[GetVariableSystem.Set( 'mp_lobby_tabs', 'show_players' )]"
+
+		using = Animation_FadeIn_Standard
+		using = Sound_WindowShow_Standard
+	}
+
+	state = {
+		name = _hide
+		on_start = "[GetVariableSystem.Clear( 'tabs_open' )]"
+
+		using = Animation_FadeOut_Standard
+		using = Sound_WindowHide_Standard
+	}
+
+	blockoverride "left_panel_properties"
+	{
+		size = { 430 100% }
+		widgetid = "left"
+		visible = "[GameIsMultiplayer]"
+	}
+
+	blockoverride "lobby_view_back_onclick" {
+		onclick = "[ReturnToMenu]"
+	}
+
+	blockoverride "host_button"
+	{
+		text = "[SelectLocalization( IsIronmanEnabled, 'GAME_SETUP_IRONMAN_SINGLEPLAYER_ONLY', 'JOMINI_MULTIPLAYER_GUI_HOST_BUTTON' )]"
+	}
+
+	blockoverride "host_button_enabled"
+	{
+		enabled = "[And( And( JominiIsMultiplayerAccessible, JominiIsHostOrLocal ), Not( IsIronmanEnabled ) )]"
+	}
+
+	blockoverride "playerbackgroundstyle"
+	{
+		using = Background_Area
+	}
+
+	blockoverride "jominimultiplayertextbox" {
+		default_format = "#medium"
+	}
+
+	blockoverride "buttonstyle" {
+		using = default_button
+	}
+
+	blockoverride "playerlist_playable" {
+	}
+
+	blockoverride "game_info" {
+		header_pattern = {
+			datacontext = "[AccessGameRules]"
+			datacontext = "[JominiGameRules.AccessNamedGameRule( 'msd_start_date' )]"
+			datacontext = "[GuiGameRule.GetSetting]"
+			layoutpolicy_horizontal = expanding
+
+			blockoverride "header_text" {
+
+				text = "[SelectLocalization( And3( Not( HasGameStartedForTheFirstTime ), EqualTo_string( GameRuleSetting.GetName, Localize('setting_msd_start_1861') ), EqualTo_string( TimeKeeper.GetCurrentDate.Format('y.m.d'), '1836.1.1' ) ), 'MSD_LOBBY_DATE_1861', 'CLOCK_TEXT' )]"
+
+			}
+
+			blockoverride "button_close" {
+				visible = no
+			}
+		}
+	}
+
+	blockoverride "selected_playable" {
+		state = {
+			name = "jomini_preselected_changed"
+			next = "preselected_shown"
+			alpha = 0.5
+		}
+
+		state = {
+			name = "preselected_shown"
+			alpha = 1
+			duration = 0.5
+			using = Animation_Curve_Default
+		}
+
+		using = multiplayer_lobby_selected_country_info
+
+	}
+
+	blockoverride "game_rules" {
+		vbox = {
+			layoutpolicy_horizontal = expanding
+			spacing = 5
+			margin_right = 10
+			margin_bottom = 15
+
+			flowcontainer_game_rules_mini = {
+				name = "game_rules_mini"
+				margin = { 10 5 }
+
+				blockoverride "tooltip_left_arrow" {
+					tooltip = "CYCLE_ACHIEVEMENTS"
+					using = tooltip_above
+				}
+
+				blockoverride "tooltip_right_arrow" {
+					tooltip = "CYCLE_ACHIEVEMENTS"
+					using = tooltip_above
+				}
+			}
+
+			button_standard = {
+				name = "game_rules_button"
+				layoutpolicy_horizontal = expanding
+				size = { 350 45 }
+				datacontext = "[AccessGameRules]"
+				datacontext = "[JominiGameRules.AccessNamedGameRule( 'msd_start_date' )]"
+				datacontext = "[GuiGameRule.GetSetting]"
+				enabled = "[Or( HasGameStartedForTheFirstTime, EqualTo_string( GameRuleSetting.GetName, Localize('setting_msd_start_1836') ) )]"
+				tooltip = "[SelectLocalization( Or( HasGameStartedForTheFirstTime, EqualTo_string( GameRuleSetting.GetName, Localize('setting_msd_start_1836') ) ), 'MULTIPLAYER_LOBBY_OPEN_GAME_RULES', 'MSD_LOBBY_RULES_LOCKED_TT' )]"
+
+				button_rules = {
+					size = { 30 30 }
+					parentanchor = left|vcenter
+					position = { 5 0 }
+					alwaystransparent = yes
+				}
+
+				text = "GAME_RULES"
+				margin = { 60 0 }
+				onclick = "[OpenGameRules]"
+
+				hbox = {
+					margin = { 5 0 }
+					expand = {}
+					datacontext = "[GetGameRules]"
+
+					ironman_save_icon = {
+						visible = "[IsIronmanEnabled]"
+						size = { 30 30 }
+						tooltip = "IRONMAN_ENABLED"
+					}
+
+					ironman_disabled_icon = {
+						visible = "[Not( IsIronmanEnabled )]"
+						size = { 30 30 }
+						tooltip = "IRONMAN_DISABLED"
+					}
+					achievements_enabled_icon = {
+						visible = "[CanGetAchievements]"
+						size = { 30 30 }
+						tooltip = ACHIEVEMENTS_ENABLED
+					}
+					achievements_disabled_icon = {
+						visible = "[Not( CanGetAchievements )]"
+						size = { 30 30 }
+						tooltip = ACHIEVEMENTS_DISABLED
+						using = tooltip_nw
+					}
+				}
+			}
+
+			vbox = {
+				name = "select_and_customize_character"
+
+				datacontext = "[LobbyView.GetSelectedPlayable.GetCountry]"
+
+				vbox = {
+					layoutpolicy_horizontal = expanding
+
+					visible = "[Or(Or(Country.IsOtherPlayer, Country.IsLocalPlayer), And(Not(Country.IsValid), IsObserver))]"
+
+					vbox = {
+						layoutpolicy_horizontal = expanding
+						margin = { 5 16 }
+
+						background = {
+							using = Background_Area_Dark
+						}
+
+						text_single = {
+							name = "player"
+
+							visible = "[Country.IsOtherPlayer]"
+
+							text = "MULTIPLAYER_LOBBY_PLAYED_BY"
+							align = nobaseline
+							default_format = "#high"
+							fontsize_min = 14
+							max_width = 370
+							elide = right
+						}
+
+						text_single = {
+							name = "its_you"
+
+							visible = "[Country.IsLocalPlayer]"
+
+							text = "MULTIPLAYER_LOBBY_PLAYED_BY_YOU"
+							align = nobaseline
+							default_format = "#high"
+						}
+
+						text_single = {
+
+							visible = "[And(Not(Country.IsValid), IsObserver)]"
+
+							size = { 380 100 }
+							align = center
+							text = "MULTIPLAYER_LOBBY_PLAY_OBSERVER"
+						}
+					}
+				}
+
+				vbox = {
+					layoutpolicy_horizontal = expanding
+					margin = { 10 10 }
+
+					visible = "[Not( Or( Country.IsOtherPlayer, Country.IsLocalPlayer ) )]"
+
+					button_primary = {
+						layoutpolicy_horizontal = expanding
+						size = { 350 33 }
+						visible = "[And( GameIsMultiplayer, IsPreparationLobby )]"
+
+						text = "JOMINI_MULTIPLAYER_GUI_SELECT"
+						onclick = "[LobbyView.ControlSelected]"
+						tooltip = "[LobbyView.GetControlToolTip]"
+						enabled = "[LobbyView.CanControlSelected]"
+					}
+				}
+			}
+		}
+	}
+
+	blockoverride "readyness" {
+		hbox = {
+			layoutpolicy_horizontal = expanding
+			layoutpolicy_vertical = expanding
+
+			text_multi = {
+				layoutpolicy_horizontal = expanding
+				text = "MULTIPLAYER_LOBBY_READY"
+				visible = "[And( LobbyPlayer.HasPlayable, Not( LobbyPlayer.IsObserver ) )]"
+				max_width = 245
+				autoresize = yes
+			}
+
+			text_single = {
+				layoutpolicy_horizontal = expanding
+
+				text = "MULTIPLAYER_LOBBY_NOT_READY"
+
+				visible = "[Not( Or( Or( LobbyPlayer.HasPlayable, LobbyPlayer.IsObserver ), LobbyPlayer.IsHotjoining ) )]"
+			}
+
+			text_single = {
+				layoutpolicy_horizontal = expanding
+				text = "JOMINI_MULTIPLAYER_GUI_OBSERVER"
+				visible = "[LobbyPlayer.IsObserver]"
+			}
+
+			text_single = {
+				layoutpolicy_horizontal = expanding
+				visible = "[LobbyPlayer.IsHotjoining]"
+				text = "MULTIPLAYER_LOBBY_JOIN_PROGRESS"
+			}
+
+			expand = {}
+		}
+	}
+
+	widget = {
+		parentanchor = bottom
+		size = { 100% 215 }
+
+		state = {
+			name = lobby_alpha_show
+			alpha = 1
+			duration = 0.5
+		}
+		state = {
+			name = lobby_alpha_hide
+			alpha = 0
+			duration = 0.5
+		}
+
+		vbox = {
+			layoutpolicy_vertical = expanding
+			expand = {}
+
+			hbox = {
+				layoutpolicy_horizontal = expanding
+				spacing = 30
+				margin_top = 120
+				margin_left = 540
+				margin_right = 390
+				margin_bottom = 6
+
+				hbox = {
+					spacing = 10
+
+					button = {
+						using = tooltip_above
+						using = default_button_action
+
+						size = { 200 40 }
+						onclick = "[SetRandomPlayableObserverCharacter]"
+						using = select_button_sound
+						text = "MULTIPLAYER_LOBBY_CHOOSE_RANDOM_CHARACTER"
+						tooltip = "MULTIPLAYER_LOBBY_PLAY_RANDOM_COUNTRY"
+					}
+
+					button = {
+						using = default_button_action
+						using = tooltip_above
+						size = { 200 40 }
+						onclick = "[LobbyView.ToggleObserve]"
+						using = select_button_sound
+						text = "[SelectLocalization(LobbyView.IsObserver, 'JOMINI_MULTIPLAYER_GUI_DISABLE_OBSERVE', 'JOMINI_MULTIPLAYER_GUI_OBSERVE')]"
+						datacontext = "[AccessGameRules]"
+                        datacontext = "[JominiGameRules.AccessNamedGameRule( 'msd_start_date' )]"
+                        datacontext = "[GuiGameRule.GetSetting]"
+                        tooltip = "[SelectLocalization(IsIronmanEnabled, 'LOBBY_OBSERVER_MODE_ON_IRONMAN_TOOLTIP', SelectLocalization( EqualTo_string(GameRuleSetting.GetName, Localize('setting_msd_start_1836')), 'MULTIPLAYER_LOBBY_PLAY_OBSERVER', 'MSD_OBSERVER_START_DELAY_TT' ))]"
+						layoutpolicy_horizontal = expanding
+						enabled = "[Not(IsIronmanEnabled)]"
+
+						icon_observer = {
+							position = { -12 -2 }
+							parentanchor = right|vcenter
+							size = { 30 30 }
+						}
+					}
+				}
+
+				expand = {}
+
+			}
+		}
+	}
+
+	widget = {
+		size = { 100% 100% }
+		alwaystransparent = yes
+
+		icon = {
+			size = { 100% 100% }
+			texture = "gfx/interface/animation/cloud_backdrop.dds"
+			parentanchor = center
+			alpha = 0
+
+			state = {
+				name = game_start_animation_clouds_lobby
+				next = game_start_animation_clouds_lobby2
+
+				scale = 1
+				alpha = 0
+			}
+			state = {
+				name = game_start_animation_clouds_lobby2
+				next = game_start_animation_clouds_lobby3
+
+				duration = 1
+
+				scale = 1.1
+				alpha = 1
+
+				on_start = "[PdxGuiTriggerAllAnimations('lobby_alpha_hide')]"
+
+				on_finish = "[LobbyView.ControlSelected]"
+				on_finish = "[LobbyView.Ready]"
+			}
+			state = {
+				name = game_start_animation_clouds_lobby3
+
+				duration = 1
+				on_finish = "[PdxGuiTriggerAllAnimations('lobby_alpha_show')]"
+
+				scale = 1
+				alpha = 0
+			}
+		}
+		icon = {
+			size = { 100% 100% }
+			texture = "gfx/interface/animation/cloud_01.dds"
+			parentanchor = center
+			alpha = 0
+
+			state = {
+				name = game_start_animation_clouds_lobby
+				next = game_start_animation_clouds_lobby2
+
+				scale = 1
+				alpha = 0
+			}
+			state = {
+				name = game_start_animation_clouds_lobby2
+				next = game_start_animation_clouds_lobby3
+
+				duration = 1
+
+				scale = 1.2
+				alpha = 1
+			}
+			state = {
+				name = game_start_animation_clouds_lobby3
+
+				scale = 1
+				alpha = 0
+			}
+		}
+		icon = {
+			size = { 100% 100% }
+			texture = "gfx/interface/animation/cloud_02.dds"
+			parentanchor = center
+			alpha = 0
+
+			state = {
+				name = game_start_animation_clouds_lobby
+				next = game_start_animation_clouds_lobby2
+
+				scale = 1
+				alpha = 0
+			}
+			state = {
+				name = game_start_animation_clouds_lobby2
+				next = game_start_animation_clouds_lobby3
+
+				duration = 1
+
+				scale = 1.3
+				alpha = 1
+			}
+			state = {
+				name = game_start_animation_clouds_lobby3
+
+				scale = 1
+				alpha = 0
+			}
+		}
+		icon = {
+			size = { 100% 100% }
+			texture = "gfx/interface/animation/cloud_03.dds"
+			parentanchor = center
+			alpha = 0
+
+			state = {
+				name = game_start_animation_clouds_lobby
+				next = game_start_animation_clouds_lobby2
+
+				scale = 1
+				alpha = 0
+			}
+			state = {
+				name = game_start_animation_clouds_lobby2
+				next = game_start_animation_clouds_lobby3
+
+				duration = 1
+
+				scale = 1.4
+				alpha = 1
+			}
+			state = {
+				name = game_start_animation_clouds_lobby3
+
+				scale = 1
+				alpha = 0
+			}
+		}
+		icon = {
+			size = { 100% 100% }
+			texture = "gfx/interface/animation/cloud_04.dds"
+			parentanchor = center
+			alpha = 0
+
+			state = {
+				name = game_start_animation_clouds_lobby
+				next = game_start_animation_clouds_lobby2
+
+				scale = 1
+				alpha = 0
+			}
+			state = {
+				name = game_start_animation_clouds_lobby2
+				next = game_start_animation_clouds_lobby3
+
+				duration = 1
+
+				scale = 1.5
+				alpha = 1
+			}
+			state = {
+				name = game_start_animation_clouds_lobby3
+
+				scale = 1
+				alpha = 0
+			}
+		}
+	}
+}
+
+JominiLobbyViewEndPreparationConfirmation = {}
+JominiMultiplayerJoinRequest = {
+	layer = layer_topfrontend
+}
+JominiMultiplayerOosMessage = {
+	blockoverride "oos_item" {
+		layoutpolicy_horizontal = expanding
+
+		hbox = {
+
+			datacontext = "[OosData.GetPlayable.GetCountry]"
+
+			layoutpolicy_horizontal = expanding
+
+			widget = {
+
+				size = { 105 106 }
+
+				large_flag = {
+					visible = "[And( Country.IsValid, Not( OosData.IsObserver ))]"
+					widgetanchor = center
+					parentanchor = center
+				}
+
+			}
+
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				margin = { 5 0 }
+
+				text_single = {
+
+					text = "[Country.GetNameNoFlag]"
+					visible = "[And( Country.IsValid, Not( OosData.IsObserver ))]"
+
+					autoresize = yes
+					layoutpolicy_horizontal = expanding
+				}
+
+				text_single = {
+					text = "JOMINI_MULTIPLAYER_GUI_OBSERVER"
+					visible = "[OosData.IsObserver]"
+					autoresize = yes
+					layoutpolicy_horizontal = expanding
+				}
+
+				text_single = {
+					text = "JOMINI_MULTIPLAYER_GUI_OOS_MESSAGE_PLAYER_NAME"
+					max_width = 490
+					autoresize = yes
+					layoutpolicy_horizontal = expanding
+				}
+
+				text_single = {
+					text = "JOMINI_MULTIPLAYER_GUI_OOS_MESSAGE_TYPE"
+					max_width = 490
+					autoresize = yes
+					layoutpolicy_horizontal = expanding
+				}
+
+				text_multi = {
+					text = "JOMINI_MULTIPLAYER_GUI_OOS_MESSAGE_FOLDER"
+					max_width = 490
+					autoresize = yes
+					layoutpolicy_horizontal = expanding
+				}
+			}
+		}
+	}
+}
