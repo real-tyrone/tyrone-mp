@@ -1,49 +1,118 @@
-﻿# State scope. Actor is the current AI winner, even inside a subject or release footprint.
+﻿# Direct annexations may extend the winner's own land or a chain already
+# selected for annexation. Subjects never bridge a gap in that chain.
+pc_ai_annexation_reachable = {
+    pc_ai_protected_latin_state = no
+    save_temporary_scope_as = pc_ai_territorial_state
+    OR = {
+        scope:actor = { is_land_adjacent_to_state = scope:pc_ai_territorial_state }
+        any_neighbouring_state = {
+            owner = scope:target_country
+            save_temporary_scope_as = pc_ai_border_state
+            scope:actor = {
+                is_target_in_variable_list = { name = pc_conference_selected_states target = scope:pc_ai_border_state }
+            }
+        }
+        pc_ai_overseas_state_reachable = yes
+    }
+    OR = {
+        pc_ai_keeps_release_state = yes
+        pc_ai_african_colonial_state = yes
+        scope:actor = {
+            NOT = {
+                any_in_list = {
+                    variable = pc_ai_intact_releases
+                    pc_release_contains_state = { STATE = scope:pc_ai_territorial_state }
+                }
+            }
+        }
+    }
+}
+
+# State scope. Only direct ownership of a non-port portion counts.
+pc_ai_shared_state = {
+    is_split_state = yes
+    is_treaty_port = no
+    state_region = {
+        any_scope_state = { owner = $WINNER$ is_treaty_port = no }
+    }
+}
+
+# State scope. An overseas possession bordering the state does not make
+# the victor local. The actor flag is scoped to one AI negotiation.
+pc_ai_protected_latin_state = {
+    scope:actor = { has_variable = pc_ai_outside_latin_america }
+    is_in_geographic_region = geographic_region_latin_america
+}
+
+# Victor scope. Do not reserve land for an AI that cannot take it.
+pc_ai_may_reserve_region = {
+    OR = {
+        is_player = yes
+        scope:pc_ai_reservation_state = { NOT = { is_in_geographic_region = geographic_region_latin_america } }
+        capital ?= { is_in_geographic_region = geographic_region_latin_america }
+    }
+}
+
+# Actor scope. Selector 332 frees an existing subject. The odd selectors
+# thereafter release independent countries, the even ones create subjects.
+pc_ai_latin_liberation = {
+    has_variable = pc_ai_outside_latin_america
+    OR = {
+        AND = {
+            var:pc_ai_candidate_kind = 332
+            scope:pc_ai_item = { capital ?= { is_in_geographic_region = geographic_region_latin_america } }
+        }
+        AND = {
+            var:pc_ai_candidate_kind >= 333
+            var:pc_ai_candidate_kind <= 1119
+            pc_ai_independent_release_selector = 1
+            any_in_list = {
+                variable = pc_ai_latin_states
+                save_temporary_scope_as = pc_ai_latin_part
+                scope:pc_ai_item = { pc_release_contains_state = { STATE = scope:pc_ai_latin_part } }
+            }
+        }
+    }
+}
+
+# Protectorates need their own anchor. Neither subjects nor demands in
+# the same settlement extend the winner's border for another protectorate.
 pc_ai_state_reachable = {
     save_temporary_scope_as = pc_ai_territorial_state
     OR = {
-        scope:actor = { tyr_ai_subject_transfer_land_border = { STATE = scope:pc_ai_territorial_state } }
-        any_neighbouring_state = {
-            save_temporary_scope_as = pc_ai_border_state
-            scope:actor = {
-                OR = {
-                    is_target_in_variable_list = { name = pc_conference_selected_states target = scope:pc_ai_border_state }
-                    is_target_in_variable_list = { name = pc_conference_transfer_subjects target = scope:pc_ai_border_state.owner }
-                    AND = {
-                        scope:pc_ai_border_state = { owner = scope:target_country }
-                        any_in_list = {
-                            variable = pc_conference_subject_releases
-                            pc_release_contains_state = { STATE = scope:pc_ai_border_state }
-                        }
-                    }
-                }
-            }
-        }
+        scope:actor = { is_land_adjacent_to_state = scope:pc_ai_territorial_state }
         AND = {
-            is_coastal = yes
-            is_incorporated = no
-            OR = {
-                region = {
-                    scope:actor = { has_region_stance = { region = prev stance = stance_colonize_region } }
-                }
-                scope:actor = {
-                    is_regional_objective_target_state = {
-                        type = aro:ai_regional_objective_acquire_states
-                        target = scope:pc_ai_territorial_state
-                    }
-                }
-            }
-            scope:actor = {
-                is_coastal = yes
-                can_reach_target_state_to_conquer = { TARGET_STATE = scope:pc_ai_territorial_state }
+            NOT = { is_homeland_of_country_cultures = owner }
+            pc_ai_overseas_state_reachable = yes
+        }
+    }
+}
+
+# State scope. Overseas expansion needs an objective and a usable route.
+pc_ai_overseas_state_reachable = {
+    is_coastal = yes
+    is_incorporated = no
+    OR = {
+        region = {
+            scope:actor = { has_region_stance = { region = prev stance = stance_colonize_region } }
+        }
+        scope:actor = {
+            is_regional_objective_target_state = {
+                type = aro:ai_regional_objective_acquire_states
+                target = scope:pc_ai_territorial_state
             }
         }
+    }
+    scope:actor = {
+        is_coastal = yes
+        can_reach_target_state_to_conquer = { TARGET_STATE = scope:pc_ai_territorial_state }
     }
 }
 
 # Recipient scope; TARGET can be the defeated country or one of its existing subjects.
 pc_ai_existing_subject_reachable = {
     $TARGET$ = {
+        NOT = { any_scope_state = { pc_ai_protected_latin_state = yes } }
         any_scope_state = { is_treaty_port = no pc_ai_state_reachable = yes }
         NOT = {
             any_scope_state = {
@@ -57,76 +126,101 @@ pc_ai_existing_subject_reachable = {
 }
 
 # Actor scope; pc_ai_item is a country definition, even when the releasable has no country scope.
-pc_ai_release_subject_reachable = {
-    NOT = {
-        any_in_list = {
-            variable = pc_ai_reserved_states
-            owner = scope:target_country
-            save_temporary_scope_as = pc_ai_release_portion
-            scope:pc_ai_item = { pc_release_contains_state = { STATE = scope:pc_ai_release_portion } }
-        }
-    }
-    scope:target_country = {
-        any_scope_state = {
-            is_treaty_port = no
-            save_temporary_scope_as = pc_ai_release_portion
-            scope:pc_ai_item = { pc_release_contains_state = { STATE = scope:pc_ai_release_portion } }
-            pc_ai_state_reachable = yes
-        }
+pc_ai_release_overlaps_reservation = {
+    any_in_list = {
+        variable = pc_ai_reserved_states
+        owner = scope:target_country
+        save_temporary_scope_as = pc_ai_release_portion
+        scope:pc_ai_item = { pc_release_contains_state = { STATE = scope:pc_ai_release_portion } }
     }
 }
 
-# A missing bridge can leave individual provinces detached from the released country.
-# Check the actual loser-owned footprint, so adjacent land held by a third party
-# cannot make the package look continuous.
-pc_ai_release_subject_has_detached_portion = {
-    scope:target_country = {
-        any_scope_state = {
-            is_treaty_port = no
-            save_temporary_scope_as = pc_ai_detached_portion
-            scope:pc_ai_item = { pc_release_contains_state = { STATE = scope:pc_ai_detached_portion } }
-            NOR = {
-                any_neighbouring_state = {
-                    owner = scope:target_country
-                    save_temporary_scope_as = pc_ai_release_neighbour
-                    scope:pc_ai_item = { pc_release_contains_state = { STATE = scope:pc_ai_release_neighbour } }
+# Actor scope. Cache the fixed footprint only for the current winner/loser.
+# Check proposed annexations separately because they change after each pick.
+pc_ai_release_subject_reachable = {
+    OR = {
+        is_target_in_variable_list = { name = pc_ai_connected_releases target = scope:pc_ai_item }
+        AND = {
+            NOT = { is_target_in_variable_list = { name = pc_ai_checked_releases target = scope:pc_ai_item } }
+            pc_ai_release_overlaps_reservation = no
+            scope:target_country = {
+                any_scope_state = {
+                    is_treaty_port = no
+                    save_temporary_scope_as = pc_ai_release_portion
+                    scope:pc_ai_item = { pc_release_contains_state = { STATE = scope:pc_ai_release_portion } }
+                    pc_ai_state_reachable = yes
                 }
-                pc_ai_state_reachable = yes
             }
         }
     }
 }
 
-# State scope. A later victor's formal claim beats an unclaimed demand; a homeland
-# breaks ties between claimants. Unclaimed homelands require a land connection.
-pc_ai_reserve_for_later_victor = {
-    save_temporary_scope_as = pc_ai_reservation_state
-    scope:actor = {
+# Actor scope. Recheck the live border when queuing a scored release.
+pc_ai_can_queue_release_subject = {
+    is_target_in_variable_list = { name = pc_ai_connected_releases target = $DEFINITION$ }
+    scope:target_country = {
+        any_scope_state = {
+            save_temporary_scope_as = pc_ai_exit_part
+            $DEFINITION$ = { pc_release_contains_state = { STATE = scope:pc_ai_exit_part } }
+            pc_ai_release_has_exit = { RELEASE = $DEFINITION$ }
+        }
+    }
+}
+
+# State scope. A landlocked release needs an external border outside the
+# winner's current and proposed land, excluding its own other portions.
+pc_ai_release_has_exit = {
+    OR = {
+        is_coastal = yes
+        any_neighbouring_state = {
+            NOT = { owner = scope:actor }
+            save_temporary_scope_as = pc_ai_exit_state
+            scope:actor = {
+                NOT = { is_target_in_variable_list = { name = pc_conference_selected_states target = scope:pc_ai_exit_state } }
+            }
+            NOT = {
+                AND = {
+                    owner = scope:target_country
+                    $RELEASE$ = { pc_release_contains_state = { STATE = scope:pc_ai_exit_state } }
+                }
+            }
+        }
+    }
+}
+
+# State scope. Only protect unclaimed split states and homelands while a
+# neighbouring winner still has the turn and points to take them.
+pc_ai_pending_homeland = {
+    OR = {
+        pc_ai_protected_latin_state = yes
+        NOR = {
+            has_claim_by = scope:actor
+            pc_ai_shared_state = { WINNER = scope:actor }
+        }
+    }
+    scope:target_country = {
         any_in_list = {
-            variable = pc_ai_later_victors
-            var:pc_conference_remaining >= scope:pc_ai_reservation_price
-            save_temporary_scope_as = pc_ai_claimant
+            variable = tyr_gw_conference_victors
+            NOT = { this = scope:actor }
+            num_states > 0
+            trigger_if = {
+                limit = { has_variable = pc_conference_remaining }
+                var:pc_conference_remaining >= scope:pc_ai_reservation_price
+            }
+            trigger_else = { always = no }
+            is_target_in_variable_list = { name = pc_conference_targets target = scope:target_country }
+            scope:target_country = {
+                NOT = { is_target_in_variable_list = { name = pc_shared_conference_finished_winners target = prev } }
+            }
+            is_land_adjacent_to_state = scope:pc_ai_reservation_state
+            pc_ai_may_reserve_region = yes
+            save_temporary_scope_as = pc_ai_pending_victor
             scope:pc_ai_reservation_state = {
                 OR = {
+                    pc_ai_shared_state = { WINNER = scope:pc_ai_pending_victor }
                     AND = {
-                        has_claim_by = scope:pc_ai_claimant
-                        OR = {
-                            NOT = { has_claim_by = scope:actor }
-                            AND = {
-                                is_homeland_of_country_cultures = scope:pc_ai_claimant
-                                NOT = { is_homeland_of_country_cultures = scope:actor }
-                            }
-                        }
-                    }
-                    AND = {
-                        NOR = {
-                            has_claim_by = scope:actor
-                            is_homeland_of_country_cultures = scope:actor
-                        }
-                        is_homeland_of_country_cultures = scope:pc_ai_claimant
-                        scope:pc_ai_claimant = {
-                            tyr_ai_subject_transfer_land_border = { STATE = scope:pc_ai_reservation_state }
-                        }
+                        is_homeland_of_country_cultures = scope:pc_ai_pending_victor
+                        NOT = { is_homeland_of_country_cultures = scope:actor }
                     }
                 }
             }
@@ -141,8 +235,17 @@ pc_ai_african_colonial_state = {
  NOT = { is_homeland_of_country_cultures = owner }
 }
 
-# Actor scope. A release footprint on a colonial holding is considered only by
-# explicit liberation war goals, not the optional ten-point AI demand.
+# A claim the actor cannot exercise should not block independence.
+pc_ai_keeps_release_state = {
+ pc_ai_protected_latin_state = no
+ OR = {
+  has_claim_by = scope:actor
+  is_homeland_of_country_cultures = scope:actor
+  pc_ai_shared_state = { WINNER = scope:actor }
+ }
+}
+
+# Optional liberations respect other victors' reservations and usable claims.
 pc_ai_opportunistic_colonial_liberation = {
  OR = {
   AND = {
@@ -156,11 +259,17 @@ pc_ai_opportunistic_colonial_liberation = {
    var:pc_ai_candidate_kind >= 333
    var:pc_ai_candidate_kind <= 1119
    pc_ai_independent_release_selector = 1
-   scope:target_country ?= {
-    any_scope_state = {
-     pc_ai_african_colonial_state = yes
-     save_temporary_scope_as = pc_ai_colonial_release_state
-     scope:pc_ai_item = { pc_release_contains_state = { STATE = scope:pc_ai_colonial_release_state } }
+   OR = {
+    pc_ai_release_overlaps_reservation = yes
+    scope:target_country ?= {
+     any_scope_state = {
+      OR = {
+       pc_ai_african_colonial_state = yes
+       pc_ai_keeps_release_state = yes
+      }
+      save_temporary_scope_as = pc_ai_colonial_release_state
+      scope:pc_ai_item = { pc_release_contains_state = { STATE = scope:pc_ai_colonial_release_state } }
+     }
     }
    }
   }

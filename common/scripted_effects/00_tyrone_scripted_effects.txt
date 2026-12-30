@@ -41262,7 +41262,13 @@ pc_toggle_liberate_country_action = { save_scope_as = pc_action_root
 }
 
 pc_release_subject_action = { save_scope_as = pc_action_root
- if = { limit = { scope:actor = { pc_can_edit_conference = yes } OR = {
+ if = { limit = { scope:actor = {
+  pc_can_edit_conference = yes
+  trigger_if = {
+   limit = { is_player = no has_variable = pc_ai_best_kind }
+   pc_ai_can_queue_release_subject = { DEFINITION = scope:pc_action_root }
+  }
+ } OR = {
   scope:actor = { is_target_in_variable_list = { name = pc_conference_subject_releases target = scope:pc_action_root } }
   AND = { pc_release_definition_available = yes scope:actor = { is_subject = no can_have_subjects = yes } }
  } }
@@ -41567,10 +41573,42 @@ if = {
 
 # Imported from Peace Conference 3836833862: pc_conference_ai.txt
 pc_ai_consider_candidate = {
+ # Record eligible multi-state countries before checking this victor's budget.
+ # A later victor may still liberate them. No ownership changes until submission.
+ if = {
+  limit = {
+   var:pc_ai_candidate_kind >= 333
+   var:pc_ai_candidate_kind <= 1119
+   NOT = { has_variable = pc_ai_release_scan_done }
+   pc_ai_independent_release_selector = 1
+   scope:pc_ai_item = { pc_province_release_definition = no }
+   scope:target_country = {
+    any_scope_state = {
+     count >= 2
+     is_treaty_port = no
+     save_temporary_scope_as = pc_ai_release_member
+     scope:pc_ai_item = { pc_release_contains_state = { STATE = scope:pc_ai_release_member } }
+    }
+   }
+  }
+  add_to_variable_list = { name = pc_ai_intact_releases target = scope:pc_ai_item }
+ }
  if = { limit = { var:pc_ai_candidate_cost <= var:pc_conference_remaining var:pc_ai_candidate_score > 0
   OR = { var:pc_ai_candidate_infamy <= 0 pc_ai_projected_infamy < pc_ai_unacceptable_infamy_level }
   pc_ai_opportunistic_colonial_liberation = no }
   set_variable = { name = pc_ai_scored_utility value = pc_ai_candidate_utility }
+  # Rank affordable independent releases ahead of ordinary demands, then
+  # compare utility within that tier. Reset the tier after every purchase.
+  if = {
+   limit = { var:pc_ai_candidate_kind >= 332 pc_ai_latin_liberation = yes }
+   if = { limit = { NOT = { has_variable = pc_ai_prioritize_liberation } }
+    set_variable = pc_ai_prioritize_liberation
+    set_variable = { name = pc_ai_best_utility value = 0 }
+   }
+  }
+  else_if = { limit = { has_variable = pc_ai_prioritize_liberation }
+   set_variable = { name = pc_ai_scored_utility value = 0 }
+  }
   if = {
    limit = { var:pc_ai_scored_utility > var:pc_ai_best_utility }
    set_variable = { name = pc_ai_best_utility value = var:pc_ai_scored_utility }
@@ -41586,9 +41624,9 @@ pc_schedule_ai_conference = {
  }
 }
 
-pc_ai_scan_demands = {
- set_variable = { name = pc_ai_best_utility value = 0 } remove_variable = pc_ai_best_kind
- var:pc_conference_target = { every_scope_state = { save_scope_as = pc_ai_item
+# State scope. All passes use the same budget, geography and conflict checks.
+pc_ai_score_annexation = {
+   save_scope_as = pc_ai_item
    if = { limit = {
     is_treaty_port = no
     has_variable = pc_conference_state_cost
@@ -41600,7 +41638,7 @@ pc_ai_scan_demands = {
       is_target_in_variable_list = { name = pc_ai_reserved_states target = scope:pc_ai_item }
      }
     }
-    pc_ai_state_reachable = yes
+    pc_ai_annexation_reachable = yes
    }
    scope:actor = {
    scope:pc_ai_item = { save_scope_as = pc_clicked_state }
@@ -41614,6 +41652,14 @@ pc_ai_scan_demands = {
    set_variable = { name = pc_ai_candidate_infamy value = scope:pc_ai_item.var:pc_conference_state_infamy }
    pc_ai_cache_land_desire = yes
    set_variable = { name = pc_ai_candidate_score value = scope:pc_ai_item.var:pc_ai_cached_land_desire }
+   # Recovery can matter even when the strategy assigns zero value to expansion.
+   if = {
+    limit = {
+     var:pc_ai_candidate_score <= 0
+     scope:pc_ai_item = { pc_ai_keeps_release_state = yes }
+    }
+    set_variable = { name = pc_ai_candidate_score value = 1 }
+   }
    if = {
     limit = {
      scope:pc_ai_item = {
@@ -41632,9 +41678,68 @@ pc_ai_scan_demands = {
    pc_ai_consider_candidate = yes
    }
    }
-  } }}
+  }
+}
+
+# Recheck claims after each purchase so a newly connected claim can follow it.
+pc_ai_scan_demands = {
+ remove_variable = pc_ai_prioritize_liberation
+ set_variable = { name = pc_ai_best_utility value = 0 }
+ remove_variable = pc_ai_best_kind
+ var:pc_conference_target = {
+  every_scope_state = {
+   limit = { has_claim_by = scope:actor }
+   pc_ai_score_annexation = yes
+  }
+ }
+ if = {
+  limit = { NOT = { has_variable = pc_ai_best_kind } }
+  var:pc_conference_target = {
+   every_scope_state = {
+    limit = { NOT = { has_claim_by = scope:actor } pc_ai_shared_state = { WINNER = scope:actor } }
+    pc_ai_score_annexation = yes
+   }
+  }
+ }
+ if = {
+  limit = { NOT = { has_variable = pc_ai_best_kind } }
+  var:pc_conference_target = {
+   every_scope_state = {
+    limit = { NOT = { has_claim_by = scope:actor } is_homeland_of_country_cultures = scope:actor }
+    pc_ai_score_annexation = yes
+   }
+  }
+ }
+ if = {
+  limit = { NOT = { has_variable = pc_ai_best_kind } }
+  # Establish release footprints before scoring discretionary conquests.
+  pc_ai_scan_other_demands = yes
+  set_variable = pc_ai_release_scan_done
+  var:pc_conference_target = {
+   every_scope_state = {
+    limit = { NOR = { has_claim_by = scope:actor is_homeland_of_country_cultures = scope:actor } }
+    pc_ai_score_annexation = yes
+   }
+  }
+ }
+ pc_clear_release_conflicts = yes
+ remove_variable = pc_ai_land_conflict
+}
+
+pc_ai_scan_other_demands = {
 var:pc_conference_target = { every_scope_state = { save_scope_as = pc_ai_item
-   if = { limit = { is_coastal = yes is_treaty_port = no is_potential_treaty_port = scope:actor scope:actor = { NOT = { has_variable = pc_treaty_port } NOT = { is_target_in_variable_list = { name = pc_conference_selected_states target = prev } } NOT = { has_law_or_variant = law_type:law_isolationism } } }
+   if = { limit = {
+    pc_ai_protected_latin_state = no
+    is_coastal = yes is_treaty_port = no is_potential_treaty_port = scope:actor
+    scope:actor = {
+     NOR = {
+      has_variable = pc_treaty_port
+      is_target_in_variable_list = { name = pc_conference_selected_states target = scope:pc_ai_item }
+      is_target_in_variable_list = { name = pc_ai_reserved_states target = scope:pc_ai_item }
+      has_law_or_variant = law_type:law_isolationism
+     }
+    }
+   }
    scope:actor = {
    scope:pc_ai_item = { save_scope_as = pc_clicked_state }
  remove_variable = pc_ai_land_conflict
@@ -55186,16 +55291,26 @@ cd:LBY = { save_scope_as = pc_ai_item
    }
   } }
 
- pc_clear_release_conflicts = yes
- remove_variable = pc_ai_land_conflict
 }
 
-pc_ai_apply_best_demand = {  if = { limit = { var:pc_ai_best_kind = 1 }
+pc_ai_apply_best_demand = {
+ if = { limit = { var:pc_ai_best_kind = 1 }
    add_to_variable_list = { name = pc_ai_tried_1 target = var:pc_ai_best_scope }
-   set_variable = { name = pc_conference_mode value = 1 } var:pc_ai_best_scope = {  save_scope_as = pc_clicked_state scope:actor = { pc_toggle_clicked_state = yes } } }
+   if = {
+    limit = {
+     NOT = { is_target_in_variable_list = { name = pc_ai_reserved_states target = var:pc_ai_best_scope } }
+     var:pc_ai_best_scope = { owner = scope:target_country pc_ai_annexation_reachable = yes }
+    }
+    set_variable = { name = pc_conference_mode value = 1 }
+    var:pc_ai_best_scope = { save_scope_as = pc_clicked_state scope:actor = { pc_toggle_clicked_state = yes } }
+   }
+ }
  if = { limit = { var:pc_ai_best_kind = 2 }
    add_to_variable_list = { name = pc_ai_tried_2 target = var:pc_ai_best_scope }
-   pc_treaty_port_action = yes var:pc_ai_best_scope = { pc_treaty_port_state_action = yes  } }
+   if = { limit = { var:pc_ai_best_scope = { pc_ai_protected_latin_state = no } }
+    pc_treaty_port_action = yes var:pc_ai_best_scope = { pc_treaty_port_state_action = yes }
+   }
+ }
  if = { limit = { var:pc_ai_best_kind = 3 }
    add_to_variable_list = { name = pc_ai_tried_3 target = var:pc_ai_best_scope }
    pc_treaty_ship_menu_action = yes var:pc_ai_best_scope = { pc_treaty_ship_toggle_action = yes  } }
@@ -59676,9 +59791,29 @@ clear_variable_list = pc_ai_tried_1118
 clear_variable_list = pc_ai_tried_1119
 clear_variable_list = pc_ai_tried_1120
   var:pc_conference_target = { save_scope_as = target_country }
+  # Use the Great War victor roster, independent of the patronage game rule.
+  remove_variable = pc_ai_outside_latin_america
+  clear_variable_list = pc_ai_latin_states
+  if = {
+   limit = {
+    scope:target_country = { is_target_in_variable_list = { name = tyr_gw_conference_victors target = scope:actor } }
+    NOT = { capital ?= { is_in_geographic_region = geographic_region_latin_america } }
+   }
+   set_variable = pc_ai_outside_latin_america
+   scope:target_country = {
+    every_scope_state = {
+     limit = { is_treaty_port = no is_in_geographic_region = geographic_region_latin_america }
+     scope:actor = { add_to_variable_list = { name = pc_ai_latin_states target = prev } }
+    }
+   }
+  }
   remove_variable = pc_ai_whole_subject_desire
   pc_ai_clear_land_desire_cache = yes
+  clear_variable_list = pc_ai_checked_releases
+  clear_variable_list = pc_ai_connected_releases
   pc_ai_cache_territorial_reservations = yes
+  clear_variable_list = pc_ai_intact_releases
+  remove_variable = pc_ai_release_scan_done
   pc_ai_scan_demands = yes
   while = { limit = { has_variable = pc_ai_best_kind }
    pc_ai_apply_best_demand = yes
@@ -59687,8 +59822,15 @@ clear_variable_list = pc_ai_tried_1120
   }
   remove_variable = pc_ai_whole_subject_desire
   clear_variable_list = pc_ai_reserved_states
+  clear_variable_list = pc_ai_intact_releases
+  remove_variable = pc_ai_release_scan_done
   pc_ai_clear_land_desire_cache = yes
+  clear_variable_list = pc_ai_checked_releases
+  clear_variable_list = pc_ai_connected_releases
   remove_variable = pc_ai_scored_utility
+  remove_variable = pc_ai_prioritize_liberation
+  remove_variable = pc_ai_outside_latin_america
+  clear_variable_list = pc_ai_latin_states
   pc_submit_demands_action = yes
   clear_variable_list = pc_ai_tried_1
 clear_variable_list = pc_ai_tried_2
@@ -99328,11 +99470,63 @@ tyr_gw_apply_conference_goal = {
 	
 }
 
+# Defeated country scope. Only enforcement of the Great War goal earns
+# support. The generic peace hooks also run for negotiated withdrawals.
+tyr_gw_grant_victory_support = {
+ if = {
+  limit = {
+   global_var:tyr_gw_phase ?= 4
+   exists = global_var:tyr_gw_war
+   global_var:tyr_gw_war ?= { diplomatic_play = { tyr_gw_is_bound_play = yes } }
+   has_variable = tyr_gw_fought
+   NOT = { has_variable = tyr_gw_capitulated }
+   OR = {
+    AND = { var:tyr_gw_side ?= 1 scope:tyr_gw_victorious_holder = { var:tyr_gw_side ?= 2 } }
+    AND = { var:tyr_gw_side ?= 2 scope:tyr_gw_victorious_holder = { var:tyr_gw_side ?= 1 } }
+   }
+  }
+  # Read rank before the settlement transfers states or releases subjects.
+  if = {
+   limit = { country_rank >= rank_value:great_power }
+   save_scope_value_as = { name = tyr_gw_victory_support value = 25 }
+  }
+  else_if = {
+   limit = { country_rank >= rank_value:major_power }
+   save_scope_value_as = { name = tyr_gw_victory_support value = 15 }
+  }
+  else = { save_scope_value_as = { name = tyr_gw_victory_support value = 5 } }
+  global_var:tyr_gw_war = {
+   every_war_participant = {
+    limit = {
+     NOT = { has_variable = tyr_gw_capitulated }
+     OR = {
+      var:tyr_gw_side ?= scope:tyr_gw_victorious_holder.var:tyr_gw_side
+      AND = {
+       NOT = { has_variable = tyr_gw_side }
+       is_subject = yes
+       top_overlord = { var:tyr_gw_side ?= scope:tyr_gw_victorious_holder.var:tyr_gw_side }
+      }
+     }
+    }
+    save_scope_as = tyr_gw_support_recipient
+    global_var:tyr_gw_war = {
+     add_war_war_support = { target = scope:tyr_gw_support_recipient value = scope:tyr_gw_victory_support }
+    }
+   }
+  }
+ }
+}
+
 tyr_gw_prepare_conference = {
  if = { limit = { scope:target_country = { var:tyr_gw_side ?= 1 } }
   global_var:tyr_gw_leader_2 = { save_scope_as = tyr_gw_victorious_holder }
  } else = { global_var:tyr_gw_leader_1 = { save_scope_as = tyr_gw_victorious_holder } }
- scope:target_country = { save_scope_as = tyr_gw_defeated_country clear_variable_list = tyr_gw_conference_victors set_variable = tyr_gw_capitulated }
+ scope:target_country = {
+  save_scope_as = tyr_gw_defeated_country
+  tyr_gw_grant_victory_support = yes
+  set_variable = tyr_gw_capitulated
+  clear_variable_list = tyr_gw_conference_victors
+ }
  every_country = {
   limit = {
    has_variable = tyr_gw_fought NOT = { has_variable = tyr_gw_capitulated }
@@ -102082,34 +102276,17 @@ tyr_lap_clear_membership = {
  }
 }
 
-# Runs once per AI turn. Only the current loser's unfinished victors get reservations.
+# Read the defeated country's full roster, populated before individual
+# conference events run. Cache reservations for this winner/loser pair only.
 pc_ai_cache_territorial_reservations = {
-    clear_variable_list = pc_ai_later_victors
     clear_variable_list = pc_ai_reserved_states
-    scope:target_country = {
-        every_in_list = {
-            variable = tyr_gw_conference_victors
-            limit = {
-                NOT = { this = scope:actor }
-                num_states > 0
-                trigger_if = {
-                    limit = { has_variable = pc_conference_remaining }
-                    var:pc_conference_remaining > 0
-                }
-                trigger_else = { always = no }
-                is_target_in_variable_list = { name = pc_conference_targets target = scope:target_country }
-                save_temporary_scope_as = pc_ai_pending_victor
-                scope:target_country = {
-                    NOT = {
-                        is_target_in_variable_list = { name = pc_shared_conference_finished_winners target = scope:pc_ai_pending_victor }
-                    }
-                }
-            }
-            scope:actor = { add_to_variable_list = { name = pc_ai_later_victors target = prev } }
-        }
-    }
     if = {
-        limit = { has_variable_list = pc_ai_later_victors }
+        limit = {
+            scope:target_country = {
+                is_target_in_variable_list = { name = tyr_gw_conference_victors target = scope:actor }
+                any_in_list = { variable = tyr_gw_conference_victors NOT = { this = scope:actor } num_states > 0 }
+            }
+        }
         scope:target_country = {
             every_scope_state = {
                 limit = { is_treaty_port = no has_variable = pc_conference_state_cost }
@@ -102126,15 +102303,120 @@ pc_ai_cache_territorial_reservations = {
             }
         }
     }
-    clear_variable_list = pc_ai_later_victors
 }
 
-# State scope; the caller supplies the price of acquiring the state or its subject.
+# State scope. Rank formal claimants from the same roster on every turn.
+# A homeland outranks any population share (0 to 1). Leave exact ties to
+# native ordering of the victor list. Spending points never forfeits a claim.
 pc_ai_reserve_state = {
-    if = {
-        limit = { pc_ai_reserve_for_later_victor = yes }
-        scope:actor = { add_to_variable_list = { name = pc_ai_reserved_states target = prev } }
+    save_scope_as = pc_ai_reservation_state
+    scope:target_country = {
+        ordered_in_list = {
+            variable = tyr_gw_conference_victors
+            limit = {
+                num_states > 0
+                scope:pc_ai_reservation_state = { has_claim_by = prev }
+                pc_ai_may_reserve_region = yes
+                OR = {
+                    scope:target_country = { has_variable = tyr_gw_capitulated }
+                    is_target_in_variable_list = { name = pc_conference_targets target = scope:target_country }
+                }
+            }
+            order_by = {
+                value = "scope:pc_ai_reservation_state.primary_cultures_percent_state(this)"
+                if = {
+                    limit = { scope:pc_ai_reservation_state = { is_homeland_of_country_cultures = prev } }
+                    add = 2
+                }
+            }
+            max = 1
+            check_range_bounds = no
+            if = {
+                limit = { NOT = { this = scope:actor } }
+                scope:actor = { add_to_variable_list = { name = pc_ai_reserved_states target = scope:pc_ai_reservation_state } }
+            }
+        }
     }
+    if = {
+        limit = {
+            scope:actor = {
+                NOT = { is_target_in_variable_list = { name = pc_ai_reserved_states target = scope:pc_ai_reservation_state } }
+            }
+            pc_ai_pending_homeland = yes
+        }
+        scope:actor = { add_to_variable_list = { name = pc_ai_reserved_states target = scope:pc_ai_reservation_state } }
+    }
+}
+
+# Actor scope. Grow one connected component within the actual release.
+# Neighbour pairs alone cannot detect two disconnected groups of states.
+pc_ai_cache_release_component = {
+    add_to_variable_list = { name = pc_ai_checked_releases target = scope:pc_ai_item }
+    clear_variable_list = pc_ai_release_parts
+    clear_variable_list = pc_ai_reached_parts
+    scope:target_country = {
+        every_scope_state = {
+            limit = {
+                is_treaty_port = no
+                save_temporary_scope_as = pc_ai_part
+                scope:pc_ai_item = { pc_release_contains_state = { STATE = scope:pc_ai_part } }
+            }
+            scope:actor = {
+                add_to_variable_list = { name = pc_ai_release_parts target = prev }
+                if = {
+                    limit = { NOT = { has_variable_list = pc_ai_reached_parts } }
+                    add_to_variable_list = { name = pc_ai_reached_parts target = prev }
+                }
+            }
+        }
+    }
+    if = {
+        limit = {
+            has_variable_list = pc_ai_release_parts
+            NOT = {
+                any_in_list = {
+                    variable = pc_ai_release_parts
+                    OR = {
+                        pc_ai_protected_latin_state = yes
+                        pc_ai_shared_state = { WINNER = scope:actor }
+                        has_claim_by = scope:actor
+                        is_homeland_of_country_cultures = scope:actor
+                    }
+                }
+            }
+        }
+        set_variable = pc_ai_component_grew
+        while = {
+            limit = { has_variable = pc_ai_component_grew }
+            remove_variable = pc_ai_component_grew
+            every_in_list = {
+                variable = pc_ai_release_parts
+                limit = {
+                    scope:actor = { NOT = { is_target_in_variable_list = { name = pc_ai_reached_parts target = prev } } }
+                    any_neighbouring_state = {
+                        scope:actor = { is_target_in_variable_list = { name = pc_ai_reached_parts target = prev } }
+                    }
+                }
+                scope:actor = {
+                    add_to_variable_list = { name = pc_ai_reached_parts target = prev }
+                    set_variable = pc_ai_component_grew
+                }
+            }
+        }
+        if = {
+            limit = {
+                NOT = {
+                    any_in_list = {
+                        variable = pc_ai_release_parts
+                        scope:actor = { NOT = { is_target_in_variable_list = { name = pc_ai_reached_parts target = prev } } }
+                    }
+                }
+            }
+            add_to_variable_list = { name = pc_ai_connected_releases target = scope:pc_ai_item }
+        }
+    }
+    clear_variable_list = pc_ai_release_parts
+    clear_variable_list = pc_ai_reached_parts
 }
 
 # Actor scope; pc_ai_item is the releasable country definition.
@@ -102143,7 +102425,14 @@ pc_ai_score_release_subject = {
     if = {
         limit = {
             var:pc_ai_candidate_cost <= var:pc_conference_remaining
-            pc_ai_release_subject_has_detached_portion = no
+            NOT = { is_target_in_variable_list = { name = pc_ai_checked_releases target = scope:pc_ai_item } }
+        }
+        pc_ai_cache_release_component = yes
+    }
+    if = {
+        limit = {
+            var:pc_ai_candidate_cost <= var:pc_conference_remaining
+            pc_ai_can_queue_release_subject = { DEFINITION = scope:pc_ai_item }
         }
         scope:pc_ai_item = { save_scope_as = pc_demand_definition }
         pc_clear_release_conflicts = yes
