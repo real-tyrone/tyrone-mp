@@ -1462,7 +1462,7 @@ pc_postwar_conference = {
 	possible = { always = no }
 
 	valid = {
-		always = yes
+		NOT = { scope:diplomatic_play ?= { is_diplomatic_play_type = dp_tyr_rj } }
 	}
 
 	maneuvers = {
@@ -1506,7 +1506,7 @@ pc_general_conference = {
 	possible = { has_game_rule = pc_general_negotiations_enabled is_player = yes }
 
 	valid = {
-		always = yes
+		NOT = { scope:diplomatic_play ?= { is_diplomatic_play_type = dp_tyr_rj } }
 	}
 
 	maneuvers = {
@@ -1899,3 +1899,35 @@ tyr_enforce_state_religion = {
 }
 
 # The settlement hook is now defined directly in 20_regime_change.txt.
+
+tyr_rj_humiliation = {
+ icon = "gfx/interface/icons/war_goals/humiliation.dds"
+ kind = humiliation
+ # Use the native occupation timer and the same swap mirror as vanilla humiliation.
+ settings = { require_target_be_part_of_war validate_conflicts_war_goals_all }
+ execution_priority = 18
+ contestion_type = control_any_target_country_state
+ target_type = country
+ possible = { always = no }
+ valid = {
+  has_global_variable = tyr_rj_launched
+  scope:diplomatic_play ?= { is_diplomatic_play_type = dp_tyr_rj }
+  OR = {
+   AND = { tyr_sj_is_japan = yes scope:target_country = global_var:tyr_sj_russia }
+   AND = { tyr_sj_is_russia = yes scope:target_country = global_var:tyr_sj_japan }
+  }
+ }
+ maneuvers = { value = 0 }
+ infamy = { value = 0 }
+ on_enforced = {
+  if = {
+   # A later counter-enforcement must also reverse the postwar settlement.
+   limit = { has_global_variable = tyr_rj_launched }
+   set_global_variable = { name = tyr_rj_winner value = this }
+   set_global_variable = { name = tyr_rj_loser value = scope:target_country }
+   tyr_sj_record_humiliation = yes
+  }
+ }
+ mirrored_wargoal = { method = swap type = tyr_rj_humiliation }
+ ai = { is_significant_demand = yes }
+}

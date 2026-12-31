@@ -14,8 +14,14 @@
    c:CHI = { NOT = { is_country_type = unrecognized } country_rank = rank_value:great_power }
   }
  }
- should_be_involved = { OR = { tyr_sj_is_japan = yes tyr_sj_is_china = yes tyr_sj_is_russia = yes c:JAP ?= THIS c:CHI ?= THIS c:RUS ?= THIS } }
- should_show_when_not_involved = { OR = { country_rank = rank_value:great_power has_interest_marker_in_region = sr:region_northeast_asia } }
+ should_be_involved = {
+  OR = {
+   AND = { c:JAP ?= THIS NOT = { has_global_variable = tyr_sj_japan_out } }
+   c:CHI ?= THIS
+   AND = { c:RUS ?= THIS NOT = { has_global_variable = tyr_sj_russia_out } }
+  }
+ }
+ should_show_when_not_involved = { NOT = { AND = { has_global_variable = tyr_sj_japan_out exists = global_var:tyr_sj_japan global_var:tyr_sj_japan = THIS } } NOT = { AND = { has_global_variable = tyr_sj_russia_out exists = global_var:tyr_sj_russia global_var:tyr_sj_russia = THIS } } OR = { country_rank = rank_value:great_power has_interest_marker_in_region = sr:region_northeast_asia } }
  should_be_pinned_by_default_involved = yes
  transferable = no
  can_revolution_inherit = no
@@ -39,35 +45,57 @@
     trigger_event = { id = tyr_sj.3 days = 1 }
    }
    global_var:tyr_sj_china ?= { tyr_sj_update_china_clock = yes }
+   global_var:tyr_sj_russia ?= { tyr_sj_update_russia_clock = yes }
   }
  }
- status_desc = je_sino_japanese_wars_status
+ status_desc = {
+  first_valid = {
+   triggered_desc = { trigger = { has_global_variable = tyr_sj_russia_out } desc = tyr_sj_two_powers_status }
+   triggered_desc = { trigger = { has_global_variable = tyr_sj_japan_out } desc = tyr_sj_china_russia_status }
+   desc = je_sino_japanese_wars_status
+  }
+ }
  scripted_progress_bar = tyr_sj_japan_bar
  scripted_progress_bar = tyr_sj_china_bar
+ scripted_progress_bar = tyr_sj_russia_bar
  scripted_button = tyr_sj_annex_korea
  scripted_button = tyr_sj_integrate_korea
  scripted_button = tyr_sj_integrate_manchuria
- scripted_button = tyr_sj_japanese_claims
- scripted_button = tyr_sj_russian_claims
  scripted_button = tyr_sj_port_arthur
  scripted_button = tyr_sj_outer_manchuria
  scripted_button = tyr_sj_amur
+ scripted_button = tyr_rj_war_button
  # The visible monthly count is backed by an exact 48-month country timer.
  on_monthly_pulse = {
   effect = {
    scope:journal_entry = {
     if = { limit = { NOT = { tyr_sj_japan_clock_continues = yes } } set_bar_progress = { name = tyr_sj_japan_bar value = 0 } }
     if = { limit = { NOT = { tyr_sj_china_clock_continues = yes } } set_bar_progress = { name = tyr_sj_china_bar value = 0 } }
+    if = { limit = { NOT = { tyr_sj_russia_clock_continues = yes } } set_bar_progress = { name = tyr_sj_russia_bar value = 0 } }
     if = { limit = { "scripted_bar_progress(tyr_sj_japan_bar)" >= 48 global_var:tyr_sj_japan ?= { NOT = { has_variable = tyr_sj_clock_ready } } } set_bar_progress = { name = tyr_sj_japan_bar value = 47 } }
     if = { limit = { "scripted_bar_progress(tyr_sj_china_bar)" >= 48 global_var:tyr_sj_china ?= { NOT = { has_variable = tyr_sj_clock_ready } } } set_bar_progress = { name = tyr_sj_china_bar value = 47 } }
+    if = { limit = { "scripted_bar_progress(tyr_sj_russia_bar)" >= 48 global_var:tyr_sj_russia ?= { NOT = { has_variable = tyr_sj_clock_ready } } } set_bar_progress = { name = tyr_sj_russia_bar value = 47 } }
    }
   }
  }
  on_weekly_pulse = {
   effect = {
+   # Recover pending settlements even if the separate war journal is inactive.
+   if = {
+    limit = {
+     has_global_variable = tyr_rj_launched
+     tyr_rj_principals = yes
+     global_var:tyr_sj_japan = {
+      NOT = { has_war_with = global_var:tyr_sj_russia }
+      NOT = { is_diplomatic_play_enemy_of = global_var:tyr_sj_russia }
+     }
+    }
+    tyr_rj_week = yes
+   }
    scope:journal_entry = {
     if = { limit = { NOT = { tyr_sj_japan_clock_continues = yes } } set_bar_progress = { name = tyr_sj_japan_bar value = 0 } }
     if = { limit = { NOT = { tyr_sj_china_clock_continues = yes } } set_bar_progress = { name = tyr_sj_china_bar value = 0 } }
+    if = { limit = { NOT = { tyr_sj_russia_clock_continues = yes } } set_bar_progress = { name = tyr_sj_russia_bar value = 0 } }
    }
   }
  }
@@ -76,18 +104,24 @@
   effect_header = je_standard_on_completion_header
   conclusion_desc = tyr_sj_japanese_victory_desc
   color = "gold_positive"
-  trigger = { tyr_sj_japan_winning = yes hidden_trigger = { global_var:tyr_sj_japan ?= { has_variable = tyr_sj_clock_ready } } }
+  trigger = {
+   hidden_trigger = { NOT = { has_global_variable = tyr_sj_japan_out } global_var:tyr_sj_japan ?= { has_variable = tyr_sj_clock_ready } }
+   trigger_if = { limit = { NOT = { has_global_variable = tyr_sj_japan_out } } tyr_sj_japan_winning = yes }
+  }
   effect = {
    # Preview event choices with native modifier tooltips; never grant both rewards.
    # Country tags also resolve before immediate initializes the global actors.
    show_as_tooltip = {
-    c:JAP ?= {
-     custom_tooltip = tyr_sj_choose_reward_tt
-     add_modifier = { name = tyr_sj_japan_population_victory years = 20 }
+    if = {
+     limit = { NOT = { has_global_variable = tyr_sj_japan_out } }
+     c:JAP ?= {
+      custom_tooltip = tyr_sj_choose_reward_tt
+      add_modifier = { name = tyr_sj_japan_population_victory years = 20 }
 
-     add_modifier = { name = tyr_sj_japan_military_victory years = 20 }
+      add_modifier = { name = tyr_sj_japan_military_victory years = 20 }
+     }
+     c:CHI ?= { add_modifier = { name = tyr_sj_china_defeat years = 20 } }
     }
-    c:CHI ?= { add_modifier = { name = tyr_sj_china_defeat years = 20 } }
    }
    hidden_effect = { tyr_sj_japanese_victory_effect = yes }
   }
@@ -113,9 +147,28 @@
   }
  }
  outcome = {
+  header = tyr_sj_russian_victory
+  conclusion_desc = tyr_sj_russian_victory_desc
+  effect_header = je_standard_on_completion_header
+  color = "gold_positive"
+  trigger = {
+   hidden_trigger = { NOT = { has_global_variable = tyr_sj_russia_out } }
+   trigger_if = { limit = { NOT = { has_global_variable = tyr_sj_russia_out } } tyr_sj_russia_winning = yes }
+   hidden_trigger = { global_var:tyr_sj_russia ?= { has_variable = tyr_sj_clock_ready } }
+  }
+  effect = {
+   show_as_tooltip = {
+    if = { limit = { NOT = { has_global_variable = tyr_sj_russia_out } }
+     tyr_sj_preview_russian_rewards = yes
+    }
+   }
+   hidden_effect = { tyr_sj_russian_victory_effect = yes }
+  }
+ }
+ outcome = {
   flags = { hidden invalid_outcome }
   conclusion_desc = je_standard_failure_conclusion_desc
-  trigger = { OR = { NOT = { exists = global_var:tyr_sj_japan } NOT = { exists = global_var:tyr_sj_china } NOT = { exists = global_var:tyr_sj_russia } } }
+  trigger = { OR = { NOT = { exists = global_var:tyr_sj_japan } NOT = { exists = global_var:tyr_sj_china } AND = { NOT = { has_global_variable = tyr_sj_russia_out } NOT = { exists = global_var:tyr_sj_russia } } } }
   effect = { hidden_effect = { set_global_variable = tyr_sj_finished } }
  }
 }

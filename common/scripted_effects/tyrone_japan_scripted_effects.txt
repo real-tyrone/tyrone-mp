@@ -181,14 +181,17 @@ tyr_sj_record_humiliation = {
  hidden_effect = {
   if = {
    limit = {
-    tyr_sj_active = yes
+    OR = { tyr_sj_active = yes AND = { has_global_variable = tyr_rj_launched global_var:tyr_rj_winner ?= this } }
     OR = {
      AND = { tyr_sj_is_japan = yes scope:target_country = { tyr_sj_is_russia = yes } }
      AND = { tyr_sj_is_russia = yes scope:target_country = { tyr_sj_is_japan = yes } }
     }
    }
    set_global_variable = { name = tyr_sj_last_rus_jap_victor value = THIS }
-   remove_variable = tyr_sj_claims_bought_this_victory
+   if = {
+    limit = { tyr_sj_active = yes tyr_sj_is_japan = yes }
+    global_var:tyr_sj_russia ?= { tyr_sj_update_russia_clock = yes }
+   }
   }
  }
 }
@@ -358,4 +361,62 @@ tyrone_japan_create_missing_emperor = {
 			save_temporary_scope_as = tyrone_japan_recovered_emperor
 		}
 	}
+}
+
+# Also initializes a pre-existing struggle on its next watchdog tick.
+tyr_sj_update_russia_clock = {
+ hidden_effect = {
+  if = {
+   limit = { tyr_sj_russia_clock_continues = yes }
+   if = {
+    limit = { NOT = { has_variable = tyr_sj_clock_running } }
+    je:je_sino_japanese_wars ?= { set_bar_progress = { name = tyr_sj_russia_bar value = 0 } }
+    set_variable = tyr_sj_clock_running
+    set_variable = { name = tyr_sj_clock_deadline months = 48 }
+   }
+   else_if = {
+    limit = { NOT = { has_variable = tyr_sj_clock_deadline } }
+    set_variable = tyr_sj_clock_ready
+    je:je_sino_japanese_wars ?= { set_bar_progress = { name = tyr_sj_russia_bar value = 48 } }
+   }
+  }
+  else_if = {
+   limit = { has_variable = tyr_sj_clock_running }
+   remove_variable = tyr_sj_clock_running
+   remove_variable = tyr_sj_clock_deadline
+   remove_variable = tyr_sj_clock_ready
+   je:je_sino_japanese_wars ?= { set_bar_progress = { name = tyr_sj_russia_bar value = 0 } }
+  }
+ }
+}
+
+tyr_sj_russian_victory_effect = {
+ if = {
+  limit = { tyr_sj_active = yes }
+  set_global_variable = tyr_sj_finished
+  global_var:tyr_sj_china ?= {
+   if = {
+    limit = { has_journal_entry = je_warlord_china NOT = { has_variable = tyr_sj_russia_unity_penalty_applied } }
+    set_variable = tyr_sj_russia_unity_penalty_applied
+    chi_remove_1_fragile_unity = yes
+   }
+  }
+  global_var:tyr_sj_russia = {
+   set_variable = tyr_sj_reward_pending
+   trigger_event = { id = tyr_sj.4 popup = yes }
+  }
+ }
+}
+
+tyr_sj_preview_russian_rewards = {
+ c:RUS ?= {
+  custom_tooltip = tyr_sj_choose_reward_tt
+  add_modifier = { name = tyr_sj_economy years = 20 }
+  every_scope_state = {
+   limit = { OR = { state_region = s:STATE_AMUR state_region = s:STATE_OUTER_MANCHURIA state_region = s:STATE_SHENGJING state_region = s:STATE_SOUTHERN_MANCHURIA state_region = s:STATE_NORTHERN_MANCHURIA } }
+   add_modifier = { name = tyr_sj_corridor years = 20 }
+  }
+  add_modifier = { name = tyr_sj_command years = 20 }
+ }
+ c:CHI ?= { if = { limit = { has_journal_entry = je_warlord_china } chi_remove_1_fragile_unity = yes } }
 }

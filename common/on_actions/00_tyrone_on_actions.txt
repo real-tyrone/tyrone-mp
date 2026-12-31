@@ -4779,6 +4779,40 @@ tyr_ai_panama_construction = {
 	}
 }
 
+# Kiel has no survey. Full ownership leaves only one possible construction site.
+tyr_ai_kiel_construction = {
+	trigger = {
+		s:STATE_SCHLESWIG_HOLSTEIN = {
+			NOT = { has_building = building_kiel_canal }
+		}
+	}
+	effect = {
+		s:STATE_SCHLESWIG_HOLSTEIN = {
+			every_scope_state = {
+				limit = {
+					owner = {
+						is_ai = yes
+						is_player = no
+						OR = { c:PRU ?= this c:NGF ?= this c:GER ?= this }
+						owns_entire_state_region = STATE_SCHLESWIG_HOLSTEIN
+						has_technology_researched = ironclad_tech
+						in_default = no
+						is_construction_paused = no
+					}
+					NOT = {
+						any_scope_building = {
+							is_building_type = building_kiel_canal
+							is_under_construction = yes
+						}
+					}
+					can_construct_building = building_kiel_canal
+				}
+				start_building_construction = building_kiel_canal
+			}
+		}
+	}
+}
+
 # Older saves have neither model. On return from delegation, stop diverting
 # dividends immediately but leave the pool usable until the queue clears.
 tyr_planning_reconcile = {
@@ -4798,4 +4832,68 @@ tyr_planning_reconcile = {
 			add_modifier = tyr_planning_allocation
 		}
 	}
+}
+
+tyr_rj_bind = {
+ trigger = { has_global_variable = tyr_rj_launched is_diplomatic_play_type = dp_tyr_rj }
+ effect = {
+  set_global_variable = { name = tyr_rj_play value = this }
+ }
+}
+
+tyr_rj_hostilities = {
+ trigger = { has_global_variable = tyr_rj_launched is_diplomatic_play_type = dp_tyr_rj NOT = { has_global_variable = tyr_rj_fought } tyr_rj_principals = yes }
+ effect = {
+  set_global_variable = { name = tyr_rj_play value = this }
+  tyr_rj_begin_war = yes
+ }
+}
+
+tyr_rj_war_ended = {
+ trigger = { has_global_variable = tyr_rj_launched is_diplomatic_play_type = dp_tyr_rj }
+ effect = {
+  set_global_variable = tyr_rj_fought
+  tyr_rj_end_bonuses = yes
+  set_global_variable = tyr_rj_ended
+  remove_global_variable = tyr_rj_play
+  global_var:tyr_sj_japan ?= { trigger_event = { id = tyr_rj.91 days = 1 } }
+ }
+}
+
+tyr_rj_backdown = {
+ trigger = { has_global_variable = tyr_rj_launched is_diplomatic_play_type = dp_tyr_rj }
+ effect = {
+  tyr_rj_end_bonuses = yes
+  set_global_variable = tyr_rj_ended
+  remove_global_variable = tyr_rj_play
+  global_var:tyr_sj_japan ?= { trigger_event = { id = tyr_rj.91 days = 1 } }
+ }
+}
+
+tyr_rj_state_change = {
+ trigger = { OR = { has_modifier = tyr_sj_corridor has_modifier = tyr_rj_rail has_modifier = tyr_rj_mantetsu } }
+ effect = {
+  if = {
+   limit = { NOT = { owner ?= global_var:tyr_sj_russia } }
+   remove_modifier = tyr_sj_corridor
+   remove_modifier = tyr_rj_rail
+  }
+  if = { limit = { NOT = { owner ?= global_var:tyr_sj_japan } } remove_modifier = tyr_rj_mantetsu }
+ }
+}
+
+tyr_rj_naval_result = {
+ trigger = { has_global_variable = tyr_rj_fought NOT = { has_global_variable = tyr_rj_naval } tyr_rj_principal = yes exists = scope:enemy_country OR = { AND = { tyr_sj_is_japan = yes scope:enemy_country = global_var:tyr_sj_russia } AND = { tyr_sj_is_russia = yes scope:enemy_country = global_var:tyr_sj_japan } } tyr_rj_fighting = yes scope:state ?= { OR = { state_region = s:STATE_YELLOW_SEA state_region = s:STATE_EAST_CHINA_SEA state_region = s:STATE_SEA_OF_JAPAN state_region = s:STATE_SEA_OF_OKHOTSK } } }
+ effect = {
+  set_global_variable = tyr_rj_naval
+  add_modifier = { name = tyr_rj_naval years = 2 }
+  trigger_event = { id = tyr_rj.28 popup = yes }
+ }
+}
+
+tyr_rj_land_result = {
+ trigger = { has_global_variable = tyr_rj_fought tyr_rj_principal = yes exists = scope:enemy_country OR = { AND = { tyr_sj_is_japan = yes scope:enemy_country = global_var:tyr_sj_russia } AND = { tyr_sj_is_russia = yes scope:enemy_country = global_var:tyr_sj_japan } } scope:state ?= { OR = { state_region = s:STATE_SHENGJING state_region = s:STATE_SOUTHERN_MANCHURIA state_region = s:STATE_NORTHERN_MANCHURIA state_region = s:STATE_SEOUL state_region = s:STATE_BUSAN state_region = s:STATE_PYONGYANG state_region = s:STATE_SARIWON state_region = s:STATE_YANGHO state_region = s:STATE_OUTER_MANCHURIA state_region = s:STATE_AMUR state_region = s:STATE_SAKHALIN state_region = s:STATE_HOKKAIDO } } tyr_rj_fighting = yes }
+ effect = {
+  tyr_rj_observe = yes
+ }
 }

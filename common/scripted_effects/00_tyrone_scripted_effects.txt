@@ -102630,12 +102630,24 @@ tyr_create_indochina_colony = {
             tier = principality
             culture = scope:tyr_regional_colony_culture
             capital = scope:tyr_regional_colony_seed
+            cede_state_trigger = { this = scope:tyr_regional_colony_seed }
             # The creation field rejects colonial in this effect on 1.15.3.
-            on_created = { set_country_type = colonial }
+            on_created = {
+                set_variable = tyr_gcol_ki_ICH_colony
+                set_country_type = colonial
+            }
         }
 
-        scope:tyr_regional_colony_seed.owner = {
-                set_variable = tyr_gcol_ki_ICH_colony
+        if = {
+            # Resolve the new owner outside the creation callback, in the founding scope.
+            limit = {
+                scope:tyr_regional_colony_seed.owner ?= {
+                    NOT = { this = root }
+                    has_variable = tyr_gcol_ki_ICH_colony
+                }
+            }
+            scope:tyr_regional_colony_seed.owner = {
+                save_scope_as = tyr_regional_colony
                 activate_law = law_type:law_slave_trade
                 activate_law = law_type:law_militarized_police
                 activate_law = law_type:law_total_separation
@@ -102649,13 +102661,16 @@ tyr_create_indochina_colony = {
 
                 every_scope_state = { set_state_type = incorporated }
 
+            }
+            create_diplomatic_pact = { country = scope:tyr_regional_colony type = colony }
+            if = {
+                limit = { scope:tyr_regional_colony = { is_direct_subject_of = root } }
+                set_variable = { name = tyr_indochina_colony_country value = scope:tyr_regional_colony }
+                tyr_regional_colony_transfer = { REGION = sr:region_indochina }
+                scope:tyr_regional_colony ?= { tyr_cad_sync = yes }
+                trigger_event = { id = tyr_gcol_founding.3 popup = yes }
+            }
         }
-        scope:tyr_regional_colony_seed.owner = { save_scope_as = tyr_regional_colony }
-        set_variable = { name = tyr_indochina_colony_country value = scope:tyr_regional_colony }
-        create_diplomatic_pact = { country = scope:tyr_regional_colony_seed.owner type = colony }
-        tyr_regional_colony_transfer = { REGION = sr:region_indochina }
-        scope:tyr_regional_colony ?= { tyr_cad_sync = yes }
-		trigger_event = { id = tyr_gcol_founding.3 popup = yes }
     }
 }
 
@@ -105151,6 +105166,16 @@ zw_effect_auto_pm_automation = {
 			}
 		}
 	}
+	# building_copper_mine
+	else_if = {
+		limit = { is_building_type = building_copper_mine }
+		state = {
+			activate_production_method = {
+				building_type = building_copper_mine
+				production_method = pm_steam_donkey_mine
+			}
+		}
+	}
 	# building_lead_mine
 	else_if = {
 		limit = { is_building_type = building_lead_mine}
@@ -105542,370 +105567,102 @@ zw_effect_change_state_pm_transportation = {
 	}
 }
 
+zw_effect_upgrade_rail = {
+	if = {
+		limit = {
+			NOT = { has_active_production_method = $ELECTRIC$ }
+			state = {
+				can_activate_production_method = { building_type = $TYPE$ production_method = $ELECTRIC$ }
+			}
+		}
+		state = { activate_production_method = { building_type = $TYPE$ production_method = $ELECTRIC$ } }
+	}
+	else_if = {
+		limit = {
+			has_active_production_method = pm_road_carts
+			state = {
+				can_activate_production_method = { building_type = $TYPE$ production_method = $STEAM$ }
+			}
+		}
+		state = { activate_production_method = { building_type = $TYPE$ production_method = $STEAM$ } }
+	}
+}
+
 zw_effect_auto_pm_transportation = {
 	# building_coal_mine
 	if = {
 		limit = { is_building_type = building_coal_mine}
-		# pmg_1
-		# pm_1
-		if = {
-			limit = { has_active_production_method = pm_rail_transport_mine }
-		}
-		else = {
-		#else_if = {
-		#	limit = {
-		#		state = {
-		#			can_activate_production_method = {
-		#				building_type = building_coal_mine
-		#				production_method = pm_rail_transport_mine
-		#			}
-		#		}
-		#	}
-			state = {
-				activate_production_method = {
-					building_type = building_coal_mine
-					production_method = pm_rail_transport_mine
-				}
-			}
-		}
+		zw_effect_upgrade_rail = { TYPE = building_coal_mine STEAM = pm_rail_transport_mine ELECTRIC = pm_tyr_electric_rail_transport_mine }
 	}
 	# building_iron_mine
 	else_if = {
 		limit = { is_building_type = building_iron_mine}
-		# pmg_1
-		# pm_1
-		if = {
-			limit = { has_active_production_method = pm_rail_transport_mine }
-		}
-		else = {
-		#else_if = {
-		#	limit = {
-		#		state = {
-		#			can_activate_production_method = {
-		#				building_type = building_iron_mine
-		#				production_method = pm_rail_transport_mine
-		#			}
-		#		}
-		#	}
-			state = {
-				activate_production_method = {
-					building_type = building_iron_mine
-					production_method = pm_rail_transport_mine
-				}
-			}
-		}
+		zw_effect_upgrade_rail = { TYPE = building_iron_mine STEAM = pm_rail_transport_mine ELECTRIC = pm_tyr_electric_rail_transport_mine }
+	}
+	# building_copper_mine
+	else_if = {
+		limit = { is_building_type = building_copper_mine }
+		zw_effect_upgrade_rail = { TYPE = building_copper_mine STEAM = pm_rail_transport_mine ELECTRIC = pm_tyr_electric_rail_transport_mine }
 	}
 	# building_lead_mine
 	else_if = {
 		limit = { is_building_type = building_lead_mine}
-		# pmg_1
-		# pm_1
-		if = {
-			limit = { has_active_production_method = pm_rail_transport_mine }
-		}
-		else = {
-		#else_if = {
-		#	limit = {
-		#		state = {
-		#			can_activate_production_method = {
-		#				building_type = building_lead_mine
-		#				production_method = pm_rail_transport_mine
-		#			}
-		#		}
-		#	}
-			state = {
-				activate_production_method = {
-					building_type = building_lead_mine
-					production_method = pm_rail_transport_mine
-				}
-			}
-		}
+		zw_effect_upgrade_rail = { TYPE = building_lead_mine STEAM = pm_rail_transport_mine ELECTRIC = pm_tyr_electric_rail_transport_mine }
 	}
 	# building_sulfur_mine
 	else_if = {
 		limit = { is_building_type = building_sulfur_mine}
-		# pmg_1
-		# pm_1
-		if = {
-			limit = { has_active_production_method = pm_rail_transport_mine }
-		}
-		else = {
-		#else_if = {
-		#	limit = {
-		#		state = {
-		#			can_activate_production_method = {
-		#				building_type = building_sulfur_mine
-		#				production_method = pm_rail_transport_mine
-		#			}
-		#		}
-		#	}
-			state = {
-				activate_production_method = {
-					building_type = building_sulfur_mine
-					production_method = pm_rail_transport_mine
-				}
-			}
-		}
+		zw_effect_upgrade_rail = { TYPE = building_sulfur_mine STEAM = pm_rail_transport_mine ELECTRIC = pm_tyr_electric_rail_transport_mine }
 	}
 	# building_gold_mine
 	else_if = {
 		limit = { is_building_type = building_gold_mine}
-		# pmg_1
-		# pm_1
-		if = {
-			limit = { has_active_production_method = pm_rail_transport_mine }
-		}
-		else = {
-		#else_if = {
-		#	limit = {
-		#		state = {
-		#			can_activate_production_method = {
-		#				building_type = building_gold_mine
-		#				production_method = pm_rail_transport_mine
-		#			}
-		#		}
-		#	}
-			state = {
-				activate_production_method = {
-					building_type = building_gold_mine
-					production_method = pm_rail_transport_mine
-				}
-			}
-		}
+		zw_effect_upgrade_rail = { TYPE = building_gold_mine STEAM = pm_rail_transport_mine ELECTRIC = pm_tyr_electric_rail_transport_mine }
 	}
 	# building_coffee_plantation
 	else_if = {
 		limit = { is_building_type = building_coffee_plantation}
-		# pmg_1
-		# pm_1
-		if = {
-			limit = { has_active_production_method = pm_steam_rail_transport }
-		}
-		else = {
-		#else_if = {
-		#	limit = {
-		#		state = {
-		#			can_activate_production_method = {
-		#				building_type = building_coffee_plantation
-		#				production_method = pm_steam_rail_transport
-		#			}
-		#		}
-		#	}
-			state = {
-				activate_production_method = {
-					building_type = building_coffee_plantation
-					production_method = pm_steam_rail_transport
-				}
-			}
-		}
+		zw_effect_upgrade_rail = { TYPE = building_coffee_plantation STEAM = pm_steam_rail_transport ELECTRIC = pm_tyr_electric_rail_transport_plantation }
 	}
 	# building_cotton_plantation
 	else_if = {
 		limit = { is_building_type = building_cotton_plantation}
-		# pmg_1
-		# pm_1
-		if = {
-			limit = { has_active_production_method = pm_steam_rail_transport }
-		}
-		else = {
-		#else_if = {
-		#	limit = {
-		#		state = {
-		#			can_activate_production_method = {
-		#				building_type = building_cotton_plantation
-		#				production_method = pm_steam_rail_transport
-		#			}
-		#		}
-		#	}
-			state = {
-				activate_production_method = {
-					building_type = building_cotton_plantation
-					production_method = pm_steam_rail_transport
-				}
-			}
-		}
+		zw_effect_upgrade_rail = { TYPE = building_cotton_plantation STEAM = pm_steam_rail_transport ELECTRIC = pm_tyr_electric_rail_transport_plantation }
 	}
 	# building_dye_plantation
 	else_if = {
 		limit = { is_building_type = building_dye_plantation}
-		# pmg_1
-		# pm_1
-		if = {
-			limit = { has_active_production_method = pm_steam_rail_transport }
-		}
-		else = {
-		#else_if = {
-		#	limit = {
-		#		state = {
-		#			can_activate_production_method = {
-		#				building_type = building_dye_plantation
-		#				production_method = pm_steam_rail_transport
-		#			}
-		#		}
-		#	}
-			state = {
-				activate_production_method = {
-					building_type = building_dye_plantation
-					production_method = pm_steam_rail_transport
-				}
-			}
-		}
+		zw_effect_upgrade_rail = { TYPE = building_dye_plantation STEAM = pm_steam_rail_transport ELECTRIC = pm_tyr_electric_rail_transport_plantation }
 	}
 	# building_opium_plantation
 	else_if = {
 		limit = { is_building_type = building_opium_plantation}
-		# pmg_1
-		# pm_1
-		if = {
-			limit = { has_active_production_method = pm_steam_rail_transport }
-		}
-		else = {
-		#else_if = {
-		#	limit = {
-		#		state = {
-		#			can_activate_production_method = {
-		#				building_type = building_opium_plantation
-		#				production_method = pm_steam_rail_transport
-		#			}
-		#		}
-		#	}
-			state = {
-				activate_production_method = {
-					building_type = building_opium_plantation
-					production_method = pm_steam_rail_transport
-				}
-			}
-		}
+		zw_effect_upgrade_rail = { TYPE = building_opium_plantation STEAM = pm_steam_rail_transport ELECTRIC = pm_tyr_electric_rail_transport_plantation }
 	}
 	# building_tea_plantation
 	else_if = {
 		limit = { is_building_type = building_tea_plantation}
-		# pmg_1
-		# pm_1
-		if = {
-			limit = { has_active_production_method = pm_steam_rail_transport }
-		}
-		else = {
-		#else_if = {
-		#	limit = {
-		#		state = {
-		#			can_activate_production_method = {
-		#				building_type = building_tea_plantation
-		#				production_method = pm_steam_rail_transport
-		#			}
-		#		}
-		#	}
-			state = {
-				activate_production_method = {
-					building_type = building_tea_plantation
-					production_method = pm_steam_rail_transport
-				}
-			}
-		}
+		zw_effect_upgrade_rail = { TYPE = building_tea_plantation STEAM = pm_steam_rail_transport ELECTRIC = pm_tyr_electric_rail_transport_plantation }
 	}
 	# building_tobacco_plantation
 	else_if = {
 		limit = { is_building_type = building_tobacco_plantation}
-		# pmg_1
-		# pm_1
-		if = {
-			limit = { has_active_production_method = pm_steam_rail_transport }
-		}
-		else = {
-		#else_if = {
-		#	limit = {
-		#		state = {
-		#			can_activate_production_method = {
-		#				building_type = building_tobacco_plantation
-		#				production_method = pm_steam_rail_transport
-		#			}
-		#		}
-		#	}
-			state = {
-				activate_production_method = {
-					building_type = building_tobacco_plantation
-					production_method = pm_steam_rail_transport
-				}
-			}
-		}
+		zw_effect_upgrade_rail = { TYPE = building_tobacco_plantation STEAM = pm_steam_rail_transport ELECTRIC = pm_tyr_electric_rail_transport_plantation }
 	}
 	# building_sugar_plantation
 	else_if = {
 		limit = { is_building_type = building_sugar_plantation}
-		# pmg_1
-		# pm_1
-		if = {
-			limit = { has_active_production_method = pm_steam_rail_transport }
-		}
-		else = {
-		#else_if = {
-		#	limit = {
-		#		state = {
-		#			can_activate_production_method = {
-		#				building_type = building_sugar_plantation
-		#				production_method = pm_steam_rail_transport
-		#			}
-		#		}
-		#	}
-			state = {
-				activate_production_method = {
-					building_type = building_sugar_plantation
-					production_method = pm_steam_rail_transport
-				}
-			}
-		}
+		zw_effect_upgrade_rail = { TYPE = building_sugar_plantation STEAM = pm_steam_rail_transport ELECTRIC = pm_tyr_electric_rail_transport_plantation }
 	}
 	# building_banana_plantation
 	else_if = {
 		limit = { is_building_type = building_banana_plantation}
-		# pmg_1
-		# pm_1
-		if = {
-			limit = { has_active_production_method = pm_steam_rail_transport }
-		}
-		else = {
-		#else_if = {
-		#	limit = {
-		#		state = {
-		#			can_activate_production_method = {
-		#				building_type = building_banana_plantation
-		#				production_method = pm_steam_rail_transport
-		#			}
-		#		}
-		#	}
-			state = {
-				activate_production_method = {
-					building_type = building_banana_plantation
-					production_method = pm_steam_rail_transport
-				}
-			}
-		}
+		zw_effect_upgrade_rail = { TYPE = building_banana_plantation STEAM = pm_steam_rail_transport ELECTRIC = pm_tyr_electric_rail_transport_plantation }
 	}
 	# building_silk_plantation
 	else_if = {
 		limit = { is_building_type = building_silk_plantation}
-		# pmg_1
-		# pm_1
-		if = {
-			limit = { has_active_production_method = pm_steam_rail_transport }
-		}
-		else = {
-		#else_if = {
-		#	limit = {
-		#		state = {
-		#			can_activate_production_method = {
-		#				building_type = building_silk_plantation
-		#				production_method = pm_steam_rail_transport
-		#			}
-		#		}
-		#	}
-			state = {
-				activate_production_method = {
-					building_type = building_silk_plantation
-					production_method = pm_steam_rail_transport
-				}
-			}
-		}
+		zw_effect_upgrade_rail = { TYPE = building_silk_plantation STEAM = pm_steam_rail_transport ELECTRIC = pm_tyr_electric_rail_transport_plantation }
 	}
 	# building_vineyard
 	else_if = {
@@ -105982,28 +105739,7 @@ zw_effect_auto_pm_transportation = {
 	# building_rubber_plantation
 	else_if = {
 		limit = { is_building_type = building_rubber_plantation}
-		# pmg_1
-		# pm_1
-		if = {
-			limit = { has_active_production_method = pm_steam_rail_transport }
-		}
-		else = {
-		#else_if = {
-		#	limit = {
-		#		state = {
-		#			can_activate_production_method = {
-		#				building_type = building_rubber_plantation
-		#				production_method = pm_steam_rail_transport
-		#			}
-		#		}
-		#	}
-			state = {
-				activate_production_method = {
-					building_type = building_rubber_plantation
-					production_method = pm_steam_rail_transport
-				}
-			}
-		}
+		zw_effect_upgrade_rail = { TYPE = building_rubber_plantation STEAM = pm_steam_rail_transport ELECTRIC = pm_tyr_electric_rail_transport_plantation }
 	}
 	# building_oil_rig
 	else_if = {

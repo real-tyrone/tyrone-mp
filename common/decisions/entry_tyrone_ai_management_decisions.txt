@@ -274,10 +274,24 @@ tyr_ai_send_overseas_relief = {
 	when_taken = {
 		if = {
 			limit = { tyr_ai_needs_overseas_relief = yes }
-			# Direct front orders fail across water. Let the native planner embark the army.
+			# Prefer an intact first wave. Only rely on native splitting if needed.
 			save_temporary_scope_value_as = { name = tyr_ai_lift value = tyr_ai_single_fleet_lift }
+			if = {
+				limit = {
+					any_military_formation = {
+						is_mobilized = no
+						num_units <= scope:tyr_ai_lift
+						tyr_ai_available_overseas_army = yes
+					}
+				}
+				save_temporary_scope_as = tyr_ai_intact_lift
+			}
 			ordered_military_formation = {
-				limit = { tyr_ai_available_overseas_army = yes }
+				limit = {
+					is_mobilized = no
+					OR = { NOT = { exists = scope:tyr_ai_intact_lift } num_units <= scope:tyr_ai_lift }
+					tyr_ai_available_overseas_army = yes
+				}
 				# Compare the strength the fleet can carry on the first trip.
 				order_by = {
 					value = power_projection
@@ -285,18 +299,14 @@ tyr_ai_send_overseas_relief = {
 						limit = { num_units > scope:tyr_ai_lift }
 						multiply = scope:tyr_ai_lift
 						divide = num_units
-						# Prefer a comparable intact army over a split detachment.
 						multiply = 0.75
 					}
 				}
 				max = 1
 				check_range_bounds = no
-				if = {
-					limit = { is_mobilized = no }
-					mobilize_army = yes
-				}
+				mobilize_army = yes
 				root = {
-					set_variable = { name = tyr_ai_transport_window days = 45 }
+					set_variable = { name = tyr_ai_transport_window days = 60 }
 					set_variable = { name = tyr_ai_overseas_relief_ordered days = 60 }
 				}
 			}

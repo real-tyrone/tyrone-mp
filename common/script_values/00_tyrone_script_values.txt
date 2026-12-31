@@ -5933,29 +5933,14 @@ tyr_ai_single_fleet_lift = {
 	}
 	divide = { value = num_active_ships min = 1 }
 	multiply = carrying_capacity
-	min = 1
-}
-
-# Country scope. Keep the same fleet count across transport window changes.
-# Large navies already get a secondary fleet at 750 ships.
-tyr_ai_expedition_fleet_count = {
-	value = 1
+	# A newly created relief fleet can still have only a handful of ships.
+	# Plan for its target share even while the main fleet holds most ships.
 	if = {
-		limit = {
-			navy_size >= 100
-			navy_size < 750
-			OR = {
-				tyr_ai_launching_naval_invasion = yes
-				any_scope_war = {
-					OR = {
-						tyr_ai_stalled_coastal_goal = yes
-						tyr_ai_lost_coastal_front = yes
-					}
-				}
-			}
-		}
-		add = 1
+		limit = { tyr_ai_needs_second_transport = yes }
+		max = { value = carrying_capacity divide = 2 }
 	}
+	floor = yes
+	min = 1
 }
 
 # Country scope. Count full capacity, including orders from the native planner,
@@ -6142,3 +6127,53 @@ tyr_planning_bureau_investment_score = {
 		add = 8
 	}
 }
+
+tyr_sj_japan_elapsed = {
+ value = 0
+ if = {
+  limit = { global_var:tyr_sj_japan ?= { exists = je:je_sino_japanese_wars } }
+  value = "global_var:tyr_sj_japan.je:je_sino_japanese_wars.scripted_bar_progress(tyr_sj_japan_bar)"
+ }
+}
+
+tyr_sj_china_elapsed = {
+ value = 0
+ if = {
+  limit = { global_var:tyr_sj_china ?= { exists = je:je_sino_japanese_wars } }
+  value = "global_var:tyr_sj_china.je:je_sino_japanese_wars.scripted_bar_progress(tyr_sj_china_bar)"
+ }
+}
+
+tyr_sj_russian_months_left = {
+ value = 48
+ if = {
+  limit = { exists = global_var:tyr_sj_russia global_var:tyr_sj_russia = { has_variable = tyr_sj_clock_running exists = je:je_sino_japanese_wars } }
+  subtract = "global_var:tyr_sj_russia.je:je_sino_japanese_wars.scripted_bar_progress(tyr_sj_russia_bar)"
+ }
+ min = 0
+}
+
+tyr_rj_fleet_cost = { value = total_income min = 0 multiply = -4 }
+
+tyr_rj_apology = { value = total_income min = 0 multiply = -1 }
+
+tyr_rj_loan = { value = total_income min = 0 multiply = 4 }
+
+tyr_rj_relief = { value = total_income min = 0 multiply = -2 }
+
+tyr_rj_payment = { value = var:tyr_rj_installment multiply = -1 }
+
+tyr_rj_cost_limited = 0
+
+tyr_rj_cost_standard = 5
+
+tyr_rj_cost_expanded = 15
+
+tyr_rj_cost_maximum = 25
+
+
+tyr_rj_after_standard = { value = infamy add = tyr_rj_cost_standard }
+
+tyr_rj_after_expanded = { value = infamy add = tyr_rj_cost_expanded }
+
+tyr_rj_after_maximum = { value = infamy add = tyr_rj_cost_maximum }

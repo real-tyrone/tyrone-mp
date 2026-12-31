@@ -774,19 +774,58 @@ tyr_ai_overseas_front = {
 	}
 }
 
+# Front state scope. Called from tyr_ai_lost_coastal_front.
+tyr_ai_front_covers_coastal_owner = {
+	# A separate British dependency in the theater need not
+	# have a land route into the occupied colony.
+	OR = {
+		owner = scope:tyr_ai_coastal_owner
+		NAND = { exists = scope:tyr_ai_british_recovery_war scope:tyr_ai_british_recovery_war = scope:tyr_ai_coastal_war }
+	}
+}
+
 # War scope. Losing the last coastal foothold removes the front. The occupier
 # can be landlocked and the original owner can still be adjacent on paper.
 tyr_ai_lost_coastal_front = {
-	NOT = { any_scope_front = { always = yes } }
 	save_temporary_scope_as = tyr_ai_coastal_war
+	trigger_if = {
+		limit = {
+			root = { c:GBR ?= this is_ai = yes is_player = no }
+			NOT = { any_war_participant = { OR = { is_player = yes is_ai = no } } }
+		}
+		save_temporary_scope_as = tyr_ai_british_recovery_war
+	}
 	any_war_participant = {
-		OR = { this = root is_direct_subject_of = root }
+		OR = {
+			this = root
+			is_direct_subject_of = root
+			AND = { exists = scope:tyr_ai_british_recovery_war scope:tyr_ai_british_recovery_war = scope:tyr_ai_coastal_war is_subject_of = root is_in_war_together = root }
+		}
+		save_temporary_scope_as = tyr_ai_coastal_owner
 		any_scope_state = {
 			is_coastal = yes
 			controller ?= {
 				has_war_with = root
 				save_temporary_scope_as = tyr_ai_coastal_occupier
 				scope:tyr_ai_coastal_war = { is_war_participant = scope:tyr_ai_coastal_occupier }
+			}
+			# A front in Europe cannot recover an occupied African coast.
+			save_temporary_scope_as = tyr_ai_lost_coast
+			scope:tyr_ai_coastal_war = {
+				NOT = {
+					any_scope_front = {
+						any_scope_state = {
+							OR = {
+								this = scope:tyr_ai_lost_coast
+								AND = {
+									exists = scope:tyr_ai_lost_coast.theater
+									theater ?= scope:tyr_ai_lost_coast.theater
+									tyr_ai_front_covers_coastal_owner = yes
+								}
+							}
+						}
+					}
+				}
 			}
 		}
 	}
@@ -861,8 +900,53 @@ tyr_ai_launching_naval_invasion = {
 	}
 }
 
-# Only reserve after the relief decision selects an army or during a landing.
-# Occupation alone must not hold the fleet at HQ indefinitely.
+# A front with no landed units must not suppress replacement mobilization.
+tyr_ai_empty_landing = {
+ invasion ?= { is_naval_invasion = yes invasion_attacker = root }
+ save_temporary_scope_as = tyr_ai_landing_front
+ "scope:tyr_ai_landing_front.num_total_battalions(root)" = 0
+ NOT = { root = { any_military_formation = { is_army = yes num_units > 0 any_scope_general = { exists = front front = scope:tyr_ai_landing_front } } } }
+}
+
+# Country scope. Reassign Britain's large-navy secondary fleet to transport
+# only for a prolonged occupation in an AI-only war.
+tyr_ai_british_coastal_relief = {
+	c:GBR ?= this
+	is_ai = yes
+	is_player = no
+	is_at_war = yes
+	any_scope_war = {
+		war_duration_months >= 2
+		NOT = { any_war_participant = { OR = { is_player = yes is_ai = no } } }
+		tyr_ai_lost_coastal_front = yes
+	}
+}
+
+# Keep a second transport option only during a prolonged AI-only overseas operation.
+tyr_ai_needs_second_transport = {
+	is_ai = yes
+	is_player = no
+	is_at_war = yes
+	num_active_ships >= 60
+	carrying_capacity >= 40
+	trigger_if = {
+		limit = { navy_size >= 750 }
+		tyr_ai_british_coastal_relief = yes
+	}
+	trigger_else = {
+		any_scope_war = {
+			war_duration_months >= 2
+			NOT = { any_war_participant = { OR = { is_player = yes is_ai = no } } }
+			OR = {
+				tyr_ai_stalled_coastal_goal = yes
+				tyr_ai_needs_naval_landing = yes
+				tyr_ai_lost_coastal_front = yes
+				any_scope_front = { invasion ?= { is_naval_invasion = yes invasion_attacker = root } }
+			}
+		}
+	}
+}
+
 tyr_ai_reserving_transport = {
 	is_ai = yes
 	is_player = no
@@ -870,6 +954,28 @@ tyr_ai_reserving_transport = {
 	OR = {
 		has_variable = tyr_ai_transport_window
 		tyr_ai_launching_naval_invasion = yes
+		# Native mobilization can leave a ready army without a scripted window.
+		AND = {
+			carrying_capacity > 0
+			any_military_formation = {
+				is_army = yes
+				is_mobilized = yes
+				exists = current_hq
+				is_on_front = no
+				num_units > 0
+				power_projection > 0
+				any_scope_general = { always = yes }
+				NOT = { any_scope_general = { OR = { exists = front is_in_battle = yes } } }
+			}
+			any_scope_war = {
+				NOT = { any_war_participant = { OR = { is_player = yes is_ai = no } } }
+				OR = {
+					tyr_ai_stalled_coastal_goal = yes
+					tyr_ai_needs_naval_landing = yes
+					tyr_ai_lost_coastal_front = yes
+				}
+			}
+		}
 	}
 }
 
@@ -897,20 +1003,22 @@ tyr_ai_retire_subject_garrison = {
 	$SUBJECT$ = { is_at_war = no is_diplomatic_play_committed_participant = no }
 }
 
-# The country total is an upper bound. The planner checks individual fleets
-# and can split a formation when one fleet can carry the required fraction.
+# Both the decision and the ordered selection use the same single-fleet estimate.
+# A commander and an HQ can survive the loss of the last staffed battalion.
 tyr_ai_available_overseas_army = {
 	is_army = yes
 	owner = root
 	exists = current_hq
-	num_units > 0
+	num_units >= define:NAI|MIN_COMBAT_UNITS_FOR_COMMANDER_ABSOLUTE
+	power_projection > 0
 	num_units <= {
-		value = root.carrying_capacity
+		value = scope:tyr_ai_lift
 		divide = define:NAI|TRANSPORT_SPLIT_MIN_FLEET_CAPACITY_FRACTION
 	}
 	is_on_front = no
 	any_scope_general = { always = yes }
 	NOT = { any_scope_general = { OR = { exists = front is_in_battle = yes } } }
+	any_combat_unit = { manpower >= define:NMilitary|MIN_USABLE_MANPOWER }
 }
 
 # Front totals include allies. One warleader is on our side, so only the
@@ -938,6 +1046,7 @@ tyr_ai_overseas_shortfall = {
 tyr_ai_overseas_relief_war = {
 	NOT = { any_war_participant = { OR = { is_player = yes is_ai = no } } }
 	OR = {
+		any_scope_front = { tyr_ai_empty_landing = yes }
 		tyr_ai_lost_coastal_front = yes
 		tyr_ai_stalled_coastal_goal = yes
 		tyr_ai_needs_naval_landing = yes
@@ -955,8 +1064,50 @@ tyr_ai_needs_overseas_relief = {
 	carrying_capacity >= 1
 	NOT = { has_variable = tyr_ai_overseas_relief_ordered }
 	any_scope_fleet = { tyr_ai_usable_transport_fleet = yes }
-	NOT = { any_scope_war = { blockaded_gdp_share = { target = root value > 0 } } }
-	any_military_formation = { tyr_ai_available_overseas_army = yes }
+	OR = {
+		NOT = { any_scope_war = { blockaded_gdp_share = { target = root value > 0 } } }
+		AND = {
+			NOT = { any_scope_war = { blockaded_gdp_share = { target = root value >= 0.1 } } }
+			tyr_ai_british_coastal_relief = yes
+		}
+	}
+	NOT = {
+		any_scope_war = {
+			any_scope_front = {
+				invasion ?= { is_naval_invasion = yes invasion_attacker = root }
+				tyr_ai_empty_landing = no
+			}
+		}
+	}
 	any_scope_war = { tyr_ai_overseas_relief_war = yes }
-	tyr_ai_launching_naval_invasion = no
+	save_temporary_scope_value_as = { name = tyr_ai_lift value = tyr_ai_single_fleet_lift }
+	# If both ready armies need splitting, allow one intact alternative.
+	# Once one fits, the ordinary two-army stop applies again.
+	OR = {
+		AND = {
+			NOT = {
+				any_military_formation = {
+					count >= 2
+					is_mobilized = yes
+					tyr_ai_available_overseas_army = yes
+				}
+			}
+			any_military_formation = { is_mobilized = no tyr_ai_available_overseas_army = yes }
+		}
+		AND = {
+			tyr_ai_needs_second_transport = yes
+			NOT = {
+				any_military_formation = {
+					is_mobilized = yes
+					num_units <= scope:tyr_ai_lift
+					tyr_ai_available_overseas_army = yes
+				}
+			}
+			any_military_formation = {
+				is_mobilized = no
+				num_units <= scope:tyr_ai_lift
+				tyr_ai_available_overseas_army = yes
+			}
+		}
+	}
 }

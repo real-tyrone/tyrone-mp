@@ -98,6 +98,55 @@ tyr_arabia_colony_can_create = {
 }
 
 # Country scope: territory available to found or expand Indochina.
+tyr_cad_burma_only = {
+	has_variable = tyr_gcol_ki_ICH_colony
+	is_subject = yes
+	any_scope_state = {
+		OR = {
+			is_in_geographic_region = geographic_region_burma
+			state_region = s:STATE_ARAKAN
+			state_region = s:STATE_TENASSERIM
+		}
+	}
+	NOT = {
+		any_scope_state = {
+			NOR = {
+				is_in_geographic_region = geographic_region_burma
+				state_region = s:STATE_ARAKAN
+				state_region = s:STATE_TENASSERIM
+				# Only the three Straits Settlements transferred with British Burma.
+				AND = {
+					state_region = s:STATE_MALAYA
+					NOT = {
+						any_province = {
+							NOR = {
+								this = p:xC00130
+								this = p:x8080B0
+								this = p:x08673B
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# Country scope. Preserve campaign unlocks and allow overseas administrations
+# without requiring the one-off Indochina Campaign.
+tyr_cad_indochina_access = {
+	OR = {
+		has_variable = tyr_indochina_colony_unlocked
+		AND = {
+			capital = { NOT = { region = sr:region_indochina } }
+			OR = {
+				any_subject_or_below = { has_variable = tyr_gcol_ki_ICH_colony }
+				tyr_indochina_colony_territory = yes
+			}
+		}
+	}
+}
+
 tyr_indochina_colony_territory = {
     OR = {
         any_scope_state = {
@@ -122,7 +171,7 @@ tyr_indochina_colony_can_create = {
         is_subject = no
         is_at_war = no
         is_diplomatic_play_committed_participant = no
-        custom_tooltip = { text = tyr_indochina_unlocked_tt has_variable = tyr_indochina_colony_unlocked }
+        hidden_trigger = { tyr_cad_indochina_access = yes }
         custom_tooltip = { text = tyr_regional_colony_no_duplicate_tt NOT = { exists = var:tyr_indochina_colony_country } }
         custom_tooltip = { text = tyr_regional_colony_no_subject_tt NOT = { any_subject_or_below = { has_variable = tyr_gcol_ki_ICH_colony } } }
         custom_tooltip = { text = tyr_regional_colony_land_tt tyr_indochina_colony_territory = yes }
@@ -619,20 +668,37 @@ tyr_cad_extraction = {
 		} }
 }
 
+# Pre-update choices have no revision. Reopening supersedes only the old chooser.
+tyr_cad_current_choice = {
+	trigger_if = {
+		limit = { has_variable = tyr_cad_choice_revision }
+		var:tyr_cad_choice_revision ?= scope:tyr_cad_choice_revision
+	}
+}
+
 tyr_cad_relation = {
+	tyr_cad_current_choice = yes
 	is_direct_subject_of = scope:tyr_cad_origin
 	tyr_cad_allowed = yes
 	NOT = { has_variable = tyr_cad_vote }
-	tyr_na_peace = yes
-	scope:tyr_cad_origin ?= { tyr_na_peace = yes NOT = { var:tyr_alg_requested ?= prev } }
+	scope:tyr_cad_origin ?= { NOT = { var:tyr_alg_requested ?= prev } }
 	var:tyr_cad_pending ?= scope:tyr_cad_origin
 }
 
+# Automatic recovery must not open another chooser while one is outstanding.
 tyr_cad_ready = {
-	tyr_cad_allowed = yes
 	tyr_na_peace = yes
-	overlord ?= { tyr_na_peace = yes NOT = { var:tyr_alg_requested ?= prev } }
-	NOR = { has_variable = tyr_cad_pending has_variable = tyr_colonial_charter_offer_pending has_variable = tyr_cad_vote }
+	overlord ?= { tyr_na_peace = yes }
+	NOT = { has_variable = tyr_cad_pending }
+	tyr_cad_manual_ready = yes
+}
+
+tyr_cad_manual_ready = {
+	custom_tooltip = { text = tyr_cad_eligible_subject_tt tyr_cad_allowed = yes }
+	overlord ?= { custom_tooltip = { text = tyr_cad_choice_open_tt NOT = { var:tyr_alg_requested ?= prev } } }
+	custom_tooltip = { text = tyr_cad_no_vote_tt NOT = { has_variable = tyr_cad_vote } }
+	custom_tooltip = { text = tyr_cad_no_proposal_tt NOT = { has_variable = tyr_cad_proposal } }
+	custom_tooltip = { text = tyr_cad_no_offer_tt NOT = { has_variable = tyr_colonial_charter_offer_pending } }
 	trigger_if = {
 		limit = { has_variable = tyr_africa_orientation_cooldown }
 		save_temporary_scope_as = tyr_cad_locked
@@ -697,6 +763,20 @@ tyr_cad_ssa = {
 	OR = { tyr_colonial_charter_administration = yes has_modifier = colonial_administration tyr_cad_package = yes has_variable = tyr_cad_established }
 }
 
+tyr_cad_pacific_access = {
+	is_subject = no
+	NOT = { is_country_type = unrecognized }
+	is_not_in_geographic_region = geographic_region_oceania
+	has_technology_researched = civilizing_mission
+	OR = {
+		any_subject_or_below = { has_variable = pacific_subject_var }
+		any_scope_state = {
+			region = sr:region_oceania
+			NOT = { AND = { ROOT = { c:USA ?= this } state_region = s:STATE_HAWAIIAN_ISLANDS } }
+		}
+	}
+}
+
 tyr_cad_legacy = {
 	country_is_islamic = no
 	NOT = { is_country_type = unrecognized }
@@ -712,7 +792,7 @@ tyr_cad_legacy = {
 		any_subject_or_below = { any_scope_state = { region = sr:region_indonesia } }
 		any_subject_or_below = { any_scope_state = { region = sr:region_arabia } }
 		any_subject_or_below = { any_scope_state = { region = sr:region_nile_basin } }
-		custom_tooltip = { text = tyr_cad_indochina_access_tt has_variable = tyr_indochina_colony_unlocked }
+		custom_tooltip = { text = tyr_cad_indochina_access_tt tyr_cad_indochina_access = yes }
 	}
 	OR = {
 		has_technology_researched = civilizing_mission
@@ -996,6 +1076,14 @@ tyr_cad_can_expand = {
 
 tyr_cad_partner = {
 	is_direct_subject_of = root
+	OR = {
+		# An established Maghreb retains its seat after a change of subject status.
+		AND = { c:MGB ?= this has_variable = tyr_cad_alg }
+		tyr_cad_regional_partner = yes
+	}
+}
+
+tyr_cad_regional_partner = {
 	tyr_na_eligible_type = yes
 	OR = {
 		has_variable = tyr_cad_north
@@ -1038,7 +1126,7 @@ tyr_cad_core = {
 	tyr_cad_control = { REGION = STATE_ORAN }
 	tyr_cad_control = { REGION = STATE_ALGIERS }
 	tyr_cad_control = { REGION = STATE_CONSTANTINE }
-	trigger_if = { limit = { c:FRA ?= this } tyr_alg_control = yes }
+	trigger_if = { limit = { c:FRA ?= this NOT = { exists = c:MGB } } tyr_alg_control = yes }
 	OR = { any_direct_subject = { tyr_cad_host = yes } any_scope_state = { state_region = s:STATE_ALGIERS tyr_cad_transferable = yes } }
 }
 

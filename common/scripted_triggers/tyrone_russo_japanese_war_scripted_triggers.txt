@@ -1,0 +1,469 @@
+﻿tyr_rj_principals = {
+ exists = global_var:tyr_sj_japan exists = global_var:tyr_sj_russia
+ global_var:tyr_sj_japan = { is_country_alive = yes }
+ global_var:tyr_sj_russia = { is_country_alive = yes }
+}
+
+tyr_rj_principal = {
+ OR = { tyr_sj_is_japan = yes tyr_sj_is_russia = yes }
+}
+
+tyr_rj_free = {
+ is_country_type = recognized
+ is_subject = no
+ is_at_war = no
+ is_active_in_diplomatic_play = no
+}
+
+tyr_rj_port = {
+ p:x709001.state.owner = global_var:tyr_sj_russia
+}
+
+tyr_rj_japanese_stake = {
+ OR = {
+  OR = { has_state_in_state_region = STATE_SEOUL has_state_in_state_region = STATE_BUSAN has_state_in_state_region = STATE_PYONGYANG has_state_in_state_region = STATE_SARIWON has_state_in_state_region = STATE_YANGHO has_state_in_state_region = STATE_SHENGJING has_state_in_state_region = STATE_SOUTHERN_MANCHURIA has_state_in_state_region = STATE_NORTHERN_MANCHURIA }
+  c:KOR ?= { is_subject_of = global_var:tyr_sj_japan }
+  tyr_sj_japan_humiliates_china = yes
+ }
+}
+
+tyr_rj_right = {
+ any_scope_treaty = {
+  any_scope_article = {
+   OR = { has_type = regional_investment_rights has_type = chi_legation_local_territorial_concession }
+   target_country = $POWER$
+   source_country = { chi_legation_chinese_government = yes }
+   exists = input_state
+   input_state = { state_region = s:STATE_$REGION$ owner = prev.source_country }
+   save_temporary_scope_as = tyr_rj_article
+   target_country = { NOT = { is_target_in_variable_list = { name = chi_legation_revoked_treaties target = scope:tyr_rj_article.treaty } } }
+  }
+ }
+}
+
+tyr_rj_russian_stake = {
+ OR = {
+  tyr_rj_port = yes
+  OR = { has_state_in_state_region = STATE_SHENGJING has_state_in_state_region = STATE_SOUTHERN_MANCHURIA has_state_in_state_region = STATE_NORTHERN_MANCHURIA has_state_in_state_region = STATE_SEOUL has_state_in_state_region = STATE_BUSAN has_state_in_state_region = STATE_PYONGYANG has_state_in_state_region = STATE_SARIWON has_state_in_state_region = STATE_YANGHO }
+  c:KOR ?= { is_subject_of = global_var:tyr_sj_russia }
+  tyr_rj_frontier = yes
+ }
+}
+
+tyr_rj_relations = {
+  "relations(global_var:tyr_sj_russia)" <= relations_threshold:poor
+  NOT = { has_truce_with = global_var:tyr_sj_russia }
+  trigger_if = {
+   limit = { any_scope_treaty = { binds = global_var:tyr_sj_russia any_scope_article = { has_type = alliance } } }
+   NOT = { any_scope_treaty = { binds = global_var:tyr_sj_russia any_scope_article = { has_type = alliance } } }
+  }
+}
+
+tyr_rj_dispute = {
+ tyr_sj_active = yes
+ tyr_rj_principals = yes
+ exists = global_var:tyr_sj_china
+ global_var:tyr_sj_japan = {
+  tyr_rj_free = yes
+  tyr_rj_relations = yes
+  tyr_rj_japanese_stake = yes
+ }
+ global_var:tyr_sj_russia = { tyr_rj_russian_stake = yes }
+}
+
+tyr_rj_open = {
+ NOT = { has_global_variable = tyr_rj_consumed }
+ NOT = { has_global_variable = tyr_rj_live }
+ tyr_sj_active = yes
+ tyr_rj_dispute = yes
+}
+
+tyr_rj_talks = {
+ has_global_variable = tyr_rj_live
+ NOT = { has_global_variable = tyr_rj_launched }
+ tyr_rj_dispute = yes
+}
+
+tyr_rj_neutral = {
+ exists = c:KOR
+ c:KOR = {
+  is_subject = no
+  s:STATE_SEOUL = { any_scope_state = { owner = c:KOR controller = c:KOR } }
+  s:STATE_BUSAN = { any_scope_state = { owner = c:KOR controller = c:KOR } }
+  s:STATE_PYONGYANG = { any_scope_state = { owner = c:KOR controller = c:KOR } }
+  s:STATE_SARIWON = { any_scope_state = { owner = c:KOR controller = c:KOR } }
+  s:STATE_YANGHO = { any_scope_state = { owner = c:KOR controller = c:KOR } }
+  owns_entire_state_region = STATE_SEOUL
+  owns_entire_state_region = STATE_BUSAN
+  owns_entire_state_region = STATE_PYONGYANG
+  owns_entire_state_region = STATE_SARIWON
+  owns_entire_state_region = STATE_YANGHO
+ }
+}
+
+tyr_rj_offer = {
+ tyr_rj_talks = yes
+ tyr_rj_principal = yes
+ NOT = { has_variable = tyr_rj_proposed }
+ NOT = { has_global_variable = tyr_rj_offer }
+ NOT = { has_global_variable = tyr_rj_counter }
+}
+
+tyr_rj_response = {
+ tyr_rj_talks = yes
+ has_variable = tyr_rj_answer
+ tyr_rj_principal = yes
+ exists = global_var:tyr_rj_offer
+ NOT = { global_var:tyr_rj_offer = this }
+}
+
+tyr_rj_reply = {
+ tyr_rj_talks = yes
+ has_variable = tyr_rj_answer
+ exists = global_var:tyr_rj_counter
+ global_var:tyr_rj_counter = this
+ tyr_rj_neutral = yes
+}
+
+tyr_rj_objective = {
+ OR = {
+  global_var:tyr_sj_japan = { OR = { has_state_in_state_region = STATE_SHENGJING has_state_in_state_region = STATE_SOUTHERN_MANCHURIA has_state_in_state_region = STATE_NORTHERN_MANCHURIA has_state_in_state_region = STATE_SEOUL has_state_in_state_region = STATE_BUSAN has_state_in_state_region = STATE_PYONGYANG has_state_in_state_region = STATE_SARIWON has_state_in_state_region = STATE_YANGHO has_state_in_state_region = STATE_OUTER_MANCHURIA } }
+  global_var:tyr_sj_russia = { OR = { has_state_in_state_region = STATE_SHENGJING has_state_in_state_region = STATE_SOUTHERN_MANCHURIA has_state_in_state_region = STATE_NORTHERN_MANCHURIA has_state_in_state_region = STATE_SEOUL has_state_in_state_region = STATE_BUSAN has_state_in_state_region = STATE_PYONGYANG has_state_in_state_region = STATE_SARIWON has_state_in_state_region = STATE_YANGHO has_state_in_state_region = STATE_OUTER_MANCHURIA } }
+ }
+}
+
+tyr_rj_declare = {
+ tyr_rj_dispute = yes
+ NOT = { has_global_variable = tyr_rj_launched }
+ tyr_rj_principal = yes
+ aggressive_diplomatic_plays_permitted = yes
+ tyr_rj_objective = yes
+ NOT = { has_global_variable = tyr_rj_consumed }
+ NOT = { has_global_variable = tyr_rj_offer }
+ NOT = { has_global_variable = tyr_rj_counter }
+ trigger_if = { limit = { tyr_sj_is_japan = yes } NOT = { tyr_sj_russia_humiliates_japan = yes } }
+ trigger_else = { NOT = { tyr_sj_japan_humiliates_russia = yes } }
+}
+
+tyr_rj_ally = {
+ is_subject = no
+ is_at_war = no
+ OR = {
+  "relations($PATRON$)" >= relations_threshold:friendly
+  any_scope_treaty = { binds = $PATRON$ any_scope_article = { has_type = alliance } }
+ }
+}
+
+tyr_rj_fighting = {
+ has_global_variable = tyr_rj_launched
+ has_global_variable = tyr_rj_fought
+ NOT = { has_global_variable = tyr_rj_ended }
+ tyr_rj_principals = yes
+ exists = global_var:tyr_rj_play
+ global_var:tyr_rj_play = { is_diplomatic_play_type = dp_tyr_rj is_war = yes }
+ global_var:tyr_sj_japan = { has_war_with = global_var:tyr_sj_russia }
+}
+
+tyr_rj_navy = {
+ any_scope_fleet = { any_scope_ship = { always = yes } }
+}
+
+tyr_rj_baltic = {
+ tyr_rj_navy = yes
+ any_scope_state = {
+  OR = { state_region = s:STATE_INGRIA state_region = s:STATE_TALINN state_region = s:STATE_RIGA state_region = s:STATE_COURLAND state_region = s:STATE_EAST_PRUSSIA state_region = s:STATE_WEST_PRUSSIA state_region = s:STATE_LITHUANIA }
+  any_scope_building = { is_building_type = building_naval_administration occupancy > 0 }
+ }
+}
+
+tyr_rj_railway = {
+ owns_entire_state_region = STATE_AMUR
+ owns_entire_state_region = STATE_OUTER_MANCHURIA
+ s:STATE_AMUR = { any_scope_state = { owner = global_var:tyr_sj_russia any_scope_building = { is_building_type = building_railway occupancy > 0 } } }
+ s:STATE_OUTER_MANCHURIA = { any_scope_state = { owner = global_var:tyr_sj_russia any_scope_building = { is_building_type = building_railway occupancy > 0 } } }
+}
+
+tyr_rj_outsider = {
+ NOT = { is_diplomatic_play_participant_with = global_var:tyr_sj_japan }
+ NOT = { is_diplomatic_play_participant_with = global_var:tyr_sj_russia }
+ NOT = { has_war_with = global_var:tyr_sj_japan }
+ NOT = { has_war_with = global_var:tyr_sj_russia }
+}
+
+# Distinguish the island from the Kurils only for defeat text.
+tyr_rj_loser_holds_sakhalin_island = {
+ OR = {
+  p:x2010C0.state.owner = global_var:tyr_rj_loser
+  p:x2492AA.state.owner = global_var:tyr_rj_loser
+  p:x3405B2.state.owner = global_var:tyr_rj_loser
+  p:x47B65C.state.owner = global_var:tyr_rj_loser
+  p:x9E3A0A.state.owner = global_var:tyr_rj_loser
+  p:xA5E421.state.owner = global_var:tyr_rj_loser
+  p:xBE16C2.state.owner = global_var:tyr_rj_loser
+  p:xD0294D.state.owner = global_var:tyr_rj_loser
+  p:xE99CEA.state.owner = global_var:tyr_rj_loser
+  p:xF15B61.state.owner = global_var:tyr_rj_loser
+  p:x1CA52F.state.owner = global_var:tyr_rj_loser
+  p:xC3C06E.state.owner = global_var:tyr_rj_loser
+  p:xF1B27F.state.owner = global_var:tyr_rj_loser
+  p:xB8277E.state.owner = global_var:tyr_rj_loser
+  p:x22C190.state.owner = global_var:tyr_rj_loser
+  p:x503660.state.owner = global_var:tyr_rj_loser
+  p:x4ED0E9.state.owner = global_var:tyr_rj_loser
+  p:x1B4E8D.state.owner = global_var:tyr_rj_loser
+  p:x041FF2.state.owner = global_var:tyr_rj_loser
+  p:x768145.state.owner = global_var:tyr_rj_loser
+  p:x9628A0.state.owner = global_var:tyr_rj_loser
+  p:x02BAB7.state.owner = global_var:tyr_rj_loser
+  p:xEAFA0A.state.owner = global_var:tyr_rj_loser
+  p:xDFA060.state.owner = global_var:tyr_rj_loser
+  p:x7608FE.state.owner = global_var:tyr_rj_loser
+  p:x1CAAE0.state.owner = global_var:tyr_rj_loser
+ }
+}
+
+tyr_rj_kurils = {
+ OR = {
+  p:x1E5261.state.owner = global_var:tyr_rj_loser
+  p:x5B9D2D.state.owner = global_var:tyr_rj_loser
+  p:x7F67EF.state.owner = global_var:tyr_rj_loser
+  p:x601140.state.owner = global_var:tyr_rj_loser
+  p:xA060DF.state.owner = global_var:tyr_rj_loser
+ }
+}
+
+tyr_rj_conference = {
+ OR = {
+  has_variable = pc_conference_active
+  has_variable = pc_shared_conference_coordinator
+  has_variable = pc_shared_conference_active
+  has_variable = pc_conference_target
+ }
+}
+
+tyr_rj_peace = {
+ tyr_rj_principals = yes
+ global_var:tyr_sj_japan = {
+  NOT = { has_war_with = global_var:tyr_sj_russia }
+  NOT = { is_diplomatic_play_enemy_of = global_var:tyr_sj_russia }
+ }
+ NOT = { exists = global_var:tyr_rj_play }
+}
+
+tyr_rj_award = {
+ has_global_variable = tyr_rj_launched
+ has_global_variable = tyr_rj_ended
+ exists = global_var:tyr_rj_loser
+ OR = {
+  AND = { tyr_sj_is_japan = yes global_var:tyr_rj_loser = global_var:tyr_sj_russia }
+  AND = { tyr_sj_is_russia = yes global_var:tyr_rj_loser = global_var:tyr_sj_japan }
+ }
+ has_global_variable = tyr_rj_pending
+ exists = global_var:tyr_rj_winner
+ global_var:tyr_rj_winner = this
+ tyr_rj_peace = yes
+ tyr_rj_conference = no
+ global_var:tyr_rj_loser = { tyr_rj_conference = no }
+}
+
+tyr_rj_korean_claims = {
+ OR = { has_claim = s:STATE_SEOUL has_claim = s:STATE_BUSAN has_claim = s:STATE_PYONGYANG has_claim = s:STATE_SARIWON has_claim = s:STATE_YANGHO }
+}
+
+tyr_rj_single = {
+ binds = global_var:tyr_sj_china
+ binds = global_var:tyr_rj_loser
+ NOT = { any_scope_article = { count > 1 always = yes } }
+}
+
+tyr_rj_surrenderable = {
+ tyr_rj_single = yes
+ any_scope_article = {
+  OR = { has_type = chi_legation_local_territorial_concession has_type = regional_investment_rights }
+  source_country = global_var:tyr_sj_china
+  target_country = global_var:tyr_rj_loser
+  save_temporary_scope_as = tyr_rj_local
+  target_country = { NOT = { is_target_in_variable_list = { name = chi_legation_revoked_treaties target = scope:tyr_rj_local.treaty } } }
+  exists = input_state
+  input_state = { owner = global_var:tyr_sj_china state_region = s:STATE_$REGION$ }
+ }
+}
+
+tyr_rj_lease = {
+ tyr_rj_single = yes
+ any_scope_article = {
+  has_type = treaty_port
+  source_country = global_var:tyr_sj_china
+  target_country = global_var:tyr_sj_russia
+  exists = input_state
+  input_state = { state_region = s:STATE_SHENGJING owner = global_var:tyr_sj_china }
+ }
+}
+
+tyr_rj_china_available = {
+ exists = global_var:tyr_sj_china
+ global_var:tyr_sj_china = {
+  is_country_alive = yes
+  chi_legation_chinese_government = yes
+  tyr_rj_conference = no
+  NOT = { has_war_with = global_var:tyr_rj_winner }
+  NOT = { has_war_with = global_var:tyr_rj_loser }
+ }
+}
+
+tyr_rj_can_return_port = {
+ tyr_rj_china_available = yes
+ tyr_rj_port = yes
+ p:x709001.state = { is_treaty_port = yes }
+ global_var:tyr_sj_russia = { any_scope_treaty = { tyr_rj_lease = yes } }
+}
+
+tyr_rj_local = {
+ tyr_rj_china_available = yes
+ global_var:tyr_rj_loser = { any_scope_treaty = { tyr_rj_surrenderable = { REGION = $REGION$ } } }
+}
+
+tyr_rj_can_standard = {
+ has_global_variable = tyr_rj_fought
+ global_var:tyr_rj_loser = { has_state_in_state_region = STATE_SAKHALIN }
+}
+
+tyr_rj_can_expanded = {
+ has_global_variable = tyr_rj_fought
+ tyr_sj_is_japan = yes
+ has_global_variable = tyr_rj_j_outer_manchuria
+ global_var:tyr_rj_loser = { has_state_in_state_region = STATE_OUTER_MANCHURIA }
+}
+
+tyr_rj_can_maximum = {
+ has_global_variable = tyr_rj_fought
+ OR = {
+  AND = {
+   tyr_sj_is_japan = yes
+   has_global_variable = tyr_rj_j_outer_manchuria
+   has_global_variable = tyr_rj_j_amur
+   global_var:tyr_rj_loser = { has_state_in_state_region = STATE_AMUR }
+  }
+  AND = {
+   tyr_sj_is_russia = yes
+   has_global_variable = tyr_rj_r_hokkaido
+   global_var:tyr_rj_loser = { has_state_in_state_region = STATE_HOKKAIDO }
+  }
+ }
+}
+
+tyr_rj_local_offer = {
+ has_variable = tyr_rj_replace_$REGION$
+ tyr_sj_is_china = yes
+ exists = var:tyr_rj_recipient
+ tyr_rj_conference = no
+ var:tyr_rj_recipient = { tyr_rj_conference = no }
+ any_scope_state = {
+  state_region = {
+   chi_legation_region = yes
+   any_scope_state = { is_treaty_port = yes owner = global_var:tyr_sj_china.var:tyr_rj_recipient }
+  }
+ }
+ NOT = { has_war_with = var:tyr_rj_recipient }
+ has_global_variable = chi_legation_active
+ chi_legation_chinese_government = yes
+ var:tyr_rj_recipient = {
+  chi_legation_eligible = yes
+  is_involved_in_journal_entry = je_chi_legation_system
+  NOT = { has_variable = chi_legation_expelled }
+ }
+ s:STATE_$REGION$ = {
+  chi_legation_region = yes
+  any_scope_state = { owner = global_var:tyr_sj_china }
+ }
+ NOT = {
+  any_treaty = {
+   any_scope_article = {
+    OR = { has_type = regional_investment_rights has_type = chi_legation_local_territorial_concession }
+    input_state ?= { state_region = s:STATE_$REGION$ }
+   }
+  }
+ }
+}
+
+tyr_rj_mainland = {
+ OR = { has_state_in_state_region = STATE_SHENGJING has_state_in_state_region = STATE_SOUTHERN_MANCHURIA has_state_in_state_region = STATE_NORTHERN_MANCHURIA }
+}
+
+tyr_rj_unrest = {
+ has_law_or_variant = law_type:law_autocracy
+ radical_population_fraction >= 0.15
+ has_revolution = no
+ is_revolutionary = no
+ NOT = { any_enemy_in_diplo_play = { country_definition = prev.country_definition } }
+}
+
+tyr_rj_hibiya = {
+ has_law_or_variant = law_type:law_monarchy
+ has_state_in_state_region = STATE_KANTO
+ capital = { state_region = s:STATE_KANTO }
+ is_revolutionary = no
+ NOT = { any_enemy_in_diplo_play = { country_definition = prev.country_definition } }
+ has_revolution = no
+}
+
+tyr_rj_korean_ambition = {
+ exists = c:KOR
+ tyr_sj_active = yes
+ is_subject = no
+ is_at_war = no
+ OR = {
+  c:KOR = { is_subject_of = global_var:tyr_sj_japan }
+  AND = { c:KOR = { is_subject = no } tyr_rj_korean_claims = yes }
+ }
+}
+
+tyr_rj_afford_standard = {
+ OR = { infamy >= infamy_threshold:infamous tyr_rj_after_standard < infamy_threshold:infamous }
+ OR = { infamy >= infamy_threshold:notorious tyr_rj_after_standard < infamy_threshold:notorious }
+ OR = { infamy >= infamy_threshold:pariah tyr_rj_after_standard < infamy_threshold:pariah }
+}
+
+tyr_rj_afford_expanded = {
+ OR = { infamy >= infamy_threshold:infamous tyr_rj_after_expanded < infamy_threshold:infamous }
+ OR = { infamy >= infamy_threshold:notorious tyr_rj_after_expanded < infamy_threshold:notorious }
+ OR = { infamy >= infamy_threshold:pariah tyr_rj_after_expanded < infamy_threshold:pariah }
+}
+
+tyr_rj_afford_maximum = {
+ OR = { infamy >= infamy_threshold:infamous tyr_rj_after_maximum < infamy_threshold:infamous }
+ OR = { infamy >= infamy_threshold:notorious tyr_rj_after_maximum < infamy_threshold:notorious }
+ OR = { infamy >= infamy_threshold:pariah tyr_rj_after_maximum < infamy_threshold:pariah }
+}
+
+tyr_rj_frontier = {
+ AND = {
+  owns_entire_state_region = STATE_AMUR
+  owns_entire_state_region = STATE_OUTER_MANCHURIA
+  OR = {
+   AND = { tyr_rj_right = { POWER = global_var:tyr_sj_russia REGION = SHENGJING } OR = { tyr_rj_right = { POWER = global_var:tyr_sj_russia REGION = SOUTHERN_MANCHURIA } tyr_rj_right = { POWER = global_var:tyr_sj_russia REGION = NORTHERN_MANCHURIA } } }
+   AND = { tyr_rj_right = { POWER = global_var:tyr_sj_russia REGION = SOUTHERN_MANCHURIA } tyr_rj_right = { POWER = global_var:tyr_sj_russia REGION = NORTHERN_MANCHURIA } }
+  }
+ }
+}
+
+# Show the native diplomatic checks, expanding long territorial lists only when unmet.
+tyr_rj_declaration_checks = {
+ global_var:tyr_sj_japan = {
+  tyr_rj_relations = yes
+  trigger_if = { limit = { tyr_rj_free = no } tyr_rj_free = yes }
+  trigger_if = { limit = { tyr_rj_japanese_stake = no } tyr_rj_japanese_stake = yes }
+ }
+ global_var:tyr_sj_russia = {
+  trigger_if = { limit = { tyr_rj_russian_stake = no } tyr_rj_russian_stake = yes }
+ }
+ trigger_if = { limit = { tyr_rj_objective = no } tyr_rj_objective = yes }
+ trigger_if = {
+  limit = { OR = { has_global_variable = tyr_rj_offer has_global_variable = tyr_rj_counter } }
+  custom_tooltip = { text = tyr_rj_proposal_free_tt NOT = { has_global_variable = tyr_rj_offer } NOT = { has_global_variable = tyr_rj_counter } }
+ }
+ aggressive_diplomatic_plays_permitted = yes
+ trigger_if = { limit = { tyr_sj_is_japan = yes } NOT = { tyr_sj_russia_humiliates_japan = yes } }
+ trigger_else = { NOT = { tyr_sj_japan_humiliates_russia = yes } }
+ hidden_trigger = { tyr_rj_declare = yes }
+}
