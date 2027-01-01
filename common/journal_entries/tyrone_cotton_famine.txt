@@ -1,0 +1,78 @@
+je_tyr_cotton_famine = {
+	icon = "gfx/interface/icons/event_icons/cotton_famine.dds"
+	group = je_group_internal_affairs
+	context = country
+	activation_description = { always = yes }
+	weight = 100
+	should_be_pinned_by_default_involved = yes
+	should_be_pinned_by_default_uninvolved_or_context = yes
+
+	modifiers_while_active = {
+		tyr_cotton_famine_industry_disruption
+	}
+
+	immediate = {
+		trigger_event = { id = tyr_cotton_famine.1 popup = yes }
+		set_variable = { name = tyr_cotton_famine_progress value = 0 }
+		if = {
+			limit = { tyr_cotton_famine_american_war = yes }
+			set_variable = tyr_cotton_famine_war_seen
+		}
+	}
+
+	current_value = {
+		value = 0
+		if = {
+			limit = { root = { has_variable = tyr_cotton_famine_progress } }
+			add = root.var:tyr_cotton_famine_progress
+		}
+	}
+	goal_add_value = { value = 3 }
+	progressbar = yes
+
+	scripted_button = tyr_cotton_famine_relief
+	scripted_button = tyr_cotton_famine_shipping
+	scripted_button = tyr_cotton_famine_india
+	scripted_button = tyr_cotton_famine_mills
+
+	on_monthly_pulse = {
+		effect = {
+			hidden_effect = {
+				if = {
+					limit = { tyr_cotton_famine_american_war = yes }
+					set_variable = tyr_cotton_famine_war_seen
+				}
+				if = {
+					limit = { NOT = { has_variable = tyr_cotton_famine_progress } }
+					set_variable = { name = tyr_cotton_famine_progress value = 0 }
+					if = { limit = { has_variable = tyr_cotton_famine_relief_enacted } change_variable = { name = tyr_cotton_famine_progress add = 1 } }
+					if = { limit = { has_variable = tyr_cotton_famine_shipping_enacted } change_variable = { name = tyr_cotton_famine_progress add = 1 } }
+					if = { limit = { has_variable = tyr_cotton_famine_india_enacted } change_variable = { name = tyr_cotton_famine_progress add = 1 } }
+				}
+			}
+		}
+	}
+
+	outcome = {
+		header = je_standard_completion_header
+		effect_header = je_standard_on_completion_header
+		color = "gold_positive"
+		conclusion_desc = je_standard_completion_conclusion_desc
+		effect = {
+			trigger_event = { id = tyr_cotton_famine.2 popup = yes }
+		}
+		trigger = {
+			is_goal_complete = yes
+			OR = {
+				custom_tooltip = {
+					text = tyr_cotton_famine_war_ended_tt
+					has_variable = tyr_cotton_famine_war_seen
+					NOT = { tyr_cotton_famine_american_war = yes }
+				}
+				market_capital.market ?= {
+					mg:fabric ?= { market_goods_pricier < -0.25 }
+				}
+			}
+		}
+	}
+}
