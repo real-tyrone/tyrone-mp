@@ -74,6 +74,37 @@
 	when_taken = {
 		hidden_effect = {
 			set_global_variable = tyr_regions_consolidated
+			every_country = {
+				# Testing: Great and Major Powers also qualify under AI control.
+				# Older saves and newly created countries have no opening rank.
+				if = {
+					limit = { NOT = { has_variable = tyr_consolidation_start_rank } }
+					set_variable = { name = tyr_consolidation_start_rank value = country_rank days = 1 }
+				}
+				if = {
+					limit = { var:tyr_consolidation_start_rank = rank_value:great_power }
+					add_modifier = tyr_consolidation_great_power
+				}
+				else_if = {
+					limit = {
+						OR = {
+							var:tyr_consolidation_start_rank = rank_value:major_power
+							var:tyr_consolidation_start_rank = rank_value:unrecognized_major_power
+						}
+					}
+					add_modifier = tyr_consolidation_major_power
+				}
+				else_if = {
+					limit = {
+						is_player = yes
+						OR = {
+							var:tyr_consolidation_start_rank = rank_value:minor_power
+							var:tyr_consolidation_start_rank = rank_value:unrecognized_regional_power
+						}
+					}
+					add_modifier = tyr_consolidation_minor_power
+				}
+			}
 			# India: test the Company itself, irrespective of its overlord.
 			if = {
 				limit = {
@@ -95,6 +126,17 @@
 						set_state_type = incorporated
 					}
 					add_modifier = { name = tyr_consolidation_india_administration }
+				}
+				every_country = {
+					limit = {
+						is_ai = yes
+						is_player = no
+						OR = {
+							var:tyr_consolidation_start_rank = rank_value:minor_power
+							var:tyr_consolidation_start_rank = rank_value:unrecognized_regional_power
+						}
+					}
+					add_modifier = tyr_consolidation_india_minor_ai
 				}
 			}
 			# Indochina
